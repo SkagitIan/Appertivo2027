@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow Lab · Appertivo</title>
+<style>
+:root { color-scheme: light; --paper:#f7f3ec; --ink:#201e1c; --line:#ded6ca; --accent:#5c3c72; --muted:#5c554f; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.5 system-ui,sans-serif; }
+main { width:min(100% - 32px,760px); margin:44px auto 80px; }
+header { border-top:3px solid var(--accent); padding-top:18px; }
+.brand { color:var(--accent); font-weight:750; letter-spacing:.14em; text-transform:uppercase; font-size:.78rem; }
+h1 { font:normal clamp(2.5rem,7vw,4.5rem)/1.04 Georgia,serif; margin:12px 0; }
+h2 { font:normal 1.6rem Georgia,serif; margin:0 0 16px; }
+header p, .hint, .detail { color:var(--muted); }
+section { margin-top:24px; background:#fffdf9; padding:clamp(16px,4vw,28px); border:1px solid var(--line); border-radius:14px; }
+form { display:grid; gap:12px; }
+label { font-weight:650; }
+input,button,select { font:inherit; padding:10px 14px; border:1px solid var(--line); border-radius:8px; }
+input { width:100%; background:white; }
+button { cursor:pointer; background:#f4eef8; color:#412952; font-weight:650; }
+button[type=submit] { background:var(--accent); color:white; border-color:var(--accent); }
+button:disabled { opacity:.58; cursor:default; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; }
+a { color:var(--accent); }
+progress { width:100%; height:12px; accent-color:var(--accent); }
+ol { margin:10px 0 0; padding:0; list-style:none; }
+#stages li { padding:9px 0; border-bottom:1px solid var(--line); }
+#stages li:last-child { border-bottom:0; }
+.stage-summary { display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:6px 10px; cursor:pointer; list-style:none; }
+.stage-summary::-webkit-details-marker { display:none; }
+.stage-summary::before { content:"+"; color:var(--muted); grid-column:3; grid-row:1; text-align:right; }
+.stage[open] .stage-summary::before { content:"−"; }
+.stage-output { margin:10px 0 0 42px; max-height:360px; overflow:auto; }
+#competitor-names { margin:0; padding:0; list-style:none; }
+#competitor-names li { padding:4px 0; }
+#result-summary:empty { display:none; }
+#menu-status:empty { display:none; }
+#menu-items { padding-left:20px; }
+#menu-items li { padding:3px 0; }
+#profile-facts,#competitor-website-findings { padding-left:20px; }
+#profile-facts li,#competitor-website-findings li { padding:4px 0; }
+#menu-sources a { display:block; overflow-wrap:anywhere; }
+.number,.detail { font-size:.83rem; }
+.detail { margin:5px 0 0 42px; overflow-wrap:anywhere; }
+.state { font-size:.82rem; color:var(--muted); }
+[data-state=running] .state { color:var(--accent); font-weight:750; }
+[data-state=failed] .state,#message { color:#882f31; }
+[data-state=completed] .state { color:#286047; }
+.status-line { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+pre { overflow:auto; background:#f4f0e9; padding:12px; border-radius:8px; max-height:480px; font-size:.81rem; }
+#message:empty { display:none; }
+.google { color:#5e5e5e; font-weight:600; font-size:.9rem; white-space:nowrap; }
+#progress-message { margin:10px 0 14px; color:var(--accent); font-weight:650; }
+#run-cost { margin-top:14px; padding:12px; background:#f4f0e9; border-radius:8px; color:var(--muted); }
+#run-cost strong { color:var(--ink); }
+#toast-container { position:fixed; right:20px; bottom:20px; z-index:10; width:min(380px,calc(100vw - 32px)); display:grid; gap:10px; pointer-events:none; }
+.toast { padding:12px 14px; border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:9px; background:#fffdf9; box-shadow:0 8px 24px #201e1c22; color:var(--ink); animation:toast-in .2s ease-out; }
+.toast[data-kind=error] { border-left-color:#882f31; }
+@keyframes toast-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Appertivo</div><h1>Workflow Lab</h1>
+<p>Run Phase 1 for a restaurant. Inspect what each stage collected and open the validated JSON.</p></header>
+<section aria-labelledby="start-title">
+<h2 id="start-title">Start a run</h2>
+<form id="run-form">
+<label for="place-id">Google Place ID</label>
+<input id="place-id" name="placeId" placeholder="Paste a Place ID" maxlength="255" autocomplete="off" required>
+<div class="actions">
+<button id="live" type="submit" disabled>Run workflow</button>
+</div>
+</form>
+<p class="hint" id="provider-note">Checking provider configuration…</p>
+<p id="message" role="alert"></p>
+</section>
+<section id="latest-run-panel" hidden aria-labelledby="latest-run-title">
+<h2 id="latest-run-title">Most recent run</h2>
+<p id="latest-run-summary" class="hint"></p>
+<div class="actions">
+<button id="load-latest" type="button">Load most recent run</button>
+ <button id="rerun-menu" type="button" disabled>Rerun Menu Analysis</button>
+ <button id="rerun-step" type="button" disabled>Rerun Step 12</button>
+ <button id="rerun-market" type="button" disabled>Rerun Step 13</button>
+</div>
+<p id="rerun-status" class="detail"></p>
+</section>
+<section aria-labelledby="menu-title">
+<h2 id="menu-title">Menu trial</h2>
+<form id="menu-form">
+<label for="menu-place-id">Google Place ID</label>
+<input id="menu-place-id" value="ChIJg3ItZKJthVQRL7tQ_MV5YB0" required>
+<label for="menu-website">Official website or menu URL</label>
+<input id="menu-website" type="url" value="http://www.trainwreckbar.com/" required>
+<div class="actions">
+<button id="menu-research" type="button">Step 9 · Save research</button>
+<button id="menu-refresh" type="button">Refresh research</button>
+</div>
+<label for="menu-focus">Extraction focus (optional)</label>
+<input id="menu-focus" maxlength="400" placeholder="For example, entrées first">
+<label for="menu-provider">Extraction provider</label>
+<select id="menu-provider">
+<option value="openai">OpenAI</option>
+<option value="gemini">Gemini</option>
+</select>
+<div class="actions"><button id="menu-extract" type="submit">Step 10 · Extract saved menu</button></div>
+</form>
+<p id="menu-status" role="status"></p>
+<p id="menu-cost" class="detail"></p>
+<div id="menu-sources"></div>
+<ul id="menu-items"></ul>
+</section>
+<section id="result-panel" hidden aria-labelledby="result-title">
+<h2 id="result-title">Competitors</h2>
+<ul id="competitor-names"></ul>
+<p id="result-summary"></p>
+<div class="actions"><button id="copy-bundle" type="button">Copy final output</button></div>
+<p class="google" id="attribution" translate="no" hidden>Google Maps</p>
+<details id="subject-profile" hidden>
+<summary>Step 5 � Restaurant profile</summary>
+<ul id="profile-facts"></ul>
+</details>
+<details id="website-analysis" hidden>
+<summary>Subject website analysis</summary>
+<ul id="website-findings"></ul>
+</details>
+<details id="competitor-website-analysis" hidden>
+<summary>Competitor website analysis</summary>
+<ul id="competitor-website-findings"></ul>
+</details>
+<details id="json-preview"><summary>Run details</summary>
+<div class="actions"><a id="manifest-link" target="_blank" rel="noopener">Open run manifest</a>
+<a id="bundle-link" target="_blank" rel="noopener">Open bundle JSON</a></div>
+<pre id="json" hidden></pre>
+</details>
+</section>
+<section id="progress-panel" hidden aria-labelledby="progress-title">
+<div class="status-line"><h2 id="progress-title">Run progress</h2><strong id="run-status" role="status"></strong></div>
+<progress id="progress" max="15" value="0" aria-label="Stages processed"></progress>
+<p id="progress-message" role="status"></p>
+<div id="run-cost" aria-live="polite"></div>
+<ol id="stages"></ol>
+</section>
+</main>
+<div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+<script>
+const byId = id => document.getElementById(id);
+const live = byId("live"), message = byId("message");
+const terminal = ["completed", "partial", "failed"];
+let available = false;
+let running = false;
+let seenEvents = new Set();
+let currentRunId = null;
+
+function errorText(data) {
+  if (Array.isArray(data.detail)) return "Enter a Google Place ID using letters, numbers, hyphens or underscores.";
+  return data.detail || "The server did not return a result.";
+}
+async function json(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(errorText(data));
+  return data;
+}
+function render(manifest) {
+  const stages = manifest.stages;
+  const openStages = new Set([...byId("stages").querySelectorAll("details[data-stage][open]")]
+    .map(details => details.dataset.stage));
+  byId("progress").value = stages.filter(stage => !["pending", "running"].includes(stage.status)).length;
+  byId("run-status").textContent = manifest.status.charAt(0).toUpperCase() + manifest.status.slice(1);
+  byId("progress-message").textContent = manifest.progress_message || "Working...";
+  renderCost(manifest.cost_summary || {});
+  for (const event of manifest.progress_events || []) {
+    if (!seenEvents.has(event.event_id)) {
+      seenEvents.add(event.event_id);
+      showToast(event.message, event.kind === "stage_failed" || event.kind === "run_failed" ? "error" : "info");
+    }
+  }
+  byId("stages").replaceChildren(...stages.map(stage => {
+    const item = document.createElement("li");
+    item.dataset.state = stage.status;
+    const details = document.createElement("details");
+    details.className = "stage";
+    details.dataset.stage = String(stage.number);
+    details.open = openStages.has(String(stage.number));
+    const summary = document.createElement("summary");
+    summary.className = "stage-summary";
+    for (const [css, text] of [["number", String(stage.number).padStart(2, "0")],
+                                ["name", stage.label], ["state", stage.status]]) {
+      const span = document.createElement("span");
+      span.className = css;
+      span.textContent = text;
+      summary.append(span);
+    }
+    details.append(summary);
+    if (stage.detail) {
+      const detail = document.createElement("div");
+      detail.className = "detail";
+      detail.textContent = stage.detail;
+      details.append(detail);
+    }
+    if (stage.output !== null && stage.output !== undefined) {
+      const output = document.createElement("pre");
+      output.className = "stage-output";
+      output.textContent = JSON.stringify(stage.output, null, 2);
+      details.append(output);
+    }
+    item.append(details);
+    return item;
+  }));
+}
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString();
+}
+function formatCost(value) {
+  return value === null || value === undefined ? "Not estimated" : "$" + Number(value).toFixed(4);
+}
+function renderCost(summary) {
+  const providers = Object.entries(summary.by_provider || {}).map(([name, value]) =>
+    name + ": " + formatNumber(value.calls) + " calls, " + formatNumber(value.total_tokens) + " tokens, " +
+    formatCost(value.estimated_cost_usd)).join(" · ");
+  const estimate = summary.estimated_cost_usd === null || summary.estimated_cost_usd === undefined ?
+    "Cost estimate unavailable until provider rates are configured." :
+    "Estimated total: " + formatCost(summary.estimated_cost_usd);
+  byId("run-cost").innerHTML = "<strong>Usage & cost</strong><br>" + estimate +
+    " · " + formatNumber(summary.total_tokens) + " tokens across " + formatNumber(summary.calls) + " calls." +
+    (providers ? "<br>" + providers : "");
+}
+function showToast(text, kind = "info") {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.dataset.kind = kind;
+  toast.textContent = text;
+  byId("toast-container").append(toast);
+  setTimeout(() => toast.remove(), 6000);
+}
+async function watch(id) {
+  currentRunId = id;
+  const statusUrl = "/runs/" + id;
+  const bundleUrl = statusUrl + "/bundle";
+  let manifest;
+  do {
+    manifest = await json(statusUrl);
+    render(manifest);
+    if (!terminal.includes(manifest.status)) await new Promise(resolve => setTimeout(resolve, 350));
+  } while (!terminal.includes(manifest.status));
+
+  byId("manifest-link").href = statusUrl;
+  const bundleLink = byId("bundle-link");
+  const hasBundle = manifest.status !== "failed";
+  bundleLink.hidden = byId("json").hidden = !hasBundle;
+  byId("attribution").hidden = !hasBundle;
+  byId("result-title").textContent = hasBundle ? "Competitors" : "Run details";
+  const names = byId("competitor-names");
+  names.replaceChildren();
+  byId("subject-profile").hidden = true;
+  byId("competitor-website-analysis").hidden = true;
+  byId("website-analysis").hidden = true;
+  byId("website-analysis").open = false;
+  if (hasBundle) {
+    const bundle = await json(bundleUrl);
+    byId("menu-place-id").value = bundle.subject.identity.restaurant_id;
+    byId("menu-website").value = bundle.subject.identity.website || "";
+    renderProfile(bundle);
+    renderWebsiteAnalysis(bundle);
+    renderCompetitorWebsiteAnalysis(bundle);
+    names.replaceChildren(...bundle.competitors.map(({identity}) => {
+      const item = document.createElement("li");
+      item.textContent = identity.name;
+      return item;
+    }));
+    const ranking = manifest.stages.find(stage => stage.label === "Rank competitors");
+    byId("result-summary").textContent = names.children.length ? "" :
+      (ranking?.status === "failed" ? ranking.detail : "No competitors selected.");
+    bundleLink.href = bundleUrl;
+    byId("json").textContent = JSON.stringify(bundle, null, 2);
+  } else {
+    byId("result-summary").textContent = manifest.warnings[0] || "The run stopped before publication.";
+  }
+  byId("result-panel").hidden = false;
+  byId("latest-run-panel").hidden = false;
+  byId("rerun-menu").disabled = running || manifest.status === "running" || manifest.status === "queued";
+  byId("rerun-step").disabled = running || manifest.status === "running" || manifest.status === "queued";
+  byId("rerun-market").disabled = running || manifest.status === "running" || manifest.status === "queued";
+  byId("latest-run-summary").textContent = "Run " + id + " ? " + manifest.status + ". Menu analysis, marketing, and market research can be rerun from the saved bundle.";
+  byId("latest-run-summary").textContent = "Run " + id + " � " + manifest.status + ". Steps 12 and 13 can be rerun from the saved bundle.";
+}
+function renderProfile(bundle) {
+  const dna = bundle.subject.dna || {};
+  const coverage = dna.website_coverage || {};
+  const facts = [
+    ["Google types", (dna.places_types || []).join(", ") || "Not provided"],
+    ["Search category", dna.search_category || "Not provided"],
+    ["Price level", dna.price_level || "Not provided"],
+    ["Description", dna.places_description || "Not provided"],
+    ["Services", Object.entries(dna.services || {}).filter(([, value]) => value === true).map(([key]) => key).join(", ") || "Not provided"],
+    ["Website coverage", Object.entries(coverage).map(([key, value]) => key.replaceAll("_", " ") + ": " + value).join("; ") || "Not researched"],
+    ["Services not found", (dna.services_not_found_on_researched_pages || []).join(", ") || "None recorded"],
+  ];
+  byId("profile-facts").replaceChildren(...facts.map(([label, value]) => {
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = label + ": ";
+    row.append(name, value);
+    return row;
+  }));
+  byId("subject-profile").hidden = false;
+}
+function renderWebsiteAnalysis(bundle) {
+  const findings = bundle.subject.observations ?? [];
+  const categories = {
+    food_drinks_pricing: "Food, drinks and pricing",
+    services_booking: "Services and booking",
+    vibe_occasions: "Vibe and occasions",
+    operations_marketing: "Operations and marketing",
+  };
+  const rows = findings.map(finding => {
+    const row = document.createElement("li");
+    const summary = document.createElement("strong");
+    const excerpt = document.createElement("p");
+    summary.textContent = categories[finding.category] +
+      (finding.kind === "interpretation" ? " · Interpretation" : "");
+    excerpt.textContent = '"' + finding.excerpt + '"';
+    row.append(summary, " " + finding.finding, excerpt);
+    const source = bundle.evidence_index[finding.evidence_id]?.source_url;
+    if (source) row.append(menuSource(source, "Source"));
+    return row;
+  });
+  byId("website-findings").replaceChildren(...rows);
+  byId("website-analysis").hidden = !rows.length;
+}
+function renderCompetitorWebsiteAnalysis(bundle) {
+  const rows = bundle.competitors.flatMap(competitor => {
+    const findings = competitor.observations || [];
+    if (!findings.length) return [];
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = competitor.identity.name + ": ";
+    row.append(name, findings.length + " cited findings");
+    return [row];
+  });
+  byId("competitor-website-findings").replaceChildren(...rows);
+  byId("competitor-website-analysis").hidden = !rows.length;
+}
+async function start(placeId, menuId) {
+  if (running) return;
+  running = true;
+  seenEvents = new Set();
+  message.textContent = "";
+  live.disabled = true;
+  byId("result-panel").hidden = true;
+  byId("progress-panel").hidden = true;
+  byId("json-preview").open = false;
+  try {
+    const data = await json("/runs", {method:"POST", headers:{"Content-Type":"application/json"},
+                           body:JSON.stringify({place_id:placeId, menu_id:menuId})});
+    byId("progress-panel").hidden = false;
+    await watch(data.run_id);
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    live.disabled = !available;
+    running = false;
+  }
+}
+async function loadLatest() {
+  try {
+    const manifest = await json("/runs/latest");
+    byId("latest-run-panel").hidden = false;
+    byId("progress-panel").hidden = false;
+    await watch(manifest.request.run_id);
+  } catch (error) {
+    if (!error.message.includes("No run is available")) {
+      byId("rerun-status").textContent = error.message;
+    }
+  }
+}
+async function rerunLatestStage(stageNumber) {
+  if (!currentRunId || running) return;
+  running = true;
+  byId("rerun-menu").disabled = true;
+  byId("rerun-step").disabled = true;
+  byId("rerun-market").disabled = true;
+  byId("load-latest").disabled = true;
+  byId("rerun-status").textContent = "Rerunning Step " + stageNumber + " from the saved bundle.";
+  seenEvents = new Set();
+  try {
+    await json("/runs/" + currentRunId + "/stages/" + stageNumber + "/rerun", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: "{}",
+    });
+    byId("progress-panel").hidden = false;
+    await watch(currentRunId);
+    byId("rerun-status").textContent = "Step " + stageNumber + " rerun finished.";
+  } catch (error) {
+    byId("rerun-status").textContent = error.message;
+  } finally {
+    running = false;
+    byId("load-latest").disabled = false;
+    byId("rerun-menu").disabled = !currentRunId;
+    byId("rerun-step").disabled = !currentRunId;
+    byId("rerun-market").disabled = !currentRunId;
+  }
+}
+byId("run-form").addEventListener("submit", event => {
+  event.preventDefault();
+  start(byId("place-id").value.trim());
+});
+byId("load-latest").addEventListener("click", loadLatest);
+byId("rerun-menu").addEventListener("click", () => rerunLatestStage(11));
+byId("rerun-step").addEventListener("click", () => rerunLatestStage(12));
+byId("rerun-market").addEventListener("click", () => rerunLatestStage(13));
+byId("copy-bundle").addEventListener("click", async () => {
+  const output = byId("json").textContent;
+  if (!output) return;
+  try {
+    await navigator.clipboard.writeText(output);
+  } catch (error) {
+    const area = document.createElement("textarea");
+    area.value = output;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  showToast("Final output copied to the clipboard.");
+});
+function menuSource(url, label) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = label;
+  return link;
+}
+const menuResults = new Map();
+
+function menuResultKey(provider = byId("menu-provider").value) {
+  return JSON.stringify([byId("menu-place-id").value.trim(), byId("menu-focus").value, provider]);
+}
+
+function showMenuResult(data) {
+  byId("menu-sources").replaceChildren();
+  byId("menu-status").textContent = data ?
+    data.model + " · " + data.items.length + " items · " +
+    (data.reused ? "Loaded saved menu." : "Menu saved.") : "";
+  byId("menu-cost").textContent = data?.cost_summary ?
+    "Usage: " + formatNumber(data.cost_summary.total_tokens) + " tokens · " +
+    "Estimated cost: " + formatCost(data.cost_summary.estimated_cost_usd) : "";
+  if (data?.menu_id) {
+    const url = "/menu-trials/" + encodeURIComponent(data.place_id) + "/menus/" + data.menu_id;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Run workflow with this menu";
+    button.addEventListener("click", () => {
+      if (running) return;
+      byId("place-id").value = data.place_id;
+      start(data.place_id, data.menu_id);
+    });
+    byId("menu-sources").append(menuSource(url, "Open saved menu JSON"), button);
+  }
+  byId("menu-items").replaceChildren(...(data?.items ?? []).map(item => {
+    const row = document.createElement("li");
+    const details = [item.section, item.price].filter(Boolean);
+    row.append(menuSource(item.source_url, item.name));
+    if (details.length) row.append(" · " + details.join(" · "));
+    return row;
+  }));
+}
+
+async function runMenu(action, refresh = false) {
+  const form = byId("menu-form");
+  const placeId = byId("menu-place-id").value.trim();
+  const website = byId("menu-website").value.trim();
+  if (!byId("menu-place-id").reportValidity() ||
+      (action === "research" && !byId("menu-website").reportValidity())) return;
+  const controls = [...form.querySelectorAll("button, input, select")];
+  const provider = byId("menu-provider").value;
+  const resultKey = menuResultKey(provider);
+  controls.forEach(control => { control.disabled = true; });
+  const status = byId("menu-status");
+  const items = byId("menu-items");
+  const sources = byId("menu-sources");
+  status.textContent = action === "research" ? "Checking saved research…" : "Extracting from saved research…";
+  items.replaceChildren();
+  sources.replaceChildren();
+  try {
+    const data = await json("/menu-trials/" + encodeURIComponent(placeId) + "/" + action, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(action === "research" ? {website, refresh} : {focus: byId("menu-focus").value, provider}),
+    });
+    if (action === "research") {
+      if (!data.reused) menuResults.clear();
+      status.textContent = data.reused ? "Reused saved Step 9 research." : "Step 9 research saved.";
+      byId("menu-cost").textContent = data.cost_summary ?
+        "Usage: " + formatNumber(data.cost_summary.total_tokens) + " tokens · " +
+        "Estimated cost: " + formatCost(data.cost_summary.estimated_cost_usd) : "";
+      sources.replaceChildren(...data.sources.map(url => menuSource(url, url)));
+    } else {
+      for (const [key, previous] of menuResults) {
+        if (previous.researched_at !== data.researched_at) menuResults.delete(key);
+      }
+      menuResults.set(resultKey, data);
+      showMenuResult(data);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+}
+byId("menu-research").addEventListener("click", () => runMenu("research"));
+byId("menu-refresh").addEventListener("click", () => runMenu("research", true));
+for (const id of ["menu-provider", "menu-place-id", "menu-focus"]) {
+  byId(id).addEventListener("change", () => showMenuResult(menuResults.get(menuResultKey())));
+}
+byId("menu-form").addEventListener("submit", event => {
+  event.preventDefault();
+  runMenu("extract");
+});
+json("/health").then(info => {
+  available = info.live_available;
+  live.disabled = !available || running;
+  byId("provider-note").textContent = available ?
+    (info.reviews_available ? "Live mode uses Google Places and Outscraper" : "Live mode uses Google Places. Reviews are unavailable") +
+    ". Running the workflow may incur provider charges." :
+    "Set GOOGLE_PLACES_API_KEY to run the workflow.";
+}).catch(() => { byId("provider-note").textContent = "Provider configuration could not be checked."; });
+loadLatest();
+</script>
+</body>
+</html>
+

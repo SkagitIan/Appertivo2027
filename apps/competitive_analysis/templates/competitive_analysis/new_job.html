@@ -1,0 +1,28 @@
+{% extends "workspace_base.html" %}
+{% load static %}
+{% block title %}Staff research tester | Appertivo{% endblock %}
+{% block extra_head %}<script src="https://unpkg.com/htmx.org@2.0.4"></script>{% endblock %}
+{% block content %}
+<main class="tester-page">
+  <div class="report-topline"><div><p class="breadcrumbs"><a href="/">Appertivo</a><span>/</span><a href="{% url 'product-demo' %}">Restaurant Competitive Analysis</a><span>/</span><span>Research tester</span></p><span class="staff-tester-badge"><i></i> INTERNAL TEST WORKFLOW</span></div><a class="report-action" href="{% url 'product-demo' %}">View production UI preview <span aria-hidden="true">↗</span></a></div>
+  <div class="tester-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Restaurant Competitive Analysis</p><h1>Start a research run.</h1><p>This staff-only tester keeps the existing research workflow and presents its first step inside the product workspace.</p></div>
+  {% for message in messages %}<p class="tester-message">{{ message }}</p>{% endfor %}
+  <div class="tester-steps" aria-label="Research workflow steps"><span class="current"><b>01</b> Select restaurant</span><i></i><span><b>02</b> Gather local context</span><i></i><span><b>03</b> Review report</span></div>
+  <section class="tester-panel place-search-panel"><div class="tester-panel-heading"><span class="step-number">01</span><div><h2>Find the subject restaurant</h2><p>Search Google Places, then choose a match to begin your test run.</p></div></div>
+    <label for="place-query" class="form-label">Search Google Places</label>
+    <form method="get" action="{% url 'competitive-analysis:place-search' %}" class="tester-search-form"><input id="place-query" name="q" type="search" minlength="3" autocomplete="off" required placeholder="Restaurant name and city" hx-get="{% url 'competitive-analysis:place-search' %}" hx-trigger="input changed delay:450ms" hx-target="#place-results" hx-swap="innerHTML"><button type="submit" class="button">Search places <span aria-hidden="true">→</span></button></form>
+    <p class="form-help">Results begin after three characters. Google requires attribution when predictions are displayed.</p><div id="place-results" aria-live="polite" class="place-results"></div>
+  </section>
+  <div class="form-divider"><span>OR CONTINUE WITH</span></div>
+  <section class="tester-panel"><div class="tester-panel-heading"><span class="step-number step-number-muted">↗</span><div><h2>An existing restaurant</h2><p>Use a restaurant already in the test workspace.</p></div></div>
+    <form method="post" class="tester-form">{% csrf_token %}
+      <label class="form-label">Restaurant<select name="restaurant_id" class="tester-input"><option value="">Choose existing restaurant</option>{% for restaurant in restaurants %}<option value="{{ restaurant.pk }}">{{ restaurant.name }}{% if restaurant.city %} — {{ restaurant.city }}{% endif %}</option>{% endfor %}</select></label>
+      <label class="form-label">Organization for a new selection<select name="organization_id" class="tester-input">{% for organization in organizations %}<option value="{{ organization.pk }}">{{ organization.name }}</option>{% endfor %}</select></label>
+      <div class="tester-fields-grid"><label class="form-label">Maximum competitors<input name="max_competitors" type="number" min="1" max="8" value="8" class="tester-input"></label>{% if not internal_mode %}<label class="form-label">Research budget (USD)<input name="budget" type="number" min="0.01" step="0.01" required placeholder="e.g. 5.00" class="tester-input"></label>{% endif %}</div>
+      <div class="tester-options"><label><input name="run_analysis" type="checkbox" checked><span><strong>Run Phase 2 analysis after research</strong><small>After Phase 1 finishes, freeze eligible competitors and calculate menus, review metrics, demand signals, findings, and recommendations.</small></span></label><label><input name="analysis_enable_ai" type="checkbox"><span><strong>Enable AI review-topic classification</strong><small>Optional. Uses the configured AI gateway and budget controls. Leave off for deterministic local testing.</small></span></label></div>
+      <div class="tester-submit-row"><p>Research and provider calls remain subject to the existing staff workflow and budget settings.</p><button class="button" type="submit">Create research job <span aria-hidden="true">→</span></button></div>
+    </form>
+  </section>
+  <p class="tester-disclaimer">Internal tester · The sample report in the customer-facing preview is separate from research runs created here.</p>
+</main>
+{% endblock %}

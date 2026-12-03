@@ -1,0 +1,9 @@
+{% extends "workspace_base.html" %}
+{% block title %}Menu &amp; Profit preview | Appertivo{% endblock %}
+{% block content %}
+<main class="preview-page">
+  <p class="breadcrumbs"><a href="/">Appertivo</a><span>/</span><a href="{% url 'product-demo' %}">Restaurant Competitive Analysis</a><span>/</span><span>Menu &amp; Profit</span></p>
+  <section class="preview-card"><div class="preview-illustration" aria-hidden="true"><div class="menu-sheet"><span class="sheet-brand">HARBOR &amp; PINE</span><i></i><i></i><i></i><i></i><div class="sheet-margins"><b>Menu<br>costs</b><span>↗</span></div></div><span class="preview-spark spark-one">✳</span><span class="preview-spark spark-two">✳</span></div><div class="preview-copy"><span class="coming-soon-badge"><i></i> COMING SOON</span><p class="eyebrow">APPERTIVO TOOL 02</p><h1>Menu &amp; Profit</h1><p class="preview-lede">A future workspace for understanding how your menu performs, from ingredient costs and pricing to the items that contribute most to your business.</p><p class="preview-plain">This tool is a concept preview. Menu analysis and profit calculations are not available yet.</p><div class="preview-actions"><a class="button" href="{% url 'product-demo' %}">Back to Competitive Analysis <span aria-hidden="true">←</span></a><a class="text-link" href="/#tools">View the marketplace</a></div></div></section>
+  <div class="connection-note"><span class="connection-line" aria-hidden="true"></span><div><strong>One restaurant context. Connected tools.</strong><p>Appertivo is designed so related tools can build on the same restaurant workspace as they become available.</p></div><span class="connection-app">Competitive Analysis <b>→</b> Menu &amp; Profit</span></div>
+</main>
+{% endblock %}

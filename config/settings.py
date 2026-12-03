@@ -1,0 +1,133 @@
+"""Django settings for the Appertivo platform foundation."""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+def load_local_environment(path):
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+load_local_environment(BASE_DIR / ".env")
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "local-development-only-change-before-deploy")
+DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
+if not DEBUG and SECRET_KEY == "local-development-only-change-before-deploy":
+    raise RuntimeError("Set DJANGO_SECRET_KEY before disabling DEBUG.")
+ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
+
+INSTALLED_APPS = [
+    "apps.admin_dashboard.apps.AppertivoAdminConfig", "django.contrib.auth", "django.contrib.contenttypes",
+    "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "django.contrib.humanize",
+    "apps.accounts.apps.AccountsConfig", "apps.restaurants.apps.RestaurantsConfig",
+    "apps.integrations.apps.IntegrationsConfig", "apps.ai_engine.apps.AiEngineConfig",
+    "apps.context_tools.apps.ContextToolsConfig", "apps.activity.apps.ActivityConfig",
+    "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
+    "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+TEMPLATES = [{
+    "BACKEND": "django.template.backends.django.DjangoTemplates",
+    "DIRS": [BASE_DIR / "templates"],
+    "APP_DIRS": True,
+    "OPTIONS": {"context_processors": [
+        "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
+        "django.contrib.messages.context_processors.messages",
+    ]},
+}]
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+DATABASES = {"default": {
+    "ENGINE": "django.db.backends.postgresql",
+    "NAME": os.getenv("POSTGRES_DB", "appertivo2027"),
+    "USER": os.getenv("POSTGRES_USER", "appertivo"),
+    "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+    "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
+    "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    "CONN_MAX_AGE": int(os.getenv("POSTGRES_CONN_MAX_AGE", "60")),
+}}
+
+AUTH_USER_MODEL = "accounts.User"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "America/Los_Angeles"
+USE_I18N = True
+USE_TZ = True
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+LOGIN_URL = "admin:login"
+
+APPERTIVO_INTERNAL_TOOL_MODE = os.getenv("APPERTIVO_INTERNAL_TOOL_MODE", "true" if DEBUG else "false").lower() == "true"
+
+AI_PROVIDER_SETTINGS = {
+    "openai": {"enabled": os.getenv("OPENAI_ENABLED", "true").lower() == "true", "api_key": os.getenv("OPENAI_API_KEY", ""), "default_model": os.getenv("OPENAI_DEFAULT_MODEL") or ("gpt-6-luna" if APPERTIVO_INTERNAL_TOOL_MODE else ""), "base_url": os.getenv("OPENAI_API_BASE_URL", "https://api.openai.com/v1"), "timeout": int(os.getenv("OPENAI_TIMEOUT", "45")), "max_retries": int(os.getenv("OPENAI_MAX_RETRIES", "2"))},
+    "gemini": {"enabled": os.getenv("GEMINI_ENABLED", "true").lower() == "true", "api_key": os.getenv("GEMINI_API_KEY", ""), "default_model": os.getenv("GEMINI_DEFAULT_MODEL") or ("gemini-3.8-flash" if APPERTIVO_INTERNAL_TOOL_MODE else ""), "base_url": os.getenv("GEMINI_API_BASE_URL", "https://generativelanguage.googleapis.com/v1beta"), "timeout": int(os.getenv("GEMINI_TIMEOUT", "60")), "max_retries": int(os.getenv("GEMINI_MAX_RETRIES", "2"))},
+}
+AI_ROUTING_DEFAULTS = {
+    "large_context": os.getenv("AI_LARGE_CONTEXT_PROVIDER", "gemini"),
+    "low_cost": os.getenv("AI_LOW_COST_PROVIDER", "gemini"),
+    "fast_precise": os.getenv("AI_FAST_PRECISE_PROVIDER", "openai"),
+    "structured": os.getenv("AI_STRUCTURED_PROVIDER", "openai"),
+}
+AI_COST_PER_MILLION_TOKENS = {
+    "openai": {"input": os.getenv("OPENAI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("OPENAI_OUTPUT_COST_PER_MILLION", "")},
+    "gemini": {"input": os.getenv("GEMINI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("GEMINI_OUTPUT_COST_PER_MILLION", "")},
+}
+PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
+PLACES_API_BASE_URL = "https://places.googleapis.com/v1"
+PLACES_STORE_RAW_RESPONSES = os.getenv("PLACES_STORE_RAW_RESPONSES", "true" if APPERTIVO_INTERNAL_TOOL_MODE else "false").lower() == "true"
+# Autocomplete returns prediction fields, not Place fields. Keep this mask small for the selector.
+PLACES_AUTOCOMPLETE_FIELDS = os.getenv("PLACES_AUTOCOMPLETE_FIELDS", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat")
+# Text Search is used for candidate discovery. This mask supplies identity, location, type, status, price, rating, and website signals.
+PLACES_TEXT_SEARCH_FIELDS = os.getenv("PLACES_TEXT_SEARCH_FIELDS", "places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.primaryType,places.primaryTypeDisplayName,places.types,places.businessStatus,places.googleMapsUri,places.websiteUri,places.priceLevel,places.rating,places.userRatingCount")
+# Place Details is the authoritative subject/competitor snapshot. Reviews are intentionally excluded because Outscraper is the review source.
+PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,formattedAddress,shortFormattedAddress,addressComponents,postalAddress,location,viewport,plusCode,types,primaryType,primaryTypeDisplayName,businessStatus,googleMapsUri,googleMapsLinks,websiteUri,nationalPhoneNumber,internationalPhoneNumber,openingDate,timeZone,utcOffsetMinutes,regularOpeningHours,regularSecondaryOpeningHours,currentOpeningHours,currentSecondaryOpeningHours,priceLevel,priceRange,rating,userRatingCount,dineIn,takeout,delivery,reservable,outdoorSeating,parkingOptions,paymentOptions,accessibilityOptions,servesBeer,servesWine,servesCocktails,servesCoffee,servesBreakfast,servesBrunch,servesLunch,servesDinner,servesDessert,servesVegetarianFood,goodForChildren,goodForGroups,goodForWatchingSports,liveMusic,allowsDogs,menuForChildren,pureServiceAreaBusiness,editorialSummary")
+PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", "86400"))
+PLACES_ESTIMATED_COST_USD = os.getenv("PLACES_ESTIMATED_COST_USD", "")
+PLACES_DETAILS_ESTIMATED_COST_USD = os.getenv("PLACES_DETAILS_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
+PLACES_TEXT_SEARCH_ESTIMATED_COST_USD = os.getenv("PLACES_TEXT_SEARCH_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
+PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD = os.getenv("PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
+OUTSCRAPER_API_KEY = os.getenv("OUTSCRAPER_API_KEY", "")
+OUTSCRAPER_BASE_URL = "https://api.outscraper.com"
+OUTSCRAPER_TIMEOUT = int(os.getenv("OUTSCRAPER_TIMEOUT", "90"))
+OUTSCRAPER_CACHE_SECONDS = int(os.getenv("OUTSCRAPER_CACHE_SECONDS", "21600"))
+OUTSCRAPER_ESTIMATED_COST_USD = os.getenv("OUTSCRAPER_ESTIMATED_COST_USD", "")
+OUTSCRAPER_STORE_RAW_RESPONSES = os.getenv("OUTSCRAPER_STORE_RAW_RESPONSES", "false").lower() == "true"
+AI_MAX_INPUT_CHARS = int(os.getenv("AI_MAX_INPUT_CHARS", "1000000"))
+AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "4096"))
+RESEARCH_MAX_CANDIDATES = int(os.getenv("RESEARCH_MAX_CANDIDATES", "30"))
+RESEARCH_MAX_COMPETITORS = int(os.getenv("RESEARCH_MAX_COMPETITORS", "8"))
+RESEARCH_MAX_DISCOVERY_DISTANCE_METERS = int(os.getenv("RESEARCH_MAX_DISCOVERY_DISTANCE_METERS", "30000"))
+RESEARCH_MAX_REVIEWS = int(os.getenv("RESEARCH_MAX_REVIEWS", "100"))
+RESEARCH_MAX_RETRIES = int(os.getenv("RESEARCH_MAX_RETRIES", "2"))
+RESEARCH_MAX_WEB_RESEARCH_OPERATIONS = int(os.getenv("RESEARCH_MAX_WEB_RESEARCH_OPERATIONS", "9"))
+PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY = int(os.getenv("PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY", "30"))

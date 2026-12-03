@@ -1,0 +1,131 @@
+# Appertivo2027 Project Instructions
+
+## Mission
+
+Build a dependable, easy-to-extend Django platform foundation for future AI-powered tools serving independent restaurant owners. The core advantage is reusable restaurant context, trustworthy data provenance, clear API cost controls, and a consistent AI provider gateway.
+
+## Current scope
+
+This phase establishes the platform engine only: Django project configuration, PostgreSQL, accounts and organization models, restaurant records, provenance-aware external data, Google Places and Outscraper service adapters, centralized Gemini/OpenAI calls, an internal Python tool registry, document/fact storage, activity events, Django admin operations dashboard, and the public foundation homepage.
+
+## Explicit non-goals
+
+- Do not build individual restaurant-facing AI products or product-specific workflows until the engine is complete and reviewed.
+- Do not add billing, subscriptions, marketplace purchases, a public tool catalog, mobile apps, React, or an SPA.
+- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase.
+- Do not add deployment automation. Railway is a later deployment target.
+- Do not make live provider calls in tests or as part of normal site rendering.
+
+## Directory structure
+
+- `config/`: settings, URL routing, ASGI and WSGI entry points.
+- `apps/accounts/`: custom user, organizations, membership, and homepage view.
+- `apps/restaurants/`: canonical restaurant data, external identities, Places snapshots, reviews.
+- `apps/integrations/`: data source registry, integration request log, provider adapters.
+- `apps/ai_engine/`: provider and routing configuration, AI request/response records, gateway.
+- `apps/context_tools/`: tool invocation records and in-process tool registry.
+- `apps/activity/`: structured activity records and limited browser-event endpoint.
+- `apps/documents/`: uploaded document metadata and sourced/extracted facts.
+- `apps/admin_dashboard/`: custom Django admin operations view.
+- `templates/`, `static/`: maintainable Django templates and site CSS.
+- `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
+- `manage.py`: Django management entry point.
+
+## Coding standards
+
+- Prefer straightforward Python and Django conventions. Use readable names and small functions; avoid clever abstractions and unnecessary dependencies.
+- Keep user-facing copy direct and accurate. Do not claim unbuilt restaurant tools exist.
+- Use timezone-aware Django timestamps and `Decimal` for monetary values.
+- Keep migrations checked in with the source changes that require them.
+- Add automated tests for behavior changes. External services must be mocked in tests; never rely on live credentials.
+- Do not add a dependency without a clear need and update `requirements.txt` and setup documentation.
+
+## Django conventions
+
+- Use Django templates and server-rendered views. HTMX may be introduced for focused interactions; JavaScript should remain minimal.
+- Keep request parsing, permissions, and response handling in views; put vendor API logic in `services/` modules.
+- Models store important queryable fields in typed columns. JSON fields are for provider payloads, snapshots, and genuinely flexible metadata.
+- Use the custom `accounts.User` from the first migration onward.
+- Enforce organization scoping and permissions at the service or view boundary before adding user-facing workflows.
+- Keep admin views authenticated through Django's admin site.
+
+## Service-layer conventions
+
+- All OpenAI and Gemini calls must go through `apps.ai_engine.services.gateway.AIGateway`.
+- Integration API calls must go through adapter/service classes in `apps/integrations/services/`. Never call providers from a model, template, or view.
+- Services should accept injectable keys/timeouts or clients when practical so tests can mock them.
+- Every outbound request gets a request ID, safe metadata, start/end status, latency or completion time where available, and bounded error text.
+- Do not log credentials, authorization headers, passwords, full sensitive user submissions, or unredacted secrets.
+- Use retries only for transient failures; use explicit timeouts and configurable retry counts.
+
+## Data provenance rules
+
+- Preserve raw provider payloads separately from normalized canonical fields.
+- Record provider/source, retrieval time, requested fields, request ID, and cache expiry for imported facts.
+- Keep user-submitted or user-verified facts distinguishable from third-party data and AI-generated inferences.
+- Do not silently overwrite verified user information with provider or AI output.
+- Retain source links and excerpts for extracted facts when available. Treat extracted values as unverified until reviewed.
+- Respect provider terms, attribution requirements, retention rules, and regional restrictions before exposing imported content in a product UI.
+
+## AI provider rules
+
+- Provider keys remain in environment variables or a future secret manager. Never store keys in the database or source control.
+- Model names, provider availability, timeouts, retries, routing, input/output limits, and per-token pricing remain configurable.
+- Verify current official provider documentation before changing API request formats, model defaults, limits, or price estimates.
+- Save provider/model, request ID, task category, token usage where returned, response, elapsed time, estimated cost, and failure details.
+- Estimated cost must be marked unknown when current pricing data is not configured. Do not infer free-tier allowances or current prices.
+- Enforce input/output limits before making external calls. Add budget safeguards before enabling user-facing generation.
+- Avoid sending personally sensitive information unless the workflow requires it and the user has been informed.
+
+## Privacy and security
+
+- Keep `.env` out of Git. Use `.env.example` with blank or clearly fake values only.
+- Never render API keys, authorization headers, password fields, or secret environment values in admin pages or logs.
+- Validate upload size, extension, MIME type, and access scope before enabling document upload workflows.
+- Browser event tracking must be opt-in through explicit `data-track` attributes and should record only a small allowlisted event name and non-sensitive element identifier.
+- Do not record text typed into inputs, form values, passwords, API keys, or arbitrary DOM text.
+- Preserve CSRF protections and use Django's escaping and permission systems.
+- Before production, set `DEBUG=false`, a unique secret key, secure cookie and HTTPS settings, allowed hosts, and a production static/media strategy.
+
+## API cost controls
+
+- Use Places API (New) field masks; never request wildcard fields in production.
+- Cache repeatable reads with explicit, configurable TTLs and allow deliberate force-refresh behavior.
+- Request only fields needed by the current workflow. Track requested fields and estimate costs only from configured rates.
+- Treat quota and pricing as provider/project configuration that may change. Do not copy historical free quotas into code.
+- Keep Outscraper review limits and timeouts bounded and configurable. Do not run costly enrichment as a page-render side effect.
+- Keep external enrichment user-triggered or explicitly scheduled after a future job architecture is approved.
+
+## Testing requirements
+
+- Run `python manage.py check`, migrations checks, and `python manage.py test` after implementation changes when a local database is available.
+- Tests must cover routing, permission checks, normalization, cache behavior, error logging, and safe browser-event payloads as those features mature.
+- Mock provider SDK clients and HTTP requests. Never make paid API calls in automated tests.
+- Verify homepage and admin dashboard responses using Django's test client after template or URL changes.
+
+## Local development commands
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env  # only when a local .env does not already exist
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py check
+python manage.py test
+python manage.py runserver
+```
+
+Never replace an existing `.env` while following setup instructions. Keep credentials local and do not print them in terminal output.
+
+## Railway considerations
+
+- Use Railway's managed PostgreSQL and environment variables; do not ship local credentials.
+- Apply migrations as an explicit release/startup step and provide a production WSGI server.
+- Configure static assets, persistent/private document storage, HTTPS proxy headers, allowed hosts, trusted CSRF origins, health checks, database connection behavior, and backups before accepting users.
+- Keep local development and production settings aligned without embedding secrets or deployment-specific values in source.
+
+## Completion gate before product tools
+
+Do not start building product-specific restaurant tools until the following are reviewed and working: schema and migrations, organization access rules, provider gateway with mocked coverage, tool permission checks, integration caching and provenance, safe document handling, admin visibility and cost/error summaries, and local setup reproducibility. Add new tools only after this foundation is explicitly reviewed.

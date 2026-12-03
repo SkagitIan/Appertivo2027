@@ -1,0 +1,5 @@
+{% extends "admin/index.html" %}
+{% block content %}
+<div class="module"><h2>Appertivo operations</h2><p><a href="{% url 'admin:operations-dashboard' %}">Open the operations dashboard →</a></p></div>
+{{ block.super }}
+{% endblock %}

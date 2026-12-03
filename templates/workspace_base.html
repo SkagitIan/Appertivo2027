@@ -1,0 +1,45 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Appertivo tools for independent restaurant owners.">
+  <title>{% block title %}Appertivo Workspace{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="workspace-body">
+  <header class="workspace-header">
+    <a class="brand" href="/" aria-label="Appertivo home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>Appertivo</span></a>
+    <nav class="workspace-top-links" aria-label="Workspace navigation">
+      <a href="/">Home</a>
+      <a href="/#tools">Marketplace</a>
+    </nav>
+    <div class="workspace-restaurant"><span class="restaurant-avatar" aria-hidden="true">H</span><span><small>Restaurant workspace</small><strong>Harbor &amp; Pine &middot; Demo</strong></span></div>
+  </header>
+  <div class="workspace-frame">
+    <aside class="app-rail" aria-label="Appertivo apps">
+      <p class="rail-label">YOUR WORKSPACE</p>
+      {% for app in workspace_apps %}
+      <a class="app-nav-link {% if app.key == active_app %}is-active{% endif %} {% if app.status %}app-nav-preview{% endif %}" href="{{ app.url }}" {% if app.key == active_app %}aria-current="page"{% endif %}>
+        <span class="app-nav-icon {% if app.key == 'menu' %}menu-nav-icon{% endif %}" aria-hidden="true">{{ app.number }}</span><span><strong>{{ app.name }}</strong><small>{{ app.description }}</small></span>{% if app.status %}<span class="soon-dot">{{ app.status }}</span>{% endif %}
+      </a>
+      {% endfor %}
+      {% if request.path == '/staff/research/new/' %}<div class="rail-note"><span class="status-dot"></span> Staff research tester</div>{% endif %}
+      <div class="rail-bottom"><span class="brand-mark mini-brand" aria-hidden="true"><span></span><span></span><span></span></span><span>More focused tools<br>will live here.</span></div>
+    </aside>
+    <div class="workspace-content">
+      <div class="mobile-app-switcher">
+        <details>
+          <summary><span class="switcher-summary"><span class="status-dot"></span>{% if active_app == 'menu' %}Menu &amp; Profit{% else %}Restaurant Competitive Analysis{% endif %}</span><span aria-hidden="true">&#9662;</span></summary>
+          <nav aria-label="Switch app">{% for app in workspace_apps %}<a href="{{ app.url }}">{{ app.name }} <small>{{ app.description }}</small></a>{% endfor %}<a href="/#tools">Marketplace</a></nav>
+        </details>
+      </div>
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

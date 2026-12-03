@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Focused tools for independent restaurant owners, brought together in one Appertivo workspace.">
+  {% csrf_token %}
+  <title>Appertivo | Focused tools for restaurant owners</title>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Appertivo home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>Appertivo</span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a href="#tools">Marketplace</a><a href="#how-it-works">How it works</a></nav>
+    <div class="header-actions"><a class="login-link" href="{% url 'product-demo' %}">Workspace demo</a><a class="button button-small" href="#tools">Explore tools <span aria-hidden="true">→</span></a></div>
+  </header>
+  <main>
+    <section class="hero" id="start">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Practical tools for independent restaurants</p>
+        <h1>The help you need to run a better restaurant.</h1>
+        <p class="hero-lede">Appertivo brings focused tools for the decisions behind a restaurant into one connected workspace. Start by understanding your local competition, then move into the work that matters next.</p>
+        <div class="hero-search" role="group" aria-label="Featured Appertivo tool"><span class="search-icon" aria-hidden="true">⌕</span><span class="search-placeholder">Start with your neighborhood.</span><a class="search-button" data-track="cta_click" href="{% url 'product-demo' %}">View the report <span aria-hidden="true">→</span></a></div>
+        <div class="popular-row"><span>First tool:</span><a href="{% url 'product-demo' %}">Restaurant Competitive Analysis</a></div>
+        <div class="hero-proof"><div class="proof-icon" aria-hidden="true">✳</div><p><strong>Built for the operator.</strong><br>Clear information for real decisions, without another complicated system.</p></div>
+      </div>
+      <div class="suite-stage report-stage" aria-label="Visual preview of a sample restaurant competitive analysis report"><div class="stage-grid" aria-hidden="true"></div><div class="hero-report-preview"><div class="hero-report-top"><span><i></i> APPERTIVO / MARKET REPORT</span><b>DEMO</b></div><div class="hero-report-title"><small>HARBOR &amp; PINE · PORT TOWNSEND</small><strong>Your place<br>in the neighborhood.</strong></div><div class="hero-report-stat-row"><div><small>LOCAL SET</small><b>4 restaurants</b></div><div><small>GUEST SIGNAL</small><b>Service stands out</b></div></div><div class="hero-chart" aria-hidden="true"><span class="hero-chart-grid"></span><i class="chart-mark mark-a"></i><i class="chart-mark mark-b"></i><i class="chart-mark mark-c"></i><i class="chart-mark mark-d"></i><div class="chart-labels"><span>Mid price</span><span>Higher price</span></div></div><div class="hero-report-bottom"><span>Sample report · Fictional data</span><a href="{% url 'product-demo' %}">Open report →</a></div></div><div class="stage-note"><span>01</span><p>Local context, made<br>easier to act on.</p></div></div>
+    </section>
+
+    <section class="marketplace-section" id="tools">
+      <div class="marketplace-heading"><div><p class="eyebrow"><span class="eyebrow-dot"></span> APPERTIVO MARKETPLACE</p><h2>Focused tools.<br>One restaurant workspace.</h2></div><p>Start with one useful question. Bring related work together as your toolkit grows.</p></div>
+      <article class="product-spotlight"><div class="spotlight-copy"><span class="product-number">01 <i>UI PROTOTYPE</i></span><h3>Restaurant Competitive Analysis</h3><p>See who diners compare you with, what guests mention, and how your restaurant shows up across the local market. Get a clear report that helps you decide where to look closer.</p><ul><li>Compare nearby restaurants at a glance</li><li>Review guest feedback themes</li><li>Understand your local presence</li></ul><a class="button" data-track="feature_interest" href="{% url 'product-demo' %}">Explore the demo report <span aria-hidden="true">→</span></a><small class="prototype-caption">UI prototype with sample content. Research is not started from this page.</small></div><div class="spotlight-preview"><div class="preview-window-bar"><span></span><span></span><span></span><b>REPORT PREVIEW</b></div><div class="preview-window-content"><div class="preview-sidebar"><i></i><i></i><i></i><i></i></div><div class="preview-report-body"><small>HARBOR &amp; PINE · SAMPLE</small><b>What stands out</b><p>A distinct local position with a clear sense of place.</p><div class="preview-competitor"><i></i><span></span><em></em></div><div class="preview-competitor"><i></i><span></span><em></em></div><div class="preview-chart"><i></i><i></i><i></i></div></div></div><div class="preview-caption"><span class="sample-stamp">SAMPLE DATA</span><span>Guest feedback · local comparison · market context</span></div></div></article>
+      <article class="coming-product"><div class="coming-number">02</div><div class="coming-copy"><span class="coming-soon-badge"><i></i> COMING SOON</span><h3>Menu &amp; Profit</h3><p>A planned tool for looking at menu costs, pricing, and contribution margin. Its placeholder shows how it will connect to the same restaurant workspace.</p><a class="text-link" href="{% url 'menu-profit-preview' %}">Preview the upcoming tool <span>→</span></a></div><a href="{% url 'menu-profit-preview' %}" class="coming-arrow" aria-label="Preview Menu and Profit">↗</a></article>
+    </section>
+    <section class="how-section" id="how-it-works"><div><p class="eyebrow"><span class="eyebrow-dot"></span> ONE CONNECTED WORKSPACE</p><h2>Useful on its own.<br>Better as your toolkit grows.</h2></div><p>Each Appertivo tool is designed around a specific restaurant job. As tools become available, they can build on shared restaurant context—so you can move from market insight to menu decisions without starting over.</p><a class="text-link" href="{% url 'product-demo' %}">See the workspace demo <span>→</span></a></section>
+  </main>
+  <footer><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>Appertivo</span></a><p>Practical tools for the people behind independent restaurants.</p><span class="footer-tag">APPERTIVO 2027</span></footer>
+  <script>
+    (() => {
+      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      document.addEventListener('click', (event) => {
+        const element = event.target.closest('[data-track]');
+        if (!element || !csrf) return;
+        fetch('/events/track/', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}, body: JSON.stringify({event_type: element.dataset.track, element: element.getAttribute('href') || element.tagName.toLowerCase()})});
+      });
+    })();
+  </script>
+</body>
+</html>

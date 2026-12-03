@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load humanize %}
+{% block content %}
+<div class="module">
+  <h2>Platform overview</h2>
+  <div class="stat-grid">
+    <div><strong>{{ total_users|intcomma }}</strong><span>Users</span></div>
+    <div><strong>{{ total_restaurants|intcomma }}</strong><span>Restaurants</span></div>
+    <div><strong>{{ estimated_ai_cost|default:"—" }}</strong><span>Estimated AI cost (USD)</span></div>
+    <div><strong>{{ failed_requests|intcomma }}</strong><span>Failed requests</span></div>
+    <div><strong>{{ places_requests|intcomma }}</strong><span>Google Places requests</span></div>
+    <div><strong>{{ outscraper_requests|intcomma }}</strong><span>Outscraper requests</span></div>
+  </div>
+</div>
+<div class="dashboard-columns">
+  <div class="module"><h2>Recent activity</h2><table><thead><tr><th>Time</th><th>Event</th><th>User</th><th>Restaurant</th></tr></thead><tbody>{% for event in recent_activity %}<tr><td>{{ event.created_at|date:"M j, H:i" }}</td><td>{{ event.event_type }}</td><td>{{ event.user|default:"—" }}</td><td>{{ event.restaurant|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4">No activity yet.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="module"><h2>Recent AI requests</h2><table><thead><tr><th>Time</th><th>Provider / model</th><th>Status</th><th>Tokens</th><th>Cost</th></tr></thead><tbody>{% for item in recent_ai %}<tr><td>{{ item.created_at|date:"M j, H:i" }}</td><td>{{ item.provider }} / {{ item.model }}</td><td>{{ item.status }}</td><td>{{ item.total_tokens|default:"—" }}</td><td>{{ item.estimated_cost_usd|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5">No AI requests yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="module"><h2>Provider usage</h2>{% for row in provider_usage %}<p>{{ row.provider }}: {{ row.total }}</p>{% empty %}<p>No provider usage recorded.</p>{% endfor %}</div>
+<div class="module"><h2>Data freshness</h2><p>Latest Google Places snapshot: {% if latest_place_snapshot %}{{ latest_place_snapshot.retrieved_at|date:"M j, Y H:i" }} ({{ latest_place_snapshot.restaurant }}){% else %}none recorded{% endif %}</p><p>Latest review retrieval: {% if latest_review %}{{ latest_review.retrieved_at|date:"M j, Y H:i" }} ({{ latest_review.restaurant }}){% else %}none recorded{% endif %}</p></div>
+<div class="module"><h2>Recently uploaded documents</h2><table><thead><tr><th>File</th><th>Restaurant</th><th>Uploaded</th></tr></thead><tbody>{% for doc in recent_documents %}<tr><td>{{ doc.original_name }}</td><td>{{ doc.restaurant|default:"—" }}</td><td>{{ doc.uploaded_at|date:"M j, H:i" }}</td></tr>{% empty %}<tr><td colspan="3">No documents uploaded.</td></tr>{% endfor %}</tbody></table></div>
+<style>.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.stat-grid div{padding:16px;background:#faf7f0;border-radius:8px}.stat-grid strong,.stat-grid span{display:block}.stat-grid strong{font-size:1.5rem;color:#292823}.stat-grid span{color:#706a5d}.dashboard-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:18px}</style>
+{% endblock %}
