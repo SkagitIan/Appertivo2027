@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite
+.env
+.env.*
+!.env.example
+media/
+staticfiles/
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+workflow_server*.log
