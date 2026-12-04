@@ -1,0 +1,224 @@
+{
+  "name": "Harbor & Pine",
+  "location": "Northwest Washington",
+  "date": "2026-12-04",
+  "partial": true,
+  "subject_items": [
+    {
+      "name": "Crispy Oysters",
+      "category": "Starters"
+    },
+    {
+      "name": "Crab Cakes",
+      "category": "Starters"
+    },
+    {
+      "name": "Smoked Wings",
+      "category": "Starters"
+    },
+    {
+      "name": "Soft Pretzel",
+      "category": "Starters"
+    },
+    {
+      "name": "Turkey Melt",
+      "category": "Sandwiches"
+    },
+    {
+      "name": "Roasted Garlic Sauce",
+      "category": "Pantry",
+      "price": "$10"
+    }
+  ],
+  "competitors": [
+    {
+      "name": "Alder Street Pub",
+      "items": []
+    },
+    {
+      "name": "North Line Pizza",
+      "items": [
+        {
+          "name": "Margherita",
+          "category": "Pizza",
+          "price": ""
+        },
+        {
+          "name": "Pepperoni",
+          "category": "Pizza",
+          "price": ""
+        },
+        {
+          "name": "Lunch Special",
+          "category": "Specials",
+          "price": "$12"
+        },
+        {
+          "name": "Soft Pretzel",
+          "category": "Starters",
+          "price": "$9"
+        }
+      ]
+    },
+    {
+      "name": "The Lantern Room",
+      "items": [
+        {
+          "name": "Deviled Eggs",
+          "category": "Starters",
+          "price": ""
+        },
+        {
+          "name": "Burrata",
+          "category": "Starters",
+          "price": ""
+        },
+        {
+          "name": "Caesar Salad",
+          "category": "Salads",
+          "price": ""
+        }
+      ]
+    },
+    {
+      "name": "Cedar Hall",
+      "items": []
+    },
+    {
+      "name": "Maple House Tavern",
+      "items": [
+        {
+          "name": "Biscuits & Gravy",
+          "category": "Breakfast",
+          "price": ""
+        },
+        {
+          "name": "French Toast",
+          "category": "Breakfast",
+          "price": ""
+        }
+      ]
+    },
+    {
+      "name": "Saltwater Kitchen",
+      "items": [
+        {
+          "name": "Onion Rings",
+          "category": "Sides",
+          "price": "$8"
+        },
+        {
+          "name": "Grain Bowl",
+          "category": "Mains",
+          "price": "$16"
+        }
+      ]
+    },
+    {
+      "name": "Morning Ferry Café",
+      "items": []
+    },
+    {
+      "name": "The Scoreboard Grill",
+      "items": []
+    },
+    {
+      "name": "Pinecrest Pub",
+      "items": [
+        {
+          "name": "Bacon Cheeseburger",
+          "category": "Burgers",
+          "price": "$16"
+        },
+        {
+          "name": "Mushroom Burger",
+          "category": "Burgers",
+          "price": "$16"
+        }
+      ]
+    },
+    {
+      "name": "The Mill House",
+      "items": []
+    },
+    {
+      "name": "Juniper Bar",
+      "items": []
+    },
+    {
+      "name": "West Dock Café",
+      "items": []
+    }
+  ],
+  "comparisons": [
+    {
+      "title": "Soft Pretzel",
+      "detail": "Soft Pretzel · North Line Pizza",
+      "price": "$9",
+      "subject_price": ""
+    }
+  ],
+  "menu_facts": [
+    {
+      "title": "Menu coverage",
+      "detail": "The sample compared 5 of 12 selected competitors and normalized 110 menu records for the subject. Browse shows a short selection of dishes.",
+      "note": "Some categories and restaurants have incomplete coverage."
+    },
+    {
+      "title": "No matched price comparisons",
+      "detail": "The sample has 13 priced records for the subject and 155 across competitors. There were no like-for-like price comparisons."
+    }
+  ],
+  "reviews": [
+    {
+      "title": "Recent guest ratings",
+      "detail": "4.4 out of 5 across 5 sampled ratings.",
+      "note": "The test run capped reviews at five per business."
+    }
+  ],
+  "market": [
+    {
+      "title": "Seasonal events create a reason to visit",
+      "detail": "The example market calendar lists seasonal festivals and a weekly outdoor market.",
+      "note": "Event listings establish dates and occasions. Restaurant traffic is unmeasured."
+    },
+    {
+      "title": "Local food is part of the visitor pitch",
+      "detail": "The example visitor guide features farm shops, local ingredients, and independent restaurants.",
+      "note": "The guide shows how the area is promoted."
+    }
+  ],
+  "ideas": [
+    {
+      "key": "retail",
+      "title": "Give house sauces a spot at checkout",
+      "detail": "The example restaurant already sells a house sauce, so it has a product it can test with dine-in guests.",
+      "action": "Put one sauce near the register for two weeks and count the jars sold."
+    },
+    {
+      "key": "seafood",
+      "title": "Test a seafood starter feature",
+      "detail": "Crispy oysters and crab cakes give the restaurant two ways to feature seafood.",
+      "action": "Feature one starter and track how often it is ordered with a drink."
+    },
+    {
+      "key": "events",
+      "title": "Try a special during a local event",
+      "detail": "The example market calendar lists a seasonal festival.",
+      "action": "Run one limited special and compare covers and prep needs with a similar weekend."
+    }
+  ],
+  "highlights": [
+    {
+      "title": "Give house sauces a spot at checkout",
+      "detail": "The example restaurant already sells a house sauce, so it has a product it can test with dine-in guests.",
+      "action": "Put one sauce near the register for two weeks and count the jars sold."
+    },
+    {
+      "title": "Test a seafood starter feature",
+      "detail": "Crispy oysters and crab cakes give the restaurant two ways to feature seafood.",
+      "action": "Feature one starter and track how often it is ordered with a drink."
+    }
+  ],
+  "price_comparisons": []
+}

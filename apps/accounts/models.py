@@ -29,3 +29,21 @@ class OrganizationMembership(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["organization", "user"], name="unique_organization_member")]
 
+
+
+class ToolAccess(models.Model):
+    class Tool(models.TextChoices):
+        COMPETITIVE_ANALYSIS = "competitive_analysis", "Competitive Analysis"
+
+    restaurant = models.ForeignKey(
+        "restaurants.Restaurant", on_delete=models.CASCADE, related_name="tool_access"
+    )
+    tool = models.CharField(max_length=40, choices=Tool.choices)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["restaurant", "tool"], name="unique_restaurant_tool_access"),
+        ]
+
+    def __str__(self):
+        return f"{self.restaurant} · {self.get_tool_display()}"

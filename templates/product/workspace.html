@@ -1,0 +1,149 @@
+{% extends "product/base.html" %}
+{% block title %}{% firstof report.name restaurant.name "Workspace" %} · Appertivo{% endblock %}
+{% block header_action %}
+  {% if example %}
+    {% if user.is_authenticated %}<a href="{% url 'product-workspace' %}" class="chip">My workspace</a>
+    {% else %}<a href="{% url 'product-signup' %}" class="primary header-cta">Sign up</a>{% endif %}
+  {% else %}<form action="{% url 'product-logout' %}" method="post">{% csrf_token %}<button class="chip" type="submit">Log out</button></form>{% endif %}
+{% endblock %}
+{% block body %}
+<main class="main" id="workspace" data-storage-key="{{ storage_key }}">
+  {% if restaurants|length > 1 %}
+    <form class="restaurant-picker" method="get">
+      <label for="restaurant">Restaurant</label>
+      <select id="restaurant" name="restaurant">
+        {% for option in restaurants %}<option value="{{ option.pk }}" {% if option == restaurant %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+      <button class="chip" type="submit">Switch</button>
+    </form>
+  {% endif %}
+  {% if report or unlocked %}
+    <div data-report>
+      <section class="report-section" id="overview" data-section tabindex="-1" aria-labelledby="overview-title">
+        <div class="hero">
+          <div class="eyebrow">{% if example %}Example report · Fictional restaurant{% else %}Competitive analysis{% endif %}</div>
+          <h1 id="overview-title">{% firstof report.name restaurant.name %}</h1>
+          {% if report.location %}<p>{{ report.location }}</p>{% endif %}
+          {% if report.date %}<p class="hero-meta">Snapshot · {{ report.date }}{% if report.partial %} · Partial coverage{% endif %}</p>{% endif %}
+        </div>
+        {% if report %}
+          <section class="panel">
+            <h2>Explore your report</h2>
+            <div class="metrics">
+              <a href="#competitors"><strong>{{ report.competitors|length }}</strong>Competitors</a>
+              <a href="#menu"><strong>{{ report.subject_items|length }}</strong>{% if example %}Sample dishes{% else %}Your menu items{% endif %}</a>
+              <a href="#ideas"><strong>{{ report.ideas|length }}</strong>Ideas</a>
+            </div>
+          </section>
+          {% if active %}<p class="notice" role="status">A new report is in progress. You can still explore this snapshot.</p>{% endif %}
+          {% if report.highlights %}
+            <h2 class="section-title">What stands out</h2>
+            {% for card in report.highlights %}{% include "product/card.html" %}{% endfor %}
+          {% endif %}
+          <h2 class="section-title">Guest feedback</h2>
+          {% for card in report.reviews %}{% include "product/card.html" %}{% empty %}<p class="notice">Guest feedback is unavailable in this report.</p>{% endfor %}
+        {% elif active %}
+          <p class="notice" role="status">Your competitive report is being prepared. Explore the sections while the research runs.</p>
+        {% else %}
+          <p class="notice">Competitive Analysis is unlocked. Your report will appear here when it’s available.</p>
+        {% endif %}
+        {% if not example %}<a class="secondary" href="{% url 'product-example' %}">Explore an example report</a>{% endif %}
+      </section>
+      <section class="report-section" id="menu" data-section tabindex="-1" aria-labelledby="menu-title">
+        <div class="pagehead"><h1 id="menu-title">Menu intelligence</h1></div>
+        {% if report %}
+          <div class="seg" role="group" aria-label="Menu views" data-menu-controls hidden>
+            <button type="button" data-menu-view="menu-insights" aria-pressed="true">Insights</button>
+            <button type="button" data-menu-view="menu-pricing" aria-pressed="false">Pricing</button>
+            <button type="button" data-menu-view="menu-browse" aria-pressed="false">Browse</button>
+          </div>
+          <div id="menu-insights" data-menu-panel>
+            {% for card in report.menu_facts %}{% include "product/card.html" %}{% empty %}<p class="notice">Menu findings are unavailable in this report.</p>{% endfor %}
+            {% if report.comparisons %}
+              <section class="panel">
+                <h2>Comparable dishes</h2>
+                {% for row in report.comparisons %}{% include "product/dish_match.html" %}{% endfor %}
+              </section>
+            {% endif %}
+          </div>
+          <div id="menu-pricing" data-menu-panel>
+            <section class="panel">
+              <h2>Like-for-like prices</h2>
+              {% for row in report.price_comparisons %}{% include "product/dish_match.html" %}
+              {% empty %}<p>No matched price comparisons are available in this report. You can still browse captured dishes and their listed prices.</p>{% endfor %}
+            </section>
+            <section class="panel" data-price-scenario hidden>
+              <h2>Test a price</h2>
+              <p class="small">Enter a reference price for a dish you consider comparable, then adjust your proposed price.</p>
+              <label for="reference-price">Reference price ($)</label>
+              <input id="reference-price" type="number" min="0.01" max="1000" step="0.01" inputmode="decimal">
+              <div data-price-controls hidden>
+                <label for="proposed-price">Proposed price <output id="proposed-amount" for="proposed-price"></output></label>
+                <input id="proposed-price" type="range" min="0.25" step="0.25">
+                <p class="small" id="price-difference"></p>
+              </div>
+            </section>
+          </div>
+          <div id="menu-browse" data-menu-panel>
+            <section class="panel">
+              <h2>{{ report.name }}</h2>
+              {% include "product/menu_list.html" with items=report.subject_items %}
+            </section>
+          </div>
+        {% else %}
+          <p class="notice">{% if active %}Menu results will appear as the restaurant research and analysis finish.{% else %}Menu results will appear with your report.{% endif %}</p>
+        {% endif %}
+      </section>
+      <section class="report-section" id="competitors" data-section tabindex="-1" aria-labelledby="competitors-title">
+        <div class="pagehead"><h1 id="competitors-title">Your competitors</h1></div>
+        {% for competitor in report.competitors %}
+        <details class="panel detail-card">
+          <summary><span><strong>{{ competitor.name }}</strong><small>{{ competitor.label|default:"Selected competitor" }} · {% if competitor.items %}Menu available{% else %}Menu unavailable{% endif %}</small></span></summary>
+          <div class="detail-content">{% include "product/menu_list.html" with items=competitor.items %}</div>
+        </details>
+        {% empty %}<p class="notice">{% if active and not report %}The competitor list will appear once the comparison is ready.{% else %}No competitor results are available yet.{% endif %}</p>{% endfor %}
+      </section>
+      <section class="report-section" id="market" data-section tabindex="-1" aria-labelledby="market-title">
+        <div class="pagehead"><h1 id="market-title">Local market</h1></div>
+        {% for card in report.market %}{% include "product/card.html" %}{% empty %}<p class="notice">{% if active and not report %}Market findings will appear with your report.{% else %}No market findings are available yet.{% endif %}</p>{% endfor %}
+      </section>
+      <section class="report-section" id="ideas" data-section tabindex="-1" aria-labelledby="ideas-title">
+        <div class="pagehead"><h1 id="ideas-title">Ideas to test</h1></div>
+        {% if report.ideas %}
+          <button type="button" class="chip saved-filter" aria-pressed="false" data-saved-filter hidden>Saved only</button>
+          <p class="notice" data-saved-empty hidden>You haven’t saved any ideas yet.</p>
+        {% endif %}
+        {% for card in report.ideas %}{% include "product/card.html" %}{% empty %}<p class="notice">{% if active and not report %}Ideas will appear after the findings are ready.{% else %}No ideas are available yet.{% endif %}</p>{% endfor %}
+      </section>
+    </div>
+  {% else %}
+    <div class="hero">
+      <div class="eyebrow">Your restaurant</div>
+      <h1>{{ restaurant.name|default:"Your workspace" }}</h1>
+      {% if not restaurant %}<p>No restaurant is linked to this account yet.</p>{% endif %}
+    </div>
+    <section class="panel">
+      <h2>Competitive Analysis</h2>
+      <p class="status-label">Locked</p>
+      <p>Compare nearby menus, guest feedback, and market activity.</p>
+      <a href="{% url 'product-example' %}" class="primary">Explore an example report</a>
+    </section>
+  {% endif %}
+  {% if not example %}
+    <details class="panel detail-card workspace-tools" id="tools">
+      <summary><span><strong>Workspace tools</strong><small>Menu &amp; Profit · Coming soon</small></span></summary>
+      <div class="detail-content"><p>Menu &amp; Profit will use the restaurant and menu context in this workspace to look at costs, pricing, and margins.</p></div>
+    </details>
+  {% endif %}
+</main>
+{% if report or unlocked %}
+<nav class="bottom-nav" aria-label="Report sections">
+  {% for id, label in sections %}
+  <a href="#{{ id }}" data-section-link>
+    {% include "product/icon.html" with icon=id %}
+    <span>{{ label }}</span>
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% endblock %}

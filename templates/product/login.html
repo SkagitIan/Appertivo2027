@@ -1,0 +1,17 @@
+{% extends "product/base.html" %}
+{% block title %}{% if signup %}Sign up{% else %}Log in{% endif %} · Appertivo{% endblock %}
+{% block body %}
+<main class="main">
+  <div class="hero">
+    {% if signup %}<h1>Set up your restaurant</h1>{% else %}<h1>Log in to your workspace</h1>{% endif %}
+  </div>
+  <form class="panel account-form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="primary">{% if signup %}Create workspace{% else %}Log in{% endif %}</button>
+  </form>
+  {% if signup %}<p>Already have an account? <a href="{% url 'product-login' %}">Log in</a></p>
+  {% else %}<p>New to Appertivo? <a href="{% url 'product-signup' %}">Sign up</a></p>{% endif %}
+</main>
+{% endblock %}

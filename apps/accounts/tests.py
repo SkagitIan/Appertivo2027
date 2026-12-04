@@ -13,14 +13,14 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(response, 'href="/tools/restaurant-competitive-analysis/"')
         self.assertContains(response, 'data-track="cta_click"')
 
-    def test_product_demo_and_menu_profit_preview_share_workspace_navigation(self):
+    def test_product_demo_uses_new_report_navigation_and_legacy_preview_still_opens(self):
         report = self.client.get("/tools/restaurant-competitive-analysis/")
         self.assertEqual(report.status_code, 200)
-        self.assertContains(report, "DEMO REPORT · SAMPLE CONTENT")
+        self.assertContains(report, "Example report · Fictional restaurant")
         self.assertContains(report, "Competitors")
         self.assertContains(report, "Guest feedback")
-        self.assertContains(report, "Local presence")
-        self.assertContains(report, "All restaurants, ratings, findings, and comparisons on this page are fictional sample content.")
+        self.assertContains(report, "Report sections")
+        self.assertContains(report, "What stands out")
 
         menu_preview = self.client.get("/tools/menu-profit/")
         self.assertEqual(menu_preview.status_code, 200)

@@ -1,0 +1,17 @@
+{% if items %}
+<div class="menu-search-box" data-menu-list>
+  <label>Find a dish <input type="search" placeholder="Search by dish or category" data-menu-search></label>
+  <p class="small" data-no-matches hidden>No dishes match your search.</p>
+  <ul class="menu-list">
+    {% for item in items %}
+    <li data-menu-item>
+      <span><strong>{{ item.name }}</strong><small>{{ item.category }}</small></span>
+      <span>{% if item.price %}{{ item.price }}{% else %}<small>Price unavailable</small>{% endif %}</span>
+      {% if item.source %}<a href="{{ item.source }}" target="_blank" rel="noopener noreferrer">Menu source<span class="sr-only"> for {{ item.name }}</span></a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+<p class="small">No menu items available for this restaurant.</p>
+{% endif %}

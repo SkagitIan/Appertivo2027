@@ -1,0 +1,5 @@
+<details class="price-row">
+  <summary>{{ row.title }} <small>{{ row.detail }}</small></summary>
+  <p>Your price · {{ row.subject_price|default:"Unavailable" }}</p>
+  <p>Competitor price · {{ row.price|default:"Unavailable" }}</p>
+</details>

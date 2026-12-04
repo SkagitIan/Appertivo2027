@@ -1,0 +1,16 @@
+<details class="panel detail-card">
+  <summary>
+    <span><strong>{{ card.title }}</strong>{% if card.summary %}<small>{{ card.summary }}</small>{% endif %}</span>
+  </summary>
+  <div class="detail-content">
+    <p>{{ card.detail }}</p>
+    {% if card.action %}<h3>What to try</h3><p>{{ card.action }}</p>{% endif %}
+    {% if card.note %}<p class="small">{{ card.note }}</p>{% endif %}
+    {% if card.sources %}
+      <ul class="source-list">
+        {% for url in card.sources %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">Source {{ forloop.counter }} · {{ url|truncatechars:55 }}</a></li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% if card.key %}<button type="button" class="chip" data-save="{{ card.key }}" aria-pressed="false">Save idea</button>{% endif %}
+  </div>
+</details>
