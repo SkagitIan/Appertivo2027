@@ -4,23 +4,29 @@
 "Coming soon" so the app never implies a tool exists that has not been built.
 """
 
+from decimal import Decimal
+
+# Prices are display-only until Stripe is connected (see billing.py). They match the public pricing section.
+FULL_TOOLKIT = {"key": "full_toolkit", "title": "Full toolkit", "price": Decimal("79"),
+                "description": "Competitive Analysis, PriceWatcher, and Menu Analysis together."}
+
 TOOLS = [
-    {"key": "competitive", "icon": "query_stats", "title": "Competitive Analysis", "available": True,
+    {"key": "competitive", "free": False, "price": Decimal("49"), "icon": "query_stats", "title": "Competitive Analysis", "available": True,
      "description": "See how your restaurant compares with nearby competitors.",
      "cta": "See a sample report", "status": "Sample report", "url_name": "app-competitive"},
-    {"key": "pricewatcher", "icon": "receipt_long", "title": "PriceWatcher", "available": False,
+    {"key": "pricewatcher", "free": False, "price": Decimal("29"), "icon": "receipt_long", "title": "PriceWatcher", "available": False,
      "description": "Track cost spikes and compare supplier prices.",
      "cta": "Upload an invoice", "status": "Coming soon", "url_name": "app-tool"},
-    {"key": "menu", "icon": "restaurant_menu", "title": "Menu Analysis", "available": False,
+    {"key": "menu", "free": False, "price": Decimal("29"), "icon": "restaurant_menu", "title": "Menu Analysis", "available": False,
      "description": "Find the pricing, margin, and menu changes worth making.",
      "cta": "Upload your menu", "status": "Coming soon", "url_name": "app-tool"},
-    {"key": "specials", "icon": "auto_awesome", "title": "Generate Specials", "available": False,
+    {"key": "specials", "free": True, "price": Decimal("0"), "icon": "auto_awesome", "title": "Generate Specials", "available": False,
      "description": "Turn the ingredients you have into tonight's special.",
      "cta": "Draft a special", "status": "Coming soon", "url_name": "app-tool"},
-    {"key": "links", "icon": "link", "title": "Track Links", "available": False,
+    {"key": "links", "free": True, "price": Decimal("0"), "icon": "link", "title": "Track Links", "available": False,
      "description": "See which campaigns actually bring guests back.",
      "cta": "Create a tracking link", "status": "Coming soon", "url_name": "app-tool"},
-    {"key": "delivery", "icon": "compare_arrows", "title": "Delivery Comparisons", "available": False,
+    {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "compare_arrows", "title": "Delivery Comparisons", "available": False,
      "description": "See what delivery apps really cost you.",
      "cta": "Compare delivery fees", "status": "Coming soon", "url_name": "app-tool"},
 ]
@@ -43,3 +49,16 @@ SOON_PAGES = {
                  "intro": "Delivery Comparisons is designed to show how each delivery service's fees affect your margins.",
                  "first_step": "Compare delivery fees", "detail": "Enter your typical order and compare what each service takes."},
 }
+
+
+FREE_KEYS = [tool["key"] for tool in TOOLS if tool["free"]]
+PAID_KEYS = [tool["key"] for tool in TOOLS if not tool["free"]]
+TOOLS_BY_KEY = {tool["key"]: tool for tool in TOOLS}
+
+
+def monthly_total(paid_keys):
+    """Price of the chosen paid tools. Picking all of them costs the bundle price, not the sum."""
+    chosen = {key for key in paid_keys if key in PAID_KEYS}
+    if chosen == set(PAID_KEYS):
+        return FULL_TOOLKIT["price"]
+    return sum((TOOLS_BY_KEY[key]["price"] for key in chosen), Decimal("0"))

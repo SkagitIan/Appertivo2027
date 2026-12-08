@@ -1,0 +1,180 @@
+"""Onboarding: find the restaurant, confirm it, load its foundation data, choose tools.
+
+Provider calls stay in apps.integrations.services.places; these views only parse requests,
+check permissions, and shape responses.
+"""
+import json
+import re
+import uuid
+
+import requests
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+
+from apps.competitive_analysis.services.policies import DataPolicyBlocked
+from apps.integrations.services.places import GooglePlacesService, IntegrationNotConfigured
+
+from .forms import ManualRestaurantForm
+from .services import (
+    RestaurantAlreadyClaimed, claim_google_place, create_owner_restaurant, foundation_status, google_identity,
+    load_foundation, places_attribution, primary_restaurant, save_tool_selections, tool_statuses,
+)
+from .tool_catalog import FREE_KEYS, FULL_TOOLKIT, PAID_KEYS, TOOLS, TOOLS_BY_KEY
+
+PLACE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{10,255}$")
+MAX_REMEMBERED_SUGGESTIONS = 60
+SEARCH_UNAVAILABLE = "Search isn't available right now. You can enter your restaurant manually."
+SEARCH_LIMIT = "You've reached the search limit for now. Please enter your restaurant manually."
+
+
+def _session_token(request):
+    return request.session.setdefault("places_session_token", str(uuid.uuid4()))
+
+
+def _clear_search_session(request):
+    for key in ("places_session_token", "places_suggestions", "places_ac_count"):
+        request.session.pop(key, None)
+
+
+def _tool_picker_context(request, restaurant):
+    prefilled = request.session.get("interest_tool", "")
+    prefilled_keys = set(PAID_KEYS) if prefilled == FULL_TOOLKIT["key"] else ({prefilled} if prefilled in PAID_KEYS else set())
+    selected = {key for key, status in tool_statuses(restaurant.organization).items() if status == "selected"} if restaurant else set()
+    return {
+        "free_tools": [TOOLS_BY_KEY[key] for key in FREE_KEYS],
+        "paid_tools": [{**TOOLS_BY_KEY[key], "checked": key in prefilled_keys or key in selected} for key in PAID_KEYS],
+        "bundle": FULL_TOOLKIT,
+        "bundle_checked": set(PAID_KEYS) <= (prefilled_keys | selected),
+        "prefilled": prefilled in PAID_KEYS or prefilled == FULL_TOOLKIT["key"],
+    }
+
+
+@login_required
+def page(request):
+    restaurant = primary_restaurant(request.user)
+    wants_tools = request.GET.get("step") == "tools"
+    if restaurant and not wants_tools:
+        return redirect("app-overview")
+    status = foundation_status(restaurant) if restaurant else None
+    context = {
+        "step": "tools" if restaurant else "find",
+        "restaurant": restaurant,
+        "session_token": _session_token(request) if not restaurant else "",
+        "attribution": places_attribution(),
+        "manual_form": ManualRestaurantForm(),
+        "autoload_foundation": bool(restaurant and status and status["state"] in ("pending", "stale")),
+        **_tool_picker_context(request, restaurant),
+    }
+    return render(request, "workspace/onboarding.html", context)
+
+
+@login_required
+@require_GET
+@never_cache
+def autocomplete(request):
+    query = request.GET.get("q", "").strip()
+    attribution = places_attribution()
+    if len(query) < 3:
+        return JsonResponse({"results": [], "attribution": attribution})
+    count = request.session.get("places_ac_count", 0)
+    if count >= settings.ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION:
+        return JsonResponse({"error": SEARCH_LIMIT}, status=429)
+    request.session["places_ac_count"] = count + 1
+    try:
+        suggestions = GooglePlacesService().autocomplete(query, session_token=_session_token(request))
+    except (IntegrationNotConfigured, DataPolicyBlocked, requests.RequestException, ValueError):
+        return JsonResponse({"error": SEARCH_UNAVAILABLE}, status=503)
+    remembered = request.session.setdefault("places_suggestions", {})
+    results = []
+    for suggestion in suggestions:
+        prediction = suggestion.get("placePrediction") or {}
+        place_id = prediction.get("placeId", "")
+        if not PLACE_ID_PATTERN.match(place_id):
+            continue
+        structured = prediction.get("structuredFormat") or {}
+        name = (structured.get("mainText") or {}).get("text") or (prediction.get("text") or {}).get("text", "")
+        address = (structured.get("secondaryText") or {}).get("text", "")
+        remembered[place_id] = {"name": name[:200], "address": address[:300]}
+        results.append({"place_id": place_id, "name": name[:200], "address": address[:300]})
+    while len(remembered) > MAX_REMEMBERED_SUGGESTIONS:
+        remembered.pop(next(iter(remembered)))
+    request.session.modified = True
+    return JsonResponse({"results": results, "attribution": attribution})
+
+
+def _json_body(request):
+    try:
+        data = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+@login_required
+@require_POST
+def confirm(request):
+    existing = primary_restaurant(request.user)
+    if existing:
+        return JsonResponse({"ok": True, "restaurant": existing.name})
+    place_id = str(_json_body(request).get("place_id", ""))
+    # Only places this visitor was actually shown can be claimed.
+    suggestion = request.session.get("places_suggestions", {}).get(place_id)
+    if not suggestion:
+        return JsonResponse({"ok": False, "error": "Please search for your restaurant again."}, status=400)
+    try:
+        restaurant = claim_google_place(request.user, place_id, suggestion["name"] or "My restaurant")
+    except RestaurantAlreadyClaimed:
+        return JsonResponse({
+            "ok": False,
+            "error": "This restaurant is already linked to another Appertivo account. If that's a mistake, please contact the Appertivo team.",
+        }, status=409)
+    return JsonResponse({"ok": True, "restaurant": restaurant.name, "address": suggestion["address"]})
+
+
+@login_required
+@require_POST
+def foundation(request):
+    restaurant = primary_restaurant(request.user)
+    if restaurant is None:
+        return JsonResponse({"ok": False, "error": "Confirm your restaurant first."}, status=400)
+    ok, message = load_foundation(restaurant, session_token=request.session.get("places_session_token"))
+    if ok:
+        _clear_search_session(request)
+        return JsonResponse({"ok": True, "message": message})
+    return JsonResponse({"ok": False, "error": message}, status=502)
+
+
+@login_required
+@require_POST
+def manual(request):
+    if primary_restaurant(request.user):
+        return redirect("app-overview")
+    form = ManualRestaurantForm(request.POST)
+    if not form.is_valid():
+        return render(request, "workspace/onboarding.html", {
+            "step": "find", "restaurant": None, "session_token": _session_token(request), "attribution": places_attribution(),
+            "manual_form": form, "show_manual": True, "autoload_foundation": False, **_tool_picker_context(request, None),
+        })
+    data = form.cleaned_data
+    create_owner_restaurant(request.user, data["name"], address=data["address"], city=data["city"], region=data["region"])
+    _clear_search_session(request)
+    return redirect(f"{request.path.rsplit('manual/', 1)[0]}?step=tools")
+
+
+@login_required
+@require_POST
+def tools(request):
+    restaurant = primary_restaurant(request.user)
+    if restaurant is None:
+        return redirect("onboarding")
+    skipped = bool(request.POST.get("skip"))
+    requested = [] if skipped else request.POST.getlist("tools") + (["full_toolkit"] if request.POST.get("bundle") else [])
+    result = save_tool_selections(restaurant.organization, requested,
+                                  prefilled_key=request.session.pop("interest_tool", None))
+    messages.success(request, result.message)
+    return redirect("app-overview")

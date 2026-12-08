@@ -119,7 +119,7 @@ AI_COST_PER_MILLION_TOKENS = {
     "gemini": {"input": os.getenv("GEMINI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("GEMINI_OUTPUT_COST_PER_MILLION", "")},
 }
 PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
-PLACES_API_BASE_URL = "https://places.googleapis.com/v1"
+PLACES_API_BASE_URL = os.getenv("PLACES_API_BASE_URL", "https://places.googleapis.com/v1")
 PLACES_STORE_RAW_RESPONSES = os.getenv("PLACES_STORE_RAW_RESPONSES", "true" if APPERTIVO_INTERNAL_TOOL_MODE else "false").lower() == "true"
 # Autocomplete returns prediction fields, not Place fields. Keep this mask small for the selector.
 PLACES_AUTOCOMPLETE_FIELDS = os.getenv("PLACES_AUTOCOMPLETE_FIELDS", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat")
@@ -127,7 +127,11 @@ PLACES_AUTOCOMPLETE_FIELDS = os.getenv("PLACES_AUTOCOMPLETE_FIELDS", "suggestion
 PLACES_TEXT_SEARCH_FIELDS = os.getenv("PLACES_TEXT_SEARCH_FIELDS", "places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.primaryType,places.primaryTypeDisplayName,places.types,places.businessStatus,places.googleMapsUri,places.websiteUri,places.priceLevel,places.rating,places.userRatingCount")
 # Place Details is the authoritative subject/competitor snapshot. Reviews are intentionally excluded because Outscraper is the review source.
 PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,formattedAddress,shortFormattedAddress,addressComponents,postalAddress,location,viewport,plusCode,types,primaryType,primaryTypeDisplayName,businessStatus,googleMapsUri,googleMapsLinks,websiteUri,nationalPhoneNumber,internationalPhoneNumber,openingDate,timeZone,utcOffsetMinutes,regularOpeningHours,regularSecondaryOpeningHours,currentOpeningHours,currentSecondaryOpeningHours,priceLevel,priceRange,rating,userRatingCount,dineIn,takeout,delivery,reservable,outdoorSeating,parkingOptions,paymentOptions,accessibilityOptions,servesBeer,servesWine,servesCocktails,servesCoffee,servesBreakfast,servesBrunch,servesLunch,servesDinner,servesDessert,servesVegetarianFood,goodForChildren,goodForGroups,goodForWatchingSports,liveMusic,allowsDogs,menuForChildren,pureServiceAreaBusiness,editorialSummary")
-PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", "86400"))
+# Serve a stored Place Details snapshot for as long as the retention policy allows (30 days) so repeat
+# lookups of the same place_id never trigger another paid call. Cache expiry is capped at retention expiry.
+PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", str(30 * 24 * 3600)))
+# Autocomplete requests allowed per onboarding session (bounds cost from one visitor).
+ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION = int(os.getenv("ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION", "25"))
 PLACES_ESTIMATED_COST_USD = os.getenv("PLACES_ESTIMATED_COST_USD", "")
 PLACES_DETAILS_ESTIMATED_COST_USD = os.getenv("PLACES_DETAILS_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
 PLACES_TEXT_SEARCH_ESTIMATED_COST_USD = os.getenv("PLACES_TEXT_SEARCH_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)

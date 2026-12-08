@@ -2,13 +2,6 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
-from django.db import transaction
-from django.utils.crypto import get_random_string
-from django.utils.text import slugify
-
-from apps.restaurants.models import Restaurant
-
-from .models import Organization, OrganizationMembership
 
 User = get_user_model()
 
@@ -36,16 +29,14 @@ class LoginForm(AuthenticationForm):
 
 
 class SignupForm(forms.Form):
+    """Account only. The restaurant is found and confirmed in the next step (onboarding)."""
+
     name = forms.CharField(label="Your name", max_length=160, widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "name", "placeholder": "Your name", "id": "auth-name"}))
-    restaurant_name = forms.CharField(label="Restaurant name", max_length=200, widget=forms.TextInput(attrs={"placeholder": "Your restaurant", "id": "auth-restaurant"}))
     email = forms.EmailField(label="Email address", max_length=150, widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@yourrestaurant.com", "id": "auth-email"}))
     password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password", "placeholder": "At least 8 characters", "id": "auth-password"}))
 
     def clean_name(self):
         return self.cleaned_data["name"].strip()
-
-    def clean_restaurant_name(self):
-        return self.cleaned_data["restaurant_name"].strip()
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -64,19 +55,6 @@ class SignupForm(forms.Form):
                 self.add_error("password", error)
         return cleaned
 
-    @transaction.atomic
     def save(self):
         data = self.cleaned_data
-        user = User.objects.create_user(username=data["email"], email=data["email"], password=data["password"], display_name=data["name"])
-        organization = Organization.objects.create(name=data["restaurant_name"], slug=self._unique_slug(data["restaurant_name"]), created_by=user)
-        OrganizationMembership.objects.create(organization=organization, user=user, role=OrganizationMembership.Role.OWNER)
-        Restaurant.objects.create(organization=organization, name=data["restaurant_name"], created_by=user)
-        return user
-
-    @staticmethod
-    def _unique_slug(name):
-        base = slugify(name)[:40] or "restaurant"
-        slug = base
-        while Organization.objects.filter(slug=slug).exists():
-            slug = f"{base}-{get_random_string(6, 'abcdefghijklmnopqrstuvwxyz0123456789')}"
-        return slug
+        return User.objects.create_user(username=data["email"], email=data["email"], password=data["password"], display_name=data["name"])

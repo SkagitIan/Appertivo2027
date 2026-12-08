@@ -59,6 +59,14 @@ This phase establishes the platform engine only: Django project configuration, P
 - Do not log credentials, authorization headers, passwords, full sensitive user submissions, or unredacted secrets.
 - Use retries only for transient failures; use explicit timeouts and configurable retry counts.
 
+## Onboarding and tool selection
+
+- Signup creates only the account. `/app/onboarding/` then finds the restaurant with Google Places Autocomplete (custom-styled, session token, per-session cap), the owner confirms, and one Place Details call stores the foundation data. Only place IDs the visitor was actually shown can be claimed; one Google place belongs to one account.
+- Run `python manage.py ensure_google_places_policy` (30-day retention by default; never overwrites an existing policy). The retention period is the product owner's choice and has not been reviewed against Google's current terms.
+- Autocomplete needs `GOOGLE_PLACES_API_KEY` and a configured `PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD` (or internal tool mode); Place Details needs `PLACES_DETAILS_ESTIMATED_COST_USD`.
+- Tool choices are saved in `workspace.ToolSelection`. The checkout is a mock (`apps/workspace/billing.py`): it records the selection and charges nothing. Replace it with Stripe Checkout later; do not imply a purchase happened.
+- Toasts (`static/site/js/toast.js`) report background actions; Django messages render through the same region.
+
 ## Data provenance rules
 
 - Preserve raw provider payloads separately from normalized canonical fields.

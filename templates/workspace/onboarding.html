@@ -1,0 +1,62 @@
+{% extends "site/base.html" %}
+{% block title %}Set up your restaurant | Appertivo{% endblock %}
+{% block shell %}
+<main class="onboarding" data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
+  data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}">
+  {% csrf_token %}
+  <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">appertivo<span>✦</span></a>
+
+  <section id="onb-find" class="onb-card"{% if step == "tools" %} hidden{% endif %}>
+    <p class="eyebrow">Step 1 of 2</p>
+    <h1>Find your restaurant.</h1>
+    <p class="onb-sub">Search by name. We'll use it to set up your restaurant's details.</p>
+
+    <div id="onb-search-wrap" class="onb-search">
+      <label for="onb-query" class="visually-hidden">Restaurant name</label>
+      <span class="material-symbols-rounded" aria-hidden="true">search</span>
+      <input id="onb-query" type="text" autocomplete="off" placeholder="Start typing your restaurant's name" role="combobox" aria-expanded="false" aria-controls="onb-results">
+      <ul id="onb-results" class="onb-results" role="listbox" hidden></ul>
+      <p id="onb-attrib" class="onb-attrib" hidden></p>
+    </div>
+
+    <div id="onb-confirm" class="onb-confirm" hidden>
+      <span class="material-symbols-rounded" aria-hidden="true">storefront</span>
+      <div><strong id="onb-confirm-name"></strong><p id="onb-confirm-address"></p></div>
+      <p class="onb-question">Is this your restaurant?</p>
+      <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">Yes, that's me</button><button id="onb-change" class="link-button" type="button">Search again</button></div>
+    </div>
+
+    <button id="onb-manual-toggle" class="link-button onb-manual-link" type="button">I can't find my restaurant</button>
+    <form id="onb-manual" class="app-form" method="post" action="{% url 'onboarding-manual' %}" novalidate{% if not show_manual %} hidden{% endif %}>
+      {% csrf_token %}
+      {% for field in manual_form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}
+      {{ manual_form.non_field_errors }}
+      <button class="button button-green" type="submit">Continue</button>
+    </form>
+  </section>
+
+  <div id="tools-modal" class="onb-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title"{% if step != "tools" %} hidden{% endif %}>
+    <form class="onb-card onb-picker" method="post" action="{% url 'onboarding-tools' %}">
+      {% csrf_token %}
+      <p class="eyebrow">Step 2 of 2</p>
+      <h2 id="picker-title">Choose your tools for <span id="picker-restaurant">{{ restaurant.name|default:"your restaurant" }}</span>.</h2>
+      {% if prefilled %}<p class="onb-sub">We picked the tool you were looking at. Change it any time.</p>{% endif %}
+
+      <ul class="onb-tools">
+        {% for tool in free_tools %}
+        <li><label><input type="checkbox" checked disabled><span class="material-symbols-rounded" aria-hidden="true">{{ tool.icon }}</span><span class="onb-tool-name">{{ tool.title }}</span><em>Included</em></label></li>
+        {% endfor %}
+        {% for tool in paid_tools %}
+        <li><label><input type="checkbox" name="tools" value="{{ tool.key }}" data-price="{{ tool.price }}"{% if tool.checked %} checked{% endif %}><span class="material-symbols-rounded" aria-hidden="true">{{ tool.icon }}</span><span class="onb-tool-name">{{ tool.title }}</span><em>${{ tool.price }}/mo</em></label></li>
+        {% endfor %}
+        <li class="onb-bundle"><label><input id="bundle" type="checkbox" name="bundle" data-price="{{ bundle.price }}"{% if bundle_checked %} checked{% endif %}><span class="material-symbols-rounded" aria-hidden="true">all_inclusive</span><span class="onb-tool-name">Full toolkit (all paid tools)</span><em>${{ bundle.price }}/mo</em></label></li>
+      </ul>
+
+      <p class="onb-total">Monthly total: <strong id="picker-total">$0</strong></p>
+      <p class="onb-note">Billing isn't live yet. You won't be charged.</p>
+      <div class="onb-actions"><button class="button button-green" type="submit">Confirm selections</button><button class="link-button" type="submit" name="skip" value="1">Skip for now</button></div>
+    </form>
+  </div>
+</main>
+{% endblock %}
+{% block extra_scripts %}{% load static %}<script src="{% static 'site/js/onboarding.js' %}" defer></script>{% endblock %}

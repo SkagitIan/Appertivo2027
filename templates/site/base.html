@@ -27,6 +27,10 @@
     {% block content %}{% endblock %}
   </div>
   {% endblock %}
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  {% if messages %}<ul id="toast-source" class="toast-fallback">{% for message in messages %}<li data-type="{{ message.tags|default:'info' }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+  <script src="{% static 'site/js/toast.js' %}" defer></script>
   <script src="{% static 'site/js/site.js' %}" defer></script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

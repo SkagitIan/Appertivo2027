@@ -1,0 +1,17 @@
+{% if foundation %}
+<div class="foundation foundation-{{ foundation.state }}">
+  {% if foundation.state == "ready" %}
+  <span class="material-symbols-rounded foundation-icon" aria-hidden="true">check_circle</span>
+  <div><strong>Foundation data</strong>
+    <p>Loaded {{ foundation.loaded_at|date:"M j, Y" }}{% if foundation.keep_until %} · kept until {{ foundation.keep_until|date:"M j, Y" }}{% endif %}. {{ foundation.attribution }}</p></div>
+  {% elif foundation.state == "manual" %}
+  <span class="material-symbols-rounded foundation-icon" aria-hidden="true">edit_note</span>
+  <div><strong>Foundation data</strong><p>Entered by you. Not linked to Google Maps.</p></div>
+  {% else %}
+  <span class="material-symbols-rounded foundation-icon" aria-hidden="true">schedule</span>
+  <div><strong>Foundation data</strong>
+    <p>{% if foundation.state == "stale" %}The stored copy has expired.{% else %}Not imported yet.{% endif %}</p></div>
+  <form method="post" action="{% url 'app-foundation-refresh' %}">{% csrf_token %}<button class="button button-green" type="submit">Import now</button></form>
+  {% endif %}
+</div>
+{% endif %}

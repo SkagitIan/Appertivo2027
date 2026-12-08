@@ -1,0 +1,19 @@
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+
+from .services import user_restaurants
+
+
+def owner_app(view):
+    """Signed-in owner pages. Owners without a restaurant finish onboarding first; staff are exempt."""
+
+    @wraps(view)
+    @login_required
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_staff and not user_restaurants(request.user).exists():
+            return redirect("onboarding")
+        return view(request, *args, **kwargs)
+
+    return wrapped

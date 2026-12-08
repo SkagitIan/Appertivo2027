@@ -64,27 +64,23 @@ class SignupTests(TestCase):
         self.assertContains(response, "Create your account")
         self.assertNotContains(response, "Demo mode")
 
-    def test_signup_creates_owner_organization_and_restaurant_then_logs_in(self):
+    def test_signup_creates_user_then_sends_to_onboarding(self):
         response = self.post_signup()
-        self.assertRedirects(response, "/app/", fetch_redirect_response=False)
+        self.assertRedirects(response, "/app/onboarding/", fetch_redirect_response=False)
         user = User.objects.get(username="maria@example.com")
-        self.assertEqual(user.email, "maria@example.com")
         self.assertEqual(user.display_name, "Maria Lopez")
-        membership = OrganizationMembership.objects.get(user=user)
-        self.assertEqual(membership.role, OrganizationMembership.Role.OWNER)
-        self.assertEqual(membership.organization.name, "Casa Maria")
-        restaurant = Restaurant.objects.get(organization=membership.organization)
-        self.assertEqual(restaurant.name, "Casa Maria")
-        self.assertEqual(restaurant.created_by, user)
-        self.assertEqual(self.client.get("/app/").status_code, 200)
+        self.assertEqual(Restaurant.objects.count(), 0)
+        self.assertEqual(self.client.get("/app/onboarding/").status_code, 200)
 
-    def test_same_restaurant_name_gets_unique_organization_slug(self):
+    def test_signup_with_tool_link_remembers_interest(self):
+        self.client.get("/signup/?tool=menu")
         self.post_signup()
-        self.client.post("/logout/")
-        self.post_signup(email="second@example.com")
-        slugs = list(Organization.objects.values_list("slug", flat=True))
-        self.assertEqual(len(slugs), 2)
-        self.assertEqual(len(set(slugs)), 2)
+        self.assertEqual(self.client.session["interest_tool"], "menu")
+
+    def test_signup_ignores_unknown_tool(self):
+        self.client.get("/signup/?tool=nonsense")
+        self.post_signup()
+        self.assertNotIn("interest_tool", self.client.session)
 
     def test_duplicate_email_is_rejected_case_insensitively(self):
         self.post_signup()
@@ -101,7 +97,7 @@ class SignupTests(TestCase):
         self.assertEqual(Organization.objects.count(), 0)
 
     def test_missing_fields_create_nothing(self):
-        response = self.post_signup(restaurant_name="")
+        response = self.post_signup(name="")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(User.objects.count(), 0)
 

@@ -2,10 +2,10 @@
 {% block title %}My restaurant | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 simple-page">
-  {% include "workspace/_messages.html" %}
   <p class="eyebrow">My restaurant</p>
   <h1>The information Appertivo uses to help you decide.</h1>
   <p class="simple-page-intro">Keep your restaurant details current so every tool starts from the right place.</p>
+  {% include "workspace/_foundation.html" %}
   {% if form %}
   <section class="simple-page-card">
     <form class="app-form" method="post" novalidate>
@@ -17,7 +17,7 @@
     </form>
   </section>
   {% else %}
-  <section class="simple-page-card"><span class="material-symbols-rounded">storefront</span><h2>No restaurant is linked to this account.</h2><p>Restaurants are created when an owner signs up. Contact the Appertivo team if this looks wrong.</p></section>
+  <section class="simple-page-card"><span class="material-symbols-rounded">storefront</span><h2>No restaurant is linked to this account.</h2><p>Finish setup to link your restaurant.</p><a class="button button-green" href="{% url 'onboarding' %}">Find my restaurant</a></section>
   {% endif %}
 </main>
 {% endblock %}

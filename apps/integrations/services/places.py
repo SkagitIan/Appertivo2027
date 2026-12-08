@@ -234,7 +234,7 @@ class GooglePlacesService:
         ActivityEvent.objects.create(event_type="place_selected", user=restaurant.created_by, organization=restaurant.organization, restaurant=restaurant, object_type="ExternalBusinessIdentity", object_id=str(identity.pk), metadata={"provider": "google_places"})
         return identity
 
-    def get_details(self, restaurant, place_id, fields=None, force_refresh=False):
+    def get_details(self, restaurant, place_id, fields=None, force_refresh=False, session_token=None):
         from apps.competitive_analysis.services.policies import require_provider_permission
 
         require_provider_permission("google_places", "allow_query")
@@ -260,7 +260,10 @@ class GooglePlacesService:
         ActivityEvent.objects.create(event_type="api_enrichment_started", user=restaurant.created_by, organization=restaurant.organization, restaurant=restaurant, request_id=request_id, metadata={"provider": "google_places", "operation": "place_details"})
         response = None
         try:
-            response = requests.get(f"{self.base_url}/places/{place_id}", headers=self._headers(",".join(fields)), timeout=self.timeout)
+            # Passing the Autocomplete session token ends the session, so Google bills the session
+            # instead of every keystroke request. See docs/API_INTEGRATIONS.md.
+            params = {"sessionToken": session_token} if session_token else None
+            response = requests.get(f"{self.base_url}/places/{place_id}", headers=self._headers(",".join(fields)), params=params, timeout=self.timeout)
             if response.status_code >= 400:
                 raise IntegrationNotConfigured(f"Google Places Details failed ({response.status_code}): {_response_error(response)}")
             response.raise_for_status()
@@ -269,6 +272,8 @@ class GooglePlacesService:
             retrieved_at = timezone.now()
             expires_at = retrieved_at + timedelta(seconds=cache_seconds)
             retention_expires_at = _retention_expiry(policy, retrieved_at)
+            if retention_expires_at and expires_at > retention_expires_at:
+                expires_at = retention_expires_at  # never serve cached content past its retention limit
             stored_raw = raw if settings.PLACES_STORE_RAW_RESPONSES else {}
             snapshot = PlaceSnapshot.objects.create(restaurant=restaurant, place_id=place_id, request_id=request_id, fields_requested=fields, normalized_data=normalized, raw_response=stored_raw, estimated_cost_usd=cost, expires_at=expires_at, retention_expires_at=retention_expires_at)
             managed_fields = set(restaurant.provider_managed_fields or [])

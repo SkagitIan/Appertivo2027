@@ -110,11 +110,11 @@ class RestaurantAndSettingsTests(TestCase):
         self.restaurant.refresh_from_db()
         self.assertEqual(self.restaurant.name, "Casa Uno")
 
-    def test_restaurant_page_for_user_without_restaurant_shows_empty_state(self):
+    def test_user_without_restaurant_is_sent_to_onboarding(self):
         loner = User.objects.create_user(username="loner@example.com", password="x-test-pass-2027")
         self.client.force_login(loner)
-        response = self.client.get("/app/restaurant/")
-        self.assertContains(response, "No restaurant is linked to this account.")
+        for path in ["/app/", "/app/restaurant/", "/app/settings/"]:
+            self.assertRedirects(self.client.get(path), "/app/onboarding/", fetch_redirect_response=False, msg_prefix=path)
 
     def test_settings_updates_display_name(self):
         response = self.client.post("/app/settings/", {"display_name": "  Ana R  "})
@@ -165,3 +165,177 @@ class PwaTests(TestCase):
     def test_offline_page_renders(self):
         response = self.client.get("/offline/")
         self.assertContains(response, "You're offline.")
+
+
+# ---- Onboarding (Google Places is always mocked) ----
+from io import StringIO
+from unittest import mock
+
+from django.core.management import call_command
+from django.test import override_settings
+
+from apps.integrations.models import ProviderDataPolicy
+from apps.restaurants.models import ExternalBusinessIdentity
+from apps.workspace.models import ToolSelection
+
+PLACE_ID = "ChIJtestplace0001"
+SUGGESTION = {"placePrediction": {"placeId": PLACE_ID, "structuredFormat": {
+    "mainText": {"text": "Casa Maria"}, "secondaryText": {"text": "12 Main St, Mount Vernon, WA"}}}}
+DETAILS = {"id": PLACE_ID, "displayName": {"text": "Casa Maria"}, "formattedAddress": "12 Main St, Mount Vernon, WA 98273, USA",
+           "rating": 4.5, "userRatingCount": 120}
+
+
+def fake_response(payload, status=200):
+    response = mock.Mock(status_code=status, ok=status < 400, text="{}")
+    response.json.return_value = payload
+    response.headers = {}
+    return response
+
+
+@override_settings(PLACES_API_KEY="test-key", PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD="0.003", PLACES_DETAILS_ESTIMATED_COST_USD="0.02")
+class OnboardingTests(TestCase):
+    def setUp(self):
+        call_command("ensure_google_places_policy", stdout=StringIO())
+        self.user = User.objects.create_user(username="new@example.com", email="new@example.com", password="x-test-pass-2027", display_name="New Owner")
+        self.client.force_login(self.user)
+
+    def search(self):
+        with mock.patch("apps.integrations.services.places.requests.post", return_value=fake_response({"suggestions": [SUGGESTION]})) as post:
+            response = self.client.get("/app/onboarding/places/autocomplete/?q=casa")
+        return response, post
+
+    def test_policy_command_is_idempotent_and_uses_30_days(self):
+        call_command("ensure_google_places_policy", stdout=StringIO())
+        self.assertEqual(ProviderDataPolicy.objects.filter(provider="google_places").count(), 1)
+        self.assertEqual(ProviderDataPolicy.objects.get(provider="google_places").retention_days, 30)
+
+    def test_onboarding_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/app/onboarding/").status_code, 302)
+
+    def test_short_query_makes_no_provider_call(self):
+        with mock.patch("apps.integrations.services.places.requests.post") as post:
+            response = self.client.get("/app/onboarding/places/autocomplete/?q=ca")
+        self.assertEqual(response.json()["results"], [])
+        post.assert_not_called()
+
+    def test_autocomplete_returns_clean_results_with_attribution(self):
+        response, _ = self.search()
+        data = response.json()
+        self.assertEqual(data["results"], [{"place_id": PLACE_ID, "name": "Casa Maria", "address": "12 Main St, Mount Vernon, WA"}])
+        self.assertEqual(data["attribution"], "Google Maps")
+
+    @override_settings(ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION=1)
+    def test_autocomplete_is_capped_per_session(self):
+        self.search()
+        response, post = self.search()
+        self.assertEqual(response.status_code, 429)
+        post.assert_not_called()
+
+    def test_provider_failure_gives_generic_error(self):
+        import requests
+        with mock.patch("apps.integrations.services.places.requests.post", side_effect=requests.ConnectionError("secret detail")):
+            response = self.client.get("/app/onboarding/places/autocomplete/?q=casa")
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("secret", response.content.decode())
+
+    def test_confirm_only_accepts_places_that_were_suggested(self):
+        response = self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": "ChIJnotsuggested1"}), content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Restaurant.objects.count(), 0)
+
+    def test_confirm_creates_restaurant_and_free_tools(self):
+        self.search()
+        response = self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": PLACE_ID}), content_type="application/json")
+        self.assertTrue(response.json()["ok"])
+        restaurant = Restaurant.objects.get()
+        self.assertEqual(restaurant.name, "Casa Maria")
+        self.assertTrue(ExternalBusinessIdentity.objects.filter(restaurant=restaurant, provider="google_places", external_id=PLACE_ID).exists())
+        self.assertEqual(ToolSelection.objects.filter(organization=restaurant.organization, status="included").count(), 3)
+
+    def test_second_account_cannot_claim_same_place(self):
+        self.search()
+        self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": PLACE_ID}), content_type="application/json")
+        other = User.objects.create_user(username="other@example.com", password="x-test-pass-2027")
+        self.client.force_login(other)
+        self.search()
+        response = self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": PLACE_ID}), content_type="application/json")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Restaurant.objects.count(), 1)
+
+    def confirm_place(self):
+        self.search()
+        self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": PLACE_ID}), content_type="application/json")
+        return Restaurant.objects.get()
+
+    def test_foundation_makes_one_details_call_with_session_token_and_explicit_mask(self):
+        restaurant = self.confirm_place()
+        with mock.patch("apps.integrations.services.places.requests.get", return_value=fake_response(DETAILS)) as get:
+            first = self.client.post("/app/onboarding/foundation/")
+            second = self.client.post("/app/onboarding/foundation/")
+        self.assertTrue(first.json()["ok"])
+        self.assertTrue(second.json()["ok"])
+        self.assertEqual(get.call_count, 1)  # second request served from the stored copy
+        kwargs = get.call_args.kwargs
+        self.assertIn("sessionToken", kwargs["params"])
+        mask = kwargs["headers"]["X-Goog-FieldMask"]
+        self.assertNotIn("*", mask)
+        snapshot = restaurant.place_snapshots.get()
+        days = (snapshot.retention_expires_at - snapshot.retrieved_at).days
+        self.assertIn(days, (29, 30))
+
+    def test_foundation_failure_is_generic_and_keeps_restaurant(self):
+        import requests
+        restaurant = self.confirm_place()
+        with mock.patch("apps.integrations.services.places.requests.get", side_effect=requests.Timeout("boom key=abc")):
+            response = self.client.post("/app/onboarding/foundation/")
+        self.assertEqual(response.status_code, 502)
+        self.assertNotIn("abc", response.content.decode())
+        self.assertTrue(Restaurant.objects.filter(pk=restaurant.pk).exists())
+
+    def test_my_restaurant_shows_foundation_states(self):
+        self.confirm_place()
+        self.assertContains(self.client.get("/app/restaurant/"), "Not imported yet")
+        with mock.patch("apps.integrations.services.places.requests.get", return_value=fake_response(DETAILS)):
+            self.client.post("/app/onboarding/foundation/")
+        page = self.client.get("/app/restaurant/")
+        self.assertContains(page, "check_circle")
+        self.assertContains(page, "Google Maps")
+
+    def test_manual_entry_creates_restaurant_without_google(self):
+        response = self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "1 A St", "city": "Anacortes", "region": "WA"})
+        self.assertRedirects(response, "/app/onboarding/?step=tools", fetch_redirect_response=False)
+        self.assertFalse(ExternalBusinessIdentity.objects.exists())
+        self.assertContains(self.client.get("/app/restaurant/"), "Not linked to Google Maps")
+
+    def test_tool_picker_prechecks_signup_tool_and_free_tools_always_included(self):
+        self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "", "city": "", "region": ""})
+        session = self.client.session
+        session["interest_tool"] = "menu"
+        session.save()
+        page = self.client.get("/app/onboarding/?step=tools")
+        self.assertContains(page, 'value="menu" data-price="29" checked')
+        self.assertNotContains(page, 'value="pricewatcher" data-price="29" checked')
+        self.client.post("/app/onboarding/tools/", {"tools": ["menu"]})
+        org = Restaurant.objects.get().organization
+        self.assertEqual(ToolSelection.objects.get(organization=org, tool_key="menu").source, "signup_link")
+        self.assertEqual(ToolSelection.objects.filter(organization=org, status="included").count(), 3)
+
+    def test_bundle_selects_all_paid_tools_and_skip_selects_none(self):
+        self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "", "city": "", "region": ""})
+        org = Restaurant.objects.get().organization
+        self.client.post("/app/onboarding/tools/", {"bundle": "on"})
+        self.assertEqual(ToolSelection.objects.filter(organization=org, status="selected").count(), 3)
+        self.client.post("/app/onboarding/tools/", {"skip": "1"})
+        self.assertEqual(ToolSelection.objects.filter(organization=org, status="selected").count(), 0)
+
+    def test_dashboard_marks_tools_on_the_list(self):
+        self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "", "city": "", "region": ""})
+        self.client.post("/app/onboarding/tools/", {"tools": ["menu"]}, follow=True)
+        page = self.client.get("/app/")
+        self.assertContains(page, "On your list")
+        self.assertContains(page, "toast-region")
+
+    def test_owner_with_restaurant_skips_find_step(self):
+        self.confirm_place()
+        self.assertRedirects(self.client.get("/app/onboarding/"), "/app/", fetch_redirect_response=False)

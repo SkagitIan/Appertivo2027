@@ -2,11 +2,12 @@
 {% block title %}Overview | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2">
-  {% include "workspace/_messages.html" %}
   <div class="dashboard-heading"><div>
     <p class="eyebrow">{% now "l, F j" %}</p>
     <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
   </div></div>
+
+  {% if foundation.state == "ready" %}<p class="foundation-banner"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Foundation data is ready for {{ restaurant_name }}.</p>{% endif %}
 
   <section class="signal-v2">
     {% if latest_job %}
@@ -29,13 +30,13 @@
   <section class="tools-section" aria-labelledby="tools-heading">
     <p class="eyebrow">Your Appertivo tools</p>
     <h2 id="tools-heading">Start where it helps most.</h2>
-    <p class="tools-sub">Pick a tool and take the first step.</p>
+    <p class="tools-sub">Pick a tool and take the first step. <a href="{% url 'onboarding' %}?step=tools">Manage your tools</a></p>
     <div class="tool-tiles">
       {% for tool in tools %}
       <article class="tool-tile">
         <div class="tool-tile-top">
           <span class="material-symbols-rounded tool-tile-icon" aria-hidden="true">{{ tool.icon }}</span>
-          <span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{{ tool.status }}</span>
+          <span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{% if tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
