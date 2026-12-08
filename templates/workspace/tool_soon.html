@@ -2,13 +2,15 @@
 {% block title %}{{ page.title }} | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 simple-page">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>{{ page.title }}</span></div>
   <p class="eyebrow">{{ page.title }}</p>
   <h1>{{ page.heading }}</h1>
   <p class="simple-page-intro">{{ page.intro }}</p>
   <section class="simple-page-card">
     <span class="material-symbols-rounded">{{ page.icon }}</span>
-    <h2>{{ page.title }} is not available yet.</h2>
-    {% if page.items %}<ul class="status-list">{% for item in page.items %}<li><span>{{ item }}</span><small>Coming soon</small></li>{% endfor %}</ul>{% else %}<p>We are still building this tool. It will appear in your workspace when it is ready.</p>{% endif %}
+    <h2>Your first step: {{ page.first_step|lower }}.</h2>
+    <p>{{ page.detail }}</p>
+    <p class="tile-note">{{ page.title }} is not available yet. It will appear here as soon as it is ready.</p>
     <a class="button button-green" href="{% url 'app-overview' %}">Back to overview</a>
   </section>
 </main>

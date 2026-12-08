@@ -26,27 +26,20 @@
     {% endif %}
   </section>
 
-  <section class="tools-section-v2">
-    <div class="tools-heading">
-      <div>
-        <p class="eyebrow">Your Appertivo tools</p>
-        <h2>Start where it helps most.</h2>
-        <p>Competitive Analysis has a sample report today. The other tools are on the way.</p>
-      </div>
-      <div class="tool-filter">
-        <button class="active" type="button" data-filter="all">All tools ({{ tools|length }})</button>
-        <button type="button" data-filter="core-tool">Core tools ({{ core_count }})</button>
-        <button type="button" data-filter="free-tool">Free tools ({{ free_count }})</button>
-      </div>
-    </div>
-    <div class="tool-grid-v2">
+  <section class="tools-section" aria-labelledby="tools-heading">
+    <p class="eyebrow">Your Appertivo tools</p>
+    <h2 id="tools-heading">Start where it helps most.</h2>
+    <p class="tools-sub">Pick a tool and take the first step.</p>
+    <div class="tool-tiles">
       {% for tool in tools %}
-      <article class="tool-card-v2 {{ tool.kind }}">
-        <div class="tool-card-head"><span class="tool-tag {% if tool.kind == 'free-tool' %}free-tag{% endif %}">{{ tool.tag }}</span><span class="material-symbols-rounded tool-card-icon">{{ tool.icon }}</span></div>
+      <article class="tool-tile">
+        <div class="tool-tile-top">
+          <span class="material-symbols-rounded tool-tile-icon" aria-hidden="true">{{ tool.icon }}</span>
+          <span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{{ tool.status }}</span>
+        </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
-        <div class="tool-hint">{{ tool.hint }}</div>
-        <a class="tool-action" href="{{ tool.url }}">{{ tool.action }} <span>→</span></a>
+        <a class="tool-tile-cta" href="{{ tool.url }}">{{ tool.cta }} <span aria-hidden="true">→</span></a>
       </article>
       {% endfor %}
     </div>

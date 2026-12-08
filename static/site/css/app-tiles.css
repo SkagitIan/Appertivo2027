@@ -1,0 +1,25 @@
+/* Overview tool tiles. One format for every tool: free and paid tools look and behave the same. */
+.tools-section { margin: 8px 0 36px; }
+.tools-section h2 { font-size: 32px; letter-spacing: -.04em; margin: 6px 0 6px; color: #111416; }
+.tools-sub { margin: 0 0 22px; color: #697176; font-size: 15px; }
+.tool-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tool-tile { background: #fff; border: 1px solid #e4e7e7; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; min-height: 210px; transition: border-color .15s, box-shadow .15s; }
+.tool-tile:hover { border-color: #ffb9a8; box-shadow: 0 8px 22px #11141610; }
+.tool-tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.tool-tile-icon { font-size: 26px; color: #ff5b35; }
+.tool-tile-status { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: #8a9296; background: #f3f5f5; border-radius: 20px; padding: 4px 10px; }
+.tool-tile-status.is-live { color: #2f6b27; background: #eaf5e4; }
+.tool-tile h3 { font-size: 19px; letter-spacing: -.03em; margin: 0 0 6px; color: #111416; }
+.tool-tile p { margin: 0 0 18px; color: #697176; font-size: 14px; line-height: 1.45; }
+.tool-tile-cta { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; font-weight: 600; color: #ff5b35; border: 1.5px solid #ff5b35; border-radius: 9px; padding: 9px 15px; transition: background .15s, color .15s; }
+.tool-tile-cta:hover, .tool-tile-cta:focus-visible { background: #ff5b35; color: #fff; outline: none; }
+.tile-note { font-size: 13px; color: #8a9296; }
+@media (max-width: 1100px) { .tool-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tool-tiles { grid-template-columns: 1fr; } .tool-tile { min-height: 0; } .tools-section h2 { font-size: 26px; } }
+
+/* Sidebar: keep longer tool names on one line next to the "Soon" badge. */
+.app-sidebar-v2 .app-nav-item { gap: 9px; padding-left: 12px; padding-right: 10px; }
+.app-sidebar-v2 .app-nav-item > span:nth-child(2) { white-space: nowrap; }
+.app-sidebar-v2 .app-nav-item em { font-size: 8px; padding: 3px 5px; letter-spacing: .03em; flex: 0 0 auto; }
+@media (max-width: 760px) { .app-sidebar-v2 .app-nav-item { padding: 8px 11px; } }
+@media (min-width: 761px) { .app-layout-v2 { grid-template-columns: 252px 1fr; } }

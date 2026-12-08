@@ -56,5 +56,3 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .detail-breadcrumb a:hover { text-decoration: underline; }
 /* The prototype's sidebar wordmark was dark text on a dark sidebar. */
 .app-sidebar-v2 .app-logo-wordmark { color: #fff; }
-/* The prototype labelled the free tools "3 ready"; they are not built yet. */
-.app-sidebar-v2 .app-nav-item[data-route="free"]:after { content: 'Soon'; }

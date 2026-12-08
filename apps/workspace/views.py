@@ -33,11 +33,10 @@ def _greeting():
 def overview(request):
     jobs = list(recent_research_jobs(request.user))
     first_name = (request.user.display_name.split() or [""])[0]
-    tools = [{**tool, "url": reverse(tool["url_name"], args=[tool["arg"]] if tool["arg"] else [])} for tool in TOOLS]
+    tools = [{**tool, "url": reverse(tool["url_name"], args=[] if tool["available"] else [tool["key"]])} for tool in TOOLS]
     return render(request, "workspace/overview.html", _context(
         request, "overview",
         greeting=_greeting(), first_name=first_name, jobs=jobs, latest_job=jobs[0] if jobs else None, tools=tools,
-        core_count=sum(1 for t in TOOLS if t["kind"] == "core-tool"), free_count=sum(1 for t in TOOLS if t["kind"] == "free-tool"),
     ))
 
 

@@ -1,34 +1,45 @@
-"""Tool cards shown in the owner app. Only Competitive Analysis has anything an owner can open today."""
+"""The six Appertivo tools, shown identically in the owner nav and on the overview.
+
+`available` is True only where an owner can open something real today. Everything else is labeled
+"Coming soon" so the app never implies a tool exists that has not been built.
+"""
 
 TOOLS = [
-    {"key": "competitive", "kind": "core-tool", "icon": "query_stats", "tag": "CORE TOOL", "title": "Competitive Analysis",
-     "description": "See how your restaurant compares in your local market.", "hint": "Sample report available",
-     "url_name": "app-competitive", "arg": None, "action": "Open Competitive Analysis"},
-    {"key": "pricewatcher", "kind": "core-tool", "icon": "receipt_long", "tag": "CORE TOOL", "title": "PriceWatcher",
-     "description": "Track cost spikes and compare supplier prices.", "hint": "Coming soon",
-     "url_name": "app-tool", "arg": "pricewatcher", "action": "Learn more"},
-    {"key": "menu", "kind": "core-tool", "icon": "restaurant_menu", "tag": "CORE TOOL", "title": "Menu Analysis",
-     "description": "Optimize pricing, margins, and menu appeal.", "hint": "Coming soon",
-     "url_name": "app-tool", "arg": "menu", "action": "Learn more"},
-    {"key": "specials", "kind": "free-tool", "icon": "auto_awesome", "tag": "FREE UTILITY", "title": "Generate Specials",
-     "description": "Turn available ingredients into tonight's offer.", "hint": "Coming soon",
-     "url_name": "app-tool", "arg": "free", "action": "Learn more"},
-    {"key": "links", "kind": "free-tool", "icon": "link", "tag": "FREE UTILITY", "title": "Track Links",
-     "description": "Measure which campaigns bring guests back.", "hint": "Coming soon",
-     "url_name": "app-tool", "arg": "free", "action": "Learn more"},
-    {"key": "delivery", "kind": "free-tool", "icon": "compare_arrows", "tag": "FREE UTILITY", "title": "Delivery Comparisons",
-     "description": "See what third-party delivery fees are costing you.", "hint": "Coming soon",
-     "url_name": "app-tool", "arg": "free", "action": "Learn more"},
+    {"key": "competitive", "icon": "query_stats", "title": "Competitive Analysis", "available": True,
+     "description": "See how your restaurant compares with nearby competitors.",
+     "cta": "See a sample report", "status": "Sample report", "url_name": "app-competitive"},
+    {"key": "pricewatcher", "icon": "receipt_long", "title": "PriceWatcher", "available": False,
+     "description": "Track cost spikes and compare supplier prices.",
+     "cta": "Upload an invoice", "status": "Coming soon", "url_name": "app-tool"},
+    {"key": "menu", "icon": "restaurant_menu", "title": "Menu Analysis", "available": False,
+     "description": "Find the pricing, margin, and menu changes worth making.",
+     "cta": "Upload your menu", "status": "Coming soon", "url_name": "app-tool"},
+    {"key": "specials", "icon": "auto_awesome", "title": "Generate Specials", "available": False,
+     "description": "Turn the ingredients you have into tonight's special.",
+     "cta": "Draft a special", "status": "Coming soon", "url_name": "app-tool"},
+    {"key": "links", "icon": "link", "title": "Track Links", "available": False,
+     "description": "See which campaigns actually bring guests back.",
+     "cta": "Create a tracking link", "status": "Coming soon", "url_name": "app-tool"},
+    {"key": "delivery", "icon": "compare_arrows", "title": "Delivery Comparisons", "available": False,
+     "description": "See what delivery apps really cost you.",
+     "cta": "Compare delivery fees", "status": "Coming soon", "url_name": "app-tool"},
 ]
 
+# Pages for tools that are not built yet. Each explains the first step honestly.
 SOON_PAGES = {
-    "menu": {"title": "Menu Analysis", "heading": "Find the menu decisions worth making.", "icon": "restaurant_menu",
+    "pricewatcher": {"title": "PriceWatcher", "icon": "receipt_long", "heading": "Keep your vendors honest.",
+                     "intro": "PriceWatcher is designed to track the prices on your supplier invoices over time.",
+                     "first_step": "Upload an invoice", "detail": "Add an invoice photo or PDF, and PriceWatcher will start your price history."},
+    "menu": {"title": "Menu Analysis", "icon": "restaurant_menu", "heading": "Find the menu decisions worth making.",
              "intro": "Menu Analysis is designed to compare categories, prices, and opportunities across your menu.",
-             "items": []},
-    "pricewatcher": {"title": "PriceWatcher", "heading": "Keep your vendors honest.", "icon": "receipt_long",
-                     "intro": "PriceWatcher is designed to track invoice item prices and changes over time.",
-                     "items": []},
-    "free": {"title": "Free tools", "heading": "Useful tools between services.", "icon": "auto_awesome",
-             "intro": "These free tools are planned for every Appertivo account.",
-             "items": ["Generate Specials", "Track Links", "Compare Delivery Services"]},
+             "first_step": "Upload your menu", "detail": "Add your menu as a PDF or photo, and Menu Analysis will look for pricing and margin opportunities."},
+    "specials": {"title": "Generate Specials", "icon": "auto_awesome", "heading": "Turn what you have into tonight's special.",
+                 "intro": "Generate Specials is designed to suggest specials from the ingredients you already have.",
+                 "first_step": "Draft a special", "detail": "Tell it what you have on hand, and it will draft a special for you to adjust."},
+    "links": {"title": "Track Links", "icon": "link", "heading": "Know which campaigns bring guests back.",
+              "intro": "Track Links is designed to measure the clicks your campaigns earn.",
+              "first_step": "Create a tracking link", "detail": "Make one link per campaign, and see which ones guests actually use."},
+    "delivery": {"title": "Delivery Comparisons", "icon": "compare_arrows", "heading": "See what delivery apps really cost you.",
+                 "intro": "Delivery Comparisons is designed to show how each delivery service's fees affect your margins.",
+                 "first_step": "Compare delivery fees", "detail": "Enter your typical order and compare what each service takes."},
 }

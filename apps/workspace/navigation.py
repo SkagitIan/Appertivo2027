@@ -1,17 +1,20 @@
 from django.urls import reverse
 
-# The "Free tools" item gets its "Soon" badge from CSS, so its soon flag stays False.
-MAIN_NAV = [
-    ("overview", "space_dashboard", "Overview", "app-overview", None, False),
-    ("competitive", "query_stats", "Competitive Analysis", "app-competitive", None, False),
-    ("menu", "restaurant_menu", "Menu Analysis", "app-tool", "menu", True),
-    ("pricewatcher", "receipt_long", "PriceWatcher", "app-tool", "pricewatcher", True),
-    ("free", "auto_awesome", "Free tools", "app-tool", "free", False),
-]
+from .tool_catalog import TOOLS
+
 ACCOUNT_NAV = [
     ("restaurant", "storefront", "My restaurant", "app-restaurant", None, False),
     ("settings", "settings", "Settings", "app-settings", None, False),
 ]
+
+
+def _main_rows():
+    """Overview, then every tool in the same format. Tools are never grouped or styled by price."""
+    rows = [("overview", "space_dashboard", "Overview", "app-overview", None, False)]
+    for tool in TOOLS:
+        arg = None if tool["available"] else tool["key"]
+        rows.append((tool["key"], tool["icon"], tool["title"], tool["url_name"], arg, not tool["available"]))
+    return rows
 
 
 def _items(rows, active):
@@ -25,4 +28,4 @@ def _items(rows, active):
 
 
 def nav_context(active):
-    return {"nav_main": _items(MAIN_NAV, active), "nav_account": _items(ACCOUNT_NAV, active), "active_nav": active}
+    return {"nav_main": _items(_main_rows(), active), "nav_account": _items(ACCOUNT_NAV, active), "active_nav": active}

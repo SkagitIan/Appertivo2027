@@ -54,6 +54,25 @@ class OverviewTests(TestCase):
     def test_overview_marks_unbuilt_tools_as_coming_soon(self):
         response = self.client.get("/app/")
         self.assertContains(response, "Coming soon", count=5)
+        self.assertContains(response, "Sample report", count=1)  # status pill on the one tool with something to open
+
+    def test_every_tool_has_a_first_step_button_on_the_overview(self):
+        response = self.client.get("/app/")
+        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Compare delivery fees"]:
+            self.assertContains(response, cta)
+        self.assertContains(response, 'class="tool-tile-cta"', count=6)
+
+    def test_free_and_paid_tools_are_treated_identically(self):
+        response = self.client.get("/app/")
+        html = response.content.decode()
+        self.assertNotIn("free-tool", html)
+        self.assertNotIn("FREE UTILITY", html)
+        self.assertNotIn("CORE TOOL", html)
+        self.assertEqual(html.count('class="tool-tile"'), 6)
+        nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
+        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Comparisons"]:
+            self.assertIn(tool, nav)
+        self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
 
     def test_overview_lists_users_research_jobs(self):
         ResearchJob.objects.create(subject=self.restaurant, status=ResearchJob.Status.COMPLETED)
@@ -103,11 +122,15 @@ class RestaurantAndSettingsTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.display_name, "Ana R")
 
-    def test_coming_soon_pages_and_unknown_tool(self):
-        for slug in ["menu", "pricewatcher", "free"]:
+    def test_every_unbuilt_tool_has_its_own_page_with_a_first_step(self):
+        for slug, first_step in [("pricewatcher", "upload an invoice"), ("menu", "upload your menu"), ("specials", "draft a special"), ("links", "create a tracking link"), ("delivery", "compare delivery fees")]:
             response = self.client.get(f"/app/tools/{slug}/")
             self.assertContains(response, "is not available yet.", msg_prefix=slug)
+            self.assertContains(response, f"Your first step: {first_step}.", msg_prefix=slug)
+
+    def test_unknown_tool_and_retired_free_page_return_404(self):
         self.assertEqual(self.client.get("/app/tools/nope/").status_code, 404)
+        self.assertEqual(self.client.get("/app/tools/free/").status_code, 404)
 
     def test_competitive_page_links_sample_report_and_explains_no_self_serve(self):
         response = self.client.get("/app/competitive-analysis/")
