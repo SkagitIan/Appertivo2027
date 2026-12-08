@@ -1,0 +1,23 @@
+{% extends "workspace/base.html" %}
+{% block title %}My restaurant | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  {% include "workspace/_messages.html" %}
+  <p class="eyebrow">My restaurant</p>
+  <h1>The information Appertivo uses to help you decide.</h1>
+  <p class="simple-page-intro">Keep your restaurant details current so every tool starts from the right place.</p>
+  {% if form %}
+  <section class="simple-page-card">
+    <form class="app-form" method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+      {% endfor %}
+      <button class="button button-green" type="submit">Save restaurant</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="simple-page-card"><span class="material-symbols-rounded">storefront</span><h2>No restaurant is linked to this account.</h2><p>Restaurants are created when an owner signs up. Contact the Appertivo team if this looks wrong.</p></section>
+  {% endif %}
+</main>
+{% endblock %}

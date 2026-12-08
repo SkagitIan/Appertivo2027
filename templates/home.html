@@ -1,51 +1,69 @@
-{% load static %}
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Focused tools for independent restaurant owners, brought together in one Appertivo workspace.">
-  {% csrf_token %}
-  <title>Appertivo | Focused tools for restaurant owners</title>
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
-  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
-</head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="Appertivo home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>Appertivo</span></a>
-    <nav class="main-nav" aria-label="Main navigation"><a href="#tools">Marketplace</a><a href="#how-it-works">How it works</a></nav>
-    <div class="header-actions"><a class="login-link" href="{% url 'product-demo' %}">Workspace demo</a><a class="button button-small" href="#tools">Explore tools <span aria-hidden="true">→</span></a></div>
-  </header>
-  <main>
-    <section class="hero" id="start">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot"></span> Practical tools for independent restaurants</p>
-        <h1>The help you need to run a better restaurant.</h1>
-        <p class="hero-lede">Appertivo brings focused tools for the decisions behind a restaurant into one connected workspace. Start by understanding your local competition, then move into the work that matters next.</p>
-        <div class="hero-search" role="group" aria-label="Featured Appertivo tool"><span class="search-icon" aria-hidden="true">⌕</span><span class="search-placeholder">Start with your neighborhood.</span><a class="search-button" data-track="cta_click" href="{% url 'product-demo' %}">View the report <span aria-hidden="true">→</span></a></div>
-        <div class="popular-row"><span>First tool:</span><a href="{% url 'product-demo' %}">Restaurant Competitive Analysis</a></div>
-        <div class="hero-proof"><div class="proof-icon" aria-hidden="true">✳</div><p><strong>Built for the operator.</strong><br>Clear information for real decisions, without another complicated system.</p></div>
-      </div>
-      <div class="suite-stage report-stage" aria-label="Visual preview of a sample restaurant competitive analysis report"><div class="stage-grid" aria-hidden="true"></div><div class="hero-report-preview"><div class="hero-report-top"><span><i></i> APPERTIVO / MARKET REPORT</span><b>DEMO</b></div><div class="hero-report-title"><small>HARBOR &amp; PINE · PORT TOWNSEND</small><strong>Your place<br>in the neighborhood.</strong></div><div class="hero-report-stat-row"><div><small>LOCAL SET</small><b>4 restaurants</b></div><div><small>GUEST SIGNAL</small><b>Service stands out</b></div></div><div class="hero-chart" aria-hidden="true"><span class="hero-chart-grid"></span><i class="chart-mark mark-a"></i><i class="chart-mark mark-b"></i><i class="chart-mark mark-c"></i><i class="chart-mark mark-d"></i><div class="chart-labels"><span>Mid price</span><span>Higher price</span></div></div><div class="hero-report-bottom"><span>Sample report · Fictional data</span><a href="{% url 'product-demo' %}">Open report →</a></div></div><div class="stage-note"><span>01</span><p>Local context, made<br>easier to act on.</p></div></div>
-    </section>
+{% extends "site/base.html" %}
+{% block title %}Restaurant Intelligence Tools for Independent Restaurants | Appertivo{% endblock %}
+{% block content %}
+<main id="top">
+<section class="hero homepage-hero"><div class="hero-copy"><p class="eyebrow light">Restaurant intelligence for independent owners</p><h1>Run your restaurant with better information.</h1><p class="hero-intro">Appertivo helps you understand your competitors, keep vendor prices honest, make smarter menu decisions, and find the next opportunity worth your attention.</p><div class="hero-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">See what Appertivo can find <span>→</span></a><a class="ghost-light" href="#tools">Explore restaurant tools</a></div><p class="hero-note">Built for independent restaurants—not restaurant chains with a team of analysts.</p></div><div class="hero-image" role="img" aria-label="Independent restaurant owner working during a busy dinner service"></div></section>
 
-    <section class="marketplace-section" id="tools">
-      <div class="marketplace-heading"><div><p class="eyebrow"><span class="eyebrow-dot"></span> APPERTIVO MARKETPLACE</p><h2>Focused tools.<br>One restaurant workspace.</h2></div><p>Start with one useful question. Bring related work together as your toolkit grows.</p></div>
-      <article class="product-spotlight"><div class="spotlight-copy"><span class="product-number">01 <i>UI PROTOTYPE</i></span><h3>Restaurant Competitive Analysis</h3><p>See who diners compare you with, what guests mention, and how your restaurant shows up across the local market. Get a clear report that helps you decide where to look closer.</p><ul><li>Compare nearby restaurants at a glance</li><li>Review guest feedback themes</li><li>Understand your local presence</li></ul><a class="button" data-track="feature_interest" href="{% url 'product-demo' %}">Explore the demo report <span aria-hidden="true">→</span></a><small class="prototype-caption">UI prototype with sample content. Research is not started from this page.</small></div><div class="spotlight-preview"><div class="preview-window-bar"><span></span><span></span><span></span><b>REPORT PREVIEW</b></div><div class="preview-window-content"><div class="preview-sidebar"><i></i><i></i><i></i><i></i></div><div class="preview-report-body"><small>HARBOR &amp; PINE · SAMPLE</small><b>What stands out</b><p>A distinct local position with a clear sense of place.</p><div class="preview-competitor"><i></i><span></span><em></em></div><div class="preview-competitor"><i></i><span></span><em></em></div><div class="preview-chart"><i></i><i></i><i></i></div></div></div><div class="preview-caption"><span class="sample-stamp">SAMPLE DATA</span><span>Guest feedback · local comparison · market context</span></div></div></article>
-      <article class="coming-product"><div class="coming-number">02</div><div class="coming-copy"><span class="coming-soon-badge"><i></i> COMING SOON</span><h3>Menu &amp; Profit</h3><p>A planned tool for looking at menu costs, pricing, and contribution margin. Its placeholder shows how it will connect to the same restaurant workspace.</p><a class="text-link" href="{% url 'menu-profit-preview' %}">Preview the upcoming tool <span>→</span></a></div><a href="{% url 'menu-profit-preview' %}" class="coming-arrow" aria-label="Preview Menu and Profit">↗</a></article>
-    </section>
-    <section class="how-section" id="how-it-works"><div><p class="eyebrow"><span class="eyebrow-dot"></span> ONE CONNECTED WORKSPACE</p><h2>Useful on its own.<br>Better as your toolkit grows.</h2></div><p>Each Appertivo tool is designed around a specific restaurant job. As tools become available, they can build on shared restaurant context—so you can move from market insight to menu decisions without starting over.</p><a class="text-link" href="{% url 'product-demo' %}">See the workspace demo <span>→</span></a></section>
-  </main>
-  <footer><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>Appertivo</span></a><p>Practical tools for the people behind independent restaurants.</p><span class="footer-tag">APPERTIVO 2027</span></footer>
-  <script>
-    (() => {
-      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-      document.addEventListener('click', (event) => {
-        const element = event.target.closest('[data-track]');
-        if (!element || !csrf) return;
-        fetch('/events/track/', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}, body: JSON.stringify({event_type: element.dataset.track, element: element.getAttribute('href') || element.tagName.toLowerCase()})});
-      });
-    })();
-  </script>
-</body>
-</html>
+
+      
+<section class="problem-section section"><div class="problem-heading"><p class="eyebrow">The decisions behind a successful restaurant</p><h2>You already know your restaurant. Appertivo helps you see what you cannot see from behind the pass.</h2></div>
+<div class="problem-grid">
+<article><span class="problem-number">01</span><h3>Understand your competition</h3><p>See how nearby restaurants compare on menus, pricing, positioning, and guest appeal—without spending a week researching them yourself.</p></article>
+<article><span class="problem-number">02</span><h3>Keep vendors honest</h3><p>Upload invoices, track price changes, and spot discrepancies before small increases quietly become a large food-cost problem.</p></article>
+<article><span class="problem-number">03</span><h3>Make better menu decisions</h3><p>Find underperforming items, pricing opportunities, category gaps, and ideas worth testing before you redesign the whole menu.</p></article></div></section>
+
+
+      
+<section class="marketplace section" id="tools"><div class="marketplace-intro"><div><p class="eyebrow">The Appertivo restaurant tools</p><h2>Focused answers to expensive restaurant questions.</h2><p>Each Appertivo tool solves a specific business problem. Use one when you need it, or bring the full set of restaurant intelligence tools into one account.</p></div><div class="marketplace-cta"><strong>Start with the question—not the software.</strong><span>What are you trying to understand, protect, or improve?</span><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Start with Appertivo <span>→</span></a></div></div>
+<div class="tool-grid enhanced-tools">
+<article class="tool-card featured"><div class="tool-photo competitive-photo"><div class="technical-preview"><div class="preview-top"><span class="preview-label">Market position</span><span>Last 30 days</span></div><strong class="preview-value">+6 pts</strong><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="preview-foot"><span>Your restaurant</span><span>Market average</span></div></div></div><div class="tool-content"><span class="pill green-pill">Available now</span><h3>Restaurant Competitive Analysis</h3><p>Understand how your restaurant compares with nearby competitors across menus, pricing, positioning, reviews, and guest appeal.</p><div class="price-line"><strong>$49</strong><span>/ month</span></div><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">See your competitive position <span>→</span></a></div></article>
+<article class="tool-card photo-tool price-tool"><div class="invoice-preview"><span class="scan-tag">Invoice scan ready</span><div class="invoice-sheet"><div class="preview-top"><strong>Northwest Produce</strong><span>INV-1048</span></div><div class="invoice-line"><span>Tomatoes · 40 lb</span><span>$48.00</span></div><div class="invoice-line changed"><span>Cooking oil · 5 gal</span><span>↑ $71.40</span></div><div class="invoice-line"><span>Chicken breast · 20 lb</span><span>$86.00</span></div><div class="preview-foot"><span>2 changes found</span><strong>Review invoice →</strong></div></div></div><div class="tool-card-inner"><span class="tool-symbol">▤</span><span class="pill soon-pill">Coming soon</span><h3>PriceWatcher</h3><p>Keep your food costs honest. Track invoice changes before they become margin loss.</p><a class="button tool-cta" href="{% url 'signup' %}" data-track="cta_click">Get PriceWatcher →</a><div class="tool-footer"><strong>$29/mo</strong><span class="pill soon-pill">Early access</span></div></div></article>
+<article class="tool-card photo-tool menu-tool"><div class="menu-matrix"><div class="preview-top"><span class="preview-label">Menu signal</span><span>42 items</span></div><strong class="preview-value">3 opportunities</strong><div class="matrix-row"><span>Smash burger</span><span>$18</span><span class="good">Strong</span></div><div class="matrix-row"><span>Caesar salad</span><span>$15</span><span class="warn">Review</span></div><div class="matrix-row"><span>House pasta</span><span>$22</span><span class="good">Strong</span></div></div><div class="tool-card-inner"><span class="tool-symbol">♜</span><span class="pill soon-pill">Coming soon</span><h3>Menu Analysis</h3><p>Know which menu decisions are worth making before you print another menu.</p><a class="button tool-cta" href="{% url 'signup' %}" data-track="cta_click">Get Menu Analysis →</a><div class="tool-footer"><strong>$29/mo</strong><span class="pill soon-pill">Early access</span></div></div></article>
+<article class="tool-card free-tools"><span class="tool-symbol">✦</span><span class="pill free-pill">Free</span><h3>Everyday restaurant tools</h3><p>Useful tools for the decisions you make between services.</p>
+<ul><li>Generate Specials</li><li>Track Links</li><li>Compare Delivery Services</li></ul><a class="text-link" href="{% url 'signup' %}" data-track="cta_click">Explore free tools →</a></article></div>
+<p class="example-note">Previews above use example data, not real restaurants.</p>
+<div class="unlock-strip"><div><strong>Want the full view of your restaurant?</strong><span>Bring competitor intelligence, vendor tracking, menu analysis, and new tools together.</span></div><div class="bundle-price"><span>Full toolkit</span><strong>$79<span>/mo</span></strong></div><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Get the full toolkit</a></div></section>
+
+
+      
+<section class="insight-section section"><div class="insight-copy"><p class="eyebrow">From scattered information to a clear next move</p><h2>Stop guessing what deserves your attention.</h2><p>Appertivo gathers the signals that are easy to miss when you are running service, managing staff, ordering product, and trying to keep guests happy.</p>
+<ul class="check-list"><li>See the pricing and menu patterns around you</li><li>Catch vendor changes before they hurt your margins</li><li>Turn information into one practical next action</li></ul></div>
+<div class="signal-stack" aria-describedby="signal-example-note"><div><span>COMPETITOR SIGNAL</span><strong>6 items priced below your local market</strong><small>Restaurant Competitive Analysis</small></div><div><span>VENDOR SIGNAL</span><strong>Cooking oil increased 14% since last invoice</strong><small>PriceWatcher</small></div><div><span>MENU SIGNAL</span><strong>Three categories may be competing for the same guest</strong><small>Menu Analysis</small></div><p class="example-note" id="signal-example-note">Example signals, not real restaurant data.</p></div></section>
+
+
+      
+<section class="how-it-works how-it-works-visual section" id="how-it-works"><div class="how-intro"><p class="eyebrow">How Appertivo works</p><h2>From public information to a clearer next move.</h2><p>We turn the information around your restaurant into signals you can use.</p></div>
+<p class="example-note">Figures in these illustrations are examples.</p>
+<div class="visual-steps">
+<article class="visual-step"><div class="visual-panel sources-panel"><span class="visual-number">01</span><div class="source-orbit"><span class="source-chip chip-menu"><i class="material-symbols-rounded">restaurant_menu</i>Menus</span><span class="source-chip chip-reviews"><i class="material-symbols-rounded">reviews</i>Reviews</span><span class="source-chip chip-web"><i class="material-symbols-rounded">language</i>Websites</span><span class="source-chip chip-map"><i class="material-symbols-rounded">location_on</i>Local market</span><div class="source-center"><i class="material-symbols-rounded">storefront</i><strong>Your restaurant</strong><small>+ nearby competitors</small></div></div></div><div class="visual-copy"><h3>Gather the market</h3><p>We collect fresh menus, reviews, websites, prices, and public information from your local market.</p><div class="visual-output"><strong>One view of what is happening around you</strong><span>Menus · Reviews · Prices · Locations</span></div></div></article>
+<article class="visual-step"><div class="visual-panel signals-panel"><span class="visual-number">02</span><div class="signal-grid"><div class="signal-tile"><span>Guest sentiment</span><strong>78%</strong><em>positive</em></div><div class="signal-tile"><span>Menu mix</span><div class="mini-bars"><b></b><b></b><b></b><b></b><b></b></div><em>4 categories</em></div><div class="signal-tile wide"><span>Price comparison</span><div class="mini-line"><i></i></div><em>2 items worth reviewing</em></div></div></div><div class="visual-copy"><h3>Find the signal</h3><p>We analyze menus, reviews, pricing, positioning, location, and sentiment to find the patterns worth your attention.</p><div class="visual-output"><strong>Patterns, gaps, risks, and opportunities</strong><span>Analysis · Comparison · Priorities</span></div></div></article>
+<article class="visual-step"><div class="visual-panel moves-panel"><span class="visual-number">03</span><div class="moves-window"><div class="moves-header"><i class="material-symbols-rounded">auto_awesome</i><strong>Next moves</strong><span>3 found</span></div><div class="move-row"><i class="material-symbols-rounded">trending_up</i><span><strong>Review pasta pricing</strong><small>Below local market average</small></span><b>Review</b></div><div class="move-row"><i class="material-symbols-rounded">receipt_long</i><span><strong>Upload latest invoice</strong><small>Check recent vendor changes</small></span><b>Start</b></div><div class="move-row"><i class="material-symbols-rounded">menu_book</i><span><strong>Compare menu categories</strong><small>Find the clearest opportunity</small></span><b>Open</b></div></div></div><div class="visual-copy"><h3>Take the next step</h3><p>We turn those signals into recommendations, reports, and tools that tell you what to review, change, watch, or test.</p><div class="visual-output"><strong>A short list of actions for the restaurant in front of you</strong><span>Recommendations · Reports · Tools</span></div></div></article></div><div class="simple-bottom"><strong>You keep running the restaurant. Appertivo helps you see it more clearly.</strong><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">See what Appertivo can find <span>→</span></a></div></section>
+
+
+      
+<section class="pricing-section section" id="pricing"><div class="pricing-intro"><p class="eyebrow">One app. Add the tools you need.</p><h2>Start free. Unlock more when the question gets bigger.</h2><p>Download Appertivo once and use the tools from one account. Start with free everyday tools, add an individual product when you need a deeper answer, or unlock the full toolkit for the complete view.</p></div>
+<div class="pricing-cards">
+<article class="pricing-card free-card"><div class="pricing-card-top"><span class="pricing-label">Start here</span><span class="pricing-icon material-symbols-rounded">rocket_launch</span></div><h3>Free</h3><p class="pricing-description">Useful tools for the decisions between services.</p><div class="pricing-amount"><strong>$0</strong><span>forever</span></div>
+<ul><li>Generate Specials</li><li>Track Links</li><li>Compare Delivery Services</li></ul><a class="button button-outline-dark" href="{% url 'signup' %}" data-track="cta_click">Create your free account</a></article>
+<article class="pricing-card individual-card"><div class="pricing-card-top"><span class="pricing-label">Choose one</span><span class="pricing-icon material-symbols-rounded">tune</span></div><h3>Individual tools</h3><p class="pricing-description">Unlock the answer to the question in front of you.</p><div class="pricing-amount"><strong>From $29</strong><span>/ month</span></div>
+<ul><li>Competitive Analysis <b>$49/mo</b></li><li>PriceWatcher <b>$29/mo</b></li><li>Menu Analysis <b>$29/mo</b></li></ul><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Explore the tools</a></article>
+<article class="pricing-card bundle-card"><span class="popular-badge">Best value</span><div class="pricing-card-top"><span class="pricing-label">Everything together</span><span class="pricing-icon material-symbols-rounded">apps</span></div><h3>Full toolkit</h3><p class="pricing-description">The complete Appertivo toolkit for your restaurant.</p><div class="pricing-amount"><strong>$79</strong><span>/ month</span></div>
+<ul><li>Competitive Analysis</li><li>PriceWatcher</li><li>Menu Analysis + all free tools</li></ul><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Get the full toolkit</a></article></div><div class="pricing-note"><span class="material-symbols-rounded">download</span><p><strong>One download. One account. Tools that grow with you.</strong> You can start free today and add or remove paid tools as your needs change.</p></div></section>
+
+
+      
+<section class="resources section" id="resources"><div class="resource-photo"></div><div class="quote"><p class="eyebrow light">For the people doing the work</p><p>Appertivo is built for the owner who is ordering product in the morning, working the floor at night, and still trying to make the next decision with confidence.</p><small>Practical restaurant intelligence for independent owners.</small></div></section>
+
+
+      
+<section class="faq-section section"><p class="eyebrow">Restaurant intelligence, explained</p><h2>Questions independent restaurant owners ask.</h2>
+<div class="faq-grid">
+<article><h3>What is restaurant competitive analysis?</h3><p>Restaurant competitive analysis is the process of comparing your restaurant with nearby competitors on menus, prices, positioning, reviews, and guest appeal. Appertivo turns that research into a practical report.</p></article>
+<article><h3>How can I track vendor price changes?</h3><p>PriceWatcher is designed to let restaurant owners upload invoices, compare line items over time, and identify price changes or discrepancies that deserve attention.</p></article>
+<article><h3>What does menu analysis help with?</h3><p>Menu analysis helps identify pricing patterns, underperforming categories, item gaps, and opportunities to make your menu easier to understand and more profitable.</p></article></div></section>
+
+
+      
+<section class="cta"><h2>Make your next restaurant decision with better information.</h2><p>Start with a free Appertivo account. Add the tools that answer the questions you are facing now.</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Get started free <span>→</span></a><a class="button outline-button" href="#tools">Compare the tools</a></section>
+</main>
+{% endblock %}

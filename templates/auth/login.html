@@ -1,0 +1,12 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Log in | Appertivo{% endblock %}
+{% block login_tab %}active{% endblock %}
+{% block intro_title %}Welcome back to your restaurant intelligence.{% endblock %}
+{% block intro_copy %}Pick up where you left off. Your restaurant, reports, and tools are all in one place.{% endblock %}
+{% block card_title %}Log in to Appertivo{% endblock %}
+{% block card_copy %}Enter the email and password you signed up with.{% endblock %}
+{% block fields %}
+  {% include "auth/_field.html" with field=form.username %}
+  {% include "auth/_field.html" with field=form.password %}
+{% endblock %}
+{% block submit_label %}Log in{% endblock %}

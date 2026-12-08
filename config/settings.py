@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "apps.context_tools.apps.ContextToolsConfig", "apps.activity.apps.ActivityConfig",
     "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
+    "apps.workspace.apps.WorkspaceConfig",
 ]
 
 MIDDLEWARE = [
@@ -97,7 +98,9 @@ if os.getenv("DJANGO_BEHIND_HTTPS_PROXY", "false").lower() == "true":
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LOGIN_URL = "admin:login"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "app-overview"
+LOGOUT_REDIRECT_URL = "home"
 
 APPERTIVO_INTERNAL_TOOL_MODE = os.getenv("APPERTIVO_INTERNAL_TOOL_MODE", "true" if DEBUG else "false").lower() == "true"
 

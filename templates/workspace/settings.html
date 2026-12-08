@@ -1,0 +1,20 @@
+{% extends "workspace/base.html" %}
+{% block title %}Settings | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  {% include "workspace/_messages.html" %}
+  <p class="eyebrow">Settings</p>
+  <h1>Make Appertivo work the way you do.</h1>
+  <p class="simple-page-intro">Your account details. Notification and tool preferences will be added as the tools arrive.</p>
+  <section class="simple-page-card">
+    <form class="app-form" method="post" novalidate>
+      {% csrf_token %}
+      <label for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>{{ form.display_name }}{{ form.display_name.errors }}
+      <label for="account-email">Email address</label>
+      <input id="account-email" type="email" value="{{ user.email }}" disabled>
+      <button class="button button-green" type="submit">Save settings</button>
+    </form>
+    <p class="install-hint">Add Appertivo to your phone's home screen from your browser's menu to open it like an app.</p>
+  </section>
+</main>
+{% endblock %}

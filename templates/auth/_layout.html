@@ -1,0 +1,26 @@
+{% extends "site/base.html" %}
+{% block shell %}
+<div class="auth-page">
+  <div class="auth-brand"><a class="auth-back" href="{% url 'home' %}">← Back to Appertivo</a><a class="auth-wordmark" href="{% url 'home' %}">appertivo<span>✦</span></a></div>
+  <main class="auth-layout">
+    <section class="auth-intro">
+      <p class="eyebrow">Restaurant intelligence for independent owners</p>
+      <h1>{% block intro_title %}{% endblock %}</h1>
+      <p>{% block intro_copy %}{% endblock %}</p>
+      <div class="auth-proof"><span class="material-symbols-rounded">verified</span><span>One account for every Appertivo tool.</span></div>
+    </section>
+    <section class="auth-card">
+      <div class="auth-tabs"><a href="{% url 'login' %}" class="{% block login_tab %}{% endblock %}">Log in</a><a href="{% url 'signup' %}" class="{% block signup_tab %}{% endblock %}">Create account</a></div>
+      <h2>{% block card_title %}{% endblock %}</h2>
+      <p class="auth-card-copy">{% block card_copy %}{% endblock %}</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
+        {% block fields %}{% endblock %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="button button-green auth-submit" type="submit">{% block submit_label %}{% endblock %}</button>
+      </form>
+    </section>
+  </main>
+</div>
+{% endblock %}

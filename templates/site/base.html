@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="{% block description %}Appertivo gives independent restaurant owners practical intelligence tools to analyze local competitors, track vendor prices, improve menus, generate specials, and compare delivery services.{% endblock %}">
+  <title>{% block title %}Appertivo{% endblock %}</title>
+  {% include "site/_head_assets.html" %}
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% csrf_token %}
+  {% block shell %}
+  <div id="landing">
+    <header class="site-header">
+      <a href="{% url 'home' %}" class="brand wordmark">appertivo<span class="wordmark-spark">✦</span></a>
+      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'home' %}#resources">Restaurant resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
+      <div class="header-actions">
+        {% if user.is_authenticated %}
+        <a class="button button-green" href="{% url 'app-overview' %}">Open your workspace</a>
+        {% else %}
+        <a class="text-button" href="{% url 'login' %}" data-track="navigation_click">Enter Appertivo</a>
+        <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Get started free</a>
+        {% endif %}
+      </div>
+    </header>
+    {% block content %}{% endblock %}
+  </div>
+  {% endblock %}
+  <script src="{% static 'site/js/site.js' %}" defer></script>
+</body>
+</html>

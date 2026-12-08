@@ -1,0 +1,62 @@
+{% extends "workspace/base.html" %}
+{% block title %}Overview | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2">
+  {% include "workspace/_messages.html" %}
+  <div class="dashboard-heading"><div>
+    <p class="eyebrow">{% now "l, F j" %}</p>
+    <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
+  </div></div>
+
+  <section class="signal-v2">
+    {% if latest_job %}
+    <div>
+      <p class="eyebrow">Your latest analysis</p>
+      <h2>{{ latest_job.subject.name }}: {{ latest_job.get_status_display|lower }}.</h2>
+      <p>Started {{ latest_job.created_at|date:"M j, Y" }}. Open Competitive Analysis to see your analyses.</p>
+    </div>
+    <a class="signal-action" href="{% url 'app-competitive' %}">Open analysis <span>→</span></a>
+    {% else %}
+    <div>
+      <p class="eyebrow">A good place to start</p>
+      <h2>Tell Appertivo about {{ restaurant_name }}.</h2>
+      <p>Add your address and cuisine so every tool starts from the right place.</p>
+    </div>
+    <a class="signal-action" href="{% url 'app-restaurant' %}">Complete your profile <span>→</span></a>
+    {% endif %}
+  </section>
+
+  <section class="tools-section-v2">
+    <div class="tools-heading">
+      <div>
+        <p class="eyebrow">Your Appertivo tools</p>
+        <h2>Start where it helps most.</h2>
+        <p>Competitive Analysis has a sample report today. The other tools are on the way.</p>
+      </div>
+      <div class="tool-filter">
+        <button class="active" type="button" data-filter="all">All tools ({{ tools|length }})</button>
+        <button type="button" data-filter="core-tool">Core tools ({{ core_count }})</button>
+        <button type="button" data-filter="free-tool">Free tools ({{ free_count }})</button>
+      </div>
+    </div>
+    <div class="tool-grid-v2">
+      {% for tool in tools %}
+      <article class="tool-card-v2 {{ tool.kind }}">
+        <div class="tool-card-head"><span class="tool-tag {% if tool.kind == 'free-tool' %}free-tag{% endif %}">{{ tool.tag }}</span><span class="material-symbols-rounded tool-card-icon">{{ tool.icon }}</span></div>
+        <h3>{{ tool.title }}</h3>
+        <p>{{ tool.description }}</p>
+        <div class="tool-hint">{{ tool.hint }}</div>
+        <a class="tool-action" href="{{ tool.url }}">{{ tool.action }} <span>→</span></a>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="activity-strip-v2">
+    <p class="eyebrow">Recent activity</p>
+    <div>
+      {% for job in jobs %}<span>✓ {{ job.subject.name }} · {{ job.get_status_display }} · {{ job.created_at|date:"M j" }}</span>{% empty %}<span>Nothing yet. Activity from your tools will show up here.</span>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

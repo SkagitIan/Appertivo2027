@@ -6,12 +6,12 @@ Build a dependable, easy-to-extend Django platform foundation for future AI-powe
 
 ## Current scope
 
-This phase establishes the platform engine only: Django project configuration, PostgreSQL, accounts and organization models, restaurant records, provenance-aware external data, Google Places and Outscraper service adapters, centralized Gemini/OpenAI calls, an internal Python tool registry, document/fact storage, activity events, Django admin operations dashboard, and the public foundation homepage.
+This phase establishes the platform engine only: Django project configuration, PostgreSQL, accounts and organization models, restaurant records, provenance-aware external data, Google Places and Outscraper service adapters, centralized Gemini/OpenAI calls, an internal Python tool registry, document/fact storage, activity events, Django admin operations dashboard, the public marketing site, owner login/signup, the signed-in owner app shell, and an installable PWA (manifest plus a minimal service worker).
 
 ## Explicit non-goals
 
 - Do not build individual restaurant-facing AI products or product-specific workflows until the engine is complete and reviewed.
-- Do not add billing, subscriptions, marketplace purchases, a public tool catalog, mobile apps, React, or an SPA.
+- Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
 - Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase.
 - Do not add deployment automation. Railway is a later deployment target.
 - Do not make live provider calls in tests or as part of normal site rendering.
@@ -19,7 +19,8 @@ This phase establishes the platform engine only: Django project configuration, P
 ## Directory structure
 
 - `config/`: settings, URL routing, ASGI and WSGI entry points.
-- `apps/accounts/`: custom user, organizations, membership, and homepage view.
+- `apps/accounts/`: custom user, organizations, membership, homepage view, owner login/signup/logout.
+- `apps/workspace/`: signed-in owner app (overview, competitive analysis, restaurant, settings, coming-soon pages) and PWA endpoints (manifest, service worker, offline page).
 - `apps/restaurants/`: canonical restaurant data, external identities, Places snapshots, reviews.
 - `apps/integrations/`: data source registry, integration request log, provider adapters.
 - `apps/ai_engine/`: provider and routing configuration, AI request/response records, gateway.
@@ -27,14 +28,14 @@ This phase establishes the platform engine only: Django project configuration, P
 - `apps/activity/`: structured activity records and limited browser-event endpoint.
 - `apps/documents/`: uploaded document metadata and sourced/extracted facts.
 - `apps/admin_dashboard/`: custom Django admin operations view.
-- `templates/`, `static/`: maintainable Django templates and site CSS.
+- `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
 - `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
 - `manage.py`: Django management entry point.
 
 ## Coding standards
 
 - Prefer straightforward Python and Django conventions. Use readable names and small functions; avoid clever abstractions and unnecessary dependencies.
-- Keep user-facing copy direct and accurate. Do not claim unbuilt restaurant tools exist.
+- Keep user-facing copy direct and accurate. Do not claim unbuilt restaurant tools exist: tools that are not built must be labeled "Coming soon", and illustrative numbers or previews must be labeled as examples. The signed-in app shows real data or an honest empty state, never invented figures.
 - Use timezone-aware Django timestamps and `Decimal` for monetary values.
 - Keep migrations checked in with the source changes that require them.
 - Add automated tests for behavior changes. External services must be mocked in tests; never rely on live credentials.
@@ -85,6 +86,8 @@ This phase establishes the platform engine only: Django project configuration, P
 - Browser event tracking must be opt-in through explicit `data-track` attributes and should record only a small allowlisted event name and non-sensitive element identifier.
 - Do not record text typed into inputs, form values, passwords, API keys, or arbitrary DOM text.
 - Preserve CSRF protections and use Django's escaping and permission systems.
+- Signed-in owner views must be `login_required` and query only through the user's own organization memberships (`apps/workspace/services.py`). Owners must never reach the staff-only research tools or paid enrichment.
+- The service worker may cache only the offline page. Never cache signed-in pages, API responses, or account data.
 - Before production, set `DEBUG=false`, a unique secret key, secure cookie and HTTPS settings, allowed hosts, and a production static/media strategy.
 
 ## API cost controls

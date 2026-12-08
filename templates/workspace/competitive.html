@@ -1,0 +1,37 @@
+{% extends "workspace/base.html" %}
+{% block title %}Competitive Analysis | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 detail-main">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Competitive Analysis</span></div>
+  <div class="detail-heading">
+    <div>
+      <p class="eyebrow">Competitive Analysis</p>
+      <h1>See where {{ restaurant_name }} stands.</h1>
+      <p>Compare your restaurant with nearby competitors across menus, pricing, reviews, and positioning.</p>
+    </div>
+    <a class="button button-green" href="{% url 'product-demo' %}">View a sample report</a>
+  </div>
+
+  <section class="analysis-start-card">
+    <div class="analysis-start-icon material-symbols-rounded">travel_explore</div>
+    <div>
+      <h2>{% if jobs %}Your analyses{% else %}No analyses yet.{% endif %}</h2>
+      {% if jobs %}
+      <ul class="status-list">{% for job in jobs %}<li><span>{{ job.subject.name }}</span><small>{{ job.get_status_display }} · {{ job.created_at|date:"M j, Y" }}</small></li>{% endfor %}</ul>
+      {% else %}
+      <p>Self-serve analysis is not open yet. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="data-bundle-section">
+    <div class="section-title-v2"><div><p class="eyebrow">Data collected</p><h2>What Appertivo analyzes</h2></div><span class="status-pill">{% if jobs %}{{ jobs.0.get_status_display }}{% else %}No analysis yet{% endif %}</span></div>
+    <div class="data-grid">
+      <div><span class="material-symbols-rounded">storefront</span><strong>{{ restaurant_name }}</strong><small>Restaurant profile and location</small></div>
+      <div><span class="material-symbols-rounded">location_city</span><strong>Nearby competitors</strong><small>Local restaurants to compare</small></div>
+      <div><span class="material-symbols-rounded">restaurant_menu</span><strong>Menus and prices</strong><small>Public menus and item data</small></div>
+      <div><span class="material-symbols-rounded">reviews</span><strong>Guest sentiment</strong><small>Reviews and public feedback</small></div>
+    </div>
+  </section>
+</main>
+{% endblock %}

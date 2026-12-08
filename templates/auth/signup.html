@@ -1,0 +1,14 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Create your account | Appertivo{% endblock %}
+{% block signup_tab %}active{% endblock %}
+{% block intro_title %}Build a better view of your restaurant.{% endblock %}
+{% block intro_copy %}Create one free Appertivo account, then add the tools that answer the questions in front of you.{% endblock %}
+{% block card_title %}Create your account{% endblock %}
+{% block card_copy %}Start free. No payment required for the free tools.{% endblock %}
+{% block fields %}
+  {% include "auth/_field.html" with field=form.name %}
+  {% include "auth/_field.html" with field=form.restaurant_name %}
+  {% include "auth/_field.html" with field=form.email %}
+  {% include "auth/_field.html" with field=form.password %}
+{% endblock %}
+{% block submit_label %}Create free account{% endblock %}

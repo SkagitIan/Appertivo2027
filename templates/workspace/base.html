@@ -1,0 +1,26 @@
+{% extends "site/base.html" %}
+{% block shell %}
+<div id="app-shell" class="app-shell">
+  <header class="app-header-v2">
+    <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
+    <div class="app-header-right">
+      <span>{{ restaurant_name }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Log out</button></form>
+      <span class="avatar">{{ avatar_initial }}</span>
+    </div>
+  </header>
+  <div class="app-layout-v2">
+    <aside class="app-sidebar-v2">
+      <a class="app-logo-button" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
+      <nav aria-label="Tools">
+        {% for item in nav_main %}<a class="app-nav-item {% if item.selected %}selected{% endif %}" data-route="{{ item.key }}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
+      </nav>
+      <div class="app-sidebar-rule"></div>
+      <nav aria-label="Account">
+        {% for item in nav_account %}<a class="app-nav-item {% if item.selected %}selected{% endif %}" data-route="{{ item.key }}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span></a>{% endfor %}
+      </nav>
+    </aside>
+    {% block app_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}
