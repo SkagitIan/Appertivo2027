@@ -147,3 +147,11 @@ RESEARCH_MAX_REVIEWS = int(os.getenv("RESEARCH_MAX_REVIEWS", "100"))
 RESEARCH_MAX_RETRIES = int(os.getenv("RESEARCH_MAX_RETRIES", "2"))
 RESEARCH_MAX_WEB_RESEARCH_OPERATIONS = int(os.getenv("RESEARCH_MAX_WEB_RESEARCH_OPERATIONS", "9"))
 PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY = int(os.getenv("PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY", "30"))
+
+# Send server error tracebacks to stdout so they appear in Railway's logs.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False}},
+}
