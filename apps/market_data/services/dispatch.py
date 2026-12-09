@@ -8,7 +8,7 @@ import time
 from django.conf import settings
 from django.db import transaction
 
-QUEUE_FOR_KIND = {"crawl": "firecrawl", "discover": "openai", "menu": "openai"}
+QUEUE_FOR_KIND = {"crawl": "firecrawl", "discover": "openai", "menu": "openai", "region_profile": "openai"}
 _inline_queue = []  # (due_monotonic, task_id)
 
 

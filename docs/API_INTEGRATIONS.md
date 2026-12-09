@@ -60,6 +60,21 @@ References:
 
 Reference: [Outscraper Google Maps Reviews API](https://docs.outscraper.com/endpoints/google-maps-reviews/)
 
+### Outscraper Yelp and Tripadvisor
+
+- `GET /yelp-search` (`query`, `limit`), `GET /yelp/reviews` (`query` = Yelp business URL, `limit`, `sort`) and `GET /tripadvisor-reviews` (`query` = Tripadvisor restaurant URL, `limit`). Paths and parameters come from Outscraper's Python SDK (`outscraper/client.py`); the API reference at app.outscraper.com/api-docs was not reachable when this was written.
+- Not yet confirmed: the Yelp search `query` format (we send a Yelp search URL), the Yelp `sort` value for newest first (`MARKET_DATA_YELP_REVIEW_SORT`, default `date_desc`), and the response field names. The parser reads several likely keys, keeps business-level fields raw on `PlatformListing.raw`, and drops reviewer fields from stored review payloads. Tighten the parser after the first live run.
+- Outscraper has no Tripadvisor search. The listing URL comes from the venue's saved Google results, else one SerpAPI search `site:tripadvisor.com "<name>" <city> <state>`.
+- Check Yelp's and Tripadvisor's own terms on scraped content before showing it to owners.
+
+## Firecrawl page links
+
+- Crawls request `formats: ["markdown", "links"]`. `links` lists every link on the page, so footer social links survive `onlyMainContent`. Whether `links` changes credit use was not checked.
+
+## OpenAI regional culinary profile
+
+- One background Responses API call with the `web_search` tool per town (`apps/market_data/services/regional.py`), through `AIGateway`. Non-strict JSON validated in code.
+
 ## Restaurant websites
 
 - The bounded website collector accepts public HTTPS pages on the restaurant's own hostname, does not follow redirects, caps page count and response size, and blocks non-public IP addresses.

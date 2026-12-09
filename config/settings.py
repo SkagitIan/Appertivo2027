@@ -204,6 +204,14 @@ MARKET_DATA = {
     "CRAWL_CACHE_DAYS": int(os.getenv("MARKET_DATA_CRAWL_CACHE_DAYS", "30")),
     "SEARCH_CACHE_DAYS": int(os.getenv("MARKET_DATA_SEARCH_CACHE_DAYS", "14")),
     "REGION_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_CACHE_DAYS", "14")),
+    # Regional culinary profile: one grounded OpenAI web-search call per town, shared by every restaurant there.
+    "REGION_PROFILE_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_PROFILE_CACHE_DAYS", "90")),
+    "REGION_PROFILE_SEARCH_CONTEXT": os.getenv("MARKET_DATA_REGION_PROFILE_SEARCH_CONTEXT", "medium"),
+    "REGION_PROFILE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_REGION_PROFILE_MAX_OUTPUT_TOKENS", "16000")),
+    # Yelp and Tripadvisor through Outscraper. Kept at 5 reviews per platform while testing.
+    "PLATFORM_REVIEW_LIMIT": int(os.getenv("MARKET_DATA_PLATFORM_REVIEW_LIMIT", "5")),
+    "PLATFORM_REFRESH_DAYS": int(os.getenv("MARKET_DATA_PLATFORM_REFRESH_DAYS", "30")),
+    "YELP_REVIEW_SORT": os.getenv("MARKET_DATA_YELP_REVIEW_SORT", "date_desc"),
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
 }

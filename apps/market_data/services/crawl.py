@@ -19,6 +19,7 @@ from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, WebPage
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.pages import classify_page
+from apps.market_data.services.social import collect_social_links
 
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
@@ -75,6 +76,7 @@ def run_crawl(task):
     if not task.run.force_refresh:
         snapshot = _fresh_snapshot(venue, start_url)
         if snapshot:
+            collect_social_links(venue)
             _queue_menu(task)
             return Done(Status.CACHED, f"Reused crawl from {snapshot.started_at:%b %d} ({snapshot.page_count} pages).")
     other = AcquisitionTask.objects.filter(kind=Kind.CRAWL, venue=venue).exclude(pk=task.pk).exclude(remote_job_id="").exclude(status__in=list(AcquisitionTask.TERMINAL)).exists()
@@ -130,6 +132,7 @@ def _check_crawl(task):
         _release(task)
         raise ProviderError(f"Firecrawl crawl ended {result['status']} with no pages.", provider="firecrawl", retryable=True)
     _close_snapshot(snapshot, CrawlSnapshot.Status.COMPLETED, page_count=page_count)
+    collect_social_links(task.venue)
     if not stored:
         return Done(Status.SUCCEEDED, "Crawl finished but returned no pages.")
     _queue_menu(task)
@@ -178,6 +181,7 @@ def store_pages(venue, snapshot, pages):
                 "snapshot": snapshot, "url": url, "content_hash": sha256(markdown), "title": title, "markdown": markdown,
                 "status_code": status_code if isinstance(status_code, int) and 0 < status_code < 1000 else None,
                 "kind": classify_page(url, title, markdown), "fetched_at": now,
+                "links": [str(link)[:1000] for link in (page.get("links") or []) if isinstance(link, str)],
             },
         )
         stored.append(record)

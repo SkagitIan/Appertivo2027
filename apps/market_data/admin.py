@@ -4,7 +4,7 @@ from django.utils.html import format_html
 
 from .models import (
     AcquisitionRun, AcquisitionTask, CompetitorEntry, CompetitorSet, CrawlSnapshot, ExtractedMenu, MenuAsset,
-    MenuItem, Region, SearchResult, Venue, VenueReview, WebPage,
+    MenuItem, PlatformListing, Region, RegionalFinding, RegionalProfile, SearchResult, SocialProfile, Venue, VenueReview, WebPage,
 )
 from .services.runner import known_spend
 
@@ -107,6 +107,24 @@ class ExtractedMenuAdmin(admin.ModelAdmin):
 
 
 admin.site.register(MenuAsset, list_display=("venue", "status", "content_type", "byte_size", "source_url"), list_filter=("status",))
-admin.site.register(VenueReview, list_display=("venue", "rating", "published_at"), search_fields=("venue__name",))
+admin.site.register(VenueReview, list_display=("venue", "provider", "rating", "published_at"), list_filter=("provider",), search_fields=("venue__name",))
+admin.site.register(PlatformListing, list_display=("venue", "platform", "status", "rating", "review_count", "ranking_text", "fetched_at"), list_filter=("platform", "status"), search_fields=("venue__name",))
+admin.site.register(SocialProfile, list_display=("venue", "platform", "handle", "source", "found_at"), list_filter=("platform", "source"), search_fields=("venue__name", "handle"))
+
+
+class FindingInline(admin.TabularInline):
+    model = RegionalFinding
+    extra = 0
+    fields = ("section", "title", "detail", "dishes", "venues_named", "months", "evidence_date", "basis", "source_urls")
+    readonly_fields = fields
+    can_delete = False
+
+
+@admin.register(RegionalProfile)
+class RegionalProfileAdmin(admin.ModelAdmin):
+    list_display = ("region", "model", "prompt_version", "created_at", "expires_at")
+    readonly_fields = ("region", "anchor_venue", "provider", "model", "prompt_version", "area_summary", "trade_area", "ai_request", "created_at", "expires_at")
+    exclude = ("raw_response",)
+    inlines = (FindingInline,)
 admin.site.register(SearchResult, list_display=("venue", "region", "engine", "query", "position", "title"), list_filter=("engine",))
 admin.site.register(Region, list_display=("city", "region", "last_fetched_at"))

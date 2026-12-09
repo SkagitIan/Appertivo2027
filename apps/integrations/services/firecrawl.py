@@ -67,7 +67,8 @@ class FirecrawlService:
             "allowSubdomains": False,
             "ignoreQueryParameters": False,
             "scrapeOptions": {
-                "formats": ["markdown"],
+                # "links" lists every link on the page, footer included, so social profiles survive onlyMainContent.
+                "formats": ["markdown", "links"],
                 "onlyMainContent": True,
                 "parsers": ["pdf"],
                 "removeBase64Images": True,

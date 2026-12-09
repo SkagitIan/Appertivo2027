@@ -176,6 +176,7 @@ class WebPage(models.Model):
     markdown = models.TextField(blank=True)
     status_code = models.PositiveSmallIntegerField(null=True, blank=True)
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OTHER)
+    links = models.JSONField(default=list, blank=True)  # every link on the page, footer included
     fetched_at = models.DateTimeField()
 
     class Meta:
@@ -269,6 +270,119 @@ class SearchResult(models.Model):
         ordering = ["query", "position"]
 
 
+class PlatformListing(models.Model):
+    """A venue's page on a review platform other than Google (Yelp, Tripadvisor), found through Outscraper."""
+    class Platform(models.TextChoices):
+        YELP = "yelp", "Yelp"
+        TRIPADVISOR = "tripadvisor", "Tripadvisor"
+
+    class Status(models.TextChoices):
+        FOUND = "found", "Found"
+        NOT_FOUND = "not_found", "Not found"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="platform_listings")
+    platform = models.CharField(max_length=20, choices=Platform.choices)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    url = models.URLField(max_length=1000, blank=True)
+    found_via = models.CharField(max_length=40, blank=True)  # saved search result, outscraper search, serpapi search
+    listed_name = models.CharField(max_length=300, blank=True)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    review_count = models.PositiveIntegerField(null=True, blank=True)
+    ranking_text = models.CharField(max_length=300, blank=True)  # e.g. Tripadvisor "#7 of 85 restaurants in ..."
+    note = models.CharField(max_length=300, blank=True)
+    raw = models.JSONField(default=dict, blank=True)  # business-level fields as returned, reviews removed
+    fetched_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["venue", "platform"]
+        constraints = [models.UniqueConstraint(fields=["venue", "platform"], name="unique_venue_platform_listing")]
+
+    def __str__(self):
+        return f"{self.venue} on {self.get_platform_display()}"
+
+
+class SocialProfile(models.Model):
+    """A social media profile link for a venue. Presence only; no follower counts."""
+    class Platform(models.TextChoices):
+        INSTAGRAM = "instagram", "Instagram"
+        FACEBOOK = "facebook", "Facebook"
+        TIKTOK = "tiktok", "TikTok"
+        X = "x", "X / Twitter"
+        YOUTUBE = "youtube", "YouTube"
+
+    class Source(models.TextChoices):
+        WEBSITE = "website", "Restaurant's own website"
+        SEARCH = "search", "Google results for the name"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="social_profiles")
+    platform = models.CharField(max_length=20, choices=Platform.choices)
+    handle = models.CharField(max_length=200)
+    url = models.URLField(max_length=1000)
+    source = models.CharField(max_length=20, choices=Source.choices)
+    found_url = models.URLField(max_length=1000, blank=True)  # the page or search result it was found on
+    found_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["venue", "platform", "handle"]
+        constraints = [models.UniqueConstraint(fields=["venue", "platform", "handle"], name="unique_venue_social_profile")]
+
+
+class RegionalProfile(models.Model):
+    """A sourced culinary profile of a town and its trade area, from one grounded web-search call.
+
+    Data collection, not analysis: it describes the area and never reads our competitor data.
+    """
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="profiles")
+    anchor_venue = models.ForeignKey(Venue, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    provider = models.CharField(max_length=30, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    prompt_version = models.PositiveSmallIntegerField(default=1)
+    area_summary = models.TextField(blank=True)
+    trade_area = models.JSONField(default=list, blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    ai_request = models.ForeignKey("ai_engine.AIRequest", null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Culinary profile: {self.region}"
+
+
+class RegionalFinding(models.Model):
+    class Section(models.TextChoices):
+        IDENTITY = "identity", "What the area is known for"
+        LOCAL_INGREDIENT = "local_ingredient", "Local ingredient or product"
+        LOCAL_FAVORITE = "local_favorite", "Local favorite"
+        CULINARY_STYLE = "culinary_style", "Culinary style"
+        DINING_VIBE = "dining_vibe", "Dining vibe"
+        UNMET_DEMAND = "unmet_demand", "Unmet demand"
+        SEASONAL = "seasonal", "Seasonal driver"
+        RECENT_CHANGE = "recent_change", "Recent change"
+
+    class Basis(models.TextChoices):
+        SOURCED = "sourced", "Found in sources"
+        INFERRED = "inferred", "Model inference (unverified)"
+
+    profile = models.ForeignKey(RegionalProfile, on_delete=models.CASCADE, related_name="findings")
+    position = models.PositiveSmallIntegerField()
+    section = models.CharField(max_length=30, choices=Section.choices)
+    title = models.CharField(max_length=300)
+    detail = models.TextField(blank=True)
+    dishes = models.JSONField(default=list, blank=True)  # dishes, drinks or ingredients named, lower case
+    venues_named = models.JSONField(default=list, blank=True)
+    months = models.JSONField(default=list, blank=True)  # 1-12 when the finding is seasonal
+    evidence_date = models.CharField(max_length=60, blank=True)
+    source_urls = models.JSONField(default=list, blank=True)
+    basis = models.CharField(max_length=20, choices=Basis.choices)
+
+    class Meta:
+        ordering = ["profile", "section", "position"]
+
+
 class AcquisitionRun(models.Model):
     class Status(models.TextChoices):
         RUNNING = "running", "Running"
@@ -308,6 +422,9 @@ class AcquisitionTask(models.Model):
         MENU = "menu", "Menu extraction"
         SEARCH = "search", "Business search results"
         REGION = "region", "Region search results"
+        REGION_PROFILE = "region_profile", "Regional culinary profile"
+        YELP = "yelp", "Yelp listing and reviews"
+        TRIPADVISOR = "tripadvisor", "Tripadvisor listing and reviews"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"

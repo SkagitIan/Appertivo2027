@@ -9,6 +9,7 @@ from apps.competitive_analysis.services.policies import require_provider_permiss
 from apps.integrations.services.serpapi import SerpApiService
 from apps.market_data.models import AcquisitionTask, SearchResult
 from apps.market_data.services.outcomes import CostTally, Done
+from apps.market_data.services.social import collect_social_links
 
 Status = AcquisitionTask.Status
 
@@ -53,12 +54,24 @@ def _store(queries, *, venue=None, region=None, cache_days):
     return total, tally
 
 
+def _queue_platforms(task):
+    """Yelp and Tripadvisor start after the name search, whose results often already link to both listings."""
+    from apps.market_data.services.runner import add_task
+
+    add_task(task.run, AcquisitionTask.Kind.YELP, venue=task.venue, priority=task.priority + 5)
+    add_task(task.run, AcquisitionTask.Kind.TRIPADVISOR, venue=task.venue, priority=task.priority + 6)
+
+
 def run_venue_search(task):
     venue, run = task.venue, task.run
     if SearchResult.objects.filter(venue=venue, expires_at__gt=timezone.now()).exists():  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
+        collect_social_links(venue)
+        _queue_platforms(task)
         return Done(Status.CACHED, "Search results still fresh.")
     require_provider_permission("serpapi", "allow_store_content")
     total, tally = _store(venue_queries(venue, is_subject=venue.pk == run.subject_id), venue=venue, cache_days=settings.MARKET_DATA["SEARCH_CACHE_DAYS"])
+    collect_social_links(venue)
+    _queue_platforms(task)
     tally.apply(task)
     task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
     return Done(Status.SUCCEEDED, f"{total} results from {tally.calls} searches.")

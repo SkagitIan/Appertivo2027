@@ -18,7 +18,7 @@ from apps.ai_engine.models import AIRequest
 from apps.integrations.services.provider_errors import ProviderError, finish_log, start_log
 from apps.market_data.models import (
     AcquisitionRun, AcquisitionTask, CompetitorEntry, CrawlSnapshot, ExtractedMenu, MenuAsset, MenuItem,
-    SearchResult, Venue, VenueReview, WebPage,
+    RegionalProfile, SearchResult, Venue, VenueReview, WebPage,
 )
 from apps.market_data.services import crawl as crawl_service
 from apps.market_data.services import dispatch
@@ -155,8 +155,60 @@ class FakeSerp:
 
     def search(self, query, *, engine="google", location=None, num=10):
         FakeSerp.calls.append((engine, query))
+        if query.startswith("site:tripadvisor.com"):
+            name = query.split('"')[1]
+            slug = name.replace(" ", "_")
+            rows = [{"position": 1, "title": f"{name}, Mount Vernon - Restaurant Reviews", "link": f"https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-{slug}-Mount_Vernon.html",
+                     "snippet": "", "source": "Tripadvisor", "published_text": "", "raw": {}}]
+            return rows, _log("serpapi", f"search_{engine}")
         rows = [{"position": 1, "title": f"Result for {query}", "link": "https://news.example/1", "snippet": "Snippet", "source": "News", "published_text": "2 days ago", "raw": {}}]
         return rows, _log("serpapi", f"search_{engine}")
+
+
+REGION_PAYLOAD = {
+    "area_summary": "Farm country dining with a strong seafood thread.",
+    "trade_area": ["Mount Vernon", "Burlington", "La Conner"],
+    "findings": [
+        {"section": "local_ingredient", "title": "Samish Bay oysters", "detail": "Local menus feature them.", "dishes": ["Oysters"], "venues": [],
+         "months": [], "evidence_date": "2026-05-01", "source_urls": ["https://news.example/oysters"], "basis": "sourced"},
+        {"section": "unmet_demand", "title": "No late-night food", "detail": "Forum posts ask for it.", "dishes": [], "venues": [],
+         "months": [], "evidence_date": None, "source_urls": ["https://forum.example/a", "https://forum.example/b"], "basis": "sourced"},
+        {"section": "seasonal", "title": "Tulip festival", "detail": "April crowds.", "dishes": [], "venues": [], "months": [4, 13],
+         "evidence_date": None, "source_urls": [], "basis": "sourced"},
+        {"section": "not_a_section", "title": "Dropped", "detail": "", "dishes": [], "venues": [], "months": [], "evidence_date": None, "source_urls": [], "basis": "inferred"},
+    ],
+}
+
+
+class FakeRegionalGateway:
+    submits = 0
+
+    def submit_background(self, prompt, **kwargs):
+        FakeRegionalGateway.submits += 1
+        assert kwargs["tools"][0]["type"] == "web_search"
+        assert "Mount Vernon" in prompt
+        AIRequest.objects.create(request_id="req-region", provider="openai", model="test-model", task_category="structured")
+        return {"request_id": "req-region", "response_id": "resp-region", "status": "queued"}
+
+    def collect_background(self, request_id, response_id, response_schema=None):
+        AIRequest.objects.filter(request_id=request_id).update(status="succeeded", estimated_cost_usd=Decimal("0.08"))
+        return {"request_id": request_id, "provider": "openai", "model": "test-model", "structured_output": REGION_PAYLOAD}
+
+
+def fake_search_yelp(query, **kwargs):
+    from urllib.parse import parse_qs, urlparse
+
+    name = parse_qs(urlparse(query).query)["find_desc"][0]
+    slug = name.lower().replace(" ", "-")
+    return [{"name": name, "url": f"https://www.yelp.com/biz/{slug}-mount-vernon", "rating": 4.0, "review_count": 10, "ranking": "", "address": "", "raw": {}}], _log("outscraper", "yelp_search")
+
+
+def fake_platform_reviews(platform, url, **kwargs):
+    assert kwargs["limit"] == settings.MARKET_DATA["PLATFORM_REVIEW_LIMIT"]
+    business = {"name": "Listed", "url": url, "rating": 4.5, "review_count": 120, "ranking": "#3 of 40 restaurants in Mount Vernon" if platform == "tripadvisor" else "",
+                "address": "", "raw": {"name": "Listed"}}
+    records = [{"review_id": f"{url}-1", "rating": 4, "text": "Good steak", "published_at": timezone.now(), "owner_response": "", "source_url": "", "raw": {"rating": 4}}]
+    return business, records, _log("outscraper", f"{platform}_reviews")
 
 
 def fake_download(url, **kwargs):
@@ -172,6 +224,7 @@ class PipelineTestCase(TestCase):
         FakeFirecrawl.started, FakeFirecrawl.status_calls, FakeFirecrawl.max_concurrent_seen = [], {}, 0
         FakeMenuGateway.image_error = None
         FakeSerp.calls = []
+        FakeRegionalGateway.submits = 0
         self.user = get_user_model().objects.create_user(username="staff", password="pw", is_staff=True)
         self.organization = Organization.objects.create(name="Group", slug="group")
         self.restaurant = Restaurant.objects.create(organization=self.organization, name="Sample Kitchen", city="Mount Vernon", created_by=self.user)
@@ -195,6 +248,10 @@ class PipelineTestCase(TestCase):
             "apps.market_data.services.menus.AIGateway": FakeMenuGateway,
             "apps.market_data.services.menus.download_image": fake_download,
             "apps.market_data.services.search.SerpApiService": FakeSerp,
+            "apps.market_data.services.regional.AIGateway": FakeRegionalGateway,
+            "apps.market_data.services.platforms.search_yelp": fake_search_yelp,
+            "apps.market_data.services.platforms.fetch_platform_reviews": fake_platform_reviews,
+            "apps.market_data.services.platforms.SerpApiService": FakeSerp,
         }
         targets.update(overrides)
         for target, replacement in targets.items():
@@ -248,9 +305,27 @@ class FullRunTests(PipelineTestCase):
 
         # Region search runs once; the subject gets a news search; competitors only a general search.
         self.assertTrue(SearchResult.objects.filter(region__city="Mount Vernon").exists())
-        engines = [engine for engine, query in FakeSerp.calls if "Second Rival" in query]
+        engines = [engine for engine, query in FakeSerp.calls if "Second Rival" in query and not query.startswith("site:")]
         self.assertEqual(engines, ["google"])
         self.assertIn(("google_news", '"Sample Kitchen" Mount Vernon WA'), FakeSerp.calls)
+
+        # Yelp (found by Outscraper search) and Tripadvisor (found by a Google search) for every kept business.
+        for venue in (subject, second):
+            yelp = venue.platform_listings.get(platform="yelp")
+            self.assertEqual((yelp.status, yelp.found_via, yelp.review_count), ("found", "outscraper search", 120))
+            tripadvisor = venue.platform_listings.get(platform="tripadvisor")
+            self.assertEqual((tripadvisor.status, tripadvisor.found_via), ("found", "serpapi search"))
+            self.assertEqual(tripadvisor.ranking_text, "#3 of 40 restaurants in Mount Vernon")
+            self.assertEqual(VenueReview.objects.filter(venue=venue, provider__in=["yelp", "tripadvisor"]).count(), 2)
+
+        # One regional profile for the town; unsupported findings are kept as inferences, bad ones dropped.
+        self.assertEqual(FakeRegionalGateway.submits, 1)
+        profile = RegionalProfile.objects.get(region__city="Mount Vernon")
+        basis = dict(profile.findings.values_list("title", "basis"))
+        self.assertEqual(basis, {"Samish Bay oysters": "sourced", "No late-night food": "inferred", "Tulip festival": "inferred"})
+        self.assertEqual(profile.findings.get(title="Tulip festival").months, [4])
+        self.assertEqual(profile.findings.get(title="Samish Bay oysters").dishes, ["oysters"])
+        self.assertEqual(run.tasks.get(kind="region_profile").estimated_cost_usd, Decimal("0.08"))
 
         # Costs: configured amounts are summed; unconfigured ones are flagged unknown, never zeroed.
         details = run.tasks.filter(kind="details").first()
@@ -273,6 +348,9 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.competitors.search_text_near": None,
             "apps.market_data.services.reviews.fetch_venue_reviews": None,
             "apps.market_data.services.menus.AIGateway": None,
+            "apps.market_data.services.regional.AIGateway": None,
+            "apps.market_data.services.platforms.search_yelp": None,
+            "apps.market_data.services.platforms.fetch_platform_reviews": None,
         }):
             run = self.run_pipeline()
         self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE, list(run.tasks.values_list("kind", "status", "error")))
@@ -292,12 +370,15 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.competitors.search_text_near": None,
             "apps.market_data.services.competitors.fetch_place_details": None,
             "apps.market_data.services.reviews.fetch_venue_reviews": None,
+            "apps.market_data.services.regional.AIGateway": None,
+            "apps.market_data.services.platforms.search_yelp": None,
+            "apps.market_data.services.platforms.fetch_platform_reviews": None,
         }):
             run = self.run_pipeline(force_refresh=True)
         self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE, list(run.tasks.values_list("kind", "status", "error")))
         self.assertEqual(len(FakeSerp.calls), searches_before)
         self.assertGreater(len(FakeFirecrawl.started), crawls_before)
-        for kind in ("discover", "reviews", "search", "region"):
+        for kind in ("discover", "reviews", "search", "region", "region_profile", "yelp", "tripadvisor"):
             self.assertFalse(run.tasks.filter(kind=kind).exclude(status="cached").exists(), kind)
 
     def test_active_run_is_returned_instead_of_starting_a_duplicate(self):
@@ -469,6 +550,11 @@ class WebhookAndStatusTests(PipelineTestCase):
         self.assertEqual(export["subject"]["name"], "Sample Kitchen")
         self.assertTrue(export["subject"]["menu"]["items"])
         self.assertTrue(export["competitors"])
+        self.assertTrue(all(r["text"] == "Great burger" for r in export["subject"]["reviews"]))  # Google reviews only
+        platforms = {p["platform"]: p for p in export["subject"]["platforms"]}
+        self.assertEqual(platforms["tripadvisor"]["ranking"], "#3 of 40 restaurants in Mount Vernon")
+        self.assertEqual(len(platforms["yelp"]["reviews"]), 1)
+        self.assertEqual(export["region_profile"]["trade_area"], ["Mount Vernon", "Burlington", "La Conner"])
         self.client.force_login(owner)
         self.assertEqual(self.client.get(data_url).status_code, 302)
 

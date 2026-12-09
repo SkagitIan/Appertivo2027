@@ -27,18 +27,20 @@ Status = AcquisitionTask.Status
 PROVIDER_FOR_KIND = {
     Kind.DISCOVER: "openai", Kind.RESOLVE: "google_places", Kind.DETAILS: "google_places",
     Kind.REVIEWS: "outscraper", Kind.CRAWL: "firecrawl", Kind.MENU: "openai",
-    Kind.SEARCH: "serpapi", Kind.REGION: "serpapi",
+    Kind.SEARCH: "serpapi", Kind.REGION: "serpapi", Kind.REGION_PROFILE: "openai",
+    Kind.YELP: "outscraper", Kind.TRIPADVISOR: "outscraper",
 }
 
 
 def _handlers():
-    from apps.market_data.services import competitors, crawl, menus, reviews, search
+    from apps.market_data.services import competitors, crawl, menus, platforms, regional, reviews, search
 
     return {
         Kind.DISCOVER: competitors.run_discover, Kind.RESOLVE: competitors.run_resolve,
         Kind.DETAILS: competitors.run_details, Kind.REVIEWS: reviews.run_reviews,
         Kind.CRAWL: crawl.run_crawl, Kind.MENU: menus.run_menu,
         Kind.SEARCH: search.run_venue_search, Kind.REGION: search.run_region_search,
+        Kind.REGION_PROFILE: regional.run_region_profile, Kind.YELP: platforms.run_yelp, Kind.TRIPADVISOR: platforms.run_tripadvisor,
     }
 
 
@@ -77,6 +79,7 @@ def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None):
         region = region_for(venue)
         if region:
             add_task(run, Kind.REGION, region=region, priority=40)
+            add_task(run, Kind.REGION_PROFILE, region=region, priority=8)
     return run
 
 

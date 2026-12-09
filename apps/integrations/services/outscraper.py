@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -171,3 +172,180 @@ def fetch_venue_reviews(place_id, *, limit, start_date, end_date, api_key=None, 
     finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "review_count": len(records)},
                raw=payload if settings.OUTSCRAPER_STORE_RAW_RESPONSES else None)
     return records, log
+
+
+# ----- Yelp and Tripadvisor (Outscraper) -----
+# Paths and parameters follow Outscraper's Python SDK (outscraper/client.py): GET /yelp-search, GET /yelp/reviews and
+# GET /tripadvisor-reviews, each with `query` and `limit`. Outscraper's API reference could not be reached while this was
+# written, so response field names are read defensively from several likely keys and the business-level fields are kept
+# raw on the listing until a live run confirms them. There is no Tripadvisor search endpoint.
+
+BUSINESS_KEYS = {
+    "name": ("name", "title", "biz_name", "business_name"),
+    "url": ("url", "biz_url", "business_url", "link", "query"),
+    "rating": ("rating", "stars", "business_rating", "reviews_rating", "rating_value", "average_rating"),
+    "review_count": ("reviews", "reviews_count", "review_count", "total_reviews", "num_reviews", "reviews_total"),
+    "ranking": ("ranking", "ranking_string", "rank", "ranking_text", "popularity"),
+    "address": ("address", "full_address", "location", "address_string"),
+}
+REVIEW_KEYS = {
+    "id": ("review_id", "id", "reviewId", "review_link", "url"),
+    "rating": ("review_rating", "rating", "stars", "review_stars"),
+    "text": ("review_text", "text", "comment", "review", "content", "description"),
+    "date": ("review_datetime_utc", "review_date", "date", "published_at", "published_date", "time", "review_timestamp", "created"),
+    "owner_response": ("owner_answer", "owner_response", "business_response", "response", "reply", "management_response"),
+    "url": ("review_link", "review_url", "url"),
+}
+REVIEW_LIST_KEYS = ("reviews_data", "reviews", "reviews_list")
+PERSONAL_KEY_PARTS = ("author", "user", "reviewer", "profile", "avatar", "photo", "name", "location", "friends", "elite")
+
+
+def _first(item, keys):
+    for key in keys:
+        value = item.get(key)
+        if value not in (None, "", [], {}):
+            return value
+    return None
+
+
+def _number(value):
+    if isinstance(value, (int, float)):
+        return value
+    match = re.search(r"\d[\d,]*(?:\.\d+)?", str(value or ""))
+    return float(match.group().replace(",", "")) if match else None
+
+
+def _parse_date(value):
+    from datetime import datetime, timezone as dt_timezone
+    from django.utils.dateparse import parse_date, parse_datetime
+
+    if value in (None, ""):
+        return None
+    if isinstance(value, (int, float)) or str(value).isdigit():
+        try:
+            number = int(value)
+            return datetime.fromtimestamp(number / 1000 if number > 10**11 else number, tz=dt_timezone.utc)
+        except (ValueError, OSError, OverflowError):
+            return None
+    text = str(value).strip()
+    parsed = parse_datetime(text.replace(" ", "T", 1) if re.match(r"\d{4}-\d\d-\d\d \d", text) else text)
+    if parsed is None:
+        day = parse_date(text[:10])
+        if day is None:
+            for fmt in ("%m/%d/%Y %H:%M:%S", "%m/%d/%Y", "%B %d, %Y", "%b %d, %Y", "%d %B %Y"):
+                try:
+                    parsed = datetime.strptime(text, fmt)
+                    break
+                except ValueError:
+                    continue
+        else:
+            parsed = datetime(day.year, day.month, day.day)
+    if parsed is None:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt_timezone.utc)
+
+
+def _text(value):
+    if isinstance(value, dict):
+        value = _first(value, ("text", "body", "comment", "response"))
+    return str(value or "")
+
+
+def _without_personal(item):
+    return {key: value for key, value in item.items() if not any(part in key.lower() for part in PERSONAL_KEY_PARTS)}
+
+
+def normalize_business(item):
+    rating, count = _number(_first(item, BUSINESS_KEYS["rating"])), _number(_first(item, BUSINESS_KEYS["review_count"]))
+    ranking = _first(item, BUSINESS_KEYS["ranking"])
+    return {
+        "name": str(_first(item, BUSINESS_KEYS["name"]) or "")[:300],
+        "url": str(_first(item, BUSINESS_KEYS["url"]) or "")[:1000],
+        "rating": rating if rating is not None and 0 <= rating <= 5 else None,
+        "review_count": int(count) if count is not None and count >= 0 else None,
+        "ranking": str(ranking or "")[:300] if not isinstance(ranking, (dict, list)) else "",
+        "address": _text(_first(item, BUSINESS_KEYS["address"]))[:300],
+        "raw": {key: value for key, value in item.items() if key not in REVIEW_LIST_KEYS},
+    }
+
+
+def normalize_review(item):
+    review_id = str(_first(item, REVIEW_KEYS["id"]) or "")
+    if not review_id:
+        review_id = hashlib.sha256(json.dumps(item, sort_keys=True, default=str).encode()).hexdigest()
+    rating = _number(_first(item, REVIEW_KEYS["rating"]))
+    return {
+        "review_id": review_id[:255], "rating": rating if rating is not None and 0 <= rating <= 5 else None,
+        "text": _text(_first(item, REVIEW_KEYS["text"])), "published_at": _parse_date(_first(item, REVIEW_KEYS["date"])),
+        "owner_response": _text(_first(item, REVIEW_KEYS["owner_response"])), "source_url": str(_first(item, REVIEW_KEYS["url"]) or "")[:1000],
+        "raw": _without_personal(item),
+    }
+
+
+def _looks_like_review(item):
+    return any(key in item for key in ("review_text", "review_rating", "review_id", "review_datetime_utc"))
+
+
+def split_platform_payload(payload):
+    """Return (business dicts, review dicts) from an Outscraper Yelp/Tripadvisor response, whatever its nesting."""
+    businesses, reviews = [], []
+    for group in _review_groups(payload):
+        nested = next((group[key] for key in REVIEW_LIST_KEYS if isinstance(group.get(key), list)), None)
+        if nested is not None:
+            businesses.append(group)
+            reviews.extend(item for item in nested if isinstance(item, dict))
+        elif _looks_like_review(group):
+            reviews.append(group)
+        else:
+            businesses.append(group)
+    return businesses, reviews
+
+
+def _platform_get(path, params, operation, *, api_key=None, timeout=None):
+    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.provider_errors import configured_cost, error_from_exception, error_from_response, finish_log, start_log
+
+    require_provider_permission("outscraper", "allow_query")
+    key = api_key or settings.OUTSCRAPER_API_KEY
+    if not key:
+        raise IntegrationNotConfigured("Set OUTSCRAPER_API_KEY to retrieve Yelp and Tripadvisor data.")
+    log = start_log("outscraper", operation, {key_: value for key_, value in params.items() if key_ != "async"}, estimated_cost=configured_cost(settings.OUTSCRAPER_ESTIMATED_COST_USD))
+    try:
+        response = requests.get(f"{settings.OUTSCRAPER_BASE_URL}{path}", headers={"X-API-KEY": key}, params=params, timeout=timeout or settings.OUTSCRAPER_TIMEOUT)
+        if response.status_code >= 400:
+            raise error_from_response("outscraper", response, operation)
+        payload = response.json()
+        if isinstance(payload, dict) and payload.get("error"):
+            raise ValueError(str(payload.get("errorMessage") or payload.get("error"))[:500])
+    except Exception as exc:
+        error = error_from_exception("outscraper", exc, operation)
+        finish_log(log, "failed", error=error)
+        raise error from exc
+    return payload, log, response.status_code
+
+
+def search_yelp(query, *, limit, api_key=None, timeout=None):
+    """Search Yelp through Outscraper. Returns (normalized businesses, IntegrationRequest)."""
+    from apps.integrations.services.provider_errors import finish_log
+
+    payload, log, status = _platform_get("/yelp-search", {"query": query, "limit": int(limit), "async": "false"}, "yelp_search", api_key=api_key, timeout=timeout)
+    businesses, _ = split_platform_payload(payload)
+    results = [normalize_business(item) for item in businesses]
+    finish_log(log, "succeeded", response_metadata={"http_status": status, "result_count": len(results)})
+    return results, log
+
+
+def fetch_platform_reviews(platform, url, *, limit, sort=None, api_key=None, timeout=None):
+    """Fetch a Yelp or Tripadvisor listing's newest reviews. Returns (business or None, review records, IntegrationRequest)."""
+    from apps.integrations.services.provider_errors import finish_log
+
+    path = {"yelp": "/yelp/reviews", "tripadvisor": "/tripadvisor-reviews"}[platform]
+    params = {"query": url, "limit": int(limit), "async": "false"}
+    if sort:
+        params["sort"] = sort
+    payload, log, status = _platform_get(path, params, f"{platform}_reviews", api_key=api_key, timeout=timeout)
+    businesses, reviews = split_platform_payload(payload)
+    business = normalize_business(businesses[0]) if businesses else None
+    records = [normalize_review(item) for item in reviews][: int(limit)]
+    finish_log(log, "succeeded", response_metadata={"http_status": status, "review_count": len(records), "business_found": business is not None})
+    return business, records, log

@@ -89,6 +89,41 @@ def _places_summary(venue):
     }
 
 
+def _float(value):
+    return float(value) if value is not None else None
+
+
+def platform_data(venue, listing):
+    reviews = venue.reviews.filter(provider=listing.platform).order_by("-published_at")
+    return {
+        "platform": listing.platform, "status": listing.status, "url": listing.url, "listed_name": listing.listed_name,
+        "rating": _float(listing.rating), "review_count": listing.review_count, "ranking": listing.ranking_text,
+        "note": listing.note, "fetched_at": listing.fetched_at.isoformat(),
+        "reviews": [
+            {"rating": _float(r.rating), "published_at": r.published_at.isoformat() if r.published_at else None,
+             "text": r.text[:1500], "has_owner_response": bool(r.owner_response)}
+            for r in reviews
+        ],
+    }
+
+
+def region_profile_data(region):
+    from apps.market_data.models import RegionalProfile
+
+    profile = RegionalProfile.objects.filter(region=region).first() if region else None
+    if profile is None:
+        return None
+    return {
+        "created_at": profile.created_at.isoformat(), "model": profile.model, "area_summary": profile.area_summary,
+        "trade_area": profile.trade_area,
+        "findings": [
+            {"section": f.section, "title": f.title, "detail": f.detail, "dishes": f.dishes, "venues": f.venues_named,
+             "months": f.months, "evidence_date": f.evidence_date, "source_urls": f.source_urls, "basis": f.basis}
+            for f in profile.findings.all()
+        ],
+    }
+
+
 def venue_data(venue):
     menu = ExtractedMenu.objects.filter(venue=venue).first()
     return {
@@ -99,7 +134,12 @@ def venue_data(venue):
         "reviews": [
             {"rating": float(r.rating) if r.rating is not None else None, "published_at": r.published_at.isoformat() if r.published_at else None,
              "text": r.text[:1500], "has_owner_response": bool(r.owner_response)}
-            for r in venue.reviews.order_by("-published_at")
+            for r in venue.reviews.filter(provider="outscraper").order_by("-published_at")
+        ],
+        "platforms": [platform_data(venue, listing) for listing in venue.platform_listings.all()],
+        "social_profiles": [
+            {"platform": p.platform, "handle": p.handle, "url": p.url, "source": p.source}
+            for p in venue.social_profiles.all()
         ],
         "menu": menu and {
             "status": menu.status, "extracted_at": menu.extracted_at.isoformat(),
@@ -129,6 +169,7 @@ def run_data(run):
         "run_id": run.pk,
         "subject": venue_data(run.subject),
         "competitors": [venue_data(v) for v in run.subject.__class__.objects.filter(pk__in=competitor_ids).order_by("name")],
+        "region_profile": region_profile_data(region),
         "region_search_results": [
             {"query": s.query, "position": s.position, "title": s.title, "link": s.link, "snippet": s.snippet[:300], "source": s.source}
             for s in (region.search_results.order_by("query", "position") if region else [])
