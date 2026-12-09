@@ -1,4 +1,5 @@
 {% extends "site/base.html" %}
+{% block robots %}noindex,follow{% endblock %}
 {% block shell %}
 <div class="auth-page">
   <div class="auth-brand"><a class="auth-back" href="{% url 'home' %}">← Back to Appertivo</a><a class="auth-wordmark" href="{% url 'home' %}">appertivo<span>✦</span></a></div>

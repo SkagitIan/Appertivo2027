@@ -1,3 +1,6 @@
+import json
+
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
@@ -6,8 +9,25 @@ from .emails import send_welcome_email
 from .forms import LoginForm, SignupForm
 
 
+HOME_FAQ = [
+    ("What is restaurant competitive analysis?", "Restaurant competitive analysis is the process of comparing your restaurant with nearby competitors on menus, prices, positioning, reviews, and guest appeal. Appertivo turns that research into a practical report."),
+    ("How can I track vendor price changes?", "PriceWatcher is designed to let restaurant owners upload invoices, compare line items over time, and identify price changes or discrepancies that deserve attention."),
+    ("What does menu analysis help with?", "Menu analysis helps identify pricing patterns, underperforming categories, item gaps, and opportunities to make your menu easier to understand and more profitable."),
+]
+
+
 def home(request):
-    return render(request, "home.html")
+    site = settings.SITE_URL
+    graph = [
+        {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
+         "logo": f"{site}/static/site/icons/icon-512.png"},
+        {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "Appertivo", "publisher": {"@id": f"{site}/#org"}},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
+    ]
+    # `<` is escaped so the JSON cannot close the script tag.
+    jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c")
+    return render(request, "home.html", {"jsonld": jsonld})
 
 
 class AppLoginView(LoginView):

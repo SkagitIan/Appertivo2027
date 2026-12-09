@@ -1,5 +1,11 @@
 {% extends "site/base.html" %}
 {% block title %}Restaurant Intelligence Tools for Independent Restaurants | Appertivo{% endblock %}
+{% block description %}Appertivo helps independent restaurants compare local competitors, track vendor prices, analyze the menu, and use free tools for specials, links, and delivery fees.{% endblock %}
+{% block og_title %}Restaurant intelligence for independent restaurants | Appertivo{% endblock %}
+{% block og_description %}Understand your competitors, keep vendor prices honest, and make smarter menu decisions. Built for independent owners.{% endblock %}
+{% block jsonld %}
+<script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
 {% block content %}
 <main id="top">
 <section class="hero homepage-hero"><div class="hero-copy"><p class="eyebrow light">Restaurant intelligence for independent owners</p><h1>Run your restaurant with better information.</h1><p class="hero-intro">Appertivo helps you understand your competitors, keep vendor prices honest, make smarter menu decisions, and find the next opportunity worth your attention.</p><div class="hero-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">See what Appertivo can find <span>→</span></a><a class="ghost-light" href="#tools">Explore restaurant tools</a></div><p class="hero-note">Built for independent restaurants—not restaurant chains with a team of analysts.</p></div><div class="hero-image" role="img" aria-label="Independent restaurant owner working during a busy dinner service"></div></section>

@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig",
+    "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
     "apps.market_data.apps.MarketDataConfig",
     "procrastinate.contrib.django",
 ]
@@ -58,7 +59,7 @@ TEMPLATES = [{
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
+        "django.contrib.messages.context_processors.messages", "apps.seo.context.site",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
