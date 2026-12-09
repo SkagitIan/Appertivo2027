@@ -9,14 +9,14 @@
     <div><p class="eyebrow">Delivery Menu Autopilot</p><h1>Give us your menu.<br><span>We’ll tell you what belongs on delivery.</span></h1><p>Appertivo reads every item, estimates what survives delivery costs, and gives you a focused menu you can approve.</p></div>
     <div class="delivery-hero-mark"><span class="material-symbols-rounded">delivery_dining</span><small>MENU IN</small><b>DECISIONS OUT</b></div>
   </div>
-  {% if not house_file or house_file.status != 'ready' %}
+  {% if not menu %}
   <section class="delivery-intake-card">
     <div class="delivery-card-heading"><div class="delivery-step">01</div><div><h2>Start with your menu</h2><p>Paste it in or upload a file. We’ll turn it into the reusable menu record behind your Appertivo tools.</p></div></div>
     <form class="delivery-intake-form" method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}
       <label class="delivery-field"><span>Paste menu text</span><textarea name="menu_text" rows="12" placeholder="BURGERS&#10;Classic Burger — $16&#10;House fries — $6"></textarea><small>Include prices and descriptions when you have them.</small></label>
       <div class="delivery-upload-side"><label class="delivery-upload"><span class="material-symbols-rounded">upload_file</span><strong>Upload a menu file</strong><small>TXT, CSV, Markdown, or HTML · up to 5 MB</small><input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label><button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Read my menu</button></div>
     </form>
-    <div class="delivery-privacy"><span class="material-symbols-rounded">lock</span> Your menu becomes part of your private restaurant house file.</div>
+    <div class="delivery-privacy"><span class="material-symbols-rounded">lock</span> Your menu is saved to your private restaurant menu record and can be reused by Appertivo tools.</div>
   </section>
   {% else %}
   <section class="delivery-result-card">
@@ -28,4 +28,3 @@
   {% endif %}
 </main>
 {% endblock %}
-

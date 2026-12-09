@@ -4,7 +4,6 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from apps.menu_acquisition.models import MenuHouseFile
 from apps.menu_acquisition.services import acquire_menu
 
 from apps.workspace.access import owner_app
@@ -18,9 +17,9 @@ from .services import analyze_menu
 @owner_app
 def page(request):
     restaurant = primary_restaurant(request.user)
-    house_file = getattr(restaurant, "menu_house_file", None)
+    menu = restaurant.intelligence_menus.filter(sales_channel="owner_submitted").first()
     analysis = restaurant.delivery_menu_analyses.prefetch_related("recommendations").first()
-    context = {"restaurant": restaurant, "restaurant_name": restaurant.name, "house_file": house_file, "analysis": analysis, **nav_context("delivery")}
+    context = {"restaurant": restaurant, "restaurant_name": restaurant.name, "menu": menu, "analysis": analysis, **nav_context("delivery")}
     return render(request, "workspace/delivery_menu.html", context)
 
 
@@ -39,8 +38,8 @@ def import_menu(request):
         messages.error(request, "Paste your menu or upload a text-based menu file first.")
         return redirect("app-delivery")
     try:
-        house_file = acquire_menu(restaurant, raw_text, source_kind="upload" if uploaded else "manual", source_name=uploaded.name if uploaded else "Pasted menu", user=request.user, organization=restaurant.organization)
-        analysis = analyze_menu(restaurant, house_file)
+        menu = acquire_menu(restaurant, raw_text, source_kind="upload" if uploaded else "manual", source_name=uploaded.name if uploaded else "Pasted menu", user=request.user, organization=restaurant.organization)
+        analysis = analyze_menu(restaurant, menu)
     except Exception as exc:
         messages.error(request, f"We couldn't structure that menu yet: {str(exc)[:180]}")
         return redirect("app-delivery")
@@ -68,4 +67,3 @@ def apply_plan(request):
         DeliveryMenuPlanItem.objects.create(plan=plan, recommendation=recommendation, included=included, final_price=final_price, position=position)
     messages.success(request, "Your delivery menu plan is saved.")
     return redirect("app-delivery")
-

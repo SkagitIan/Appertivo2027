@@ -7,7 +7,7 @@ class MenuAnalysis(models.Model):
         FAILED = "failed", "Failed"
 
     restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="delivery_menu_analyses")
-    menu_file = models.ForeignKey("menu_acquisition.MenuHouseFile", on_delete=models.PROTECT, related_name="delivery_analyses")
+    menu = models.ForeignKey("competitive_analysis.Menu", on_delete=models.PROTECT, related_name="delivery_analyses", null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.COMPLETE)
     assumptions = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -24,6 +24,7 @@ class ItemRecommendation(models.Model):
         REMOVE = "remove", "Remove"
 
     analysis = models.ForeignKey(MenuAnalysis, on_delete=models.CASCADE, related_name="recommendations")
+    menu_item = models.ForeignKey("competitive_analysis.MenuItem", on_delete=models.PROTECT, related_name="delivery_recommendations", null=True, blank=True)
     item_index = models.PositiveIntegerField()
     name = models.CharField(max_length=300)
     category = models.CharField(max_length=120, blank=True)
@@ -50,4 +51,3 @@ class DeliveryMenuPlanItem(models.Model):
     final_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     position = models.PositiveIntegerField(default=0)
     bundle_note = models.CharField(max_length=300, blank=True)
-
