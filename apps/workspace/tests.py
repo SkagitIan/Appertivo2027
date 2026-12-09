@@ -20,7 +20,7 @@ def make_owner(email, restaurant_name, display_name="Owner"):
 
 class AppAccessTests(TestCase):
     def test_every_app_page_redirects_anonymous_users_to_login(self):
-        for path in ["/app/", "/app/competitive-analysis/", "/app/tools/menu/", "/app/restaurant/", "/app/settings/"]:
+        for path in ["/app/", "/app/competitive-analysis/", "/app/tools/menu/", "/app/links/", "/app/restaurant/", "/app/settings/"]:
             response = self.client.get(path)
             self.assertRedirects(response, f"/login/?next={path}", fetch_redirect_response=False, msg_prefix=path)
 
@@ -53,7 +53,7 @@ class OverviewTests(TestCase):
 
     def test_overview_marks_unbuilt_tools_as_coming_soon(self):
         response = self.client.get("/app/")
-        self.assertContains(response, "Coming soon", count=5)
+        self.assertContains(response, "Coming soon", count=4)
         self.assertContains(response, "Sample report", count=1)  # status pill on the one tool with something to open
 
     def test_every_tool_has_a_first_step_button_on_the_overview(self):
@@ -123,7 +123,7 @@ class RestaurantAndSettingsTests(TestCase):
         self.assertEqual(self.user.display_name, "Ana R")
 
     def test_every_unbuilt_tool_has_its_own_page_with_a_first_step(self):
-        for slug, first_step in [("pricewatcher", "upload an invoice"), ("menu", "upload your menu"), ("specials", "draft a special"), ("links", "create a tracking link"), ("delivery", "compare delivery fees")]:
+        for slug, first_step in [("pricewatcher", "upload an invoice"), ("menu", "upload your menu"), ("specials", "draft a special"), ("delivery", "compare delivery fees")]:
             response = self.client.get(f"/app/tools/{slug}/")
             self.assertContains(response, "is not available yet.", msg_prefix=slug)
             self.assertContains(response, f"Your first step: {first_step}.", msg_prefix=slug)
