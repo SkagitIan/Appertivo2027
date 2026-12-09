@@ -169,7 +169,7 @@ def parse_venue_reviews(payload, *, start_date, end_date):
 
 BUSINESS_KEYS = {
     "name": ("name", "title", "biz_name", "business_name"),
-    "url": ("url", "biz_url", "business_url", "link", "query"),
+    "url": ("url", "biz_url", "business_url", "listing_url", "link", "query"),
     "rating": ("rating", "stars", "business_rating", "reviews_rating", "rating_value", "average_rating"),
     "review_count": ("reviews", "reviews_count", "review_count", "total_reviews", "num_reviews", "reviews_total"),
     "ranking": ("ranking", "ranking_string", "rank", "ranking_text", "popularity"),
@@ -246,6 +246,10 @@ def _without_personal(item):
 
 def normalize_business(item):
     rating, count = _number(_first(item, BUSINESS_KEYS["rating"])), _number(_first(item, BUSINESS_KEYS["review_count"]))
+    nested = item.get("review")  # Tripadvisor search rows: "review": {"count": 179, "rating": 3.8}
+    if isinstance(nested, dict):
+        rating = rating if rating is not None else _number(nested.get("rating"))
+        count = count if count is not None else _number(nested.get("count"))
     ranking = _first(item, BUSINESS_KEYS["ranking"])
     return {
         "name": str(_first(item, BUSINESS_KEYS["name"]) or "")[:300],

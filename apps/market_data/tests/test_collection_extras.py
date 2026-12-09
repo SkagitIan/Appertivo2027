@@ -95,6 +95,18 @@ class ListingLookupTests(TestCase):
         url, note, business = pick_tripadvisor(self.venue, results)
         self.assertEqual((url, business["review_count"]), (page, 88))
 
+    def test_a_same_named_place_in_another_town_is_rejected(self):
+        """Run 4 matched Cask & Cleaver Steakhouse to Cask & Cleaver Brewing in British Columbia."""
+        from apps.integrations.services.outscraper import parse_tripadvisor_search
+
+        row = {"name": "Cask & Cleaver Brewing", "type": "EATERY", "review": {"count": 8, "rating": 5}, "address": "100 Mile House, British Columbia, Canada",
+               "listing_url": "https://www.tripadvisor.com/Restaurant_Review-g182202-d26312040-Reviews-Cask_Cleaver_Brewing-100_Mile_House_Cariboo_British_Columbia.html"}
+        results = parse_tripadvisor_search(ready([row]))
+        self.assertEqual((results[0]["rating"], results[0]["review_count"]), (5, 8))  # nested review block is read
+        url, note, business = pick_tripadvisor(self.venue, results)
+        self.assertEqual(url, "")
+        self.assertIn("100 Mile House", note)
+
 
 def ready(rows):
     return {"id": "x", "status": "Success", "data": [rows]}
@@ -193,3 +205,21 @@ class RegionalFindingTests(TestCase):
         self.assertEqual(clean_finding({**base, "section": "unmet_demand", "source_urls": two_domains})["basis"], "sourced")
         self.assertIsNone(clean_finding({**base, "section": "gossip", "source_urls": []}))
         self.assertIsNone(clean_finding({**base, "section": "identity", "title": " ", "source_urls": []}))
+
+
+class OutOfTownCleanupTests(TestCase):
+    def test_migration_drops_only_out_of_town_listings_and_their_reviews(self):
+        from importlib import import_module
+
+        from django.apps import apps as django_apps
+
+        venue = Venue.objects.create(google_place_id="p9", name="Cask & Cleaver Steakhouse", city="Mount Vernon", region="WA")
+        PlatformListing.objects.create(venue=venue, platform="tripadvisor", status="found", fetched_at=timezone.now(), expires_at=timezone.now(),
+                                       url="https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-Cask_Cleaver_Brewing-100_Mile_House_British_Columbia.html")
+        PlatformListing.objects.create(venue=venue, platform="yelp", status="found", fetched_at=timezone.now(), expires_at=timezone.now(),
+                                       url="https://www.yelp.com/biz/cask-and-cleaver-steakhouse-mount-vernon")
+        VenueReview.objects.create(venue=venue, provider="tripadvisor", external_id="t1", text="Canada")
+        VenueReview.objects.create(venue=venue, provider="yelp", external_id="y1", text="Here")
+        import_module("apps.market_data.migrations.0004_drop_out_of_town_platform_listings").drop_out_of_town(django_apps, None)
+        self.assertEqual(list(PlatformListing.objects.values_list("platform", flat=True)), ["yelp"])
+        self.assertEqual(list(VenueReview.objects.values_list("provider", flat=True)), ["yelp"])
