@@ -1,5 +1,21 @@
-<section class="sc-card sc-league" id="league">
-  <div style="padding:0 20px 12px"><h2 class="sc-h2">The league table</h2><div class="sc-sub sc-hint">Tap a column to rank by it.</div>{% if card.league_punch %}<div class="sc-punch">{{ card.league_punch }}</div>{% endif %}</div>
+<section class="sc-card sc-leaderboard" id="league">
+  <div class="sc-leaderboard-head"><div><div class="sc-eyebrow">Competitive position</div><h2 class="sc-h2">Market leaderboard</h2><div class="sc-sub">A practical view of who is leading the local market and why.</div></div><span class="sc-score-key">Overall score · 100</span></div>
+  <div class="sc-leaderboard-punch">{{ card.leaderboard.headline }}</div>
+  <div class="sc-signal-legend">{% for label in card.leaderboard.labels %}<span><i></i>{{ label }}</span>{% endfor %}</div>
+  <div class="sc-leader-rows">
+    {% for r in card.leaderboard.rows %}
+    <div class="sc-leader-row{% if r.you %} is-you{% endif %}">
+      <div class="sc-leader-rank">{% if r.rank == 1 %}🥇{% elif r.rank == 2 %}🥈{% elif r.rank == 3 %}🥉{% else %}{{ r.rank }}{% endif %}</div>
+      <div class="sc-leader-name"><strong>{{ r.name }}</strong>{% if r.badge %}<span>{{ r.badge }}</span>{% endif %}</div>
+      <div class="sc-leader-score"><b>{{ r.score }}</b><small>/100</small></div>
+      <div class="sc-score-bars">{% for value in r.score_bars %}<i style="height:{{ value|floatformat:0 }}%" title="{{ value }}"></i>{% endfor %}</div>
+      <div class="sc-leader-signal"><small>Strongest</small><b>{{ r.strongest }}</b></div>
+      <div class="sc-leader-signal"><small>Opportunity</small><b>{{ r.weakest }}</b></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="sc-leader-method">{{ card.leaderboard.method }} Scores are not absolute grades; they show relative position within this report.</div>
+  <details class="sc-detail-table"><summary>See the underlying market numbers</summary>
   <div class="sc-lrow is-head">
     <div class="sc-th" style="text-align:left">#</div><div class="sc-th" style="text-align:left">Restaurant</div>
     {% for hd in card.league_heads %}<div><a class="sc-th{% if hd.on %} on{% endif %}" href="?sort={{ hd.key }}#league">{{ hd.label }}{% if hd.on %} ↓{% endif %}</a></div>{% endfor %}
@@ -19,4 +35,5 @@
   </div>
   {% endfor %}
   <div class="sc-fine" style="padding:0 20px">New reviews, recent stars and momentum cover the {{ card.notes.window_days }} days before {{ card.as_of|date:"M j" }}; momentum = recent stars minus all-time rating, shown when a restaurant has at least 3 recent reviews. Menu items = everything on the website menu, drinks included. Found online = own website, Instagram, Facebook, Yelp and Tripadvisor on page one when you Google the restaurant's name. "—" = not collected.{% if card.notes.capped %} {{ card.notes.capped|join:", " }} hit our {{ card.notes.review_limit }}-review limit.{% endif %}</div>
+  </details>
 </section>
