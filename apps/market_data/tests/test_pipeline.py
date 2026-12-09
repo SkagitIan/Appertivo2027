@@ -86,9 +86,65 @@ def fake_place_details(place_id, **kwargs):
     return normalized, {}, ["id"], _log("google_places", "place_details", Decimal("0.017"))
 
 
+class FakeOutscraper:
+    """Async Outscraper: submit returns a request ID; the first result read is still pending, the next is ready.
+
+    Payloads follow the examples in Outscraper's API docs, so the real parsers run.
+    """
+    requests = {}
+    polled = set()
+    max_in_flight = 0
+
+    @classmethod
+    def reset(cls):
+        cls.requests, cls.polled, cls.max_in_flight = {}, set(), 0
+
+    @classmethod
+    def add(cls, kind, value):
+        in_flight = AcquisitionTask.objects.exclude(remote_job_id="").exclude(status__in=list(AcquisitionTask.TERMINAL)).filter(
+            kind__in=["reviews", "yelp", "tripadvisor"]).count()
+        cls.max_in_flight = max(cls.max_in_flight, in_flight)
+        request_id = f"req-{len(cls.requests) + 1}"
+        cls.requests[request_id] = (kind, value)
+        return request_id, _log("outscraper", kind)
+
+    @classmethod
+    def result(cls, request_id):
+        if request_id not in cls.polled:
+            cls.polled.add(request_id)
+            return None
+        kind, value = cls.requests[request_id]
+        if kind == "reviews":
+            rows = [{"reviews_data": [{"review_id": f"{value}-r1", "review_rating": 5, "review_text": "Great burger", "review_timestamp": int(timezone.now().timestamp())}]}]
+        elif kind == "yelp_search":
+            from urllib.parse import parse_qs, urlparse
+
+            name = parse_qs(urlparse(value).query)["find_desc"][0]
+            rows = [[{"name": name, "business_url": f"https://www.yelp.com/biz/{name.lower().replace(' ', '-')}-mount-vernon?osq=x", "rating": 4.0, "reviews": 10}]]
+        elif kind == "tripadvisor_search":
+            name = value.replace(" Mount Vernon WA", "")
+            url = f"https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-{name.replace(' ', '_')}-Mount_Vernon.html"
+            rows = [[{"name": name, "link": url, "rating": 4.5, "reviews": 120, "ranking": "#3 of 40 restaurants in Mount Vernon", "photo": "https://media.tacdn.com/x.jpg"}]]
+        else:
+            rows = [[{"query": value, "review_id": f"{value}-1", "review_rating": 4, "review_text": "Good steak", "review_date": "2026-12-01"}]]
+        return {"id": request_id, "status": "Success", "data": rows}
+
+
 def fake_reviews(place_id, **kwargs):
-    records = [{"review_id": f"{place_id}-r1", "rating": 5, "text": "Great burger", "published_at": timezone.now(), "source_url": "", "owner_response": ""}]
-    return records, _log("outscraper", "reviews")
+    return FakeOutscraper.add("reviews", place_id)
+
+
+def fake_submit_yelp_search(query, **kwargs):
+    return FakeOutscraper.add("yelp_search", query)
+
+
+def fake_submit_tripadvisor_search(query, **kwargs):
+    return FakeOutscraper.add("tripadvisor_search", query)
+
+
+def fake_submit_platform_reviews(platform, url, **kwargs):
+    assert kwargs["limit"] == settings.MARKET_DATA["PLATFORM_REVIEW_LIMIT"]
+    return FakeOutscraper.add(f"{platform}_reviews", url)
 
 
 class FakeFirecrawl:
@@ -189,28 +245,6 @@ class FakeRegionalGateway:
         return {"request_id": request_id, "provider": "openai", "model": "test-model", "structured_output": REGION_PAYLOAD}
 
 
-def fake_search_yelp(query, **kwargs):
-    from urllib.parse import parse_qs, urlparse
-
-    name = parse_qs(urlparse(query).query)["find_desc"][0]
-    slug = name.lower().replace(" ", "-")
-    return [{"name": name, "url": f"https://www.yelp.com/biz/{slug}-mount-vernon", "rating": 4.0, "review_count": 10, "ranking": "", "address": "", "raw": {}}], _log("outscraper", "yelp_search")
-
-
-def fake_search_tripadvisor(query, **kwargs):
-    name = query.replace(" Mount Vernon WA", "")
-    url = f"https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-{name.replace(' ', '_')}-Mount_Vernon.html"
-    return [{"name": name, "url": "", "rating": 4.5, "review_count": 120, "ranking": "#3 of 40 restaurants in Mount Vernon", "address": "", "raw": {},
-             "links": ["https://media.tacdn.com/photo.jpg", url]}], _log("outscraper", "tripadvisor_search")
-
-
-def fake_platform_reviews(platform, url, **kwargs):
-    assert kwargs["limit"] == settings.MARKET_DATA["PLATFORM_REVIEW_LIMIT"]
-    business = None  # Outscraper review rows carry no business details
-    records = [{"review_id": f"{url}-1", "rating": 4, "text": "Good steak", "published_at": timezone.now(), "owner_response": "", "source_url": "", "raw": {"rating": 4}}]
-    return business, records, _log("outscraper", f"{platform}_reviews")
-
-
 def fake_download(url, **kwargs):
     return "image/png", PNG, MenuAsset.Status.OK, ""
 
@@ -225,6 +259,7 @@ class PipelineTestCase(TestCase):
         FakeMenuGateway.image_error = None
         FakeSerp.calls = []
         FakeRegionalGateway.submits = 0
+        FakeOutscraper.reset()
         self.user = get_user_model().objects.create_user(username="staff", password="pw", is_staff=True)
         self.organization = Organization.objects.create(name="Group", slug="group")
         self.restaurant = Restaurant.objects.create(organization=self.organization, name="Sample Kitchen", city="Mount Vernon", created_by=self.user)
@@ -243,15 +278,16 @@ class PipelineTestCase(TestCase):
             "apps.market_data.services.competitors.AIGateway": FakeDiscoveryGateway,
             "apps.market_data.services.competitors.search_text_near": fake_search_text_near,
             "apps.market_data.services.competitors.fetch_place_details": fake_place_details,
-            "apps.market_data.services.reviews.fetch_venue_reviews": fake_reviews,
+            "apps.market_data.services.reviews.submit_venue_reviews": fake_reviews,
+            "apps.market_data.services.outscraper_jobs.get_request_result": FakeOutscraper.result,
             "apps.market_data.services.crawl.FirecrawlService": FakeFirecrawl,
             "apps.market_data.services.menus.AIGateway": FakeMenuGateway,
             "apps.market_data.services.menus.download_image": fake_download,
             "apps.market_data.services.search.SerpApiService": FakeSerp,
             "apps.market_data.services.regional.AIGateway": FakeRegionalGateway,
-            "apps.market_data.services.platforms.search_yelp": fake_search_yelp,
-            "apps.market_data.services.platforms.fetch_platform_reviews": fake_platform_reviews,
-            "apps.market_data.services.platforms.search_tripadvisor": fake_search_tripadvisor,
+            "apps.market_data.services.platforms.submit_yelp_search": fake_submit_yelp_search,
+            "apps.market_data.services.platforms.submit_platform_reviews": fake_submit_platform_reviews,
+            "apps.market_data.services.platforms.submit_tripadvisor_search": fake_submit_tripadvisor_search,
         }
         targets.update(overrides)
         for target, replacement in targets.items():
@@ -305,6 +341,8 @@ class FullRunTests(PipelineTestCase):
 
         # Region search runs once; the subject gets a news search; competitors only a general search.
         self.assertTrue(SearchResult.objects.filter(region__city="Mount Vernon").exists())
+        self.assertLessEqual(FakeOutscraper.max_in_flight, settings.MARKET_DATA["OUTSCRAPER_MAX_ACTIVE"])
+        self.assertGreater(FakeOutscraper.max_in_flight, 0)
         engines = [engine for engine, query in FakeSerp.calls if "Second Rival" in query and not query.startswith("site:")]
         self.assertEqual(engines, ["google"])
         self.assertIn(("google_news", '"Sample Kitchen" Mount Vernon WA'), FakeSerp.calls)
@@ -315,6 +353,7 @@ class FullRunTests(PipelineTestCase):
             self.assertEqual((yelp.status, yelp.found_via, yelp.review_count), ("found", "outscraper search", 10))
             tripadvisor = venue.platform_listings.get(platform="tripadvisor")
             self.assertEqual((tripadvisor.status, tripadvisor.found_via), ("found", "outscraper search"))
+            self.assertEqual(tripadvisor.expires_at > timezone.now(), True)
             self.assertEqual(tripadvisor.ranking_text, "#3 of 40 restaurants in Mount Vernon")
             self.assertEqual(VenueReview.objects.filter(venue=venue, provider__in=["yelp", "tripadvisor"]).count(), 2)
 
@@ -346,12 +385,13 @@ class FullRunTests(PipelineTestCase):
         with self.patches(**{
             "apps.market_data.services.competitors.AIGateway": None,
             "apps.market_data.services.competitors.search_text_near": None,
-            "apps.market_data.services.reviews.fetch_venue_reviews": None,
+            "apps.market_data.services.reviews.submit_venue_reviews": None,
+            "apps.market_data.services.outscraper_jobs.get_request_result": None,
             "apps.market_data.services.menus.AIGateway": None,
             "apps.market_data.services.regional.AIGateway": None,
-            "apps.market_data.services.platforms.search_yelp": None,
-            "apps.market_data.services.platforms.search_tripadvisor": None,
-            "apps.market_data.services.platforms.fetch_platform_reviews": None,
+            "apps.market_data.services.platforms.submit_yelp_search": None,
+            "apps.market_data.services.platforms.submit_tripadvisor_search": None,
+            "apps.market_data.services.platforms.submit_platform_reviews": None,
         }):
             run = self.run_pipeline()
         self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE, list(run.tasks.values_list("kind", "status", "error")))
@@ -370,11 +410,12 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.competitors.AIGateway": None,
             "apps.market_data.services.competitors.search_text_near": None,
             "apps.market_data.services.competitors.fetch_place_details": None,
-            "apps.market_data.services.reviews.fetch_venue_reviews": None,
+            "apps.market_data.services.reviews.submit_venue_reviews": None,
+            "apps.market_data.services.outscraper_jobs.get_request_result": None,
             "apps.market_data.services.regional.AIGateway": None,
-            "apps.market_data.services.platforms.search_yelp": None,
-            "apps.market_data.services.platforms.search_tripadvisor": None,
-            "apps.market_data.services.platforms.fetch_platform_reviews": None,
+            "apps.market_data.services.platforms.submit_yelp_search": None,
+            "apps.market_data.services.platforms.submit_tripadvisor_search": None,
+            "apps.market_data.services.platforms.submit_platform_reviews": None,
         }):
             run = self.run_pipeline(force_refresh=True)
         self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE, list(run.tasks.values_list("kind", "status", "error")))
@@ -410,7 +451,7 @@ class FailureHandlingTests(PipelineTestCase):
                 raise ProviderError("outscraper reviews failed (503)", provider="outscraper", status_code=503, retryable=True)
             return fake_reviews(place_id)
 
-        with self.patches(**{"apps.market_data.services.reviews.fetch_venue_reviews": flaky_reviews}):
+        with self.patches(**{"apps.market_data.services.reviews.submit_venue_reviews": flaky_reviews}):
             run = self.run_pipeline()
         task = run.tasks.get(kind="reviews", venue__google_place_id=SUBJECT_ID)
         self.assertEqual(task.status, "succeeded")
@@ -420,7 +461,7 @@ class FailureHandlingTests(PipelineTestCase):
         def broken(place_id, **kwargs):
             raise ProviderError("outscraper reviews failed (503)", provider="outscraper", status_code=503, retryable=True)
 
-        with self.patches(**{"apps.market_data.services.reviews.fetch_venue_reviews": broken}):
+        with self.patches(**{"apps.market_data.services.reviews.submit_venue_reviews": broken}):
             run = self.run_pipeline()
         self.assertEqual(run.status, AcquisitionRun.Status.PARTIAL)
         task = run.tasks.get(kind="reviews", venue__google_place_id=SUBJECT_ID)
@@ -566,6 +607,6 @@ class WebhookAndStatusTests(PipelineTestCase):
         task = run.tasks.get(kind="reviews")
         task.status = AcquisitionTask.Status.SUCCEEDED
         task.save()
-        with patch("apps.market_data.services.reviews.fetch_venue_reviews") as fetch:
+        with patch("apps.market_data.services.reviews.submit_venue_reviews") as fetch:
             execute_task(task.pk)
         fetch.assert_not_called()

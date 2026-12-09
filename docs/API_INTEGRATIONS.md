@@ -70,6 +70,8 @@ Checked against Outscraper's OpenAPI spec (API docs export, December 2026). The 
 - `GET /tripadvisor-reviews`: `query` = Restaurant_Review URL, `limit`, `cutoff`, `language`. Rows carry `review_link` (used as the review ID), `review_date`, `review_rating`, `review_title`, `review_text`, `owner_response`, `author_title` (not stored).
 - Review endpoints return one row per review and no business rating or count; the listing's rating and count come from the search row when there was a search.
 - A review fetch that returns nothing still bills one review.
+- All market-data Outscraper calls (Google reviews, Yelp, Tripadvisor) use `async=true` and then `GET /requests/{id}`, as the docs recommend ("usually within 1-3 minutes"; `async=false` holds the connection open and times out). Results stay available 4 hours after completion. `OUTSCRAPER_SUBMIT_TIMEOUT` (30 s) covers only the submit and result reads.
+- Rate limits: the docs give an average of about 20 queries per second as a soft limit and no fixed parallel-request cap. Outscraper answers bursts with HTTP 400 "Too many requests. Please try again later"; we treat that as retryable with backoff. `MARKET_DATA_OUTSCRAPER_MAX_ACTIVE` (default 3) caps requests in flight across all runs; `MARKET_DATA_OUTSCRAPER_POLL_SECONDS` (45) and `MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS` (2700) set polling.
 - Check Yelp's and Tripadvisor's own terms on scraped content before showing it to owners.
 
 ## Firecrawl page links

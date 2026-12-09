@@ -51,7 +51,8 @@ def error_from_response(provider, response, operation=""):
         body = bounded_text(response.text or "", 800)
     lowered = body.lower()
     blocking = status in {401, 402, 403} or any(phrase in lowered for phrase in BLOCKING_PHRASES)
-    retryable = not blocking and (status in {408, 409, 425, 429} or status >= 500)
+    retry_later = "too many requests" in lowered or "try again later" in lowered  # Outscraper sends its rate limit as a 400
+    retryable = not blocking and (status in {408, 409, 425, 429} or status >= 500 or retry_later)
     label = f"{provider} {operation}".strip()
     return ProviderError(
         f"{label} failed ({status}): {body}", provider=provider, status_code=status,

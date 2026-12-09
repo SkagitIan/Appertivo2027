@@ -1,14 +1,14 @@
 """Yelp and Tripadvisor lanes (Outscraper): find the venue's listing, then save its newest reviews.
 
-Finding the listing:
-- Yelp: a yelp.com/biz link already in the venue's saved Google results, else an Outscraper Yelp search.
-- Tripadvisor: a Restaurant_Review link already in the saved Google results, else an Outscraper Tripadvisor
-  restaurant search.
-- Either: the URL of an earlier listing for this venue, even an expired one, so a re-run never searches again.
+Both steps are async Outscraper requests (submit, then poll), sharing the Outscraper slot limit.
+
+Finding the listing, cheapest first:
+- the URL of an earlier listing for this venue, even an expired one, so a re-run never searches again;
+- a yelp.com/biz or Restaurant_Review link already in the venue's saved Google results;
+- an Outscraper Yelp search or Tripadvisor restaurant search.
 A listing that cannot be found is saved as not found, so the next run does not search again while it is fresh.
-If the review fetch fails after the listing was found, the URL is kept (already expired) so the next run only
-retries the reviews.
-Outscraper's review rows carry no business rating or count; those come from the search result when there was one.
+Once found, the URL is saved (already expired) before the reviews request, so a failed review fetch only retries the
+reviews. Outscraper's review rows carry no business rating or count; those come from the search row when there was one.
 """
 import re
 from datetime import timedelta
@@ -19,9 +19,13 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.competitive_analysis.services.policies import require_provider_permission
-from apps.integrations.services.outscraper import fetch_platform_reviews, search_tripadvisor, search_yelp
+from apps.integrations.services.outscraper import (
+    parse_platform_reviews, parse_tripadvisor_search, parse_yelp_search, submit_platform_reviews, submit_tripadvisor_search,
+    submit_yelp_search,
+)
+from apps.market_data.services import outscraper_jobs
 from apps.market_data.models import AcquisitionTask, PlatformListing, VenueReview
-from apps.market_data.services.outcomes import CostTally, Done
+from apps.market_data.services.outcomes import Done, Wait
 
 Status = AcquisitionTask.Status
 Platform = PlatformListing.Platform
@@ -97,19 +101,28 @@ def _known_listing(venue, platform):
     return listing.url, listing.found_via, business
 
 
-def find_yelp_url(venue, tally):
-    """Return (url, found_via, note, business from the search or None)."""
-    saved = _saved_link(venue, YELP_BIZ)
-    if saved:
-        return saved, "saved search result", "", None
-    query = "https://www.yelp.com/search?" + urlencode({"find_desc": venue.name, "find_loc": venue.address or _place(venue)})
-    results, log = search_yelp(query, limit=_setting("PLATFORM_REVIEW_LIMIT"))
-    tally.add_log(log)
+def _keep_url(venue, platform, url, found_via, business):
+    """Save a found listing as already expired: later runs reuse the URL but still fetch its reviews."""
+    listing = _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=business,
+                            note="Listing found; reviews not fetched yet.")
+    PlatformListing.objects.filter(pk=listing.pk).update(expires_at=timezone.now())
+
+
+def yelp_search_query(venue):
+    return "https://www.yelp.com/search?" + urlencode({"find_desc": venue.name, "find_loc": venue.address or _place(venue)})
+
+
+def tripadvisor_search_query(venue):
+    return f"{venue.name} {_place(venue)}".strip()
+
+
+def pick_yelp(venue, results):
+    """Return (url, note, business) for the search result whose name matches the venue."""
     best = max(results, key=lambda item: _name_score(item["name"], venue.name), default=None)
     if best and YELP_BIZ.match(best["url"]) and _name_score(best["name"], venue.name) >= NAME_MATCH:
-        return YELP_BIZ.match(best["url"]).group(0), "outscraper search", "", best
+        return YELP_BIZ.match(best["url"]).group(0), "", best
     names = ", ".join(item["name"] for item in results[:3]) or "no results"
-    return "", "outscraper search", f"No Yelp listing matched the name (closest: {names}).", None
+    return "", f"No Yelp listing matched the name (closest: {names}).", None
 
 
 def _tripadvisor_name(result, url):
@@ -119,55 +132,79 @@ def _tripadvisor_name(result, url):
     return slug.group(1).replace("_", " ") if slug else ""
 
 
-def find_tripadvisor_url(venue, tally):
-    """Return (url, found_via, note, business from the search or None)."""
-    saved = _saved_link(venue, TRIPADVISOR_RESTAURANT)
-    if saved:
-        return saved, "saved search result", "", None
-    results, log = search_tripadvisor(f"{venue.name} {_place(venue)}".strip(), limit=_setting("PLATFORM_REVIEW_LIMIT"))
-    tally.add_log(log)
+def pick_tripadvisor(venue, results):
+    """Return (url, note, business) for the first Restaurant_Review link whose name matches the venue."""
     for result in results:
         url = next((TRIPADVISOR_RESTAURANT.match(link).group(0) for link in [result["url"], *result["links"]] if TRIPADVISOR_RESTAURANT.match(link or "")), "")
         if url and _name_score(_tripadvisor_name(result, url), venue.name) >= NAME_MATCH:
-            return url, "outscraper search", "", result
+            return url, "", result
     names = ", ".join(item["name"] for item in results[:3] if item["name"]) or "no restaurant results"
-    return "", "outscraper search", f"No Tripadvisor restaurant matched the name (closest: {names}).", None
+    return "", f"No Tripadvisor restaurant matched the name (closest: {names}).", None
 
 
-def _run_platform(task, platform, finder, sort=None):
+LANES = {  # lambdas so the module-level functions are looked up when called
+    Platform.YELP: {"link": YELP_BIZ, "query": yelp_search_query, "send_search": lambda query, **kw: submit_yelp_search(query, **kw),
+                    "parse": parse_yelp_search, "pick": pick_yelp},
+    Platform.TRIPADVISOR: {"link": TRIPADVISOR_RESTAURANT, "query": tripadvisor_search_query,
+                           "send_search": lambda query, **kw: submit_tripadvisor_search(query, **kw), "parse": parse_tripadvisor_search, "pick": pick_tripadvisor},
+}
+
+
+def _submit_reviews(task, platform, url, sort):
+    send = lambda: submit_platform_reviews(platform, url, limit=_setting("PLATFORM_REVIEW_LIMIT"), sort=sort)
+    return outscraper_jobs.submit(task, send, stage="reviews", detail=f"Outscraper is collecting {platform} reviews.")
+
+
+def _after_search(task, platform, payload, sort):
+    venue, lane = task.venue, LANES[platform]
+    url, note, business = lane["pick"](venue, lane["parse"](payload))
+    if not url:
+        _save_listing(venue, platform, status=PlatformListing.Status.NOT_FOUND, found_via="outscraper search", note=note)
+        return Done(Status.SUCCEEDED, note)
+    _keep_url(venue, platform, url, "outscraper search", business)
+    return _submit_reviews(task, platform, url, sort)
+
+
+def _after_reviews(task, platform, payload):
     venue = task.venue
-    listing = _fresh_listing(venue, platform)  # force_refresh does not re-fetch platform data while it is fresh
-    if listing:
-        label = "found" if listing.status == PlatformListing.Status.FOUND else "not found"
-        return Done(Status.CACHED, f"Listing {label} on {listing.fetched_at:%b %d}; still fresh.")
-    tally = CostTally()
-    try:
-        known = _known_listing(venue, platform)
-        url, found_via, note, searched = (known[0], known[1], "", known[2]) if known else finder(venue, tally)
-        if not url:
-            _save_listing(venue, platform, status=PlatformListing.Status.NOT_FOUND, found_via=found_via, note=note[:300])
-            return Done(Status.SUCCEEDED, note)
-        try:
-            business, records, log = fetch_platform_reviews(platform, url, limit=_setting("PLATFORM_REVIEW_LIMIT"), sort=sort, timeout=_setting("REVIEWS_TIMEOUT"))
-        except Exception as exc:
-            kept = _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=searched,
-                                 note=f"Reviews not fetched yet: {exc}")
-            PlatformListing.objects.filter(pk=kept.pk).update(expires_at=timezone.now())  # retry the reviews next run, skip the search
-            raise
-        tally.add_log(log)
-    finally:
-        tally.apply(task)
-        task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
-    details = business or searched
+    business, records = parse_platform_reviews(payload, limit=_setting("PLATFORM_REVIEW_LIMIT"))
+    url, found_via, known = _known_listing(venue, platform) or ("", "", None)  # saved by _keep_url before the request
+    details = business or known
+    has_numbers = bool(details and (details.get("rating") is not None or details.get("review_count") is not None))
     _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=details,
-                  note="" if details else "No rating or review count returned.")
+                  note="" if has_numbers else "No rating or review count returned.")
     created = _save_reviews(venue, platform, records)
     return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new) from {urlparse(url).netloc}.")
 
 
+def _run_platform(task, platform, sort=None):
+    venue = task.venue
+    if task.remote_job_id:
+        stage, payload = outscraper_jobs.poll(task)
+        if payload is None:
+            return Wait(_setting("OUTSCRAPER_POLL_SECONDS"), f"Outscraper is working on the {platform} {stage}.")
+        outscraper_jobs.release(task)
+        return _after_search(task, platform, payload, sort) if stage == "search" else _after_reviews(task, platform, payload)
+    listing = _fresh_listing(venue, platform)  # force_refresh does not re-fetch platform data while it is fresh
+    if listing:
+        label = "found" if listing.status == PlatformListing.Status.FOUND else "not found"
+        return Done(Status.CACHED, f"Listing {label} on {listing.fetched_at:%b %d}; still fresh.")
+    known = _known_listing(venue, platform)
+    if known:
+        return _submit_reviews(task, platform, known[0], sort)
+    lane = LANES[platform]
+    saved = _saved_link(venue, lane["link"])
+    if saved:
+        _keep_url(venue, platform, saved, "saved search result", None)
+        return _submit_reviews(task, platform, saved, sort)
+    query = lane["query"](venue)
+    send = lambda: lane["send_search"](query, limit=_setting("PLATFORM_REVIEW_LIMIT"))
+    return outscraper_jobs.submit(task, send, stage="search", detail=f"Outscraper is searching {platform}.")
+
+
 def run_yelp(task):
-    return _run_platform(task, Platform.YELP, find_yelp_url, sort=_setting("YELP_REVIEW_SORT") or None)
+    return _run_platform(task, Platform.YELP, sort=_setting("YELP_REVIEW_SORT") or None)
 
 
 def run_tripadvisor(task):
-    return _run_platform(task, Platform.TRIPADVISOR, find_tripadvisor_url)
+    return _run_platform(task, Platform.TRIPADVISOR)

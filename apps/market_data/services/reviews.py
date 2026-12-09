@@ -1,13 +1,14 @@
-"""Outscraper review lane: a rolling window per venue, fetched incrementally."""
+"""Outscraper review lane: a rolling window per venue, fetched incrementally as an async Outscraper request."""
 from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
 
 from apps.competitive_analysis.services.policies import require_provider_permission
-from apps.integrations.services.outscraper import fetch_venue_reviews
+from apps.integrations.services.outscraper import parse_venue_reviews, submit_venue_reviews
 from apps.market_data.models import AcquisitionTask, VenueReview
-from apps.market_data.services.outcomes import CostTally, Done
+from apps.market_data.services import outscraper_jobs
+from apps.market_data.services.outcomes import Done, Wait
 
 Status = AcquisitionTask.Status
 
@@ -30,16 +31,25 @@ def review_window(venue, *, force=False, today=None):
 
 def run_reviews(task):
     venue = task.venue
+    if task.remote_job_id:
+        _, payload = outscraper_jobs.poll(task)
+        if payload is None:
+            return Wait(settings.MARKET_DATA["OUTSCRAPER_POLL_SECONDS"], "Outscraper is collecting Google reviews.")
+        outscraper_jobs.release(task)
+        return _store_reviews(venue, payload)
     window = review_window(venue)  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
     if window is None:
         return Done(Status.CACHED, f"Reviews fetched {venue.reviews_fetched_at:%b %d}; still fresh.")
-    start, end, incremental = window
+    start = window[0]
+    require_provider_permission("outscraper", "allow_store_content")
+    send = lambda: submit_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start)
+    return outscraper_jobs.submit(task, send, stage="reviews", detail="Outscraper is collecting Google reviews.")
+
+
+def _store_reviews(venue, payload):
+    start, end, incremental = review_window(venue) or review_window(venue, force=True)  # same window the request used
+    records = parse_venue_reviews(payload, start_date=start, end_date=end)
     policy = require_provider_permission("outscraper", "allow_store_content")
-    records, log = fetch_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start, end_date=end, timeout=settings.MARKET_DATA["REVIEWS_TIMEOUT"])
-    tally = CostTally()
-    tally.add_log(log)
-    tally.apply(task)
-    task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
     expires = timezone.now() + timedelta(days=policy.retention_days) if getattr(policy, "retention_days", None) else None
     created = 0
     for record in records:
