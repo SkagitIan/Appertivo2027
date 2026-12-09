@@ -75,3 +75,62 @@ def run_report(run):
         "venues": [venue_report(v, run.started_at) for v in run.subject.__class__.objects.filter(pk__in=venue_ids).order_by("name")],
         "usage": usage_report(run.started_at, until),
     }
+
+
+def _places_summary(venue):
+    data = venue.places_normalized or {}
+    hours = data.get("regular_opening_hours") or {}
+    return {
+        "rating": data.get("rating"), "user_rating_count": data.get("user_rating_count"),
+        "price_level": data.get("price_level"), "price_range": data.get("price_range"),
+        "primary_type": data.get("primary_type") or venue.primary_type, "types": data.get("types", []),
+        "hours": hours.get("weekdayDescriptions", []), "service_attributes": data.get("service_attributes", {}),
+        "editorial_summary": (data.get("editorial_summary") or {}).get("text", ""),
+    }
+
+
+def venue_data(venue):
+    menu = ExtractedMenu.objects.filter(venue=venue).first()
+    return {
+        "name": venue.name, "address": venue.address, "website": venue.website,
+        "latitude": float(venue.latitude) if venue.latitude is not None else None,
+        "longitude": float(venue.longitude) if venue.longitude is not None else None,
+        "places": _places_summary(venue),
+        "reviews": [
+            {"rating": float(r.rating) if r.rating is not None else None, "published_at": r.published_at.isoformat() if r.published_at else None,
+             "text": r.text[:1500], "has_owner_response": bool(r.owner_response)}
+            for r in venue.reviews.order_by("-published_at")
+        ],
+        "menu": menu and {
+            "status": menu.status, "extracted_at": menu.extracted_at.isoformat(),
+            "items": [
+                {"name": i.name, "category": i.category, "price_text": i.price_text,
+                 "price_min": str(i.price_min) if i.price_min is not None else None,
+                 "price_max": str(i.price_max) if i.price_max is not None else None, "description": i.description[:200]}
+                for i in menu.items.all()
+            ],
+        },
+        "search_results": [
+            {"query": s.query, "engine": s.engine, "position": s.position, "title": s.title, "link": s.link,
+             "snippet": s.snippet[:300], "source": s.source, "published": s.published_text}
+            for s in venue.search_results.order_by("query", "position")
+        ],
+    }
+
+
+def run_data(run):
+    """Everything acquisition saved for a run's subject and competitors: the input the analysis phase reads."""
+    from apps.market_data.models import Region
+
+    competitor_ids = list(run.tasks.exclude(venue=None).exclude(venue_id=run.subject_id).values_list("venue_id", flat=True).distinct())
+    subject = run.subject
+    region = Region.objects.filter(city=subject.city, region=subject.region or "", country_code=subject.country_code or "").first()
+    return {
+        "run_id": run.pk,
+        "subject": venue_data(run.subject),
+        "competitors": [venue_data(v) for v in run.subject.__class__.objects.filter(pk__in=competitor_ids).order_by("name")],
+        "region_search_results": [
+            {"query": s.query, "position": s.position, "title": s.title, "link": s.link, "snippet": s.snippet[:300], "source": s.source}
+            for s in (region.search_results.order_by("query", "position") if region else [])
+        ],
+    }

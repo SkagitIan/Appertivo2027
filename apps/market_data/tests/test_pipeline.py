@@ -464,6 +464,13 @@ class WebhookAndStatusTests(PipelineTestCase):
         self.assertIn("failed_urls", subject["crawl"])
         self.assertTrue(data["competitors"])
         self.assertIn("ai_requests", data["usage"])
+        data_url = reverse("market-data-run-data", args=[run.pk])
+        export = self.client.get(data_url).json()
+        self.assertEqual(export["subject"]["name"], "Sample Kitchen")
+        self.assertTrue(export["subject"]["menu"]["items"])
+        self.assertTrue(export["competitors"])
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get(data_url).status_code, 302)
 
     def test_terminal_task_is_not_run_again(self):
         with self.patches():

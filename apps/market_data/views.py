@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.integrations.services.firecrawl import verify_webhook_signature
 from apps.market_data.models import AcquisitionRun, AcquisitionTask
 from apps.market_data.services import dispatch
-from apps.market_data.services.report import run_report
+from apps.market_data.services.report import run_data, run_report
 from apps.market_data.services.runner import run_summary
 
 
@@ -44,3 +44,10 @@ def run_status(request, run_id):
 def run_report_view(request, run_id):
     run = get_object_or_404(AcquisitionRun.objects.select_related("subject", "competitor_set"), pk=run_id)
     return JsonResponse(run_report(run))
+
+
+@staff_member_required
+@require_GET
+def run_data_view(request, run_id):
+    run = get_object_or_404(AcquisitionRun.objects.select_related("subject"), pk=run_id)
+    return JsonResponse(run_data(run))
