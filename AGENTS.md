@@ -6,11 +6,11 @@ Build a dependable, easy-to-extend Django platform foundation for future AI-powe
 
 ## Current scope
 
-This phase establishes the platform engine only: Django project configuration, PostgreSQL, accounts and organization models, restaurant records, provenance-aware external data, Google Places and Outscraper service adapters, centralized Gemini/OpenAI calls, an internal Python tool registry, document/fact storage, activity events, Django admin operations dashboard, the public marketing site, owner login/signup, the signed-in owner app shell, and an installable PWA (manifest plus a minimal service worker).
+The platform engine is reviewed and approved. It includes: Django project configuration, PostgreSQL, accounts and organization models, restaurant records, provenance-aware external data, Google Places and Outscraper service adapters, centralized Gemini/OpenAI calls, an internal Python tool registry, document/fact storage, activity events, Django admin operations dashboard, the public marketing site, owner login/signup, the signed-in owner app shell, and an installable PWA (manifest plus a minimal service worker).
 
 ## Explicit non-goals
 
-- Do not build individual restaurant-facing AI products or product-specific workflows until the engine is complete and reviewed.
+- Build restaurant-facing tools only one at a time, after the product owner approves each (see the completion gate). The foundation itself is approved.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
 - Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
 - Do not add deployment automation. Railway is a later deployment target.
@@ -161,4 +161,10 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 
 ## Completion gate before product tools
 
-Do not start building product-specific restaurant tools until the following are reviewed and working: schema and migrations, organization access rules, provider gateway with mocked coverage, tool permission checks, integration caching and provenance, safe document handling, admin visibility and cost/error summaries, and local setup reproducibility. Add new tools only after this foundation is explicitly reviewed.
+**Status: the foundation was reviewed and approved by the product owner on 2026-12-09. Product tools may now be built on it.**
+
+The gate below still describes what each new tool must keep working. Do not weaken any of it to ship a tool faster:
+
+schema and migrations, organization access rules, provider gateway with mocked coverage, tool permission checks, integration caching and provenance, safe document handling, admin visibility and cost/error summaries, and local setup reproducibility.
+
+Build tools one at a time, in the order the product owner names. The first approved tool is the free Delivery Menu Planner (`delivery` in `apps/workspace/tool_catalog.py`). Every other tool stays "Coming soon" until it is approved the same way.

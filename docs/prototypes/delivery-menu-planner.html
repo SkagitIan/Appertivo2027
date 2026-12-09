@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery Menu Planner</title>
+<meta name="claude:search" content="Interactive menu planner for restaurant owners. Shows what each dish leaves after DoorDash, Uber Eats and Grubhub fees compared with direct pickup, as a heat-colored grid and a printing receipt breakdown. Includes a price slider, a bundle lab, a plan-tier check and a keep, reprice, bundle or pickup-only list. Uses an example menu that can be edited or replaced.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: wide menu grid on the left, a thermal receipt on the right that prints the selected dish. Labs and the decision list sit below. */
+:root{
+  --ink:#111416; --muted:#5f686c; --line:#e1e5e4; --bg:#f4f5f3; --card:#ffffff;
+  --orange:#ff5b35; --green:#2f7d32; --deep:#173526; --paper:#fffcf3;
+  --good:#2f7d32; --warn:#a85f00; --bad:#c2331a;
+  --h5:#d3ebcb; --h4:#e4f1d8; --h3:#f5efcf; --h2:#fbe3c8; --h1:#fbd5c6; --h0:#f4b9aa;
+  --c-food:#c9b58f; --c-pack:#d5dbd9; --c-labor:#a7b2b0; --c-fee:#ff5b35; --c-proc:#ffa88f; --c-keep:#3f8f35;
+  --display:'Space Grotesk',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.brand{font:700 18px var(--display);letter-spacing:-.01em}
+.brand b{color:var(--orange)}
+.pill{font:500 12px var(--mono);border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;color:var(--muted)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:700 clamp(30px,5vw,52px)/1.02 var(--display);letter-spacing:-.025em;margin:8px 0 12px;text-wrap:balance;max-width:16ch}
+h2{font:700 22px/1.15 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+h3{font:700 15px var(--display);margin:0}
+.lede{max-width:60ch;color:var(--muted);margin:0 0 14px;font-size:16px}
+.example{display:inline-flex;gap:8px;align-items:center;background:#fff3ee;border:1px solid #ffd4c6;border-radius:8px;padding:7px 12px;font-size:13px;color:#7a2a12}
+
+/* summary tiles */
+.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:22px 0 16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.tile.big{background:var(--deep);color:#fff;border-color:var(--deep)}
+.tile .tl{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin:0 0 6px}
+.tile .num{font:700 clamp(30px,4vw,44px)/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:13px;margin:8px 0 0;opacity:.85}
+.tile.big .num{color:#ffb39f}
+.tile .num.sm{font-size:clamp(20px,2.4vw,26px);line-height:1.1}
+
+/* toolbar */
+.bar{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.bar label{display:flex;gap:10px;align-items:center;font-size:14px}
+.bar input[type=range]{width:180px;accent-color:var(--orange)}
+.markup-val{font:600 14px var(--mono);min-width:3.2ch;font-variant-numeric:tabular-nums}
+.bar select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
+.bar .note{font-size:13px;color:var(--muted);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* main two-column */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.gridcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ghead,.row{display:grid;grid-template-columns:minmax(150px,1.7fr) 74px repeat(4,minmax(86px,1fr));gap:8px;align-items:center;padding:0 14px}
+.ghead{background:var(--deep);color:#fff;padding-top:10px;padding-bottom:10px;font-size:12px}
+.ghead button{background:none;border:0;color:inherit;text-align:left;padding:0;font:600 13px var(--body);line-height:1.25}
+.ghead small{display:block;font:400 11px var(--mono);opacity:.75}
+.row{width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--line);padding-top:10px;padding-bottom:10px;min-height:62px}
+.row:hover{background:#fafbf9}
+.row[aria-pressed=true]{background:#fff7f3;box-shadow:inset 4px 0 0 var(--orange)}
+.nm{font-weight:700;display:block;line-height:1.2}
+.cat{font-size:12px;color:var(--muted)}
+.pr{font:500 14px var(--mono);font-variant-numeric:tabular-nums}
+.pr s{display:block;font-size:11px;color:var(--muted)}
+.cell{border-radius:6px;padding:6px 8px 7px;font:600 15px var(--mono);font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
+.cell .bar2{display:block;height:3px;background:rgba(17,20,22,.12);border-radius:2px;margin-top:5px}
+.cell .bar2 i{display:block;height:100%;background:var(--ink);opacity:.55;border-radius:2px}
+.cell small{display:block;font:400 11px var(--mono);opacity:.7}
+.h5{background:var(--h5)}.h4{background:var(--h4)}.h3{background:var(--h3)}.h2{background:var(--h2)}.h1{background:var(--h1)}.h0{background:var(--h0)}
+.cell.under::after{content:"underwater";position:absolute;right:6px;top:5px;font:600 9px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--bad)}
+.cell.won::before{content:"✓";position:absolute;right:7px;top:4px;font:700 12px var(--mono);color:var(--good);animation:pop .4s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.pickchan{display:none}
+
+/* receipt */
+.panel{position:sticky;top:12px}
+.close{display:none}
+.rc{position:relative;background:var(--paper);padding:20px 20px 26px;font-family:var(--mono);font-size:13px;box-shadow:0 1px 0 var(--line),0 10px 28px rgba(23,53,38,.12)}
+.rc::before,.rc::after{content:"";position:absolute;left:0;right:0;height:10px;background:linear-gradient(135deg,var(--bg) 25%,transparent 25%) -5px 0/10px 10px,linear-gradient(225deg,var(--bg) 25%,transparent 25%) -5px 0/10px 10px}
+.rc::before{top:-9px;transform:scaleY(-1)}
+.rc::after{bottom:-9px}
+.rc h2{font-family:var(--display);font-size:24px;margin:2px 0 10px}
+.rc .eyebrow{color:#8a8470}
+.rc .chips{margin-bottom:8px}
+.rc .chip{font-size:12px;padding:4px 10px;background:transparent;border-color:#d8d2bd}
+.rc .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.lines{list-style:none;margin:12px 0;padding:10px 0;border-top:1px dashed #b9b29b;border-bottom:1px dashed #b9b29b}
+.lines li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-variant-numeric:tabular-nums;animation:print .32s both}
+.lines li.sum{font-weight:600;border-top:1px solid #d8d2bd;margin-top:4px;padding-top:6px}
+.lines li.keep{font-size:16px;font-weight:600;color:var(--good)}
+.lines li.keep.neg{color:var(--bad)}
+.split{display:flex;height:16px;border-radius:3px;overflow:hidden;background:#e8e3d0;margin:12px 0 6px}
+.split i{display:block;height:100%;transition:width .35s}
+.sl{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11px;color:#6d6853}
+.sl i{display:inline-block;width:9px;height:9px;margin-right:4px}
+.vs{margin:14px 0 4px;padding:10px 12px;background:#fff;border:1px solid #e5dfca;font-size:12.5px;line-height:1.5}
+.vs b{font-weight:600}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:6px 12px;font:600 12px var(--mono)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.orange{background:var(--orange);border-color:var(--orange);color:#111}
+.stamps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.stamp-btn{border:1.5px solid #bdb59b;background:transparent;border-radius:4px;padding:5px 9px;font:600 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.stamp-btn[aria-pressed=true]{border-color:var(--bad);color:var(--bad);transform:rotate(-2deg);animation:slam .35s}
+.sugg{font-size:11.5px;color:#6d6853;margin:8px 0 0}
+.sugg button{background:none;border:0;padding:0;font:600 11.5px var(--mono);color:var(--orange);text-decoration:underline}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:14px;padding-top:12px;border-top:1px dashed #b9b29b}
+.ctl label{display:flex;flex-direction:column;font-size:11px;color:#6d6853;gap:3px}
+.ctl input{border:1px solid #d8d2bd;background:#fff;padding:5px 7px;border-radius:4px;font:500 13px var(--mono);width:100%}
+.ctl .full{grid-column:1/-1}
+.ctl .tiny{font-size:11px;color:#8a8470}
+
+/* labs */
+section.block{margin-top:34px}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sh p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:14px}
+.tab[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.lab{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-bottom:16px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:500}
+.form select,.form input{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:#fff;font-size:14px;min-width:130px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.cmp .tile{background:#fafbf9}
+.cmp .num{font-size:30px}
+.cmp .good .num{color:var(--good)}.cmp .bad .num{color:var(--bad)}
+.vbar{height:22px;background:#eef0ee;border-radius:4px;overflow:hidden;margin-top:8px}
+.vbar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.vbar.o i{background:var(--orange)}
+.say{margin:14px 0 0;padding:12px 14px;background:#f2f6ef;border-left:4px solid var(--good);font-size:14px;max-width:80ch}
+.say.warn{background:#fff6ec;border-color:var(--orange)}
+
+/* decisions */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.dcol{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-height:120px}
+.dcol h3{display:flex;justify-content:space-between;margin-bottom:8px}
+.dcol ul{list-style:none;margin:0;padding:0;font-size:14px}
+.dcol li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dcol li:first-child{border-top:0}
+.dcol li span:last-child{font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+.empty{color:var(--muted);font-size:13px}
+
+details.set{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0;margin-top:12px}
+details.set summary{padding:14px 18px;font:700 16px var(--display);cursor:pointer}
+details.set .inner{padding:0 18px 18px}
+.fees{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.fees fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fees legend{font:700 14px var(--display);padding:0 6px}
+.fees label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted);gap:2px}
+.fees input,.paste textarea,.add input{border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:500 13px var(--mono);width:100%;background:#fff}
+.paste textarea{min-height:110px;resize:vertical}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.add input{width:auto;flex:1;min-width:120px}
+.fine{font-size:12.5px;color:var(--muted);max-width:90ch}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+.backdrop{display:none}
+
+@keyframes print{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes slam{0%{transform:scale(2.2) rotate(-10deg);opacity:0}60%{transform:scale(.95) rotate(-2deg);opacity:1}100%{transform:scale(1) rotate(-2deg)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (max-width:1020px){
+  .main{grid-template-columns:1fr}
+  .panel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:88vh;overflow:auto;z-index:40;transform:translateY(105%);transition:transform .25s;background:var(--bg);padding:14px 14px 22px;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+  .panel.open{transform:none}
+  .close{display:block;margin:0 0 14px auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-weight:700}
+  .backdrop.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30}
+  .rc::before{display:none}
+}
+@media (max-width:760px){
+  .stats{grid-template-columns:1fr}
+  .ghead{display:none}
+  .row{grid-template-columns:1fr auto;gap:2px 10px;padding-top:12px;padding-bottom:12px}
+  .row .pr{grid-column:2;grid-row:1;text-align:right}
+  .row .cell{display:none;grid-column:1/-1}
+  .main[data-ch=direct] .row .cell.c-direct,.main[data-ch=dd] .row .cell.c-dd,.main[data-ch=ue] .row .cell.c-ue,.main[data-ch=gh] .row .cell.c-gh{display:block}
+  .pickchan{display:flex;margin:0 0 10px}
+  .bar .note{margin-left:0}
+  .ctl{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">Apper<b>tivo</b></div><span class="pill">Free tool</span></div>
+
+  <p class="eyebrow">Delivery Menu Planner</p>
+  <h1>What does each dish really leave you?</h1>
+  <p class="lede">Tap a dish to watch its dollars split between your kitchen and each delivery app. Then try a price, a bundle or a plan and see what changes.</p>
+  <p class="example"><b>Example menu.</b> Every dish, cost and rate below is made up. Edit anything, or paste your own menu at the bottom.</p>
+
+  <div class="stats" aria-live="polite">
+    <div class="tile big"><p class="tl">Paid to the apps each month</p><div class="num" id="taxNum">$0</div><p class="sub" id="taxSub"></p></div>
+    <div class="tile"><p class="tl">Most underpaid dish</p><div class="num sm" id="worstNum">–</div><p class="sub" id="worstSub"></p></div>
+    <div class="tile"><p class="tl">Dishes underwater</p><div class="num" id="uwNum">0</div><p class="sub" id="uwSub"></p></div>
+  </div>
+
+  <div class="bar">
+    <label for="markup">Raise app prices by <input type="range" id="markup" min="0" max="50" step="1" value="0"><span class="markup-val" id="markupVal">0%</span></label>
+    <label for="sort">Sort by <select id="sort">
+      <option value="gap">Dollars lost to the app</option><option value="name">Name</option><option value="price">Menu price</option><option value="keep">Left on selected app</option></select></label>
+    <span class="note" id="markupNote"></span>
+  </div>
+
+  <div class="chips pickchan" id="pickchan" role="group" aria-label="Choose an app to compare"></div>
+
+  <div class="main" id="main" data-ch="dd">
+    <div class="gridcard">
+      <div class="ghead" id="ghead"></div>
+      <div id="rows"></div>
+      <div class="legend" id="legend">
+        <span>Left per order after fees, food, packaging and extra labor:</span>
+        <span><i style="background:var(--h5)"></i>40%+ of price</span><span><i style="background:var(--h3)"></i>20–30%</span><span><i style="background:var(--h1)"></i>0–10%</span><span><i style="background:var(--h0)"></i>below $0</span>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-label="Dish detail">
+      <button class="close" id="closePanel" type="button">Close</button>
+      <div class="rc" id="rc"></div>
+    </aside>
+  </div>
+  <div class="backdrop" id="backdrop"></div>
+
+  <section class="block" aria-labelledby="labsH">
+    <div class="sh"><div><p class="eyebrow">Try a decision</p><h2 id="labsH">Test before you change the menu</h2></div></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-bundle" aria-selected="true" data-tab="bundle">Bundle lab</button>
+      <button class="tab" role="tab" id="tab-tier" aria-selected="false" data-tab="tier">Does a higher plan pay?</button>
+    </div>
+    <div class="lab" id="lab"></div>
+  </section>
+
+  <section class="block" aria-labelledby="planH">
+    <div class="sh"><div><p class="eyebrow">Your delivery menu</p><h2 id="planH">What you decided</h2><p>Decisions come from the stamps on each receipt. Dollars shown are what the dish costs you each month on the selected app compared with direct pickup.</p></div><button class="btn" id="copyPlan" type="button">Copy summary</button></div>
+    <div class="dgrid" id="plan"></div>
+  </section>
+
+  <details class="set" id="feeSet">
+    <summary>Fees and your order mix</summary>
+    <div class="inner">
+      <p class="fine">These are starting presets, not your contract. Replace them with the rates on your agreement or payout statement. Some cities have different Uber Eats pricing. Grubhub processing here is an estimate.</p>
+      <div class="fees" id="fees"></div>
+      <h3 style="margin-top:16px">Where delivery orders come from</h3>
+      <p class="fine">Used for the monthly total and the plan check. Example mix, set yours.</p>
+      <div class="fees" id="mix" style="margin-top:8px"></div>
+    </div>
+  </details>
+
+  <details class="set">
+    <summary>Paste your menu</summary>
+    <div class="inner paste">
+      <p class="fine">One dish per line: name, then price. Example: <code>Patty melt, 18</code>. New dishes start with placeholder costs (30% food, $0.75 packaging, $0.50 labor). Change them on each receipt.</p>
+      <textarea id="pasteBox" aria-label="Menu lines" placeholder="Patty melt, 18&#10;Fish &amp; chips - $22&#10;Brownie 6"></textarea>
+      <div class="add"><button class="btn" id="pasteGo" type="button">Replace menu with these dishes</button><button class="btn ghost" id="resetEx" type="button">Reset example menu</button></div>
+      <div class="add" style="margin-top:14px"><input id="addName" aria-label="New dish name" placeholder="Add one dish"><input id="addPrice" aria-label="New dish price" inputmode="decimal" placeholder="Price"><button class="btn" id="addGo" type="button">Add dish</button></div>
+    </div>
+  </details>
+
+  <p class="fine" style="margin-top:22px">Illustrative single-dish orders. Amounts are what is left after app fees, food, packaging and extra labor, before fixed overhead. Flat fees are charged once per order. Tips and pass-through taxes are not counted as restaurant earnings. Ads, funded promotions and refunds are not included.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- data ---------- */
+var CHANNELS=['direct','dd','ue','gh'];
+var APPS={
+  dd:{name:'DoorDash',plans:[['Basic',15],['Plus',25],['Premier',30]]},
+  ue:{name:'Uber Eats',plans:[['Lite',20],['Plus',25],['Premium',30]]},
+  gh:{name:'Grubhub',plans:[['Basic',5],['Plus',15],['All-access',20]]}
+};
+function exampleItems(){return [
+  {id:1,name:'Patty melt',cat:'Handhelds',price:18,foodPct:30,pack:.75,labor:.6,orders:100},
+  {id:2,name:'Fish & chips',cat:'Fried plates',price:22,foodPct:40,pack:1.25,labor:1.7,orders:60},
+  {id:3,name:'Brownie',cat:'Dessert',price:6,foodPct:22.5,pack:.3,labor:0,orders:80},
+  {id:4,name:'Caesar salad',cat:'Salads',price:14,foodPct:26,pack:.9,labor:.5,orders:45},
+  {id:5,name:'Chicken wings (10)',cat:'Shareables',price:16,foodPct:38,pack:.8,labor:.9,orders:70},
+  {id:6,name:'Mac & cheese',cat:'Sides',price:12,foodPct:24,pack:.85,labor:.4,orders:40},
+  {id:7,name:'Ribeye dinner',cat:'Entrees',price:38,foodPct:42,pack:1.25,labor:1.5,orders:20},
+  {id:8,name:'Fountain soda',cat:'Drinks',price:4,foodPct:12,pack:.35,labor:0,orders:90}
+];}
+function defaultCh(){return {
+  direct:{commission:0,other:0,procPct:3,flat:.3},
+  dd:{plan:0,commission:15,other:0,procPct:0,flat:0},
+  ue:{plan:0,commission:20,other:0,procPct:0,flat:0},
+  gh:{plan:0,commission:5,other:10,procPct:3,flat:.3}
+};}
+var KEY='appertivo-dmp-v1';
+var S={items:exampleItems(),ch:defaultCh(),sel:'dd',open:1,markup:0,mix:{dd:50,ue:35,gh:15},dec:{},sort:'gap',nextId:100,
+  lab:{tab:'bundle',a:1,b:3,disc:1,app:'dd',pa:0,pb:1}};
+try{var raw=localStorage.getItem(KEY);if(raw){var L=JSON.parse(raw);if(L&&L.items&&L.ch)S=Object.assign(S,L);}}catch(e){}
+try{var h=window.claude&&window.claude.hot;if(h&&h.data&&h.data.items)S=Object.assign(S,h.data);}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(function(){return S;});}catch(e){}}
+
+/* ---------- math (integer cents) ---------- */
+function C(x){return Math.round(x*100);}
+function $(cents,sign){var neg=cents<0;var s='$'+(Math.abs(cents)/100).toFixed(2);return neg?'−'+s:(sign?'+'+s:s);}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dprice(it){return it.dOverride!=null?it.dOverride:Math.round(C(it.price)*(1+S.markup/100))/100;}
+function calc(it,key,cfg){
+  cfg=cfg||S.ch[key];var direct=key==='direct';
+  var price=C(direct?it.price:dprice(it));
+  var commission=direct?0:Math.round(price*cfg.commission/100);
+  var other=direct?0:Math.round(price*cfg.other/100);
+  var proc=Math.round(price*cfg.procPct/100)+C(cfg.flat);
+  var food=Math.round(C(it.price)*it.foodPct/100),pack=C(it.pack),labor=C(it.labor);
+  var vc=commission+other+proc+food+pack+labor;
+  return {price:price,commission:commission,other:other,proc:proc,food:food,pack:pack,labor:labor,vc:vc,keep:price-vc};
+}
+function take(cfg){return (cfg.commission+cfg.other+cfg.procPct)/100;}
+function matchPrice(it,key,cfg){
+  cfg=cfg||S.ch[key];var t=take(cfg);if(t>=1)return null;
+  var d=calc(it,'direct').keep;var fixed=C(cfg.flat)+Math.round(C(it.price)*it.foodPct/100)+C(it.pack)+C(it.labor);
+  return Math.ceil((d+fixed)/(1-t)-1e-9);
+}
+function heat(keep,price){var p=price?keep/price*100:0;return p>=40?'h5':p>=30?'h4':p>=20?'h3':p>=10?'h2':p>=0?'h1':'h0';}
+function planName(key){if(key==='direct')return 'Direct pickup';var a=APPS[key];return a.name+' '+a.plans[S.ch[key].plan][0];}
+function share(key){return (S.mix[key]||0)/Math.max(1,S.mix.dd+S.mix.ue+S.mix.gh);}
+function gap(it,key){return (calc(it,'direct').keep-calc(it,key).keep)*it.orders*share(key);}
+function item(id){for(var i=0;i<S.items.length;i++)if(S.items[i].id===id)return S.items[i];return null;}
+function suggest(it){var d=calc(it,'direct').keep,k=calc(it,S.sel).keep;if(k<=0)return ['pickup','Pickup only','loses money on '+planName(S.sel)];
+  var r=d>0?k/d:1;if(r<.7)return ['reprice','Reprice','keeps '+Math.round(r*100)+'% of direct-pickup dollars (rule: under 70%)'];return ['keep','Keep','keeps '+Math.round(r*100)+'% of direct-pickup dollars'];}
+var DEC={keep:'Keep',reprice:'Reprice',bundle:'Bundle',pickup:'Pickup only'};
+
+/* ---------- rendering ---------- */
+var el=function(id){return document.getElementById(id);};
+function renderHead(){
+  var h='<button type="button" data-sort="name">Menu item</button><button type="button" data-sort="price">Menu price</button>';
+  CHANNELS.forEach(function(k){h+='<button type="button" data-chan="'+k+'">'+(k==='direct'?'Direct':APPS[k].name)+'<small>'+(k==='direct'?'pickup':APPS[k].plans[S.ch[k].plan][0])+'</small></button>';});
+  el('ghead').innerHTML=h;
+  var c='';['direct','dd','ue','gh'].forEach(function(k){c+='<button type="button" class="chip" data-chan="'+k+'" aria-pressed="'+(S.sel===k)+'">'+(k==='direct'?'Direct pickup':planName(k))+'</button>';});
+  el('pickchan').innerHTML=c;el('main').setAttribute('data-ch',S.sel);
+}
+function sorted(){
+  var list=S.items.slice(),s=S.sort;
+  list.sort(function(a,b){
+    if(s==='name')return a.name.localeCompare(b.name);
+    if(s==='price')return b.price-a.price;
+    if(s==='keep')return calc(b,S.sel).keep-calc(a,S.sel).keep;
+    return gap(b,S.sel)-gap(a,S.sel);
+  });return list;
+}
+function cellHtml(it,key){
+  var r=calc(it,key),d=calc(it,'direct').keep;
+  var cls='cell c-'+key+' '+heat(r.keep,r.price)+(r.keep<0?' under':'')+(key!=='direct'&&S.markup>0&&r.keep>=d?' won':'');
+  var w=r.price?Math.max(0,Math.min(100,r.keep/r.price*100)):0;
+  var sub=key==='direct'?'':'<small>'+(r.keep-d===0?'= direct':$(r.keep-d))+'</small>';
+  return '<span class="'+cls+'"><span>'+$(r.keep)+'</span><span class="bar2"><i style="width:'+w+'%"></i></span>'+sub+'</span>';
+}
+function renderRows(){
+  var h='';sorted().forEach(function(it){
+    var dp=dprice(it),pr='$'+it.price.toFixed(2)+(Math.abs(dp-it.price)>.004?'<s>app $'+dp.toFixed(2)+'</s>':'');
+    h+='<button type="button" class="row" data-id="'+it.id+'" aria-pressed="'+(S.open===it.id)+'"><span><span class="nm">'+esc(it.name)+'</span><span class="cat">'+esc(it.cat||'')+(S.dec[it.id]?' · '+DEC[S.dec[it.id]]:'')+'</span></span><span class="pr">'+pr+'</span>';
+    CHANNELS.forEach(function(k){h+=cellHtml(it,k);});h+='</button>';
+  });
+  el('rows').innerHTML=h||'<p class="empty" style="padding:20px">No dishes yet. Paste a menu below.</p>';
+}
+var taxShown=0;
+function countTo(node,target){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){node.textContent='$'+Math.round(target).toLocaleString();taxShown=target;return;}
+  var from=taxShown,t0=performance.now();taxShown=target;
+  (function step(t){var p=Math.min(1,(t-t0)/700),e=1-Math.pow(1-p,3);node.textContent='$'+Math.round(from+(target-from)*e).toLocaleString();if(p<1)requestAnimationFrame(step);})(t0);
+}
+function renderStats(){
+  var fees=0,direct=0,orders=0,top=null;
+  S.items.forEach(function(it){['dd','ue','gh'].forEach(function(k){
+    var r=calc(it,k),n=it.orders*share(k);fees+=(r.commission+r.other+r.proc)*n;orders+=n;
+    direct+=calc(it,'direct').proc*n;});
+    if(!top||it.orders>top.orders)top=it;});
+  fees/=100;direct/=100;countTo(el('taxNum'),fees);
+  el('taxSub').textContent=orders?'Commission and processing on '+Math.round(orders)+' example delivery orders. The same sales as direct pickup would pay about $'+Math.round(direct).toLocaleString()+' in card fees.':'Add dishes to see this.';
+  var worst=null,wp=0,uw=0;
+  S.items.forEach(function(it){var d=calc(it,'direct').keep,k=calc(it,S.sel).keep;if(k<0)uw++;if(d>0){var p=(d-k)/d;if(p>wp){wp=p;worst=it;}}});
+  el('worstNum').textContent=worst?worst.name:'–';
+  el('worstSub').textContent=worst?'Keeps '+Math.round((1-wp)*100)+'% of its direct-pickup dollars on '+planName(S.sel)+'.':'';
+  el('uwNum').textContent=uw;
+  el('uwSub').textContent=uw?uw+(uw===1?' dish loses':' dishes lose')+' money on every '+planName(S.sel)+' order.':'Every dish still earns something on '+planName(S.sel)+'.';
+  var back=0;S.items.forEach(function(it){if(calc(it,S.sel).keep>=calc(it,'direct').keep)back++;});
+  el('markupNote').textContent=S.markup>0?back+' of '+S.items.length+' dishes are back to direct-pickup dollars on '+planName(S.sel)+'.':'Drag to see which dishes recover their direct-pickup dollars.';
+}
+function renderReceipt(first){
+  var it=item(S.open),rc=el('rc');
+  if(!it){rc.innerHTML='<p class="eyebrow">Receipt</p><h2>Pick a dish</h2><p>Tap any row to print its breakdown.</p>';return;}
+  var key=S.sel,r=calc(it,key),d=calc(it,'direct'),cfg=S.ch[key];
+  var lines=[];
+  lines.push(['Sale price'+(key!=='direct'&&Math.abs(dprice(it)-it.price)>.004?' (app price)':''),$(r.price)]);
+  if(key!=='direct'){lines.push(['− Commission ('+cfg.commission+'%)',$(-r.commission)]);
+    if(cfg.other)lines.push(['− Courier / other ('+cfg.other+'%)',$(-r.other)]);}
+  lines.push([(key==='direct'?'− Card fee ':'− Processing ')+'('+cfg.procPct+'%'+(cfg.flat?' + $'+cfg.flat.toFixed(2):'')+')',$(-r.proc)]);
+  lines.push(['− Food ('+it.foodPct+'% of menu price)',$(-r.food)]);
+  lines.push(['− Packaging',$(-r.pack)]);lines.push(['− Extra labor',$(-r.labor)]);
+  var li='';lines.forEach(function(l,i){li+='<li style="animation-delay:'+(i*.05)+'s"><span>'+l[0]+'</span><span>'+l[1]+'</span></li>';});
+  li+='<li class="sum" style="animation-delay:.4s"><span>Variable costs</span><span>'+$(r.vc)+'</span></li>';
+  li+='<li class="keep'+(r.keep<0?' neg':'')+'" style="animation-delay:.45s"><span>Left for overhead and profit</span><span>'+$(r.keep)+'</span></li>';
+  var total=Math.max(r.price,r.vc)||1;function w(x){return (Math.max(0,x)/total*100).toFixed(1)+'%';}
+  var split='<div class="split" role="img" aria-label="Where the sale price goes">'+
+    '<i style="width:'+w(r.food)+';background:var(--c-food)"></i><i style="width:'+w(r.pack)+';background:var(--c-pack)"></i><i style="width:'+w(r.labor)+';background:var(--c-labor)"></i>'+
+    '<i style="width:'+w(r.commission+r.other)+';background:var(--c-fee)"></i><i style="width:'+w(r.proc)+';background:var(--c-proc)"></i><i style="width:'+w(r.keep)+';background:var(--c-keep)"></i></div>'+
+    '<div class="sl"><span><i style="background:var(--c-food)"></i>food</span><span><i style="background:var(--c-pack)"></i>packaging</span><span><i style="background:var(--c-labor)"></i>labor</span><span><i style="background:var(--c-fee)"></i>app cut</span><span><i style="background:var(--c-proc)"></i>processing</span><span><i style="background:var(--c-keep)"></i>you keep</span></div>';
+  var vs='';
+  if(key==='direct'){vs='<div class="vs">Direct pickup is the benchmark. Every app is measured against <b>'+$(d.keep)+'</b>.</div>';}
+  else{
+    var mp=matchPrice(it,key),diff=r.keep-d.keep;
+    vs='<div class="vs">Direct pickup keeps <b>'+$(d.keep)+'</b>. '+planName(key)+' keeps <b>'+$(r.keep)+'</b>'+(diff<0?', <b>'+$(-diff)+'</b> less.':diff>0?', <b>'+$(diff)+'</b> more.':'.');
+    if(mp&&diff<0){vs+='<br>To match direct pickup, the app price needs to be <b>'+$(mp)+'</b> (+'+((mp/C(it.price)-1)*100).toFixed(1)+'%). <button type="button" class="btn orange" data-try="'+mp+'" style="margin-top:6px">Try '+$(mp)+'</button> Check each app’s rules and whether guests will pay it.';}
+    else if(diff>=0){vs+=' That price already matches or beats direct pickup.';}
+    if(it.dOverride!=null)vs+='<br><button type="button" class="btn ghost" data-clear="1" style="margin-top:6px">Clear price for '+esc(it.name)+'</button>';
+    vs+='</div>';
+  }
+  var sg=suggest(it),st='';
+  ['keep','reprice','bundle','pickup'].forEach(function(k){st+='<button type="button" class="stamp-btn" data-dec="'+k+'" aria-pressed="'+(S.dec[it.id]===k)+'">'+DEC[k]+'</button>';});
+  var chips='';['direct','dd','ue','gh'].forEach(function(k){chips+='<button type="button" class="chip" data-chan="'+k+'" aria-pressed="'+(key===k)+'">'+(k==='direct'?'Direct':APPS[k].name)+'</button>';});
+  var plans='';if(key!=='direct'){plans='<div class="chips" role="group" aria-label="Plan">';APPS[key].plans.forEach(function(p,i){plans+='<button type="button" class="chip" data-plan="'+i+'" aria-pressed="'+(cfg.plan===i)+'">'+p[0]+' '+p[1]+'%</button>';});plans+='</div>';}
+  var sel=first?'':'';
+  rc.innerHTML='<p class="eyebrow">Receipt · '+esc(it.cat||'dish')+'</p><h2>'+esc(it.name)+'</h2><div class="chips" role="group" aria-label="Channel">'+chips+'</div>'+plans+
+    '<ol class="lines" id="lines">'+li+'</ol>'+split+'<div id="vs">'+vs+'</div>'+
+    '<div class="stamps" role="group" aria-label="Decision">'+st+'</div>'+
+    '<p class="sugg">Suggested for '+planName(key)+': <button type="button" data-dec="'+sg[0]+'">'+sg[1]+'</button> — '+sg[2]+'.</p>'+
+    '<div class="ctl">'+
+    ctl('price','Menu price ($)',it.price)+ctl('foodPct','Food cost (% of menu price)',it.foodPct)+ctl('pack','Packaging ($)',it.pack)+ctl('labor','Extra labor ($)',it.labor)+
+    ctl('dOverride','App price override ($)',it.dOverride==null?'':it.dOverride,'same as menu')+ctl('orders','Delivery orders a month',it.orders)+
+    '<div class="full"><button type="button" class="btn ghost" data-del="1">Remove this dish</button></div></div>';
+}
+function ctl(k,label,v,ph){return '<label>'+label+'<input data-f="'+k+'" inputmode="decimal" value="'+v+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';}
+function renderPlan(){
+  var groups={keep:[],reprice:[],bundle:[],pickup:[],none:[]};
+  sorted().forEach(function(it){groups[S.dec[it.id]||'none'].push(it);});
+  var h='';['keep','reprice','bundle','pickup','none'].forEach(function(g){
+    var t=g==='none'?'Undecided':DEC[g],list=groups[g];
+    h+='<div class="dcol"><h3><span>'+t+'</span><span>'+list.length+'</span></h3>';
+    if(!list.length){h+='<p class="empty">'+(g==='none'?'Every dish has a decision.':'Nothing here yet. Use the stamps on a receipt.')+'</p>';}
+    else{h+='<ul>';list.forEach(function(it){var gp=gap(it,S.sel)/100;h+='<li><span>'+esc(it.name)+'</span><span>'+(gp>0?'−$'+Math.round(gp)+'/mo':'$0')+'</span></li>';});h+='</ul>';}
+    h+='</div>';});
+  el('plan').innerHTML=h;
+}
+function selectOpts(sel){var h='';S.items.forEach(function(it){h+='<option value="'+it.id+'"'+(it.id===sel?' selected':'')+'>'+esc(it.name)+'</option>';});return h;}
+function renderLab(){
+  document.querySelectorAll('.tab').forEach(function(t){t.setAttribute('aria-selected',String(t.getAttribute('data-tab')===S.lab.tab));});
+  var L=S.lab,h='';
+  if(!item(L.a))L.a=S.items[0]&&S.items[0].id;if(!item(L.b))L.b=S.items[1]?S.items[1].id:L.a;
+  var appOpts='';['dd','ue','gh'].forEach(function(k){appOpts+='<option value="'+k+'"'+(L.app===k?' selected':'')+'>'+APPS[k].name+'</option>';});
+  if(S.items.length<1){el('lab').innerHTML='<p class="empty">Add dishes first.</p>';return;}
+  if(L.tab==='bundle'){
+    h='<div class="form"><label>Dish<select data-l="a">'+selectOpts(L.a)+'</select></label><label>Add a second dish<select data-l="b">'+selectOpts(L.b)+'</select></label><label>App<select data-l="app">'+appOpts+'</select></label><label>Bundle discount ($)<input data-l="disc" inputmode="decimal" value="'+L.disc+'"></label></div><div id="labOut"></div>';
+  }else{
+    var po='';APPS[L.app].plans.forEach(function(p,i){po+='<option value="PA'+i+'"'+(L.pa===i?' selected':'')+'>'+p[0]+' ('+p[1]+'%)</option>';});
+    var pb='';APPS[L.app].plans.forEach(function(p,i){pb+='<option value="'+i+'"'+(L.pb===i?' selected':'')+'>'+p[0]+' ('+p[1]+'%)</option>';});
+    po=po.replace(/value="PA/g,'value="');
+    h='<div class="form"><label>App<select data-l="app">'+appOpts+'</select></label><label>Lower plan<select data-l="pa">'+po+'</select></label><label>Higher plan<select data-l="pb">'+pb+'</select></label></div><div id="labOut"></div>';
+  }
+  el('lab').innerHTML=h;renderLabOut();
+}
+function renderLabOut(){
+  var L=S.lab,out=el('labOut');if(!out)return;var h='';
+  if(L.tab==='bundle'){
+    var A=item(L.a),B=item(L.b);if(!A||!B){out.innerHTML='';return;}
+    var cfg=S.ch[L.app],t=take(cfg),disc=C(+L.disc||0);
+    var a=calc(A,L.app),b=calc(B,L.app);
+    var price=a.price+b.price-disc;
+    var keep=price-Math.round(price*(cfg.commission+cfg.other+cfg.procPct)/100)-C(cfg.flat)-(a.food+a.pack+a.labor+b.food+b.pack+b.labor);
+    var costBoth=Math.round(disc*(1-t));
+    var gain=keep-a.keep;
+    h='<div class="cmp"><div class="tile"><p class="tl">'+esc(A.name)+' alone</p><div class="num">'+$(a.keep)+'</div><p class="sub">on '+planName(L.app)+' at '+$(a.price)+'</p></div>'+
+      '<div class="tile '+(keep>=a.keep?'good':'bad')+'"><p class="tl">Bundle ticket '+$(price)+'</p><div class="num">'+$(keep)+'</div><p class="sub">one order, one flat fee</p></div>'+
+      '<div class="tile"><p class="tl">Added by '+esc(B.name)+'</p><div class="num">'+$(gain,true)+'</div><p class="sub">'+esc(B.name)+' alone would leave '+$(b.keep)+'</p></div>'+
+      '<div class="tile bad"><p class="tl">If guests order both anyway</p><div class="num">'+$(-costBoth)+'</div><p class="sub">what the '+$(disc)+' discount costs you</p></div></div>'+
+      '<p class="say'+(gain>0?'':' warn')+'">The guest saves '+$(disc)+' off the two prices. If the bundle brings in an '+esc(B.name)+' that would not have been ordered, you gain '+$(gain,true)+'. If they already order both, you give up '+$(costBoth)+' per order. Both results use the same plan and fees.</p>';
+  }else{
+    var app=L.app,la=S.ch[app],ca=Object.assign({},la,{commission:APPS[app].plans[L.pa][1]}),cb=Object.assign({},la,{commission:APPS[app].plans[L.pb][1]});
+    var ta=0,tb=0,n=0;S.items.forEach(function(it){var o=it.orders*share(app);n+=o;ta+=calc(it,app,ca).keep*o;tb+=calc(it,app,cb).keep*o;});
+    ta/=100;tb/=100;var perB=n?tb/n:0,need=perB>0?ta/perB:0,more=n&&need?(need/n-1)*100:0,mx=Math.max(ta,tb,1);
+    h='<div class="cmp"><div class="tile"><p class="tl">'+APPS[app].plans[L.pa][0]+' ('+APPS[app].plans[L.pa][1]+'%)</p><div class="num">$'+Math.round(ta).toLocaleString()+'</div><p class="sub">a month on '+Math.round(n)+' orders</p><div class="vbar"><i style="width:'+(ta/mx*100)+'%"></i></div></div>'+
+      '<div class="tile"><p class="tl">'+APPS[app].plans[L.pb][0]+' ('+APPS[app].plans[L.pb][1]+'%)</p><div class="num">$'+Math.round(tb).toLocaleString()+'</div><p class="sub">same '+Math.round(n)+' orders</p><div class="vbar o"><i style="width:'+(Math.max(0,tb)/mx*100)+'%"></i></div></div>'+
+      '<div class="tile"><p class="tl">Orders needed to match</p><div class="num">'+(perB>0?Math.round(need):'never')+'</div><p class="sub">'+(perB>0?(more>0?'+'+more.toFixed(0)+'% more orders than now':'no extra orders needed'):'the higher plan leaves nothing per order')+'</p></div></div>'+
+      '<p class="say warn">This is required volume, not a forecast of demand. It weights the plan fees by your example order mix. What each plan includes beyond the fee varies, so check the app’s plan terms.</p>';
+  }
+  out.innerHTML=h;
+}
+function renderFees(){
+  var h='';['dd','ue','gh'].forEach(function(k){var c=S.ch[k];
+    h+='<fieldset><legend>'+APPS[k].name+'</legend>'+fi(k,'commission','Commission %',c.commission)+fi(k,'other','Courier / other %',c.other)+fi(k,'procPct','Processing %',c.procPct)+fi(k,'flat','Flat fee $/order',c.flat)+'</fieldset>';});
+  var c=S.ch.direct;h+='<fieldset><legend>Direct pickup</legend>'+fi('direct','procPct','Card fee %',c.procPct)+fi('direct','flat','Card flat fee $',c.flat)+'</fieldset>';
+  el('fees').innerHTML=h;
+  el('mix').innerHTML=['dd','ue','gh'].map(function(k){return '<fieldset style="grid-template-columns:1fr"><label>'+APPS[k].name+' share of delivery orders<input data-mix="'+k+'" inputmode="decimal" value="'+S.mix[k]+'"></label></fieldset>';}).join('');
+}
+function fi(k,f,l,v){return '<label>'+l+'<input data-fee="'+k+'.'+f+'" inputmode="decimal" value="'+v+'"></label>';}
+
+function renderAll(){renderHead();renderRows();renderStats();renderReceipt();renderPlan();renderLabOut();save();}
+function renderLive(){renderRows();renderStats();renderPlan();renderLabOut();renderHead();save();
+  var it=item(S.open);if(it){var f=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-f');
+    if(!f){renderReceipt();}else{softReceipt();}}}
+function softReceipt(){ // keep the focused input; refresh only the lines, bar and comparison
+  var tmp=document.createElement('div'),keepFocus=document.activeElement,f=keepFocus.getAttribute('data-f'),pos=keepFocus.selectionStart;
+  var old=el('rc');var vals={};old.querySelectorAll('input[data-f]').forEach(function(i){vals[i.getAttribute('data-f')]=i.value;});
+  renderReceipt();
+  Object.keys(vals).forEach(function(k){var i=el('rc').querySelector('input[data-f="'+k+'"]');if(i&&k===f){i.value=vals[k];}});
+  var n=el('rc').querySelector('input[data-f="'+f+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}
+  el('rc').querySelectorAll('.lines li').forEach(function(l){l.style.animation='none';});
+}
+function toast(t){var n=el('toast');n.textContent=t;n.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){n.classList.remove('on');},1800);}
+function openPanel(){el('panel').classList.add('open');el('backdrop').classList.add('on');}
+function closePanel(){el('panel').classList.remove('open');el('backdrop').classList.remove('on');}
+function num(v,lo,hi){var x=parseFloat(String(v).replace(/[$,%\s]/g,''));if(!isFinite(x))return null;return Math.min(hi,Math.max(lo,x));}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.classList.contains('row')){S.open=+t.getAttribute('data-id');renderRows();renderReceipt();renderStats();save();if(window.innerWidth<=1020)openPanel();return;}
+  if(t.hasAttribute('data-chan')){S.sel=t.getAttribute('data-chan');renderAll();return;}
+  if(t.hasAttribute('data-sort')){S.sort=t.getAttribute('data-sort');el('sort').value=S.sort;renderRows();save();return;}
+  if(t.hasAttribute('data-plan')){var k=S.sel,i=+t.getAttribute('data-plan');S.ch[k].plan=i;S.ch[k].commission=APPS[k].plans[i][1];renderAll();renderFees();return;}
+  if(t.hasAttribute('data-dec')){var it=item(S.open);if(it){S.dec[it.id]=t.getAttribute('data-dec');renderRows();renderReceipt();renderPlan();save();}return;}
+  if(t.hasAttribute('data-try')){var it2=item(S.open);it2.dOverride=+t.getAttribute('data-try')/100;renderAll();toast('App price set to $'+it2.dOverride.toFixed(2));return;}
+  if(t.hasAttribute('data-clear')){delete item(S.open).dOverride;renderAll();return;}
+  if(t.hasAttribute('data-del')){S.items=S.items.filter(function(x){return x.id!==S.open;});S.open=S.items[0]?S.items[0].id:null;renderAll();renderLab();closePanel();return;}
+  if(t.id==='closePanel'||t.id==='backdrop'){closePanel();return;}
+  if(t.classList.contains('tab')){S.lab.tab=t.getAttribute('data-tab');renderLab();save();return;}
+  if(t.id==='copyPlan'){copyPlan();return;}
+  if(t.id==='pasteGo'){pasteMenu();return;}
+  if(t.id==='resetEx'){S.items=exampleItems();S.dec={};S.open=1;S.markup=0;el('markup').value=0;el('markupVal').textContent='0%';renderAll();renderLab();toast('Example menu restored');return;}
+  if(t.id==='addGo'){addDish(el('addName').value,el('addPrice').value);return;}
+});
+el('backdrop').addEventListener('click',closePanel);
+el('markup').addEventListener('input',function(e){S.markup=+e.target.value;el('markupVal').textContent=S.markup+'%';renderRows();renderStats();renderReceipt();renderPlan();renderLabOut();save();});
+el('sort').addEventListener('change',function(e){S.sort=e.target.value;renderRows();renderPlan();save();});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.hasAttribute('data-f')){var it=item(S.open),f=t.getAttribute('data-f');if(!it)return;
+    if(t.value.trim()===''&&f==='dOverride'){delete it.dOverride;}
+    else{var lim={price:[.01,1000],foodPct:[0,100],pack:[0,100],labor:[0,100],dOverride:[.01,2000],orders:[0,100000]}[f],v=num(t.value,lim[0],lim[1]);if(v===null)return;it[f]=v;}
+    renderLive();return;}
+  if(t.hasAttribute('data-fee')){var p=t.getAttribute('data-fee').split('.'),v2=num(t.value,0,100);if(v2===null)return;S.ch[p[0]][p[1]]=v2;renderHead();renderRows();renderStats();renderReceipt();renderPlan();renderLabOut();save();return;}
+  if(t.hasAttribute('data-mix')){var v3=num(t.value,0,100);if(v3===null)return;S.mix[t.getAttribute('data-mix')]=v3;renderStats();renderPlan();renderLabOut();save();return;}
+  if(t.hasAttribute('data-l')){var k=t.getAttribute('data-l');
+    if(k==='disc'){S.lab.disc=t.value;renderLabOut();save();return;}}
+});
+document.addEventListener('change',function(e){var t=e.target;if(t.hasAttribute('data-l')){var k=t.getAttribute('data-l');
+  if(k==='a'||k==='b')S.lab[k]=+t.value;else if(k==='app'){S.lab.app=t.value;}else if(k==='pa'||k==='pb')S.lab[k]=+t.value;
+  renderLab();save();}});
+
+function addDish(name,price){name=(name||'').trim();var p=num(price,.01,1000);if(!name||p===null){toast('Enter a dish name and price');return false;}
+  S.items.push({id:S.nextId++,name:name.slice(0,60),cat:'Added',price:p,foodPct:30,pack:.75,labor:.5,orders:40});S.open=S.items[S.items.length-1].id;
+  el('addName').value='';el('addPrice').value='';renderAll();renderLab();toast('Added '+name);return true;}
+function pasteMenu(){
+  var lines=el('pasteBox').value.split(/\n/),out=[];
+  lines.forEach(function(l){var m=l.trim().match(/^(.*?)[\s,\-–:|]*\$?\s*(\d+(?:\.\d{1,2})?)\s*$/);if(m&&m[1].trim())out.push({id:S.nextId++,name:m[1].trim().slice(0,60),cat:'Pasted',price:parseFloat(m[2]),foodPct:30,pack:.75,labor:.5,orders:40});});
+  if(!out.length){toast('No “name, price” lines found');return;}
+  S.items=out.slice(0,60);S.dec={};S.open=S.items[0].id;renderAll();renderLab();toast('Loaded '+S.items.length+' dishes with placeholder costs');}
+function copyPlan(){
+  var lines=['Delivery menu plan ('+planName(S.sel)+', example numbers)'];
+  ['keep','reprice','bundle','pickup'].forEach(function(g){var l=S.items.filter(function(i){return S.dec[i.id]===g;});if(l.length)lines.push(DEC[g]+': '+l.map(function(i){return i.name;}).join(', '));});
+  var und=S.items.filter(function(i){return !S.dec[i.id];});if(und.length)lines.push('Undecided: '+und.map(function(i){return i.name;}).join(', '));
+  var txt=lines.join('\n');
+  try{navigator.clipboard.writeText(txt).then(function(){toast('Summary copied');},function(){toast('Copy blocked. Select the lists instead.');});}catch(e){toast('Copy blocked. Select the lists instead.');}
+}
+
+/* ---------- boot ---------- */
+if(!item(S.open))S.open=S.items[0]?S.items[0].id:null;
+el('markup').value=S.markup;el('markupVal').textContent=S.markup+'%';el('sort').value=S.sort;
+renderFees();renderLab();renderAll();
+window.DMP={calc:calc,matchPrice:matchPrice,state:function(){return S;},C:C};
+})();
+</script>
+</body>
+</html>

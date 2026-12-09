@@ -1,0 +1,51 @@
+{% extends "site/base.html" %}
+{% block title %}Privacy policy | Appertivo{% endblock %}
+{% block description %}How Appertivo collects, uses, and protects information.{% endblock %}
+{% block content %}
+<main class="legal-page">
+  <h1>Privacy policy</h1>
+  <p class="legal-meta">Last updated: December 9, 2026</p>
+  <p class="legal-note">This policy describes how the Appertivo service works today. It is a plain-language draft and has not yet been reviewed by an attorney.</p>
+
+  <h2>Information we collect</h2>
+  <ul>
+    <li><strong>Account information:</strong> your name, email address, and password (stored only as a salted hash), and the organization your account belongs to.</li>
+    <li><strong>Restaurant information:</strong> the restaurant you select during onboarding, and public business details we retrieve from Google Places for it, such as name, address, hours, and ratings.</li>
+    <li><strong>Your choices in the app:</strong> tools you select and settings you save.</li>
+    <li><strong>Usage events:</strong> limited events from elements we explicitly mark for tracking, such as clicks on sign-up buttons. We record an event name and a non-sensitive element identifier. We do not record what you type into forms, passwords, or other page text.</li>
+    <li><strong>Technical logs:</strong> request records for calls to our data and AI providers, including timing, status, and estimated cost.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To create and secure your account and show your restaurant workspace.</li>
+    <li>To retrieve and display public information about your restaurant and local competitors.</li>
+    <li>To operate, monitor, and improve the service, and to control third-party API costs.</li>
+    <li>To contact you about your account or the service.</li>
+  </ul>
+
+  <h2>Service providers</h2>
+  <p>We use third-party providers to run the service. Depending on the feature, information may be sent to Google (for example, Places search and details) and Outscraper (public business and review data), and to AI providers such as Google Gemini and OpenAI to generate analysis. We try to send only what a feature needs, and we avoid sending personally sensitive information to AI providers. Our hosting and database providers also process data on our behalf.</p>
+  <p>Third-party content, such as Google Places data, is shown subject to that provider's terms, and we may keep it only for the period those terms and our retention settings allow.</p>
+
+  <h2>Cookies</h2>
+  <p>We use cookies needed to keep you signed in and to protect forms from forgery (CSRF). Our offline page is the only content cached by our service worker; we do not cache signed-in pages or account data.</p>
+
+  <h2>Sharing</h2>
+  <p>We do not sell your personal information. We share it only with the service providers described above, when required by law, or to protect the service and its users.</p>
+
+  <h2>Retention and your choices</h2>
+  <p>We keep account information while your account is active. You can ask us to access, correct, or delete your information{% if contact_email %} by emailing <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}. Some records, such as security and cost logs, may be kept for a limited time where needed.</p>
+
+  <h2>Security</h2>
+  <p>We use access controls, HTTPS in production, and keep provider credentials out of the database and source code. No system is perfectly secure, so we cannot guarantee absolute security.</p>
+
+  <h2>Children</h2>
+  <p>Appertivo is for business use and is not directed to children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>We may update this policy and will change the date above when we do.</p>
+
+  {% if contact_email %}<h2>Contact</h2><p>Questions about this policy: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>{% endif %}
+</main>
+{% endblock %}

@@ -53,6 +53,20 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(menu_preview, "Marketplace")
 
 
+class PublicInfoPageTests(SimpleTestCase):
+    def test_info_pages_render(self):
+        for path, text in [("/about/", "About us"), ("/privacy/", "Privacy policy"), ("/terms/", "Terms &amp; conditions")]:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, text)
+
+    def test_footer_links_on_homepage(self):
+        response = self.client.get("/")
+        for href in ('href="/about/"', 'href="/privacy/"', 'href="/terms/"'):
+            self.assertContains(response, href)
+
+
 class SignupTests(TestCase):
     def post_signup(self, **overrides):
         data = {"name": "Maria Lopez", "restaurant_name": "Casa Maria", "email": "Maria@Example.com", "password": GOOD_PASSWORD}

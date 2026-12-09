@@ -244,3 +244,6 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False}},
 }
+
+# Public contact address shown on legal pages. Leave blank to omit.
+CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "")

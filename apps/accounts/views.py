@@ -30,6 +30,18 @@ def home(request):
     return render(request, "home.html", {"jsonld": jsonld})
 
 
+def about(request):
+    return render(request, "site/about.html")
+
+
+def privacy(request):
+    return render(request, "site/privacy.html", {"contact_email": settings.CONTACT_EMAIL})
+
+
+def terms(request):
+    return render(request, "site/terms.html", {"contact_email": settings.CONTACT_EMAIL})
+
+
 class AppLoginView(LoginView):
     template_name = "auth/login.html"
     authentication_form = LoginForm

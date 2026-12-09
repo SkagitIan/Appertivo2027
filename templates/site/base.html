@@ -37,9 +37,9 @@
     {% block content %}{% endblock %}
     <footer class="site-footer" style="padding:32px 24px;text-align:center;font-size:14px;color:#6b7478;">
       <nav aria-label="Footer" style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
-        <a href="{% url 'resources-index' %}">Resource center</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a><a href="{% url 'login' %}">Log in</a>
+        <a href="{% url 'resources-index' %}">Resource center</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a><a href="{% url 'login' %}">Log in</a><a href="{% url 'about' %}">About us</a><a href="{% url 'privacy' %}">Privacy policy</a><a href="{% url 'terms' %}">Terms &amp; conditions</a>
       </nav>
-      <p>© Appertivo. Restaurant intelligence for independent owners.</p>
+      <p>&copy; {% now "Y" %} Appertivo. Restaurant intelligence for independent owners.</p>
     </footer>
   </div>
   {% endblock %}
