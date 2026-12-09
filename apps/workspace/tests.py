@@ -239,6 +239,15 @@ class OnboardingTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("secret", response.content.decode())
 
+    @override_settings(APPERTIVO_INTERNAL_TOOL_MODE=False, PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD="")
+    def test_missing_cost_estimate_is_logged_with_reason(self):
+        with mock.patch("apps.integrations.services.places.requests.post") as post, \
+                self.assertLogs("apps.workspace.onboarding", level="WARNING") as logs:
+            response = self.client.get("/app/onboarding/places/autocomplete/?q=casa")
+        self.assertEqual(response.status_code, 503)
+        post.assert_not_called()
+        self.assertIn("cost estimate", logs.output[0])
+
     def test_confirm_only_accepts_places_that_were_suggested(self):
         response = self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": "ChIJnotsuggested1"}), content_type="application/json")
         self.assertEqual(response.status_code, 400)

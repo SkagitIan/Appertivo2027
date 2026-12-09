@@ -71,7 +71,7 @@ This phase establishes the platform engine only: Django project configuration, P
 ## Market data acquisition
 
 - Run `python manage.py ensure_market_data_policies` once per database (creates Google Places, Outscraper, website and SerpAPI policies, 30-day retention by default; never overwrites). Production mode needs these rows.
-- Start a run with `python manage.py acquire_market_data --restaurant <id>` (queues it) and run the worker with `python manage.py procrastinate worker`. `--inline` runs everything in one process for local testing. Both make paid requests.
+- Start a run from the Restaurant admin ("Start market data acquisition run" action) or with `python manage.py acquire_market_data --restaurant <id>` (queues it) and run the worker with `python manage.py procrastinate worker`. `--inline` runs everything in one process for local testing. Both make paid requests.
 - Firecrawl allows at most `FIRECRAWL_MAX_ACTIVE_JOBS` (plan: 2) crawls at once; always send a crawl `limit`. Store crawl pages immediately (Firecrawl keeps results 24 hours).
 - Out-of-credit and missing-key errors block the run with a clear reason; transient errors retry with backoff; other failures are recorded as data gaps.
 - Owners never trigger acquisition directly; it is a staff tool until budgets and pricing are configured.
