@@ -489,6 +489,15 @@ class FailureHandlingTests(PipelineTestCase):
         self.assertIn("Tagged 1 dishes.", task.detail)
         self.assertEqual(menu.items.get(name="Smash Burger").tags, ["comfort_food"])
 
+    def test_out_of_credit_tagging_stops_after_the_first_menu(self):
+        FakeMenuGateway.tag_error = ProviderError("gemini failed (402): payment required", provider="gemini", status_code=402, blocking=True)
+        with self.patches():
+            run = self.run_pipeline()
+        self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE)
+        self.assertEqual(len(FakeMenuGateway.tag_calls), 1)  # the other menus don't repeat a call that can't succeed
+        details = list(run.tasks.filter(kind="menu").values_list("detail", flat=True))
+        self.assertTrue(all("Tagging stopped" in d for d in details), details)
+
     def test_missing_website_skips_crawl_and_menu(self):
         PlaceSnapshot.objects.update(normalized_data={**PlaceSnapshot.objects.get().normalized_data, "website_uri": ""})
         with self.patches():

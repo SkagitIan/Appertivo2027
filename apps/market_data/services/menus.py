@@ -301,13 +301,21 @@ def run_menu(task, *, http=requests):
     return Done(Status.SUCCEEDED, f"{len(items)} items ({menu.get_status_display().lower()}) from {len(used_pages)} pages and {len(images)} images.{tagged}")
 
 
+TAGGING_STOPPED = "Tagging stopped (account or billing problem):"
+
+
 def _tag(menu, task, run):
     """Tag the menu's dishes when not done yet. Best effort: a failure leaves it untagged for the next run."""
     if not needs_tags(menu):
         return ""
+    if run.tasks.filter(kind=AcquisitionTask.Kind.MENU, detail__contains=TAGGING_STOPPED).exists():
+        return f" {TAGGING_STOPPED} earlier in this run."  # an account problem: don't repeat a call that can't succeed
     try:
         count, request_id = tag_menu(menu, run)
     except Exception as exc:
+        error = error_from_exception("ai", exc, "menu tagging")
+        if error.blocking:
+            return f" {TAGGING_STOPPED} {str(exc)[:120]}"
         return f" Tagging skipped: {str(exc)[:120]}"
     tally = CostTally()  # apply() adds to the task's extraction cost
     record = AIRequest.objects.filter(request_id=request_id).first()
