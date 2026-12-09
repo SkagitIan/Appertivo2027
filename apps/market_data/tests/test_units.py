@@ -190,3 +190,23 @@ class GatewayOpenAITests(TestCase):
             result = gateway.collect_background(started["request_id"], started["response_id"], response_schema={"type": "object"})
         self.assertEqual(result["structured_output"], {"a": 1})
         self.assertIsNone(result["estimated_cost_usd"])  # pricing not configured -> unknown, never zero
+
+
+class PolicyCommandTests(TestCase):
+    def test_creates_missing_policies_and_never_overwrites(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.models import ProviderDataPolicy
+
+        ProviderDataPolicy.objects.create(provider="serpapi", allow_query=True, allow_store_content=True, retention_days=7)
+        call_command("ensure_market_data_policies", days=30, stdout=StringIO())
+        policies = {p.provider: p for p in ProviderDataPolicy.objects.all()}
+        self.assertEqual(set(policies), {"google_places", "outscraper", "website", "serpapi"})
+        self.assertEqual(policies["serpapi"].retention_days, 7)  # existing policy untouched
+        self.assertEqual(policies["outscraper"].retention_days, 30)
+        with override_settings(APPERTIVO_INTERNAL_TOOL_MODE=False):
+            for provider in ("google_places", "outscraper", "website", "serpapi"):
+                require_provider_permission(provider, "allow_store_content")  # production checks now pass
