@@ -13,6 +13,7 @@
       <div class="auth-tabs"><a href="{% url 'login' %}" class="{% block login_tab %}{% endblock %}">Log in</a><a href="{% url 'signup' %}" class="{% block signup_tab %}{% endblock %}">Create account</a></div>
       <h2>{% block card_title %}{% endblock %}</h2>
       <p class="auth-card-copy">{% block card_copy %}{% endblock %}</p>
+      {% block card_body %}
       <form method="post" novalidate>
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
@@ -20,6 +21,8 @@
         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <button class="button button-green auth-submit" type="submit">{% block submit_label %}{% endblock %}</button>
       </form>
+      {% block card_after_form %}{% endblock %}
+      {% endblock %}
     </section>
   </main>
 </div>

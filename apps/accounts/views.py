@@ -2,6 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 
+from .emails import send_welcome_email
 from .forms import LoginForm, SignupForm
 
 
@@ -27,6 +28,15 @@ def signup(request):
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
+        send_welcome_email(user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("onboarding")
     return render(request, "auth/signup.html", {"form": form})
+
+
+def password_reset_sent(request):
+    return render(request, "auth/password_reset_sent.html")
+
+
+def password_reset_done(request):
+    return render(request, "auth/password_reset_done.html")
