@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.workspace.apps.WorkspaceConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
     "apps.market_data.apps.MarketDataConfig",
+    "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig",
     "procrastinate.contrib.django",
 ]
 
@@ -255,3 +256,4 @@ LOGGING = {
 
 # Public contact address shown on legal pages. Leave blank to omit.
 CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "")
+

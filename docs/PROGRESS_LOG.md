@@ -13,9 +13,9 @@ Everything below is committed on `claude/project-progress-work-08j0dp`. `python 
 | Resource center | `/resources/` with 8 guides (food cost, prime cost, menu pricing, delivery fees, vendor invoices, menu engineering, competitor research, specials). Article JSON-LD. Each guide links to related guides and, where it exists, a free calculator. | `apps/resources/`, `templates/resources/` |
 | Free calculators (public) | Delivery fee calculator and menu price / food cost calculator. No account, nothing stored, results shareable by URL. | `apps/free_tools/` |
 | Track Links (app) | Create short links, `/l/<code>/` redirect, visit counts by `?src=` label. Stores only a timestamp and the label. Org-scoped, 100 active links per org, destinations must be http(s). Migration `workspace/0002`. | `apps/workspace/links.py`, `models.py` |
-| Delivery Comparisons (app) | Compare what one order leaves you across up to 3 delivery services, using rates the owner types in. Nothing stored. | `apps/workspace/delivery.py` |
+| Delivery Menu Autopilot (app) | Import a restaurant menu into the reusable menu house file, score every item, and save an owner-approved delivery menu plan. | `apps/menu_acquisition/` and `apps/delivery_menu/` |
 
-Track Links and Delivery Comparisons are labeled "Early version" in the app. Generate Specials, PriceWatcher, and Menu Analysis remain "Coming soon".
+Track Links remains an early version. Delivery Menu Autopilot is the first reusable menu intake tool; Generate Specials, PriceWatcher, and Menu Analysis remain "Coming soon".
 
 ### Things to decide or check
 
@@ -37,3 +37,4 @@ Track Links and Delivery Comparisons are labeled "Early version" in the app. Gen
 2. Use Track Links on Appertivo's own marketing to measure which channel brings signups.
 3. More guides: tip pooling basics, inventory counting routine, setting up a price log in a spreadsheet, reading a Google Business profile for competitors.
 4. Add a "Resources" row to the signed-in overview that links guides relevant to the tools the owner picked.
+

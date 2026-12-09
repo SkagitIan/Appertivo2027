@@ -1,0 +1,36 @@
+{% extends "workspace/base.html" %}
+{% block title %}Delivery Menu Autopilot | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Delivery Menu Autopilot</span></div>
+  <p class="eyebrow">Delivery Menu Autopilot</p>
+  <h1>Give us your menu. We’ll tell you what belongs on delivery.</h1>
+  <p class="simple-page-intro">Appertivo reads every item, estimates what survives delivery costs, and gives you a focused menu you can approve.</p>
+  {% if not house_file or house_file.status != 'ready' %}
+  <section class="simple-page-card">
+    <h2>Start with your menu</h2>
+    <p>Paste the menu text below, or upload a text-based menu file. Appertivo will turn it into the reusable menu record used across your tools.</p>
+    <form method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}
+      <label>Menu text<textarea name="menu_text" rows="12" placeholder="Burgers\nClassic Burger — $16\nHouse fries — $6"></textarea></label>
+      <label>Upload menu file<input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label>
+      <button class="button button-green" type="submit">Read my menu</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="simple-page-card">
+    <p class="eyebrow">Recommendation</p>
+    <h2>We did the hard part for you.</h2>
+    <p class="tile-note">Keep {{ analysis.recommendations.all|length }} reviewed items in your delivery plan. Checkboxes are your final say.</p>
+    <form method="post" action="{% url 'app-delivery-apply' %}">{% csrf_token %}
+      <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th></th><th align="left">Item</th><th align="left">Decision</th><th align="right">Price</th><th align="left">Why</th></tr></thead><tbody>
+      {% for item in analysis.recommendations.all %}<tr style="border-top:1px solid #e6e2d8"><td><input type="checkbox" name="include_{{ item.pk }}" {% if item.included %}checked{% endif %}></td><td><strong>{{ item.name }}</strong><br><small>{{ item.category }}</small></td><td>{{ item.get_decision_display }}</td><td><input name="price_{{ item.pk }}" value="{{ item.price|default_if_none:'' }}" inputmode="decimal" style="max-width:90px"></td><td>{{ item.reason }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      <p><button class="button button-green" type="submit">Apply this delivery menu</button></p>
+    </form>
+    <p class="tile-note">Show me the math: estimated contribution uses 25% commission, 32% food cost, and $1.50 packaging. These are editable assumptions in the next iteration.</p>
+  </section>
+  <section class="simple-page-card"><h2>Refresh the menu</h2><form method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}<textarea name="menu_text" rows="6" placeholder="Paste an updated menu"></textarea><button class="button" type="submit">Analyze an updated menu</button></form></section>
+  {% endif %}
+</main>
+{% endblock %}
+

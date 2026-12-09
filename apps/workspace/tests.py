@@ -43,7 +43,7 @@ class OverviewTests(TestCase):
         self.assertContains(response, "Casa Uno")
         self.assertContains(response, "Tell Appertivo about Casa Uno.")
         self.assertContains(response, "Nothing yet. Activity from your tools will show up here.")
-        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Comparisons"]:
+        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertContains(response, tool)
 
     def test_overview_contains_no_prototype_sample_data(self):
@@ -58,7 +58,7 @@ class OverviewTests(TestCase):
 
     def test_every_tool_has_a_first_step_button_on_the_overview(self):
         response = self.client.get("/app/")
-        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Compare delivery fees"]:
+        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Analyze your menu"]:
             self.assertContains(response, cta)
         self.assertContains(response, 'class="tool-tile-cta"', count=6)
 
@@ -70,7 +70,7 @@ class OverviewTests(TestCase):
         self.assertNotIn("CORE TOOL", html)
         self.assertEqual(html.count('class="tool-tile"'), 6)
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
-        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Comparisons"]:
+        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
         self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
 
@@ -332,3 +332,4 @@ class OnboardingTests(TestCase):
     def test_owner_with_restaurant_skips_find_step(self):
         self.confirm_place()
         self.assertRedirects(self.client.get("/app/onboarding/"), "/app/", fetch_redirect_response=False)
+
