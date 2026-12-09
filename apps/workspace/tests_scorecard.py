@@ -46,6 +46,28 @@ class BuildTests(TestCase):
         self.assertEqual([row["price"] for row in ribeye["rows"]], ["$80", "$60", "$50"])
         self.assertTrue(ribeye["punch"].startswith("Cheapest of 3"))
 
+    def test_price_board_matches_every_priced_dish_by_name_and_lists_the_rest(self):
+        me = venue_data("Max Dale's Steak & Chop House", you=True, menu=[
+            item("Black Cod", 35), item("Max Dale's Salad", 9, "Soup & salad"), item("Steak Frites", 36), item("Chicken Marsala", 27),
+            item("Fish & Chips", None), item("Merlot", 12, "Red wine")])
+        a = venue_data("A", menu=[item("Pan-Seared Black Cod", 38), item("Salad", 8, "Salads"), item("Black Cod Tacos", 18),
+                                  item("Steak Frites", 30)])
+        b = venue_data("B", menu=[item("Black cod", 32), item("Chicken Marsala with lobster", 45), item("Truffle Fries", 12)])
+        card = scorecard.build(data([me, a, b]))
+        rows = {r["label"]: r for r in card["board"]}
+        self.assertEqual(set(rows), {"Black Cod", "Max Dale's Salad", "Steak frites"})
+        self.assertEqual([x["item"] for x in rows["Black Cod"]["rows"] if not x["you"]], ["Pan-Seared Black Cod", "Black cod"])  # not the tacos
+        self.assertEqual(card["board_cover"], {"priced": 4, "unmatched": ["Chicken Marsala"], "unpriced": ["Fish & Chips"]})
+
+    def test_price_board_conclusion_names_courses_and_markups(self):
+        def row(label, group, gap):
+            return {"label": label, "group": group, "gap_value": gap}
+        board = [row("Ribeye", "Steaks", -0.26), row("Filet", "Steaks", -0.1), row("Cheesecake", "Desserts", 0.39),
+                 row("Ice cream", "Desserts", -0.29), row("Calamari", "Starters", 0.03)]
+        self.assertEqual(scorecard._board_conclusion(board),
+                         "Your steaks are priced under rivals (typically 18% less), but cheesecake sits 30%+ above.")
+        self.assertEqual(scorecard._board_conclusion([row("Soup", "Starters", 0.02)]), "Your prices sit in line with rivals across the menu.")
+
     def test_review_figures_window_cap_and_momentum(self):
         reviews = [(5, 1, "great server", True), (4, 10, "", True), (5, 20, "", False), (1, 200, "old", False)]
         me = venue_data("Us", you=True, rating=4.2, reviews=reviews)
@@ -159,6 +181,7 @@ class CompetitivePageTests(TestCase):
         response = self.client.get("/app/competitive-analysis/")
         self.assertContains(response, "Max Steak House vs. 1 local restaurants")
         self.assertContains(response, "Price board · 1 dishes you share with rivals")
+        self.assertContains(response, "You rank 2nd of 2 on Google rating")
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68
         self.assertNotContains(response, "Self-serve analysis is not open yet.")

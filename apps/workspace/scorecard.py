@@ -4,6 +4,7 @@
 Keeping the two apart lets tests feed `build` hand-made data.
 """
 import re
+import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta
 from statistics import median
@@ -232,10 +233,14 @@ DISHES = [
     ("filet", "Filet mignon", "Steaks", r"filet mignon|\bfiletto\b|\bbeef tenderloin\b|^filet$", r"&|\band\b|\bwith\b|bites?|sandwich|salad|add\b"),
     ("prime", "Prime rib", "Steaks", r"prime rib", r"dip|sandwich|hash|burger|add\b|bites?"),
     ("salmon", "Salmon entrée", "Mains", r"salmon|salmone",
-     r"^add|salad|caesar|benedict|slider|sushi|sashimi|bento|roll|nigiri|&|\band\b|chowder|dip|spread|lox|bagel|insalata|teriyaki bowl"),
+     r"^add|salad|caesar|benedict|slider|sushi|sashimi|bento|roll|nigiri|&|\band\b|chowder|dip|spread|lox|bagel|insalata|teriyaki bowl|lobster|crab|shrimp|prawn|ni[cç]oise"),
+    ("pork_chop", "Pork chop", "Mains", r"pork chop", r"^add|sandwich|kids?"),
+    ("steak_frites", "Steak frites", "Mains", r"steak (frites|(and|&) fries)", r"^add|salad|sandwich"),
     ("burger", "Burger", "Casual", r"burger", r"^add|slider|veggie|vegan|impossible|beyond|kids?|chicken|salmon|fish|turkey|patty only"),
     ("calamari", "Calamari", "Starters", r"calamari", r"^add|salad|pasta"),
     ("wedge", "Wedge salad", "Starters", r"\bwedge\b", r"potato|fries|^add"),
+    ("house_salad", "House salad", "Starters", r"^(house|dinner|garden|green|side|mixed green|fresh green|bistro) salad$", r"^add"),
+    ("onion_rings", "Onion rings", "Starters", r"onion rings", r"^add|burger|sandwich"),
     ("caesar", "Caesar salad", "Starters", r"caesar", r"salmon|chicken|shrimp|prawn|steak|wrap|^add|dressing"),
     ("soup", "Soup of the day", "Starters", r"soup of the day|daily soup|soup du jour|today'?s soup", r"^add"),
     ("chowder", "Clam chowder", "Starters", r"chowder", r"^add|fries"),
@@ -268,45 +273,153 @@ def _dish_match(items, pattern, exclude):
     return min(found, key=lambda i: (len(i["name"]), i["price"]))  # the plainest name is usually the standard dish
 
 
+# Generic matching for dishes outside the list above: names reduced to their food words must line up.
+NAME_FILLER = {"house", "classic", "homemade", "home", "made", "our", "signature", "fresh", "local", "the", "a", "an", "with",
+               "and", "of", "daily", "famous", "original", "traditional", "style", "chef", "chefs", "special", "specialty",
+               "n", "or", "in", "on", "served", "choice", "your", "new", "boneless"}
+NAME_SYNONYMS = {"prawn": "shrimp", "striploin": "strip", "bleu": "blue", "frite": "fries", "frites": "fries"}
+# A word that changes the kind of dish: "black cod" and "black cod tacos" are not the same plate.
+DISH_TYPES = {"taco", "sandwich", "burger", "salad", "pasta", "bowl", "wrap", "soup", "dip", "bite", "slider", "roll", "pizza",
+              "benedict", "sushi", "sashimi", "nigiri", "kid", "add", "chowder", "cake", "pie", "fries", "curry", "skewer",
+              "quesadilla", "burrito", "melt", "sub", "platter", "omelet", "omelette", "scramble", "hash", "chili", "sauce",
+              "side", "basket", "cocktail", "flatbread", "poke", "tostada", "nacho", "panini", "risotto", "ravioli", "lasagna",
+              "stew", "waffle", "pancake", "toast", "sundae", "shake", "crisp", "cobbler", "lobster", "crab", "shrimp",
+              "chicken", "steak", "salmon", "scallop", "oyster", "half", "combo", "trio", "sampler"}
+COURSES = [("Starters", r"appeti|starter|small plate|soup|salad|share"), ("Desserts", r"dessert|sweet"),
+           ("Sides", r"\bsides?\b"), ("Casual", r"sandwich|burger|special|pub|lunch"), ("Mains", r"")]
+
+
+def _food_words(name, venue):
+    text = unicodedata.normalize("NFKD", name.lower()).encode("ascii", "ignore").decode()
+    text = re.sub(r"\(.*?\)", " ", text)
+    venue_words = re.sub(r"[^a-z' ]", " ", venue["name"].lower()).split()
+    if venue_words:  # "Max Dale's Salad", "Cask & Cleaver Caesar": the restaurant's own name isn't a food word
+        lead = r"\W+".join(re.escape(w) for w in venue_words[:2])
+        text = re.sub(rf"^{lead}\b", " ", re.sub(r"[^a-z' ]", " ", text).strip())
+    words = []
+    for word in re.sub(r"[^a-z' ]", " ", text).split():
+        if word.endswith("'s") or word in NAME_FILLER or len(word) < 2:  # possessives are people: "Debbie's soup"
+            continue
+        word = word.strip("'")
+        if word.endswith("ies") and len(word) > 4:
+            word = word[:-3] + "y"
+        elif word.endswith("es") and len(word) > 3 and word[-3] in "sxz":
+            word = word[:-2]
+        elif word.endswith("s") and not word.endswith("ss") and word not in ("fries", "frites"):
+            word = word[:-1]
+        words.append(NAME_SYNONYMS.get(word, word))
+    return frozenset(words)
+
+
+def _same_dish(mine, theirs):
+    if not mine or not theirs:
+        return False
+    if mine <= DISH_TYPES:  # a bare "Salad" only matches a bare "Salad"
+        return mine == theirs
+    if mine <= theirs:
+        extra = theirs - mine
+        return len(extra) <= 2 and not extra & DISH_TYPES
+    if theirs <= mine and len(theirs) >= 2:
+        extra = mine - theirs
+        return len(extra) <= 1 and not extra & DISH_TYPES
+    return False
+
+
+def _priced_food(menu):
+    return [i for i in menu or [] if i["price"] is not None and not _is_drink(i)
+            and "add" not in (i.get("category") or "").lower().split() and not i["name"].lower().startswith("add ")
+            and "add-on" not in (i.get("category") or "").lower()]
+
+
+def _course(item):
+    category = (item.get("category") or "").lower()
+    return next(name for name, pattern in COURSES if re.search(pattern, category))
+
+
+def _board_row(key, label, group, me, mine, rivals):
+    med = median(h["price"] for _, h in rivals)
+    gap = (mine["price"] - med) / med if med else 0
+    everyone = sorted([(me, mine)] + rivals, key=lambda pair: -pair[1]["price"])
+    top = everyone[0][1]["price"] or 1
+    place = next(i for i, (v, _) in enumerate(everyone) if v is me) + 1
+    n = len(everyone)
+    standing = "Most expensive" if place == 1 else "Cheapest" if place == n else f"{_ord(place)} most expensive"
+    g = max(-0.5, min(0.5, gap))
+    even = abs(gap) <= 0.05
+    return {
+        "key": key, "label": label, "group": group, "you": _money(mine["price"]), "you_price": mine["price"], "gap_value": gap,
+        "gap": "even" if even else ("+" if gap > 0 else "−") + f"{round(abs(gap) * 100)}%",
+        "left": 50 + g * 100 if g < 0 else 50, "w": max(abs(g) * 100, 0.6),
+        "color": "#c9cfd2" if even else GREEN if g < 0 else ORANGE,
+        "text": GREY if even else GREEN if g < 0 else OTEXT,
+        "punch": f"{standing} of {n} · rivals' middle price {_money(round(med, 2))}",
+        "rows": [
+            {"name": v["short"], "item": _clean(item["name"]), "price": _money(item["price"]), "w": item["price"] / top * 100,
+             "bg": ORANGE if v is me else "#c9cfd2", "color": "#ffffff" if v is me else "#111416", "you": v is me}
+            for v, item in everyone
+        ],
+    }
+
+
 def _price_board(venues, me):
-    rows = []
+    """Every priced dish on your menu that a rival also sells: the curated list first, then name matching for the rest."""
+    rows, used = [], set()
+    others = [v for v in venues if v is not me]
     for key, label, group, pattern, exclude in DISHES:
         mine = _dish_match(me["menu"], pattern, exclude)
         if mine is None:
             continue
-        rivals = []
-        for v in venues:
-            if v is me:
-                continue
-            hit = _dish_match(v["menu"], pattern, exclude)
-            if hit:
-                rivals.append((v, hit))
-        if not rivals:
+        rivals = [(v, hit) for v in others if (hit := _dish_match(v["menu"], pattern, exclude))]
+        if rivals:
+            used.add(id(mine))
+            rows.append(_board_row(key, label, group, me, mine, rivals))
+    food = _priced_food(me["menu"])
+    rival_food = [(v, [(item, _food_words(item["name"], v)) for item in _priced_food(v["menu"])]) for v in others]
+    unmatched = []
+    for index, mine in enumerate(food):
+        if id(mine) in used:
             continue
-        med = median(h["price"] for _, h in rivals)
-        gap = (mine["price"] - med) / med if med else 0
-        everyone = sorted([(me, mine)] + rivals, key=lambda pair: -pair[1]["price"])
-        top = everyone[0][1]["price"] or 1
-        place = next(i for i, (v, _) in enumerate(everyone) if v is me) + 1
-        n = len(everyone)
-        standing = "Most expensive" if place == 1 else "Cheapest" if place == n else f"{_ord(place)} most expensive"
-        g = max(-0.5, min(0.5, gap))
-        even = abs(gap) <= 0.05
-        rows.append({
-            "key": key, "label": label, "group": group, "you": _money(mine["price"]), "you_price": mine["price"], "gap_value": gap,
-            "gap": "even" if even else ("+" if gap > 0 else "−") + f"{round(abs(gap) * 100)}%",
-            "left": 50 + g * 100 if g < 0 else 50, "w": max(abs(g) * 100, 0.6),
-            "color": "#c9cfd2" if even else GREEN if g < 0 else ORANGE,
-            "text": GREY if even else GREEN if g < 0 else OTEXT,
-            "punch": f"{standing} of {n} · rivals' middle price {_money(round(med, 2))}",
-            "rows": [
-                {"name": v["short"], "item": _clean(item["name"]), "price": _money(item["price"]), "w": item["price"] / top * 100,
-                 "bg": ORANGE if v is me else "#c9cfd2", "color": "#ffffff" if v is me else "#111416", "you": v is me}
-                for v, item in everyone
-            ],
-        })
+        words = _food_words(mine["name"], me)
+        rivals = []
+        for v, items in rival_food:
+            hits = [item for item, theirs in items if _same_dish(words, theirs)]
+            if hits:
+                rivals.append((v, min(hits, key=lambda i: (len(i["name"]), i["price"]))))
+        if rivals:
+            rows.append(_board_row(f"m{index}", _clean(mine["name"]), _course(mine), me, mine, rivals))
+        else:
+            unmatched.append(_clean(mine["name"]))
     rows.sort(key=lambda r: r["gap_value"])
-    return rows
+    unpriced = [_clean(i["name"]) for i in me["menu"] or [] if i["price"] is None and not _is_drink(i)
+                and not i["name"].lower().startswith("add ")]
+    return rows, {"priced": len(food), "unmatched": unmatched, "unpriced": unpriced}
+
+
+def _board_conclusion(board):
+    """One sentence: courses priced under or over rivals (2+ dishes, middle gap past 10%), then the biggest markups."""
+    groups = {}
+    for row in board:
+        groups.setdefault(row["group"], []).append(row["gap_value"])
+    low = [g for g, gaps in groups.items() if len(gaps) >= 2 and median(gaps) < -0.1]
+    high = [g for g, gaps in groups.items() if len(gaps) >= 2 and median(gaps) > 0.1]
+    def join(words):
+        return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+    def pct(gaps):
+        return f"{round(abs(median(gaps)) * 100)}%"
+    parts = []
+    if low:
+        parts.append(f"Your {join([g.lower() for g in low])} {'is' if len(low) == 1 and not low[0].endswith('s') else 'are'} priced under rivals"
+                     + (f" (typically {pct(groups[low[0]])} less)" if len(low) == 1 else ""))
+    if high:
+        parts.append(f"your {join([g.lower() for g in high])} run above them" + (f" (typically {pct(groups[high[0]])} more)" if len(high) == 1 else ""))
+    marked_up = [r for r in sorted(board, key=lambda r: -r["gap_value"]) if r["gap_value"] > 0.2 and r["group"] not in high][:2]
+    if marked_up:
+        floor = min(round(r["gap_value"] * 100) for r in marked_up) // 10 * 10
+        parts.append(f"{join([r['label'].lower() for r in marked_up])} {'sits' if len(marked_up) == 1 else 'sit'} {floor}%+ above")
+    if not parts:
+        return "Your prices sit in line with rivals across the menu."
+    sentence = parts[0] + ("" if len(parts) == 1 else ", but " + " and ".join(parts[1:]) if parts[0].startswith("Your") else "; ".join(parts[1:]))
+    return sentence[0].upper() + sentence[1:] + "."
 
 
 # ---------------------------------------------------------------------------
@@ -786,6 +899,86 @@ def _avg(xs):
     return sum(xs) / len(xs) if xs else 0
 
 
+# ---------------------------------------------------------------------------
+# One-sentence conclusions for charts that had none
+# ---------------------------------------------------------------------------
+
+def _place(venues, me, key):
+    ranked = sorted([v for v in venues if v[key] is not None], key=lambda v: -v[key])
+    if me[key] is None:
+        return None, len(ranked)
+    return 1 + sum(1 for v in ranked if v[key] > me[key]), len(ranked)
+
+
+def _league_punch(venues, me):
+    rating, n = _place(venues, me, "rating")
+    fresh, m = _place(venues, me, "rev90")
+    if rating is None:
+        return ""
+    text = f"You rank {_ord(rating)} of {n} on Google rating"
+    if fresh is not None:
+        text += f" and {_ord(fresh)} of {m} on new reviews in 90 days"
+    top = max([v["rev90"] for v in venues if v["rev90"] is not None], default=None)
+    leaders = [v for v in venues if v["rev90"] == top and not v["you"]]
+    if leaders and me["rev90"] is not None and top > me["rev90"]:
+        names = " and ".join(v["short"] for v in leaders[:2]) + (f" and {len(leaders) - 2} more" if len(leaders) > 2 else "")
+        plus = "+" if any(v["capped"] for v in leaders) else ""
+        text += f"; {names} {'lead' if len(leaders) > 1 else 'leads'} with {top}{plus} to your {me['rev90']}"
+    return text + "."
+
+
+def _momentum_punch(venues, me):
+    up = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] > 0.05]
+    down = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] < -0.05]
+    if me["mom"] is None:
+        mine = "You have too few recent reviews to measure your trend"
+    elif me["mom"] > 0.05:
+        mine = f"Your recent reviews are running {me['mom']:.2f}★ above your all-time rating"
+    elif me["mom"] < -0.05:
+        mine = f"Your recent reviews are running {abs(me['mom']):.2f}★ below your all-time rating"
+    else:
+        mine = "Your recent reviews match your all-time rating"
+    return f"{mine}; {len(up)} rival{'s' if len(up) != 1 else ''} trending up, {len(down)} down."
+
+
+def _scatter_punch(venues, me):
+    if me["mid"] is None or me["rating"] is None:
+        return ""
+    better_cheaper = [v["short"] for v in venues if not v["you"] and v["mid"] is not None and v["rating"] is not None
+                      and v["mid"] < me["mid"] and v["rating"] > me["rating"]]
+    pricier_lower = [v for v in venues if not v["you"] and v["mid"] is not None and v["rating"] is not None
+                     and v["mid"] > me["mid"] and v["rating"] < me["rating"]]
+    if better_cheaper:
+        names = ", ".join(better_cheaper[:3]) + (f" and {len(better_cheaper) - 3} more" if len(better_cheaper) > 3 else "")
+        return f"{len(better_cheaper)} rival{'s are' if len(better_cheaper) != 1 else ' is'} cheaper and better rated than you: {names}."
+    if pricier_lower:
+        return f"No rival beats you on both price and rating; {len(pricier_lower)} charge more and rate lower."
+    return "No rival beats you on both price and rating."
+
+
+def _moves_punch(moves):
+    rival = sum(1 for m in moves if m["rival"])
+    text = f"Local research found {len(moves)} recent change{'s' if len(moves) != 1 else ''} in the market"
+    return text + (f"; {rival} involve{'s' if rival == 1 else ''} restaurants on this scorecard." if rival else ", none at restaurants on this scorecard.")
+
+
+def _calendar_punch(calendar, end):
+    month = end.month
+    upcoming = []
+    for band in calendar["bands"]:
+        active = [m for m in range(1, 13) if band["cells"][m - 1] != "#f3f4f4"]
+        if active:
+            ahead = min((m - month) % 12 for m in active)
+            upcoming.append((ahead, len(band["name"]), band["name"], active))
+    if not upcoming:
+        return ""
+    ahead, _, name, active = min(upcoming)
+    if ahead == 0:
+        return f"{name} is in season now; plan specials and posts around it."
+    start = min(active, key=lambda m: (m - month) % 12)
+    return f"Next season to plan for, {ahead} month{'s' if ahead != 1 else ''} out ({MONTHS[start - 1]}): {name}."
+
+
 def build(data, sort="rating"):
     venues = data["venues"]
     me = venues[0]
@@ -794,7 +987,9 @@ def build(data, sort="rating"):
     for v in venues:
         _figures(v, start, end, data["review_limit"])
     rivals = venues[1:]
-    board = _price_board(venues, me)
+    board, board_cover = _price_board(venues, me)
+    moves = _moves(data.get("region"), venues, me)
+    calendar = _calendar(data.get("region"), venues, me, start, end)
     rhythm = _rhythm(venues, me, end)
     heads, league = _league(venues, sort)
     region = data.get("region")
@@ -809,10 +1004,12 @@ def build(data, sort="rating"):
         "headlines": _headlines(me, venues, board, rhythm),
         "tiles": _tiles(venues, me),
         "league_heads": heads, "league": league,
-        "board": board,
-        "board_punch": (f"Cheaper on {cheaper} of {len(board)} shared dishes."
-                        + (f" Pricier on {len(pricier)}: " + ", ".join(r["label"].lower() for r in sorted(pricier, key=lambda r: -r["gap_value"])) + "." if pricier else "")) if board else "",
-        "momentum": _momentum(venues),
+        "board": board, "board_cover": board_cover,
+        "board_punch": _board_conclusion(board) if board else "",
+        "board_count": (f"Cheaper on {cheaper} of {len(board)} shared dishes"
+                        + (f", pricier on {len(pricier)}" if pricier else "") + ".") if board else "",
+        "momentum": _momentum(venues), "momentum_punch": _momentum_punch(venues, me),
+        "league_punch": _league_punch(venues, me),
         "rhythm": rhythm,
         "talk": _talk(me, rivals),
         "online_cols": ONLINE_COLS,
@@ -821,11 +1018,11 @@ def build(data, sort="rating"):
                         for v in sorted([v for v in venues if v["online"]], key=lambda v: (not v["you"], -sum(v["online"])))],
         "online_punch": ("Search your name: your own website isn't on page one." if me["online"] and not me["online"][0]
                          else "Search your name: your website shows on page one." if me["online"] else ""),
-        "scatter": _scatter(venues),
+        "scatter": _scatter(venues), "scatter_punch": _scatter_punch(venues, me),
         "hours": _hours(venues, me),
         "signatures": _signatures(venues, me, region),
-        "moves": _moves(region, venues, me),
-        "calendar": _calendar(region, venues, me, start, end),
+        "moves": moves, "moves_punch": _moves_punch(moves) if moves else "",
+        "calendar": calendar, "calendar_punch": _calendar_punch(calendar, end) if calendar else "",
         "social": _social(venues, me),
         "notes": {"capped": capped, "no_reviews": no_reviews, "no_menu": no_menu,
                   "review_limit": data["review_limit"], "window_days": data["window_days"],

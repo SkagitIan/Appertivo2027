@@ -72,7 +72,7 @@
   </section>
 
   <section class="sc-card sc-league" id="league">
-    <div style="padding:0 20px 12px"><h2 class="sc-h2">The league table</h2><div class="sc-sub">Tap a column to rank by it.</div></div>
+    <div style="padding:0 20px 12px"><h2 class="sc-h2">The league table</h2><div class="sc-sub">Tap a column to rank by it.</div>{% if card.league_punch %}<div class="sc-punch">{{ card.league_punch }}</div>{% endif %}</div>
     <div class="sc-lrow is-head">
       <div class="sc-th" style="text-align:left">#</div><div class="sc-th" style="text-align:left">Restaurant</div>
       {% for hd in card.league_heads %}<div><a class="sc-th{% if hd.on %} on{% endif %}" href="?sort={{ hd.key }}#league">{{ hd.label }}{% if hd.on %} ↓{% endif %}</a></div>{% endfor %}
@@ -97,7 +97,7 @@
   {% if card.board %}
   <section class="sc-card" data-tabs>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
-      <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals</h2><div class="sc-sub">Your price against the middle price of the rivals who serve it. Tap a dish to see every menu.</div></div>
+      <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals</h2><div class="sc-sub">{{ card.board_count }}</div></div>
       <div class="sc-legend" style="margin:0"><span><span class="sc-swatch" style="background:#3f8f35"></span>You're cheaper</span><span><span class="sc-swatch" style="background:#ff5b35"></span>You're pricier</span></div>
     </div>
     <div class="sc-punch">{{ card.board_punch }}</div>
@@ -116,7 +116,7 @@
       <div>
         {% for g in card.board %}
         <div class="sc-side" data-panel="{{ g.key }}"{% if not forloop.first %} hidden{% endif %}>
-          <div class="sc-eyebrow">{{ g.group }}</div>
+          <div class="sc-eyebrow">{{ g.group }} · tap any dish</div>
           <h3>{{ g.label }}</h3>
           <div style="font-size:15px;font-weight:600;margin-top:4px;color:#596166">{{ g.punch }}</div>
           <div style="margin-top:8px">
@@ -132,7 +132,7 @@
         {% endfor %}
       </div>
     </div>
-    <div class="sc-fine">Dishes are matched by name across each restaurant's website menu; where a menu has several matches we use the plainest name. Portion sizes and included sides aren't compared. A dish counts as even within 5%.</div>
+    <div class="sc-fine">Compared {{ card.board|length }} of your {{ card.board_cover.priced }} priced dishes against rivals' website menus, matched by name; portions aren't compared; even = within 5%.{% if card.board_cover.unmatched %} No rival sells: {{ card.board_cover.unmatched|join:", " }}.{% endif %}{% if card.board_cover.unpriced %} No price on your website: {{ card.board_cover.unpriced|join:", " }}.{% endif %}</div>
   </section>
   {% endif %}
 
@@ -162,6 +162,7 @@
     <div class="sc-card">
       <h2 class="sc-h2">Momentum</h2>
       <div class="sc-sub">All-time Google rating (grey) to the last {{ card.notes.window_days }} days (colour).</div>
+      <div class="sc-punch">{{ card.momentum_punch }}</div>
       <div style="display:grid;grid-template-columns:120px 1fr 52px;gap:10px;margin-top:14px"><div></div><div class="sc-ticks">{% for t in card.momentum.ticks %}<span style="left:{{ t.left|floatformat:'2u' }}%">{{ t.label }}</span>{% endfor %}</div><div></div></div>
       {% for m in card.momentum.rows %}
       <div class="sc-mrow">
@@ -202,6 +203,7 @@
     <div class="sc-card">
       <h2 class="sc-h2">Market moves</h2>
       <div class="sc-sub">Openings, closings and changes our local research found. The date is when the source reported it.</div>
+      <div class="sc-punch">{{ card.moves_punch }}</div>
       <div class="sc-timeline">
         {% for m in card.moves %}
         <div style="--dot:{{ m.dot }}"><small>Reported {{ m.when }} · {{ m.sources }} source{{ m.sources|pluralize }}</small><strong>{{ m.title }}</strong><p>{{ m.detail }}</p></div>
@@ -214,6 +216,7 @@
     <div class="sc-card">
       <h2 class="sc-h2">The town's calendar</h2>
       <div class="sc-sub">Seasons from local research, against new Google reviews per month.</div>
+      {% if card.calendar_punch %}<div class="sc-punch">{{ card.calendar_punch }}</div>{% endif %}
       <div class="sc-cal">
         <div></div>{% for m in card.calendar.months %}<div class="sc-fine" style="margin:0;text-align:center;font-weight:700">{{ m }}</div>{% endfor %}
         {% for b in card.calendar.bands %}<div class="sc-name" title="{{ b.name }}">{{ b.name }}</div>{% for c in b.cells %}<i style="background:{{ c }}"></i>{% endfor %}{% endfor %}
@@ -262,6 +265,7 @@
     <div class="sc-card">
       <h2 class="sc-h2">Price vs. rating</h2>
       <div class="sc-sub">Google's per-person price range (midpoint) against the Google rating.</div>
+      {% if card.scatter_punch %}<div class="sc-punch">{{ card.scatter_punch }}</div>{% endif %}
       <div class="sc-plot">
         {% for y in card.scatter.y %}<span class="y" style="top:{{ y.top|floatformat:'2u' }}%">{{ y.label }}</span><span class="yl" style="top:{{ y.top|floatformat:'2u' }}%"></span>{% endfor %}
         {% for x in card.scatter.x %}<span class="x" style="left:{{ x.left|floatformat:'2u' }}%">{{ x.label }}</span>{% endfor %}
