@@ -393,6 +393,24 @@ class WebhookAndStatusTests(PipelineTestCase):
         self.assertEqual(response.status_code, 204)
         self.assertEqual([task_id for _, task_id in dispatch.pending_inline()], [task.pk])
 
+    def test_restaurant_admin_action_queues_a_run_without_calling_providers(self):
+        admin_user = get_user_model().objects.create_superuser(username="boss", password="pw")
+        bare = Restaurant.objects.create(organization=self.organization, name="No Place Yet", created_by=self.user)
+        self.client.force_login(admin_user)
+        response = self.client.post(
+            reverse("admin:restaurants_restaurant_changelist"),
+            {"action": "start_acquisition_run", "_selected_action": [self.restaurant.pk, bare.pk]}, follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        run = AcquisitionRun.objects.get(restaurant=self.restaurant)
+        self.assertEqual(run.initiated_by, admin_user)
+        self.assertTrue(dispatch.pending_inline())  # queued for the worker, nothing executed yet
+        self.assertEqual(run.tasks.exclude(status=AcquisitionTask.Status.QUEUED).count(), 0)
+        self.assertFalse(AcquisitionRun.objects.filter(restaurant=bare).exists())
+        text = response.content.decode()
+        self.assertIn(f"acquisition run #{run.pk} queued", text)
+        self.assertIn("Finish onboarding first", text)
+
     def test_status_view_is_staff_only(self):
         with self.patches():
             run = start_run(self.restaurant)
