@@ -47,6 +47,31 @@ class SocialLinkTests(TestCase):
         collect_social_links(self.venue)  # running again updates, never duplicates
         self.assertEqual(SocialProfile.objects.filter(venue=self.venue).count(), 3)
 
+    def test_unrelated_handles_are_dropped(self):
+        """Run 4 kept a Facebook Q&A page, a diner's account, and partners linked from restaurant websites."""
+        venue = Venue.objects.create(google_place_id="p5", name="La Conner Seafood & Prime Rib House", city="La Conner", region="WA")
+        WebPage.objects.create(venue=venue, url="https://laconnerseafood.com/", url_hash="c", content_hash="d", markdown="", fetched_at=timezone.now(),
+                               links=["https://www.instagram.com/laconnerseafood/", "https://www.instagram.com/shenaniganbryan/",
+                                      "https://www.facebook.com/laconnerseafood", "https://www.tiktok.com/@laconnerevents"])
+        for position, (title, link) in enumerate([
+                ("La Conner Seafood & Prime Rib House - Facebook", "https://www.facebook.com/fb-answers/123"),
+                ("La Conner Seafood & Prime Rib House dinner - Facebook", "https://www.facebook.com/saohin/posts/1")], start=1):
+            SearchResult.objects.create(venue=venue, query="q", engine="google", position=position, title=title, link=link, fetched_at=timezone.now())
+        SocialProfile.objects.create(venue=venue, platform="facebook", handle="saohin", url="https://www.facebook.com/saohin/", source="search", found_at=timezone.now())
+        collect_social_links(venue)
+        found = {(p.platform, p.handle) for p in SocialProfile.objects.filter(venue=venue)}
+        # one website handle on TikTok is kept even without the name; earlier bad rows are removed
+        self.assertEqual(found, {("instagram", "laconnerseafood"), ("facebook", "laconnerseafood"), ("tiktok", "@laconnerevents")})
+
+    def test_a_lone_website_handle_gives_way_to_a_name_match_on_the_same_platform(self):
+        venue = Venue.objects.create(google_place_id="p6", name="The Oyster & Thistle", city="La Conner", region="WA")
+        WebPage.objects.create(venue=venue, url="https://theoysterandthistle.com/", url_hash="e", content_hash="f", markdown="", fetched_at=timezone.now(),
+                               links=["https://www.instagram.com/simplysoundcatering/"])
+        SearchResult.objects.create(venue=venue, query="q", engine="google", position=1, title="The Oyster & Thistle (@theoysterandthistle) • Instagram",
+                                    link="https://www.instagram.com/theoysterandthistle/", fetched_at=timezone.now())
+        collect_social_links(venue)
+        self.assertEqual(list(SocialProfile.objects.filter(venue=venue).values_list("handle", flat=True)), ["theoysterandthistle"])
+
 
 class PlatformParsingTests(TestCase):
     def test_nested_and_flat_payloads_split_into_business_and_reviews(self):
