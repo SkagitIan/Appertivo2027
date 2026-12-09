@@ -16,6 +16,8 @@ class Restaurant(models.Model):
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     provider_managed_fields = models.JSONField(default=list, blank=True)
     provider_data_expires_at = models.DateTimeField(null=True, blank=True)
+    # The shared market_data record for this restaurant's Google place (not organization-owned).
+    venue = models.ForeignKey("market_data.Venue", null=True, blank=True, on_delete=models.SET_NULL, related_name="restaurants")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="restaurants_created")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

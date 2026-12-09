@@ -1,0 +1,11 @@
+{% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
+
+Welcome to Appertivo. Your account is ready.
+
+Next step: find your restaurant so Appertivo can set up your workspace.
+{{ app_url }}
+
+Appertivo is built for independent restaurant owners. Some tools are still being built and are marked "Coming soon" in the app.
+
+- Appertivo
+{% endautoescape %}

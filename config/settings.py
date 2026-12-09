@@ -36,6 +36,9 @@ INSTALLED_APPS = [
     "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig",
+    "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
+    "apps.market_data.apps.MarketDataConfig",
+    "procrastinate.contrib.django",
 ]
 
 MIDDLEWARE = [
@@ -56,7 +59,7 @@ TEMPLATES = [{
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
+        "django.contrib.messages.context_processors.messages", "apps.seo.context.site",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
@@ -118,6 +121,8 @@ AI_COST_PER_MILLION_TOKENS = {
     "openai": {"input": os.getenv("OPENAI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("OPENAI_OUTPUT_COST_PER_MILLION", "")},
     "gemini": {"input": os.getenv("GEMINI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("GEMINI_OUTPUT_COST_PER_MILLION", "")},
 }
+# OpenAI web search tool calls carry a per-call fee on top of tokens. Blank means "unknown".
+OPENAI_WEB_SEARCH_COST_PER_CALL_USD = os.getenv("OPENAI_WEB_SEARCH_COST_PER_CALL_USD", "")
 PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
 PLACES_API_BASE_URL = os.getenv("PLACES_API_BASE_URL", "https://places.googleapis.com/v1")
 PLACES_STORE_RAW_RESPONSES = os.getenv("PLACES_STORE_RAW_RESPONSES", "true" if APPERTIVO_INTERNAL_TOOL_MODE else "false").lower() == "true"
@@ -131,13 +136,13 @@ PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,
 # lookups of the same place_id never trigger another paid call. Cache expiry is capped at retention expiry.
 PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", str(30 * 24 * 3600)))
 # Autocomplete requests allowed per onboarding session (bounds cost from one visitor).
-ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION = int(os.getenv("ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION", "25"))
 PLACES_ESTIMATED_COST_USD = os.getenv("PLACES_ESTIMATED_COST_USD", "")
 PLACES_DETAILS_ESTIMATED_COST_USD = os.getenv("PLACES_DETAILS_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
 PLACES_TEXT_SEARCH_ESTIMATED_COST_USD = os.getenv("PLACES_TEXT_SEARCH_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
 PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD = os.getenv("PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
 OUTSCRAPER_API_KEY = os.getenv("OUTSCRAPER_API_KEY", "")
-OUTSCRAPER_BASE_URL = "https://api.outscraper.com"
+OUTSCRAPER_SUBMIT_TIMEOUT = int(os.getenv("OUTSCRAPER_SUBMIT_TIMEOUT", "30"))  # async submit and result reads only
+OUTSCRAPER_BASE_URL = os.getenv("OUTSCRAPER_BASE_URL", "https://api.outscraper.com")
 OUTSCRAPER_TIMEOUT = int(os.getenv("OUTSCRAPER_TIMEOUT", "90"))
 OUTSCRAPER_CACHE_SECONDS = int(os.getenv("OUTSCRAPER_CACHE_SECONDS", "21600"))
 OUTSCRAPER_ESTIMATED_COST_USD = os.getenv("OUTSCRAPER_ESTIMATED_COST_USD", "")
@@ -150,7 +155,87 @@ RESEARCH_MAX_DISCOVERY_DISTANCE_METERS = int(os.getenv("RESEARCH_MAX_DISCOVERY_D
 RESEARCH_MAX_REVIEWS = int(os.getenv("RESEARCH_MAX_REVIEWS", "100"))
 RESEARCH_MAX_RETRIES = int(os.getenv("RESEARCH_MAX_RETRIES", "2"))
 RESEARCH_MAX_WEB_RESEARCH_OPERATIONS = int(os.getenv("RESEARCH_MAX_WEB_RESEARCH_OPERATIONS", "9"))
-PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY = int(os.getenv("PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY", "30"))
+
+# Market data acquisition pipeline (apps/market_data). All limits and windows are configurable.
+def _env_decimal_text(name):
+    return os.getenv(name, "").strip()
+
+FIRECRAWL_API_KEY = os.getenv("FIRECRAWL_API_KEY", "")
+FIRECRAWL_BASE_URL = os.getenv("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev/v2")
+FIRECRAWL_TIMEOUT = int(os.getenv("FIRECRAWL_TIMEOUT", "60"))
+FIRECRAWL_WEBHOOK_SECRET = os.getenv("FIRECRAWL_WEBHOOK_SECRET", "")
+# Public base URL (e.g. https://app.example.com) used to register crawl webhooks. Blank means poll only.
+FIRECRAWL_WEBHOOK_BASE_URL = os.getenv("FIRECRAWL_WEBHOOK_BASE_URL", "").rstrip("/")
+FIRECRAWL_MAX_ACTIVE_JOBS = int(os.getenv("FIRECRAWL_MAX_ACTIVE_JOBS", "2"))
+FIRECRAWL_COST_PER_PAGE_USD = _env_decimal_text("FIRECRAWL_COST_PER_PAGE_USD")
+SERPAPI_API_KEY = os.getenv("SERPAPI_API_KEY", "")
+SERPAPI_BASE_URL = os.getenv("SERPAPI_BASE_URL", "https://serpapi.com/search.json")
+SERPAPI_TIMEOUT = int(os.getenv("SERPAPI_TIMEOUT", "30"))
+SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
+MARKET_DATA = {
+    "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
+    "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),
+    "DISCOVERY_SEARCH_CONTEXT": os.getenv("MARKET_DATA_DISCOVERY_SEARCH_CONTEXT", "low"),
+    "DISCOVERY_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_DISCOVERY_MAX_OUTPUT_TOKENS", "8000")),
+    "MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_MAX_DISTANCE_METERS", "40000")),
+    "MATCH_THRESHOLD": float(os.getenv("MARKET_DATA_MATCH_THRESHOLD", "0.52")),
+    "REVIEW_LIMIT": int(os.getenv("MARKET_DATA_REVIEW_LIMIT", "50")),
+    "REVIEW_WINDOW_DAYS": int(os.getenv("MARKET_DATA_REVIEW_WINDOW_DAYS", "90")),
+    "REVIEW_REFRESH_DAYS": int(os.getenv("MARKET_DATA_REVIEW_REFRESH_DAYS", "15")),
+    "CRAWL_PAGE_LIMIT": int(os.getenv("MARKET_DATA_CRAWL_PAGE_LIMIT", "25")),
+    "CRAWL_DEPTH": int(os.getenv("MARKET_DATA_CRAWL_DEPTH", "2")),
+    "CRAWL_POLL_SECONDS": int(os.getenv("MARKET_DATA_CRAWL_POLL_SECONDS", "60")),
+    "CRAWL_SLOT_RETRY_SECONDS": int(os.getenv("MARKET_DATA_CRAWL_SLOT_RETRY_SECONDS", "20")),
+    "CRAWL_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_CRAWL_MAX_WAIT_SECONDS", "1800")),
+    "OPENAI_POLL_SECONDS": int(os.getenv("MARKET_DATA_OPENAI_POLL_SECONDS", "10")),
+    "OPENAI_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OPENAI_MAX_WAIT_SECONDS", "900")),
+    "MENU_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_MENU_MAX_OUTPUT_TOKENS", "32000")),
+    "MENU_MAX_IMAGES": int(os.getenv("MARKET_DATA_MENU_MAX_IMAGES", "12")),
+    "MENU_IMAGES_PER_CALL": int(os.getenv("MARKET_DATA_MENU_IMAGES_PER_CALL", "4")),
+    "MENU_IMAGE_MAX_BYTES": int(os.getenv("MARKET_DATA_MENU_IMAGE_MAX_BYTES", str(8 * 1024 * 1024))),
+    "MENU_AI_TIMEOUT": int(os.getenv("MARKET_DATA_MENU_AI_TIMEOUT", "240")),
+    # Outscraper answers review requests synchronously and can take several minutes for a 90-day window.
+    "REVIEWS_TIMEOUT": int(os.getenv("MARKET_DATA_REVIEWS_TIMEOUT", "300")),
+    "MENU_IMAGE_TIMEOUT": int(os.getenv("MARKET_DATA_MENU_IMAGE_TIMEOUT", "20")),
+    "MAX_ATTEMPTS": int(os.getenv("MARKET_DATA_MAX_ATTEMPTS", "4")),
+    "RETRY_BASE_SECONDS": int(os.getenv("MARKET_DATA_RETRY_BASE_SECONDS", "15")),
+    "RETRY_MAX_SECONDS": int(os.getenv("MARKET_DATA_RETRY_MAX_SECONDS", "300")),
+    "RUN_BUDGET_USD": _env_decimal_text("MARKET_DATA_RUN_BUDGET_USD"),
+    "COMPETITOR_SET_DAYS": int(os.getenv("MARKET_DATA_COMPETITOR_SET_DAYS", "90")),
+    "CRAWL_CACHE_DAYS": int(os.getenv("MARKET_DATA_CRAWL_CACHE_DAYS", "30")),
+    "SEARCH_CACHE_DAYS": int(os.getenv("MARKET_DATA_SEARCH_CACHE_DAYS", "14")),
+    "REGION_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_CACHE_DAYS", "14")),
+    # Regional culinary profile: one grounded OpenAI web-search call per town, shared by every restaurant there.
+    "REGION_PROFILE_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_PROFILE_CACHE_DAYS", "90")),
+    "REGION_PROFILE_SEARCH_CONTEXT": os.getenv("MARKET_DATA_REGION_PROFILE_SEARCH_CONTEXT", "medium"),
+    "REGION_PROFILE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_REGION_PROFILE_MAX_OUTPUT_TOKENS", "16000")),
+    # Async Outscraper requests (Google reviews): requests in flight across runs, polling, and how long to wait.
+    "OUTSCRAPER_MAX_ACTIVE": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_ACTIVE", "3")),
+    "OUTSCRAPER_POLL_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_POLL_SECONDS", "45")),
+    "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),
+    # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
+    "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
+}
+
+# Public base URL, used in emails, canonical links, and the sitemap. No trailing slash.
+SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
+SITE_NAME = "Appertivo"
+
+# Transactional email. With no EMAIL_HOST the console backend prints messages (local development only).
+# Any SMTP provider works; the provider is the product owner's choice.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Appertivo <hello@localhost>")
+SERVER_EMAIL = os.getenv("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
+PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT_SECONDS", str(3 * 60 * 60)))
 
 # Send server error tracebacks to stdout so they appear in Railway's logs.
 LOGGING = {
