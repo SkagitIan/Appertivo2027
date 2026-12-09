@@ -12,7 +12,7 @@ class RestaurantAdmin(admin.ModelAdmin):
     def start_acquisition_run(self, request, queryset):
         self._start(request, queryset, force_refresh=False)
 
-    @admin.action(description="Start market data acquisition run, refetching everything (paid provider calls)")
+    @admin.action(description="Start market data run that re-crawls websites and re-extracts menus (reuses saved reviews, searches, competitors)")
     def start_fresh_acquisition_run(self, request, queryset):
         self._start(request, queryset, force_refresh=True)
 

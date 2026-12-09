@@ -91,7 +91,7 @@ def _cached_set(subject):
 
 def run_discover(task):
     run, subject = task.run, task.run.subject
-    if not run.force_refresh and not task.remote_job_id:
+    if not task.remote_job_id:  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
         cached = _cached_set(subject)
         if cached:
             run.competitor_set = cached
@@ -202,7 +202,7 @@ def best_match(entry, places):
 def _queue_competitor_lanes(run, venue, rank):
     from apps.market_data.services.runner import add_task
 
-    if needs_details(venue, force=run.force_refresh):
+    if needs_details(venue):
         add_task(run, Kind.DETAILS, venue=venue, priority=50 + rank)
     add_task(run, Kind.CRAWL, venue=venue, priority=20 + rank)
     add_task(run, Kind.REVIEWS, venue=venue, priority=40 + rank)
@@ -277,7 +277,7 @@ def run_resolve(task):
 
 def run_details(task):
     venue = task.venue
-    if not needs_details(venue, force=task.run.force_refresh):
+    if not needs_details(venue):
         return Done(Status.CACHED, "Place Details still fresh.")
     normalized, raw, fields, log = fetch_place_details(venue.google_place_id)
     tally = CostTally()

@@ -193,6 +193,8 @@ MARKET_DATA = {
     "MENU_IMAGES_PER_CALL": int(os.getenv("MARKET_DATA_MENU_IMAGES_PER_CALL", "4")),
     "MENU_IMAGE_MAX_BYTES": int(os.getenv("MARKET_DATA_MENU_IMAGE_MAX_BYTES", str(8 * 1024 * 1024))),
     "MENU_AI_TIMEOUT": int(os.getenv("MARKET_DATA_MENU_AI_TIMEOUT", "240")),
+    # Outscraper answers review requests synchronously and can take several minutes for a 90-day window.
+    "REVIEWS_TIMEOUT": int(os.getenv("MARKET_DATA_REVIEWS_TIMEOUT", "300")),
     "MENU_IMAGE_TIMEOUT": int(os.getenv("MARKET_DATA_MENU_IMAGE_TIMEOUT", "20")),
     "MAX_ATTEMPTS": int(os.getenv("MARKET_DATA_MAX_ATTEMPTS", "4")),
     "RETRY_BASE_SECONDS": int(os.getenv("MARKET_DATA_RETRY_BASE_SECONDS", "15")),

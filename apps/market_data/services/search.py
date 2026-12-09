@@ -55,7 +55,7 @@ def _store(queries, *, venue=None, region=None, cache_days):
 
 def run_venue_search(task):
     venue, run = task.venue, task.run
-    if not run.force_refresh and SearchResult.objects.filter(venue=venue, expires_at__gt=timezone.now()).exists():
+    if SearchResult.objects.filter(venue=venue, expires_at__gt=timezone.now()).exists():  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
         return Done(Status.CACHED, "Search results still fresh.")
     require_provider_permission("serpapi", "allow_store_content")
     total, tally = _store(venue_queries(venue, is_subject=venue.pk == run.subject_id), venue=venue, cache_days=settings.MARKET_DATA["SEARCH_CACHE_DAYS"])
@@ -67,7 +67,7 @@ def run_venue_search(task):
 def run_region_search(task):
     region, run = task.region, task.run
     fresh_after = timezone.now() - timedelta(days=settings.MARKET_DATA["REGION_CACHE_DAYS"])
-    if not run.force_refresh and region.last_fetched_at and region.last_fetched_at > fresh_after:
+    if region.last_fetched_at and region.last_fetched_at > fresh_after:
         return Done(Status.CACHED, f"Region results from {region.last_fetched_at:%b %d} still fresh.")
     require_provider_permission("serpapi", "allow_store_content")
     total, tally = _store(region_queries(region), region=region, cache_days=settings.MARKET_DATA["REGION_CACHE_DAYS"])

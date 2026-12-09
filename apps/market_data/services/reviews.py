@@ -30,12 +30,12 @@ def review_window(venue, *, force=False, today=None):
 
 def run_reviews(task):
     venue = task.venue
-    window = review_window(venue, force=task.run.force_refresh)
+    window = review_window(venue)  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
     if window is None:
         return Done(Status.CACHED, f"Reviews fetched {venue.reviews_fetched_at:%b %d}; still fresh.")
     start, end, incremental = window
     policy = require_provider_permission("outscraper", "allow_store_content")
-    records, log = fetch_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start, end_date=end)
+    records, log = fetch_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start, end_date=end, timeout=settings.MARKET_DATA["REVIEWS_TIMEOUT"])
     tally = CostTally()
     tally.add_log(log)
     tally.apply(task)

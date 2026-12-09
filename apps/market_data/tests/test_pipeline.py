@@ -282,6 +282,24 @@ class FullRunTests(PipelineTestCase):
         self.assertEqual(run.tasks.get(kind="discover").status, "cached")
         self.assertEqual(run.tasks.get(kind="menu", venue__google_place_id=SUBJECT_ID).status, "cached")
 
+    def test_forced_run_recrawls_but_reuses_reviews_searches_and_competitors(self):
+        with self.patches():
+            self.run_pipeline()
+        dispatch.clear_inline()
+        crawls_before, searches_before = len(FakeFirecrawl.started), len(FakeSerp.calls)
+        with self.patches(**{
+            "apps.market_data.services.competitors.AIGateway": None,
+            "apps.market_data.services.competitors.search_text_near": None,
+            "apps.market_data.services.competitors.fetch_place_details": None,
+            "apps.market_data.services.reviews.fetch_venue_reviews": None,
+        }):
+            run = self.run_pipeline(force_refresh=True)
+        self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE, list(run.tasks.values_list("kind", "status", "error")))
+        self.assertEqual(len(FakeSerp.calls), searches_before)
+        self.assertGreater(len(FakeFirecrawl.started), crawls_before)
+        for kind in ("discover", "reviews", "search", "region"):
+            self.assertFalse(run.tasks.filter(kind=kind).exclude(status="cached").exists(), kind)
+
     def test_active_run_is_returned_instead_of_starting_a_duplicate(self):
         with self.patches():
             first = start_run(self.restaurant)
