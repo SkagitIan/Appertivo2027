@@ -12,7 +12,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 
 - Build restaurant-facing tools only one at a time, after the product owner approves each (see the completion gate). The foundation itself is approved.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
-- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase.
+- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
 - Do not add deployment automation. Railway is a later deployment target.
 - Do not make live provider calls in tests or as part of normal site rendering.
 
@@ -27,7 +27,11 @@ The platform engine is reviewed and approved. It includes: Django project config
 - `apps/context_tools/`: tool invocation records and in-process tool registry.
 - `apps/activity/`: structured activity records and limited browser-event endpoint.
 - `apps/documents/`: uploaded document metadata and sourced/extracted facts.
+- `apps/seo/`: `robots.txt`, `sitemap.xml` (public pages only, built from `SITE_URL`), and the context processor for canonical/Open Graph URLs. Auth and signed-in pages send `noindex`.
+- `apps/resources/`: public resource center (`/resources/`). Article metadata in `content.py`, bodies in `templates/resources/articles/<slug>.html`. No invented statistics; examples are labeled made-up.
+- `apps/free_tools/`: public, no-account calculators (`/free-tools/`): delivery fees and menu price/food cost. Pure arithmetic in `calculators.py`; nothing is stored.
 - `apps/admin_dashboard/`: custom Django admin operations view.
+- `apps/market_data/`: competitive-analysis data acquisition. Shared `Venue` records keyed by Google Place ID (not organization), competitor sets, reviews, crawled pages, menus and search results, plus `AcquisitionRun`/`AcquisitionTask` and the Procrastinate task in `tasks.py`. Acquisition only: analysis reads these tables and never calls a provider. Plan: `docs/COMPETITIVE_DATA_PIPELINE.md`.
 - `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
 - `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
 - `manage.py`: Django management entry point.
@@ -59,13 +63,30 @@ The platform engine is reviewed and approved. It includes: Django project config
 - Do not log credentials, authorization headers, passwords, full sensitive user submissions, or unredacted secrets.
 - Use retries only for transient failures; use explicit timeouts and configurable retry counts.
 
+## Email, SEO, and Track Links
+
+- Transactional email goes through `apps/accounts/emails.py` (`send_templated_email`; never raises). Set `EMAIL_HOST` and related variables for SMTP; with none set, messages print to the console. Reset and welcome links use `SITE_URL`, never the Host header.
+- Set `SITE_URL` in production: canonical tags, Open Graph tags, JSON-LD, the sitemap, and emails all use it.
+- Track Links (`apps/workspace/links.py`, `/l/<code>/`) is the first built free tool. It stores a timestamp and an optional `?src=` label per visit, nothing about the visitor. Destinations must be http(s) and not on our own host; 100 active links per organization.
+
 ## Onboarding and tool selection
 
-- Signup creates only the account. `/app/onboarding/` then finds the restaurant with Google Places Autocomplete (custom-styled, session token, per-session cap), the owner confirms, and one Place Details call stores the foundation data. Only place IDs the visitor was actually shown can be claimed; one Google place belongs to one account.
+- Signup creates only the account. `/app/onboarding/` then finds the restaurant with Google Places Autocomplete (custom-styled, session token), the owner confirms, and one Place Details call stores the foundation data. Only place IDs the visitor was actually shown can be claimed; one Google place belongs to one account.
 - Run `python manage.py ensure_google_places_policy` (30-day retention by default; never overwrites an existing policy). The retention period is the product owner's choice and has not been reviewed against Google's current terms.
-- Autocomplete needs `GOOGLE_PLACES_API_KEY` and a configured `PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD` (or internal tool mode); Place Details needs `PLACES_DETAILS_ESTIMATED_COST_USD`.
+- Autocomplete and Place Details need `GOOGLE_PLACES_API_KEY`. Cost estimates (`PLACES_*_ESTIMATED_COST_USD`) are optional; when unset the cost is logged as unknown.
 - Tool choices are saved in `workspace.ToolSelection`. The checkout is a mock (`apps/workspace/billing.py`): it records the selection and charges nothing. Replace it with Stripe Checkout later; do not imply a purchase happened.
 - Toasts (`static/site/js/toast.js`) report background actions; Django messages render through the same region.
+
+## Market data acquisition
+
+- Run `python manage.py ensure_market_data_policies` once per database (creates Google Places, Outscraper, website and SerpAPI policies, 30-day retention by default; never overwrites). Production mode needs these rows.
+- Start a run from the Restaurant admin ("Start market data acquisition run" action) or with `python manage.py acquire_market_data --restaurant <id>` (queues it) and run the worker with `python manage.py procrastinate worker`. `--inline` runs everything in one process for local testing. Both make paid requests.
+- Firecrawl allows at most `FIRECRAWL_MAX_ACTIVE_JOBS` (plan: 2) crawls at once; always send a crawl `limit`. Store crawl pages immediately (Firecrawl keeps results 24 hours).
+- Outscraper calls are async (submit, then poll `/requests/{id}`), at most `MARKET_DATA_OUTSCRAPER_MAX_ACTIVE` in flight (`services/outscraper_jobs.py`).
+- Yelp and Tripadvisor are not collected (removed Dec 2026: Outscraper's Yelp requests stalled and the data was not trusted). `PlatformListing` rows and `yelp`/`tripadvisor` reviews from earlier runs stay in the database but are not exported.
+- Out-of-credit and missing-key errors block the run with a clear reason; transient errors retry with backoff; other failures are recorded as data gaps.
+- Each run also collects: a regional culinary profile (one OpenAI web-search call per town, `services/regional.py`, cached `MARKET_DATA_REGION_PROFILE_CACHE_DAYS`, every finding keeps sources; unsourced ones are stored as inferences), and social profile links from crawled page links and name-search results (`services/social.py`, no provider calls, presence only).
+- Owners never trigger acquisition directly; it is a staff tool until budgets and pricing are configured.
 
 ## Data provenance rules
 
@@ -105,7 +126,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 - Request only fields needed by the current workflow. Track requested fields and estimate costs only from configured rates.
 - Treat quota and pricing as provider/project configuration that may change. Do not copy historical free quotas into code.
 - Keep Outscraper review limits and timeouts bounded and configurable. Do not run costly enrichment as a page-render side effect.
-- Keep external enrichment user-triggered or explicitly scheduled after a future job architecture is approved.
+- Keep external enrichment user-triggered or explicitly scheduled. Long provider work runs as `market_data` jobs, never inside a web request.
 
 ## Testing requirements
 
@@ -132,6 +153,7 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 
 ## Railway considerations
 
+- "Push it" from the owner means: commit, push the working branch, merge it into `development` (Railway deploys `development`), push, and confirm the Railway deploy succeeded. Run the tests first.
 - Use Railway's managed PostgreSQL and environment variables; do not ship local credentials.
 - Apply migrations as an explicit release/startup step and provide a production WSGI server.
 - Configure static assets, persistent/private document storage, HTTPS proxy headers, allowed hosts, trusted CSRF origins, health checks, database connection behavior, and backups before accepting users.

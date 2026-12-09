@@ -1,0 +1,39 @@
+{% extends "workspace/base.html" %}
+{% block title %}Delivery Comparisons | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Delivery Comparisons</span></div>
+  <p class="eyebrow">Delivery Comparisons · early version</p>
+  <h1>See what delivery apps really cost you.</h1>
+  <p class="simple-page-intro">Enter a typical order and the rates from your own agreements. Rates vary by service and plan, so Appertivo does not fill them in for you. Nothing you enter here is saved.</p>
+  <section class="simple-page-card">
+    <form method="get" novalidate>
+      {% if errors.services %}<p class="errorlist">{{ errors.services }}</p>{% endif %}
+      <label>Typical order subtotal ($)<input name="subtotal" value="{{ order.subtotal }}" inputmode="decimal" placeholder="40.00"></label>{% if errors.subtotal %}<p class="errorlist">{{ errors.subtotal }}</p>{% endif %}
+      <label>Food cost (% of subtotal)<input name="food_cost" value="{{ order.food_cost }}" inputmode="decimal" placeholder="30"></label>{% if errors.food_cost %}<p class="errorlist">{{ errors.food_cost }}</p>{% endif %}
+      <label>Packaging per order ($)<input name="packaging" value="{{ order.packaging }}" inputmode="decimal" placeholder="1.50"></label>{% if errors.packaging %}<p class="errorlist">{{ errors.packaging }}</p>{% endif %}
+      <h2>Delivery services</h2>
+      {% for s in services %}
+      <fieldset style="margin-bottom:12px;"><legend>Service {{ forloop.counter }}</legend>
+        <input name="name{{ forloop.counter0 }}" value="{{ s.name }}" placeholder="Name (optional)" aria-label="Service {{ forloop.counter }} name">
+        <input name="commission{{ forloop.counter0 }}" value="{{ s.commission }}" inputmode="decimal" placeholder="Commission %" aria-label="Service {{ forloop.counter }} commission percent">
+        <input name="fees{{ forloop.counter0 }}" value="{{ s.fees }}" inputmode="decimal" placeholder="Other fees %" aria-label="Service {{ forloop.counter }} other fees percent">
+        {% if s.error %}<p class="errorlist">{{ s.error }}</p>{% endif %}
+      </fieldset>
+      {% endfor %}
+      <button class="button button-green" type="submit">Compare</button>
+    </form>
+  </section>
+  {% if results %}
+  <section class="simple-page-card" aria-live="polite">
+    <h2>What you keep per order</h2>
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr><th align="left">Service</th><th align="right">You keep</th><th align="right">Less than dine-in</th><th align="right">Price to match dine-in</th></tr></thead>
+      <tbody>{% for r in results %}<tr style="border-top:1px solid #e6e2d8;"><td>{{ r.name }}</td><td align="right">${{ r.keep }}</td><td align="right">${{ r.difference }}</td><td align="right">{% if r.breakeven_price %}${{ r.breakeven_price }}{% else %}n/a{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="tile-note">Before labor, rent, and overhead. "Price to match dine-in" is the delivery subtotal needed to keep the same dollars as the same order in your dining room; check each service's rules before changing prices.</p>
+  </section>
+  {% endif %}
+  <p><a href="{% url 'resources-article' 'delivery-app-fees' %}">Read: What delivery apps really cost a restaurant</a></p>
+</main>
+{% endblock %}

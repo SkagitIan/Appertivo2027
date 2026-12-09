@@ -1,0 +1,34 @@
+{% extends "site/base.html" %}
+{% block title %}Menu Price and Food Cost Calculator | Appertivo{% endblock %}
+{% block description %}Free menu price calculator: add ingredient costs to get plate cost, food cost percentage, contribution margin, and the price a target food cost implies.{% endblock %}
+{% block og_title %}Menu price and food cost calculator | Appertivo{% endblock %}
+{% block content %}
+<main class="section" style="max-width:760px;margin:0 auto;padding:48px 24px;">
+  <p class="eyebrow">Free tool</p>
+  <h1>Menu price and food cost calculator</h1>
+  <p>Add what each ingredient costs on one plate. Nothing you enter is saved. Not sure how to cost a plate? Read <a href="{% url 'resources-article' 'food-cost-percentage' %}">how to calculate food cost percentage</a>.</p>
+  <form method="get" action="{% url 'free-menu-price-calculator' %}">
+    {% if errors.ingredients %}<p style="color:#c0392b;">{{ errors.ingredients }}</p>{% endif %}
+    {% for row in rows %}
+    <div style="display:flex;gap:12px;margin-bottom:10px;">
+      <input name="ingredient" value="{{ row.name }}" placeholder="Ingredient (optional)" aria-label="Ingredient {{ forloop.counter }}" style="flex:2;padding:10px;border:1px solid #c9c4b8;border-radius:8px;">
+      <input name="cost" value="{{ row.cost }}" inputmode="decimal" placeholder="Cost ($)" aria-label="Cost of ingredient {{ forloop.counter }}" style="flex:1;padding:10px;border:1px solid {% if row.error %}#c0392b{% else %}#c9c4b8{% endif %};border-radius:8px;">
+    </div>
+    {% endfor %}
+    <div style="margin-top:20px;">
+    {% include "free_tools/_field.html" with name="price" label="Menu price ($), optional" value=values.price placeholder="14.00" error=errors.price %}
+    {% include "free_tools/_field.html" with name="target" label="Target food cost (%), optional" value=values.target placeholder="28" error=errors.target hint="Used to suggest a price." %}
+    </div>
+    <button class="button button-green" type="submit">Calculate</button>
+  </form>
+  {% if result %}
+  <section aria-live="polite" style="margin-top:32px;border:1px solid #2f9e6b;border-radius:12px;padding:24px;">
+    <h2 style="margin-top:0;">Plate cost: ${{ result.plate_cost }}</h2>
+    {% if result.food_cost_pct is not None %}<p>At your menu price, food cost is <strong>{{ result.food_cost_pct }}%</strong> and each plate leaves <strong>${{ result.margin }}</strong> to cover labor, rent, and profit.</p>{% endif %}
+    {% if result.target_price %}<p>A {{ values.target }}% target food cost implies a price of about <strong>${{ result.target_price }}</strong>.</p>{% endif %}
+    {% if result.food_cost_pct is None and not result.target_price %}<p>Add a menu price or a target food cost to see percentages and a suggested price.</p>{% endif %}
+  </section>
+  {% endif %}
+  <p style="margin-top:32px;">Next: <a href="{% url 'resources-article' 'how-to-price-a-menu-item' %}">how to price a menu item</a>.</p>
+</main>
+{% endblock %}

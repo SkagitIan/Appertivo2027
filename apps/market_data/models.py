@@ -1,0 +1,470 @@
+"""Shared, provenance-aware market data.
+
+Everything here is keyed by the real business (Google Place ID) or by URL, never by
+organization, so one crawl or review pull serves every customer that needs it.
+Analysis reads these tables; it never calls a provider.
+"""
+from django.conf import settings
+from django.db import models
+
+
+class Venue(models.Model):
+    """One real business, shared across organizations."""
+    google_place_id = models.CharField(max_length=255, unique=True)
+    name = models.CharField(max_length=200)
+    address = models.CharField(max_length=300, blank=True)
+    city = models.CharField(max_length=120, blank=True)
+    region = models.CharField(max_length=120, blank=True)
+    country_code = models.CharField(max_length=2, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    website = models.URLField(max_length=500, blank=True)
+    business_status = models.CharField(max_length=40, blank=True)
+    primary_type = models.CharField(max_length=80, blank=True)
+    places_normalized = models.JSONField(default=dict, blank=True)
+    places_raw = models.JSONField(default=dict, blank=True)
+    places_fields = models.JSONField(default=list, blank=True)
+    places_has_details = models.BooleanField(default=False)
+    places_fetched_at = models.DateTimeField(null=True, blank=True)
+    places_expires_at = models.DateTimeField(null=True, blank=True)
+    reviews_fetched_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Region(models.Model):
+    """A city-level market shared by every customer located in it."""
+    city = models.CharField(max_length=120)
+    region = models.CharField(max_length=120, blank=True)
+    country_code = models.CharField(max_length=2, blank=True)
+    last_fetched_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["city", "region", "country_code"], name="unique_market_region")]
+
+    def __str__(self):
+        return ", ".join(part for part in (self.city, self.region) if part)
+
+
+class CompetitorSet(models.Model):
+    """One competitor-discovery result for a subject venue."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        DISCOVERED = "discovered", "Discovered"
+        RESOLVED = "resolved", "Resolved"
+        FAILED = "failed", "Failed"
+
+    subject = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="competitor_sets")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    provider = models.CharField(max_length=30, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    prompt_version = models.PositiveSmallIntegerField(default=1)
+    search_summary = models.TextField(blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    ai_request = models.ForeignKey("ai_engine.AIRequest", null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class CompetitorEntry(models.Model):
+    """One AI-named candidate and how it matched Google Places."""
+    class Occasion(models.TextChoices):
+        DIRECT = "direct", "Direct"
+        DATE_NIGHT = "date_night", "Date night"
+        DRINKS_SOCIAL = "drinks_social", "Drinks and social"
+        FAMILY_CASUAL = "family_casual", "Family and casual"
+        LOCAL_DRAW = "local_draw", "Local draw"
+
+    class MatchStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        MATCHED = "matched", "Matched"
+        NO_MATCH = "no_match", "No Places match"
+        CLOSED = "closed", "Not operational"
+        TOO_FAR = "too_far", "Too far away"
+        IS_SUBJECT = "is_subject", "Is the subject"
+        DUPLICATE = "duplicate", "Duplicate"
+        NOT_NEEDED = "not_needed", "Not needed (limit reached)"
+        ERROR = "error", "Lookup error"
+
+    competitor_set = models.ForeignKey(CompetitorSet, on_delete=models.CASCADE, related_name="entries")
+    rank = models.PositiveSmallIntegerField()
+    ai_name = models.CharField(max_length=200)
+    ai_address = models.CharField(max_length=300, blank=True)
+    ai_website = models.URLField(max_length=500, blank=True)
+    occasion = models.CharField(max_length=20, choices=Occasion.choices, default=Occasion.DIRECT)
+    reason = models.TextField(blank=True)
+    source_urls = models.JSONField(default=list, blank=True)
+    match_status = models.CharField(max_length=20, choices=MatchStatus.choices, default=MatchStatus.PENDING)
+    match_score = models.DecimalField(max_digits=4, decimal_places=3, null=True, blank=True)
+    distance_meters = models.PositiveIntegerField(null=True, blank=True)
+    match_note = models.CharField(max_length=300, blank=True)
+    venue = models.ForeignKey(Venue, null=True, blank=True, on_delete=models.SET_NULL, related_name="competitor_entries")
+
+    class Meta:
+        ordering = ["competitor_set", "rank"]
+
+
+class VenueReview(models.Model):
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="reviews")
+    provider = models.CharField(max_length=40, default="outscraper")
+    external_id = models.CharField(max_length=255)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    text = models.TextField(blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    source_url = models.URLField(max_length=1000, blank=True)
+    owner_response = models.TextField(blank=True)
+    raw = models.JSONField(default=dict, blank=True)
+    retrieved_at = models.DateTimeField(auto_now_add=True)
+    content_expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-published_at"]
+        constraints = [models.UniqueConstraint(fields=["venue", "provider", "external_id"], name="unique_venue_review")]
+
+
+class CrawlSnapshot(models.Model):
+    class Status(models.TextChoices):
+        STARTED = "started", "Started"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="crawls")
+    start_url = models.URLField(max_length=500)
+    remote_job_id = models.CharField(max_length=120, blank=True, db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.STARTED)
+    page_limit = models.PositiveIntegerField(null=True, blank=True)
+    page_count = models.PositiveIntegerField(default=0)
+    credits_used = models.PositiveIntegerField(null=True, blank=True)
+    failed_urls = models.JSONField(default=list, blank=True)
+    robots_blocked = models.JSONField(default=list, blank=True)
+    error = models.CharField(max_length=500, blank=True)
+    integration_request = models.ForeignKey("integrations.IntegrationRequest", null=True, blank=True, on_delete=models.SET_NULL)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+
+class WebPage(models.Model):
+    class Kind(models.TextChoices):
+        HOME = "home", "Home"
+        MENU = "menu", "Menu"
+        ABOUT = "about", "About"
+        CATERING = "catering", "Catering"
+        EVENTS = "events", "Events"
+        OTHER = "other", "Other"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="pages")
+    snapshot = models.ForeignKey(CrawlSnapshot, null=True, blank=True, on_delete=models.SET_NULL, related_name="pages")
+    url = models.URLField(max_length=1000)
+    url_hash = models.CharField(max_length=64)
+    content_hash = models.CharField(max_length=64)
+    title = models.CharField(max_length=500, blank=True)
+    markdown = models.TextField(blank=True)
+    status_code = models.PositiveSmallIntegerField(null=True, blank=True)
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OTHER)
+    links = models.JSONField(default=list, blank=True)  # every link on the page, footer included
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["venue", "url"]
+        constraints = [models.UniqueConstraint(fields=["venue", "url_hash"], name="unique_venue_page")]
+
+
+class MenuAsset(models.Model):
+    """A menu image found on a crawled page. Bytes are not stored, only the hash."""
+    class Status(models.TextChoices):
+        OK = "ok", "OK"
+        INVALID = "invalid", "Not a supported image"
+        TOO_LARGE = "too_large", "Too large"
+        DOWNLOAD_FAILED = "download_failed", "Download failed"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="menu_assets")
+    page = models.ForeignKey(WebPage, null=True, blank=True, on_delete=models.SET_NULL, related_name="assets")
+    source_url = models.URLField(max_length=1000)
+    url_hash = models.CharField(max_length=64)
+    sha256 = models.CharField(max_length=64, blank=True)
+    content_type = models.CharField(max_length=80, blank=True)
+    byte_size = models.PositiveIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    error = models.CharField(max_length=300, blank=True)
+    checked_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["venue", "url_hash"], name="unique_venue_menu_asset")]
+
+
+class ExtractedMenu(models.Model):
+    class Status(models.TextChoices):
+        COMPLETE = "complete", "Complete"
+        PARTIAL = "partial", "Partial"
+        NOT_FOUND = "not_found", "No menu found"
+        FAILED = "failed", "Failed"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="menus")
+    input_hash = models.CharField(max_length=64, db_index=True)
+    provider = models.CharField(max_length=30, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    prompt_version = models.PositiveSmallIntegerField(default=1)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    pages_used = models.JSONField(default=list, blank=True)
+    images_used = models.JSONField(default=list, blank=True)
+    coverage_notes = models.JSONField(default=list, blank=True)
+    ai_requests = models.JSONField(default=list, blank=True)
+    extracted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-extracted_at"]
+
+
+class MenuItem(models.Model):
+    menu = models.ForeignKey(ExtractedMenu, on_delete=models.CASCADE, related_name="items")
+    name = models.CharField(max_length=300)
+    category = models.CharField(max_length=200, blank=True)
+    description = models.TextField(blank=True)
+    price_text = models.CharField(max_length=120, blank=True)
+    price_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    variants = models.JSONField(default=list, blank=True)
+    included_items = models.JSONField(default=list, blank=True)
+    ingredients_explicit = models.JSONField(default=list, blank=True)
+    ingredients_inferred = models.JSONField(default=list, blank=True)
+    source_kind = models.CharField(max_length=10, default="text")
+    source_url = models.URLField(max_length=1000, blank=True)
+    evidence_excerpt = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["menu", "category", "name"]
+
+
+class SearchResult(models.Model):
+    """One organic search result. Venue results describe a business; region results a market."""
+    venue = models.ForeignKey(Venue, null=True, blank=True, on_delete=models.CASCADE, related_name="search_results")
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.CASCADE, related_name="search_results")
+    query = models.CharField(max_length=300)
+    engine = models.CharField(max_length=40)
+    position = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=500, blank=True)
+    link = models.URLField(max_length=1000, blank=True)
+    snippet = models.TextField(blank=True)
+    source = models.CharField(max_length=200, blank=True)
+    published_text = models.CharField(max_length=120, blank=True)
+    raw = models.JSONField(default=dict, blank=True)
+    fetched_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["query", "position"]
+
+
+class PlatformListing(models.Model):
+    """A venue's page on Yelp or Tripadvisor, found through Outscraper. No longer collected; earlier rows are kept."""
+    class Platform(models.TextChoices):
+        YELP = "yelp", "Yelp"
+        TRIPADVISOR = "tripadvisor", "Tripadvisor"
+
+    class Status(models.TextChoices):
+        FOUND = "found", "Found"
+        NOT_FOUND = "not_found", "Not found"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="platform_listings")
+    platform = models.CharField(max_length=20, choices=Platform.choices)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    url = models.URLField(max_length=1000, blank=True)
+    found_via = models.CharField(max_length=40, blank=True)  # saved search result, outscraper search, serpapi search
+    listed_name = models.CharField(max_length=300, blank=True)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    review_count = models.PositiveIntegerField(null=True, blank=True)
+    ranking_text = models.CharField(max_length=300, blank=True)  # e.g. Tripadvisor "#7 of 85 restaurants in ..."
+    note = models.CharField(max_length=300, blank=True)
+    raw = models.JSONField(default=dict, blank=True)  # business-level fields as returned, reviews removed
+    fetched_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["venue", "platform"]
+        constraints = [models.UniqueConstraint(fields=["venue", "platform"], name="unique_venue_platform_listing")]
+
+    def __str__(self):
+        return f"{self.venue} on {self.get_platform_display()}"
+
+
+class SocialProfile(models.Model):
+    """A social media profile link for a venue. Presence only; no follower counts."""
+    class Platform(models.TextChoices):
+        INSTAGRAM = "instagram", "Instagram"
+        FACEBOOK = "facebook", "Facebook"
+        TIKTOK = "tiktok", "TikTok"
+        X = "x", "X / Twitter"
+        YOUTUBE = "youtube", "YouTube"
+
+    class Source(models.TextChoices):
+        WEBSITE = "website", "Restaurant's own website"
+        SEARCH = "search", "Google results for the name"
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="social_profiles")
+    platform = models.CharField(max_length=20, choices=Platform.choices)
+    handle = models.CharField(max_length=200)
+    url = models.URLField(max_length=1000)
+    source = models.CharField(max_length=20, choices=Source.choices)
+    found_url = models.URLField(max_length=1000, blank=True)  # the page or search result it was found on
+    found_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["venue", "platform", "handle"]
+        constraints = [models.UniqueConstraint(fields=["venue", "platform", "handle"], name="unique_venue_social_profile")]
+
+
+class RegionalProfile(models.Model):
+    """A sourced culinary profile of a town and its trade area, from one grounded web-search call.
+
+    Data collection, not analysis: it describes the area and never reads our competitor data.
+    """
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="profiles")
+    anchor_venue = models.ForeignKey(Venue, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    provider = models.CharField(max_length=30, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    prompt_version = models.PositiveSmallIntegerField(default=1)
+    area_summary = models.TextField(blank=True)
+    trade_area = models.JSONField(default=list, blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    ai_request = models.ForeignKey("ai_engine.AIRequest", null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Culinary profile: {self.region}"
+
+
+class RegionalFinding(models.Model):
+    class Section(models.TextChoices):
+        IDENTITY = "identity", "What the area is known for"
+        LOCAL_INGREDIENT = "local_ingredient", "Local ingredient or product"
+        LOCAL_FAVORITE = "local_favorite", "Local favorite"
+        CULINARY_STYLE = "culinary_style", "Culinary style"
+        DINING_VIBE = "dining_vibe", "Dining vibe"
+        UNMET_DEMAND = "unmet_demand", "Unmet demand"
+        SEASONAL = "seasonal", "Seasonal driver"
+        RECENT_CHANGE = "recent_change", "Recent change"
+
+    class Basis(models.TextChoices):
+        SOURCED = "sourced", "Found in sources"
+        INFERRED = "inferred", "Model inference (unverified)"
+
+    profile = models.ForeignKey(RegionalProfile, on_delete=models.CASCADE, related_name="findings")
+    position = models.PositiveSmallIntegerField()
+    section = models.CharField(max_length=30, choices=Section.choices)
+    title = models.CharField(max_length=300)
+    detail = models.TextField(blank=True)
+    dishes = models.JSONField(default=list, blank=True)  # dishes, drinks or ingredients named, lower case
+    venues_named = models.JSONField(default=list, blank=True)
+    months = models.JSONField(default=list, blank=True)  # 1-12 when the finding is seasonal
+    evidence_date = models.CharField(max_length=60, blank=True)
+    source_urls = models.JSONField(default=list, blank=True)
+    basis = models.CharField(max_length=20, choices=Basis.choices)
+
+    class Meta:
+        ordering = ["profile", "section", "position"]
+
+
+class AcquisitionRun(models.Model):
+    class Status(models.TextChoices):
+        RUNNING = "running", "Running"
+        COMPLETE = "complete", "Complete"
+        PARTIAL = "partial", "Partial (some data missing)"
+        BLOCKED = "blocked", "Blocked"
+        FAILED = "failed", "Failed"
+
+    organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE, related_name="acquisition_runs")
+    restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="acquisition_runs")
+    subject = models.ForeignKey(Venue, on_delete=models.PROTECT, related_name="subject_runs")
+    competitor_set = models.ForeignKey(CompetitorSet, null=True, blank=True, on_delete=models.SET_NULL, related_name="runs")
+    initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
+    force_refresh = models.BooleanField(default=False)
+    blocked_reason = models.CharField(max_length=500, blank=True)
+    blocked_providers = models.JSONField(default=list, blank=True)
+    budget_usd = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"Acquisition {self.pk} for {self.subject}"
+
+
+class AcquisitionTask(models.Model):
+    """One unit of work. Drives the job queue and the progress view."""
+    class Kind(models.TextChoices):
+        DISCOVER = "discover", "Competitor discovery"
+        RESOLVE = "resolve", "Competitor resolution"
+        DETAILS = "details", "Place details"
+        REVIEWS = "reviews", "Reviews"
+        CRAWL = "crawl", "Website crawl"
+        MENU = "menu", "Menu extraction"
+        SEARCH = "search", "Business search results"
+        REGION = "region", "Region search results"
+        REGION_PROFILE = "region_profile", "Regional culinary profile"
+        YELP = "yelp", "Yelp listing and reviews"
+        TRIPADVISOR = "tripadvisor", "Tripadvisor listing and reviews"
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        WAITING = "waiting", "Waiting on provider"
+        SUCCEEDED = "succeeded", "Succeeded"
+        CACHED = "cached", "Reused cached data"
+        SKIPPED = "skipped", "Skipped"
+        FAILED = "failed", "Failed"
+        BLOCKED = "blocked", "Blocked"
+
+    TERMINAL = {Status.SUCCEEDED, Status.CACHED, Status.SKIPPED, Status.FAILED, Status.BLOCKED}
+
+    run = models.ForeignKey(AcquisitionRun, on_delete=models.CASCADE, related_name="tasks")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    venue = models.ForeignKey(Venue, null=True, blank=True, on_delete=models.CASCADE, related_name="tasks")
+    region = models.ForeignKey(Region, null=True, blank=True, on_delete=models.CASCADE, related_name="tasks")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
+    priority = models.PositiveSmallIntegerField(default=100)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    remote_job_id = models.CharField(max_length=200, blank=True, db_index=True)
+    remote_started_at = models.DateTimeField(null=True, blank=True)
+    next_check_at = models.DateTimeField(null=True, blank=True)
+    detail = models.CharField(max_length=300, blank=True)
+    error = models.CharField(max_length=1000, blank=True)
+    estimated_cost_usd = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
+    cost_unknown = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["run", "priority", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["run", "kind", "venue"], name="unique_run_task_per_venue"),
+        ]
+
+    @property
+    def is_terminal(self):
+        return self.status in self.TERMINAL
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.venue or self.region or 'run'})"
