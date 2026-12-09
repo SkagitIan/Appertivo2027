@@ -412,6 +412,7 @@ class AcquisitionRun(models.Model):
     owner_review = models.BooleanField(default=False)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     notified_at = models.DateTimeField(null=True, blank=True)
+    owner_viewed_at = models.DateTimeField(null=True, blank=True)  # first time the owner opened the finished report
     force_refresh = models.BooleanField(default=False)
     blocked_reason = models.CharField(max_length=500, blank=True)
     blocked_providers = models.JSONField(default=list, blank=True)

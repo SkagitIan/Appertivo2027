@@ -40,6 +40,23 @@ def latest_run(restaurant):
             .select_related("subject").first())
 
 
+def report_badge(restaurant):
+    """What the overview's Competitive Analysis card should say: a new report, one in progress, or nothing."""
+    if restaurant is None:
+        return None
+    if AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.FULL, owner_review=True,
+                                     status=AcquisitionRun.Status.RUNNING).exists():
+        return {"label": "In progress", "line": "Your competitive analysis is being built.", "cta": "Watch progress"}
+    run = latest_run(restaurant)
+    if run is None:
+        return None
+    when = (run.finished_at or run.created_at).strftime("%B")
+    if run.owner_viewed_at is None:
+        return {"label": "New report", "new": True, "line": f"Your {when} report is ready: see where you stand and the moves to make first.",
+                "cta": "Open your report"}
+    return {"label": "Report ready", "line": f"Your {when} report: where you stand against nearby restaurants.", "cta": "Open your report"}
+
+
 def _price_range(places):
     pr = places.get("price_range") or {}
     lo = (pr.get("startPrice") or {}).get("units")
@@ -109,7 +126,29 @@ def _region_input(subject):
              "months": f.months, "evidence_date": f.evidence_date, "sources": len(f.source_urls), "basis": f.basis, "kind": f.kind}
             for f in profile.findings.all()
         ],
+        "changes": _recent_changes(region),
     }
+
+
+def _recent_changes(region):
+    """Recent market changes from every stored profile for the town still inside its retention window, newest first.
+
+    A newer research prompt can return fewer changes, so earlier profiles still count until they expire."""
+    now = timezone.now()
+    seen, out = set(), []
+    for profile in RegionalProfile.objects.filter(region=region).prefetch_related("findings"):
+        if profile.expires_at and profile.expires_at <= now:
+            continue
+        for f in profile.findings.all():
+            if f.section != "recent_change":
+                continue
+            key = _norm(f.title)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"title": f.title, "detail": f.detail, "venues": f.venues_named,
+                        "evidence_date": f.evidence_date, "sources": len(f.source_urls)})
+    return out
 
 
 def gather(run):
@@ -776,6 +815,18 @@ def _social(venues, me):
                 cells.append({"mark": "✓", "bg": "#ffffff", "border": c, "color": c})
             else:
                 cells.append({"mark": "", "bg": "#f8f9f9", "border": "#f8f9f9", "color": "#111416"})
+        online = v["online"]
+        search = [online[0], online[5], online[6]] if online else [None, None, None]
+        searched = []
+        for hit in search:
+            c = ORANGE if v["you"] else "#111416"
+            if hit is None:
+                searched.append({"mark": "–", "bg": "#f8f9f9", "border": "#f8f9f9", "color": "#8a9296"})
+            elif hit:
+                searched.append({"mark": "✓", "bg": "#ffffff", "border": c, "color": c})
+            else:
+                searched.append({"mark": "", "bg": "#f8f9f9", "border": "#f8f9f9", "color": "#111416"})
+        cells = searched[:1] + cells + searched[1:]
         rows.append({"name": v["short"], "you": v["you"], "cells": cells, "found": found})
     n = len(venues)
     insta = sum(1 for r in rows if "instagram" in r["found"])
@@ -786,8 +837,11 @@ def _social(venues, me):
         punch = "You're on " + ", ".join(names.get(m, m) for m in mine) + f". {insta} of {n} have Instagram; {tiktok} have TikTok."
     else:
         punch = f"We found no social accounts for you. {insta} of {n} have Instagram."
+    if me["online"] is not None and not me["online"][0]:
+        punch = "Your website isn't on page one when people Google your name. " + punch
     none = [r["name"] for r in rows if not r["found"]]
-    return {"cols": [label for _, label in cols], "rows": rows, "punch": punch, "none": none}
+    return {"cols": ["Site on Google"] + [label for _, label in cols] + ["Booking", "Ordering"],
+            "rows": rows, "punch": punch, "none": none}
 
 
 def _matches_venue(name, venues):
@@ -802,9 +856,10 @@ def _moves(region, venues, me):
     if not region:
         return None
     rows = []
-    for f in region["findings"]:
-        if f["section"] != "recent_change":
-            continue
+    changes = region.get("changes")
+    if changes is None:
+        changes = [f for f in region["findings"] if f["section"] == "recent_change"]
+    for f in changes:
         rival = next((v for name in f["venues"] for v in [_matches_venue(name, venues)] if v and not v["you"]), None)
         closing = bool(re.search(r"\bclos(ed|es|ing|ure)\b", f["title"], re.I))
         detail = f["detail"]

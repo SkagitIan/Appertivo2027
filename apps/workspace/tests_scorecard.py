@@ -236,3 +236,34 @@ class CompetitivePageTests(TestCase):
         AcquisitionRun.objects.update(status=AcquisitionRun.Status.RUNNING)
         self.client.force_login(self.user)
         self.assertContains(self.client.get("/app/competitive-analysis/"), "Add Competitive Analysis to your tools to get your report.")
+
+    def test_market_moves_include_earlier_profiles_until_they_expire(self):
+        region = Region.objects.get(city="Mount Vernon")
+        older = RegionalProfile.objects.create(region=region, area_summary="Older research.")
+        RegionalProfile.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(days=3))
+        RegionalFinding.objects.create(profile=older, position=1, section="recent_change", title="Oyster bar closed",
+                                       source_urls=["https://c"], basis="sourced")
+        RegionalFinding.objects.create(profile=older, position=2, section="recent_change", title="Cask Grill opened downtown",
+                                       source_urls=["https://a"], basis="sourced")
+        expired = RegionalProfile.objects.create(region=region, area_summary="Stale.", expires_at=timezone.now() - timedelta(days=1))
+        RegionalFinding.objects.create(profile=expired, position=1, section="recent_change", title="Expired news", basis="sourced")
+        self.client.force_login(self.user)
+        response = self.client.get("/app/competitive-analysis/")
+        self.assertContains(response, "Oyster bar closed")
+        self.assertContains(response, "Cask Grill opened downtown", count=1)
+        self.assertNotContains(response, "Expired news")
+
+    def test_online_presence_merges_social_and_name_search(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/app/competitive-analysis/")
+        self.assertContains(response, "Online presence")
+        self.assertContains(response, "Site on Google")
+        self.assertNotContains(response, "Google your name")
+
+    def test_overview_flags_a_new_report_until_it_is_opened(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get("/app/"), "New report")
+        self.client.get("/app/competitive-analysis/")
+        overview = self.client.get("/app/")
+        self.assertNotContains(overview, "New report")
+        self.assertContains(overview, "Open your report")

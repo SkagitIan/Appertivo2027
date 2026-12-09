@@ -1,10 +1,15 @@
-<article class="sc-move">
-  <div class="sc-move-top"><b>{{ a.n }}</b><span class="sc-chip">{{ a.area }}</span></div>
-  <h3>{{ a.title }}</h3>
-  <dl>
-    <div><dt>Impact</dt><dd><span class="sc-level is-{{ a.impact|lower }}">{{ a.impact }}</span> {{ a.impact_why }}</dd></div>
-    <div><dt>Evidence</dt><dd>{{ a.evidence }}</dd></div>
-    <div><dt>Difficulty</dt><dd><span class="sc-level is-{{ a.difficulty|lower }}">{{ a.difficulty }}</span></dd></div>
-    <div><dt>Next step</dt><dd>{{ a.next }}</dd></div>
-  </dl>
-</article>
+<button type="button" class="sc-flip" aria-pressed="false" aria-label="{{ a.title }}: show details">
+  <span class="sc-flip-in">
+    <span class="sc-face sc-front">
+      <span class="sc-move-top"><b>{{ a.n }}</b><span class="sc-chip">{{ a.area }}</span></span>
+      <span class="sc-move-title">{{ a.title }}</span>
+      <span class="sc-move-why">{{ a.impact_why }}</span>
+      <span class="sc-move-foot"><span class="sc-level is-{{ a.impact|lower }}">{{ a.impact }} impact</span><span class="sc-level is-{{ a.difficulty|lower }}">{{ a.difficulty }}</span><span class="sc-flip-hint">Details ↻</span></span>
+    </span>
+    <span class="sc-face sc-back">
+      <span class="sc-move-row"><em>Evidence</em>{{ a.evidence }}</span>
+      <span class="sc-move-row"><em>Next step</em>{{ a.next }}</span>
+      <span class="sc-flip-hint">Back ↻</span>
+    </span>
+  </span>
+</button>

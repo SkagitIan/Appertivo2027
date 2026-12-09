@@ -54,10 +54,9 @@
     <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
   </header>
 
-
   {% if card.actions %}
-  <section class="sc-top">
-    <div class="sc-top-head"><h2>Your 3 highest-value moves</h2><span>Ranked by likely impact and how easy they are to do. Every figure comes from this report.</span></div>
+  <section>
+    <div class="sc-sec-head"><h2>Your 3 highest-value moves</h2><span>Tap a card for the evidence and the next step.</span></div>
     <div class="sc-moves">
       {% for a in card.actions|slice:":3" %}{% include "workspace/scorecard/action.html" %}{% endfor %}
     </div>
@@ -65,7 +64,7 @@
   {% endif %}
 
   <section class="sc-sec">
-    <div class="sc-sec-head"><b>1</b><h2>Your position</h2></div>
+    <div class="sc-sec-head"><h2>Your position</h2></div>
     {% if card.headlines %}
     <div class="sc-grid4">
       {% for h in card.headlines %}
@@ -84,80 +83,55 @@
       </div>
       {% endfor %}
     </div>
-    <details class="sc-more"{% if request.GET.sort %} open{% endif %}>
-      <summary>League table, momentum, price vs. rating, Google your name</summary>
-      <div class="sc-more-body">
-        {% include "workspace/scorecard/league.html" %}
-        <div class="sc-grid2">{% include "workspace/scorecard/momentum.html" %}{% if card.scatter %}{% include "workspace/scorecard/scatter.html" %}{% endif %}</div>
-        {% if card.online_rows %}{% include "workspace/scorecard/online.html" %}{% endif %}
-      </div>
-    </details>
+    {% include "workspace/scorecard/league.html" %}
+    <div class="sc-grid2">{% include "workspace/scorecard/momentum.html" %}{% if card.scatter %}{% include "workspace/scorecard/scatter.html" %}{% endif %}</div>
   </section>
 
   <section class="sc-sec">
-    <div class="sc-sec-head"><b>2</b><h2>What competitors are doing</h2></div>
-    <div class="sc-insights">
-      {% if card.signatures %}<div><small>Menus &amp; trends</small><p>{{ card.signatures.punch }}</p></div>{% endif %}
-      {% if card.moves %}<div><small>Market moves</small><p>{{ card.moves_punch }}</p></div>{% endif %}
-      {% if card.social %}<div><small>Social</small><p>{{ card.social.punch }}</p></div>{% endif %}
-      {% if card.hours %}<div><small>Hours ({{ card.hours.days.0.label }})</small><p>{{ card.hours.days.0.punch }}</p></div>{% endif %}
-    </div>
-    <details class="sc-more">
-      <summary>Local foods &amp; trends board, market moves, social presence, opening hours</summary>
-      <div class="sc-more-body">
-        {% if card.signatures %}{% include "workspace/scorecard/signatures.html" %}{% endif %}
-        <div class="sc-grid2">{% if card.moves %}{% include "workspace/scorecard/moves.html" %}{% endif %}{% include "workspace/scorecard/social.html" %}</div>
-        {% if card.hours %}{% include "workspace/scorecard/hours.html" %}{% endif %}
-      </div>
-    </details>
+    <div class="sc-sec-head"><h2>What competitors are doing</h2></div>
+    <ul class="sc-tips">
+      {% if card.signatures %}<li>{{ card.signatures.punch }}</li>{% endif %}
+      {% if card.moves %}<li>{{ card.moves_punch }}</li>{% endif %}
+      {% if card.hours %}<li>{{ card.hours.days.0.label }}: {{ card.hours.days.0.punch }}</li>{% endif %}
+    </ul>
+    {% if card.signatures %}{% include "workspace/scorecard/signatures.html" %}{% endif %}
+    <div class="sc-grid2">{% if card.moves %}{% include "workspace/scorecard/moves.html" %}{% endif %}{% if card.hours %}{% include "workspace/scorecard/hours.html" %}{% endif %}</div>
+    {% include "workspace/scorecard/social.html" %}
   </section>
 
   {% if card.board %}
   <section class="sc-sec">
-    <div class="sc-sec-head"><b>3</b><h2>Where money is being left on the table</h2></div>
-    <div class="sc-insights">
-      <div><small>Prices vs. rivals</small><p>{{ card.board_punch }}</p></div>
-      {% for a in card.actions %}{% if a.area == "Prices" or a.area == "Menu" %}<div><small>{{ a.area }}</small><p>{{ a.title }}. {{ a.impact_why }}</p></div>{% endif %}{% endfor %}
-    </div>
-    <details class="sc-more">
-      <summary>Price board: {{ card.board|length }} dishes compared</summary>
-      <div class="sc-more-body">{% include "workspace/scorecard/board.html" %}</div>
-    </details>
+    <div class="sc-sec-head"><h2>Where money is being left on the table</h2></div>
+    <ul class="sc-tips">
+      {% for a in card.actions %}{% if a.area == "Prices" or a.area == "Menu" %}<li>{{ a.title }}. {{ a.impact_why }}</li>{% endif %}{% endfor %}
+    </ul>
+    {% include "workspace/scorecard/board.html" %}
   </section>
   {% endif %}
 
   <section class="sc-sec">
-    <div class="sc-sec-head"><b>4</b><h2>What customers are saying</h2></div>
-    <div class="sc-insights">
-      {% if card.talk %}<div><small>Review topics</small><p>{{ card.talk.punch }}</p></div>{% endif %}
-      <div><small>Your trend</small><p>{{ card.momentum_punch }}</p></div>
-      {% if card.rhythm.panels %}<div><small>Review pace</small><p>{{ card.rhythm.panels.0.punch }}</p></div>{% endif %}
-      {% if card.calendar_punch %}<div><small>Local seasons</small><p>{{ card.calendar_punch }}</p></div>{% endif %}
-    </div>
-    <details class="sc-more">
-      <summary>Review topics, weekly review pace, the town's calendar</summary>
-      <div class="sc-more-body">
-        <div class="sc-grid2">{% if card.talk %}{% include "workspace/scorecard/talk.html" %}{% endif %}{% if card.rhythm.panels %}{% include "workspace/scorecard/rhythm.html" %}{% endif %}</div>
-        {% if card.calendar %}<div class="sc-grid2">{% include "workspace/scorecard/calendar.html" %}</div>{% endif %}
-      </div>
-    </details>
+    <div class="sc-sec-head"><h2>What customers are saying</h2></div>
+    <ul class="sc-tips">
+      {% if card.rhythm.panels %}<li>{{ card.rhythm.panels.0.punch }}</li>{% endif %}
+      {% if card.calendar_punch %}<li>{{ card.calendar_punch }}</li>{% endif %}
+    </ul>
+    <div class="sc-grid2">{% if card.talk %}{% include "workspace/scorecard/talk.html" %}{% endif %}{% if card.rhythm.panels %}{% include "workspace/scorecard/rhythm.html" %}{% endif %}</div>
+    {% if card.calendar %}<div class="sc-grid2">{% include "workspace/scorecard/calendar.html" %}</div>{% endif %}
   </section>
 
   {% if card.actions %}
   <section class="sc-sec">
-    <div class="sc-sec-head"><b>5</b><h2>Recommended actions</h2></div>
-    <ol class="sc-actlist">{% for a in card.actions %}<li><b>{{ a.n }}</b><span>{{ a.title }}</span><em class="sc-level is-{{ a.impact|lower }}">{{ a.impact }} impact</em><em class="sc-level is-{{ a.difficulty|lower }}">{{ a.difficulty }}</em></li>{% endfor %}</ol>
-    {% if card.actions|length > 3 %}
-    <div class="sc-moves sc-moves-all">
-      {% for a in card.actions|slice:"3:" %}{% include "workspace/scorecard/action.html" %}{% endfor %}
+    <div class="sc-sec-head"><h2>Recommended actions</h2><span>Every move we found, best first.</span></div>
+    <div class="sc-moves">
+      {% for a in card.actions %}{% include "workspace/scorecard/action.html" %}{% endfor %}
     </div>
-    {% endif %}
     <p class="sc-fine">Suggestions built from this month's figures; you know your kitchen and guests best. {{ card.as_of|date:"F" }} is the baseline: next month's scorecard will show who climbed and who slipped, rivals' price changes, and arrows on every rank.</p>
   </section>
   {% endif %}
 
 </div>
 </main>
+<script src="{% static 'site/js/scorecard.js' %}" defer></script>
 <script src="{% static 'site/js/tabs.js' %}" defer></script>
 {% endif %}
 {% endblock %}

@@ -7,10 +7,11 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.market_data.models import AcquisitionTask, CompetitorChoice, Venue
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, Venue
 from apps.market_data.services.competitors import review_candidates
 from apps.market_data.services.runner import active_run, confirm_competitors, owner_runs_left, start_run
 from apps.market_data.services.venues import subject_place_id
@@ -86,6 +87,8 @@ def page(request):
                                    for venue, entry in review_candidates(run)]
         return render(request, "workspace/competitive_progress.html", _context(request, "competitive", **extra))
     card = scorecard_for(restaurant, sort=request.GET.get("sort", "rating"))
+    if card and card["run"].owner_viewed_at is None:
+        AcquisitionRun.objects.filter(pk=card["run"].pk).update(owner_viewed_at=timezone.now())
     purchased = has_purchased(restaurant)
     return render(request, "workspace/competitive.html", _context(
         request, "competitive", card=card, jobs=[] if card else list(recent_research_jobs(request.user, 10)),
