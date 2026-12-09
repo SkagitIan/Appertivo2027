@@ -26,9 +26,9 @@ TOOLS = [
     {"key": "links", "free": True, "price": Decimal("0"), "icon": "link", "title": "Track Links", "available": True,
      "description": "See which campaigns actually bring guests back.",
      "cta": "Create a tracking link", "status": "Early version", "url_name": "app-links"},
-    {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "compare_arrows", "title": "Delivery Comparisons", "available": True,
-     "description": "See what delivery apps really cost you.",
-     "cta": "Compare delivery fees", "status": "Early version", "url_name": "app-delivery"},
+    {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "delivery_dining", "title": "Delivery Menu Autopilot", "available": True,
+     "description": "Find the menu items worth putting on delivery.",
+     "cta": "Analyze your menu", "status": "Ready", "url_name": "app-delivery"},
 ]
 
 # Pages for tools that are not built yet. Each explains the first step honestly.
@@ -56,3 +56,4 @@ def monthly_total(paid_keys):
     if chosen == set(PAID_KEYS):
         return FULL_TOOLKIT["price"]
     return sum((TOOLS_BY_KEY[key]["price"] for key in chosen), Decimal("0"))
+

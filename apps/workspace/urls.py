@@ -1,6 +1,7 @@
 from django.urls import path
 
-from . import competitive, delivery, links, onboarding, views
+from . import competitive, links, onboarding, views
+from apps.delivery_menu import views as delivery_menu_views
 
 urlpatterns = [
     path("", views.overview, name="app-overview"),
@@ -9,7 +10,9 @@ urlpatterns = [
     path("competitive-analysis/status/", competitive.status, name="app-competitive-status"),
     path("competitive-analysis/add/", competitive.add, name="app-competitive-add"),
     path("competitive-analysis/confirm/", competitive.confirm, name="app-competitive-confirm"),
-    path("delivery/", delivery.delivery_page, name="app-delivery"),
+    path("delivery/", delivery_menu_views.page, name="app-delivery"),
+    path("delivery/import/", delivery_menu_views.import_menu, name="app-delivery-import"),
+    path("delivery/apply/", delivery_menu_views.apply_plan, name="app-delivery-apply"),
     path("links/", links.links_page, name="app-links"),
     path("links/<int:pk>/", links.link_detail, name="app-link-detail"),
     path("links/<int:pk>/toggle/", links.link_toggle, name="app-link-toggle"),
@@ -24,3 +27,4 @@ urlpatterns = [
     path("onboarding/manual/", onboarding.manual, name="onboarding-manual"),
     path("onboarding/tools/", onboarding.tools, name="onboarding-tools"),
 ]
+
