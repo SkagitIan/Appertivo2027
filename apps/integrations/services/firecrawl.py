@@ -9,6 +9,8 @@ Reference: https://docs.firecrawl.dev/features/crawl (checked Dec 8 2026). Key r
 """
 import hashlib
 import hmac
+import re
+from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
@@ -48,15 +50,20 @@ class FirecrawlService:
     def crawl_body(self, url, *, limit, depth, webhook_url=None, webhook_metadata=None):
         if not limit or limit < 1:
             raise ValueError("A positive crawl page limit is required.")
+        include = list(INCLUDE_PATHS)
+        start_path = urlparse(url).path.rstrip("/")
+        if start_path:
+            include.insert(0, "^" + re.sub(r"([.^$*+?()\[\]{}|\\])", r"\\\1", start_path))  # the restaurant's own page and its sub-pages
         body = {
             "url": url,
             "limit": int(limit),
             "maxDiscoveryDepth": int(depth),
-            "includePaths": INCLUDE_PATHS,
+            "includePaths": include,
             "excludePaths": EXCLUDE_PATHS,
             "sitemap": "include",
             "crawlEntireDomain": True,
-            "allowExternalLinks": True,
+            # Off-site links (maps, Yelp, ordering, other restaurants) cost credits and are never this restaurant's pages.
+            "allowExternalLinks": False,
             "allowSubdomains": False,
             "ignoreQueryParameters": False,
             "scrapeOptions": {

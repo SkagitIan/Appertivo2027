@@ -424,6 +424,13 @@ class WebhookAndStatusTests(PipelineTestCase):
         self.assertEqual(data["run_id"], run.pk)
         self.assertEqual(data["subject"], "Sample Kitchen")
 
+    def test_fresh_admin_action_sets_force_refresh(self):
+        admin_user = get_user_model().objects.create_superuser(username="boss2", password="pw")
+        self.client.force_login(admin_user)
+        self.client.post(reverse("admin:restaurants_restaurant_changelist"),
+                         {"action": "start_fresh_acquisition_run", "_selected_action": [self.restaurant.pk]})
+        self.assertTrue(AcquisitionRun.objects.get(restaurant=self.restaurant).force_refresh)
+
     def test_report_view_is_staff_only_and_lists_pages_and_usage(self):
         with self.patches():
             run = start_run(self.restaurant)

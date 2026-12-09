@@ -64,6 +64,30 @@ class FirecrawlAdapterTests(SimpleTestCase):
         with self.assertRaises(ValueError):
             FirecrawlService(api_key="k").crawl_body("https://a.example/", limit=0, depth=2)
 
+    def test_crawl_stays_on_site_and_allows_the_location_page(self):
+        body = FirecrawlService(api_key="k").crawl_body("https://chain.example/restaurant/cap-sante.v2/", limit=5, depth=2)
+        self.assertFalse(body["allowExternalLinks"])
+        self.assertEqual(body["includePaths"][0], r"^/restaurant/cap-sante\.v2")
+        root = FirecrawlService(api_key="k").crawl_body("https://a.example/", limit=5, depth=2)
+        self.assertEqual(root["includePaths"][0], r"^/$")
+
+    def test_crawl_start_url_keeps_location_path_and_drops_tracking(self):
+        from apps.market_data.services.crawl import crawl_start_url
+
+        self.assertEqual(crawl_start_url("https://r.example/en-us/wa/burlington/97030?utm_source=google#x"), "https://r.example/en-us/wa/burlington/97030")
+        self.assertEqual(crawl_start_url("http://maxdales.com"), "http://maxdales.com/")
+        self.assertEqual(crawl_start_url("not a url"), "")
+
+    def test_menu_pages_need_menu_evidence_not_just_a_title(self):
+        from apps.market_data.services.pages import prepare_pages
+
+        pages = [
+            {"url": "https://g.example/about", "title": "About | Iron Mountain Bar & Grill", "markdown": "Family owned since 1990. Come watch the game."},
+            {"url": "https://g.example/menu", "title": "Menu", "markdown": "Burgers\nClassic Burger $14\nFries $5"},
+            {"url": "https://g.example/specials", "title": "Specials", "markdown": "Entrees\nPrime rib $32\nSalmon $28"},
+        ]
+        self.assertEqual([p["url"] for p in prepare_pages(pages, purpose="menu")], ["https://g.example/menu", "https://g.example/specials"])
+
     def test_webhook_registration_when_configured(self):
         body = FirecrawlService(api_key="k").crawl_body("https://a.example/", limit=5, depth=1, webhook_url="https://app/hook", webhook_metadata={"task_id": 3})
         self.assertEqual(body["webhook"], {"url": "https://app/hook", "metadata": {"task_id": 3}, "events": ["completed"]})

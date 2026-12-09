@@ -21,12 +21,12 @@ from apps.market_data.models import AcquisitionTask, CrawlSnapshot, ExtractedMen
 from apps.market_data.services.outcomes import CostTally, Done, StopTask
 from apps.market_data.services.pages import extract_menu_image_urls, pages_block, prepare_pages
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2  # 2: dropped inferred ingredients and evidence excerpts from the output
 Status = AcquisitionTask.Status
 
 ITEM_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["name", "category", "description", "price_text", "price_min", "price_max", "variants", "included_items", "ingredients_explicit", "ingredients_inferred", "source_url", "evidence_excerpt"],
+    "required": ["name", "category", "description", "price_text", "price_min", "price_max", "variants", "included_items", "ingredients_explicit", "source_url"],
     "properties": {
         "name": {"type": "string"},
         "category": {"type": "string"},
@@ -37,9 +37,7 @@ ITEM_SCHEMA = {
         "variants": {"type": "array", "items": {"type": "string"}},
         "included_items": {"type": "array", "items": {"type": "string"}},
         "ingredients_explicit": {"type": "array", "items": {"type": "string"}},
-        "ingredients_inferred": {"type": "array", "items": {"type": "string"}},
         "source_url": {"type": "string"},
-        "evidence_excerpt": {"type": "string"},
     },
 }
 MENU_SCHEMA = {
@@ -52,7 +50,7 @@ MENU_SCHEMA = {
     },
 }
 
-RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Preserve category, description, included sides, the displayed price exactly as written (price_text) and explicit ingredients. Fill price_min/price_max only from a displayed price. Put only obvious core ingredients implied by the name or description in ingredients_inferred; never invent prices or recipes. Give the source URL and a short evidence excerpt for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
+RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Copy category, description, included sides, the displayed price exactly as written (price_text) and ingredients the menu lists; leave a field empty rather than guess. Fill price_min/price_max only from a displayed price. Give the source URL for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
 
 
 def _setting(name):

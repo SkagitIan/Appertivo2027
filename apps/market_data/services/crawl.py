@@ -34,10 +34,14 @@ def sha256(value):
 
 
 def crawl_start_url(website):
+    """The page Google lists for the restaurant, without query string or fragment.
+
+    Chains list a location page (e.g. /restaurant/cap-sante/); starting at the domain root would crawl the whole chain.
+    """
     parsed = urlparse(website)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return ""
-    return f"{parsed.scheme}://{parsed.netloc}/"
+    return f"{parsed.scheme}://{parsed.netloc}{parsed.path or '/'}"
 
 
 def active_crawl_count():

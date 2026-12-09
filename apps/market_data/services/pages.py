@@ -62,6 +62,9 @@ def prepare_pages(pages: list[dict], *, purpose: str) -> list[dict]:
         url_title = f"{page.get('url', '')} {page.get('title', '')}".lower()
         score = sum(3 if _has_keyword(url_title, (keyword,)) else 0 for keyword in keywords)
         if purpose == "menu":
+            # Titles carry the restaurant's name ("Iron Mountain Bar & Grill"), so they match "bar" on every page.
+            # Score the URL path only, and send a page only when it looks like a menu.
+            score = sum(3 if _has_keyword(urlparse(page.get("url", "")).path.lower(), (keyword,)) else 0 for keyword in keywords)
             category_hits = re.findall(r"\b(appetizers?|entrees?|mains?|desserts?|sandwiches|burgers|soups?|salads?|sides?|specialties)\b", content_hint, re.IGNORECASE)
             price_count = len(re.findall(r"\$\s?\d", content_hint))
             is_event_page = _has_keyword(url_title, ("event", "events", "music", "calendar", "private")) or "privateevents" in url_title
@@ -69,6 +72,9 @@ def prepare_pages(pages: list[dict], *, purpose: str) -> list[dict]:
             image_evidence = bool(extract_menu_image_urls([page], strict=True))
             score += 2 if menu_evidence else 0
             score += 2 if image_evidence else 0
+            path_says_menu = _has_keyword(urlparse(page.get("url", "")).path.lower(), ("menu", "menus"))
+            if not (menu_evidence or image_evidence or path_says_menu):
+                score = 0
         ranked.append((score, index, page))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     selected = [item for item in ranked if item[0] > 0]
