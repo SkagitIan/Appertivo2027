@@ -150,6 +150,7 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 
 ## Railway considerations
 
+- "Push it" from the owner means: commit, push the working branch, merge it into `development` (Railway deploys `development`), push, and confirm the Railway deploy succeeded. Run the tests first.
 - Use Railway's managed PostgreSQL and environment variables; do not ship local credentials.
 - Apply migrations as an explicit release/startup step and provide a production WSGI server.
 - Configure static assets, persistent/private document storage, HTTPS proxy headers, allowed hosts, trusted CSRF origins, health checks, database connection behavior, and backups before accepting users.
