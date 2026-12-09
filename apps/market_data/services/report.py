@@ -100,7 +100,7 @@ def region_profile_data(region):
         "trade_area": profile.trade_area,
         "findings": [
             {"section": f.section, "title": f.title, "detail": f.detail, "dishes": f.dishes, "venues": f.venues_named,
-             "months": f.months, "evidence_date": f.evidence_date, "source_urls": f.source_urls, "basis": f.basis}
+             "months": f.months, "evidence_date": f.evidence_date, "source_urls": f.source_urls, "basis": f.basis, "kind": f.kind}
             for f in profile.findings.all()
         ],
     }
@@ -127,7 +127,7 @@ def venue_data(venue):
             "items": [
                 {"name": i.name, "category": i.category, "price_text": i.price_text,
                  "price_min": str(i.price_min) if i.price_min is not None else None,
-                 "price_max": str(i.price_max) if i.price_max is not None else None, "description": i.description[:200]}
+                 "price_max": str(i.price_max) if i.price_max is not None else None, "description": i.description[:200], "tags": i.tags}
                 for i in menu.items.all()
             ],
         },

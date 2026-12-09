@@ -18,11 +18,12 @@ from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, RegionalFinding, RegionalProfile
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2  # 2: adds `interests`, what diners here look for, with menu match terms
 Status = AcquisitionTask.Status
 Section = RegionalFinding.Section
 Basis = RegionalFinding.Basis
-SECTIONS = [choice for choice, _ in Section.choices]
+SECTIONS = [choice for choice, _ in Section.choices if choice != Section.LOCAL_INTEREST]  # interests have their own list
+INTEREST_KINDS = ["dish", "ingredient", "style", "trend"]
 
 SECTION_GUIDE = {
     "identity": "What the area is known for as a food and drink destination: signature dishes, traditions, farms, fisheries, wineries, breweries.",
@@ -50,13 +51,27 @@ FINDING_SCHEMA = {
         "basis": {"type": "string", "enum": [Basis.SOURCED, Basis.INFERRED]},
     },
 }
+INTEREST_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["label", "kind", "detail", "match_terms", "months", "source_urls", "basis"],
+    "properties": {
+        "label": {"type": "string"},
+        "kind": {"type": "string", "enum": INTEREST_KINDS},
+        "detail": {"type": "string"},
+        "match_terms": {"type": "array", "items": {"type": "string"}},
+        "months": {"type": "array", "items": {"type": "integer"}},
+        "source_urls": {"type": "array", "items": {"type": "string"}},
+        "basis": {"type": "string", "enum": [Basis.SOURCED, Basis.INFERRED]},
+    },
+}
 PROFILE_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["area_summary", "trade_area", "findings"],
+    "required": ["area_summary", "trade_area", "findings", "interests"],
     "properties": {
         "area_summary": {"type": "string"},
         "trade_area": {"type": "array", "items": {"type": "string"}},
         "findings": {"type": "array", "items": FINDING_SCHEMA},
+        "interests": {"type": "array", "items": INTEREST_SCHEMA},
     },
 }
 
@@ -87,6 +102,10 @@ TASK
 2. trade_area: the town plus the nearby towns its diners and visitors realistically come from.
 3. findings: as many findings as the sources support, in these sections:
 {sections}
+4. interests: 10 to 15 things diners in this area look for when they eat out here: signature dishes (kind "dish"), local ingredients and producers ("ingredient"), cooking styles and formats ("style", e.g. wood-fired, farm-to-table, brewpub fare) and dining trends ("trend", e.g. happy hour, brunch, plant-based). Pick what is distinctive to this area or clearly popular here, not generic restaurant categories.
+   - label: two to four words a restaurant owner would recognize. detail: one sentence on why it matters here.
+   - match_terms: 2 to 8 lower-case words or short phrases a menu would print for it (e.g. "oyster", "oysters", "samish bay"; "wood-fired", "wood fired", "alder"). Avoid words so broad they match most menus.
+   - months: 1-12 when it is seasonal, otherwise empty. source_urls and basis as for findings.
 
 RULES FOR EVERY FINDING
 - title: one short, specific line. detail: one to three sentences with the specifics the sources give.
@@ -183,6 +202,23 @@ def clean_finding(item):
     }
 
 
+def clean_interest(item):
+    """Validate one interest into a local_interest finding; its match terms go in `dishes`. None drops it."""
+    if not isinstance(item, dict) or not str(item.get("label") or "").strip():
+        return None
+    terms = [term.lower() for term in _strings(item.get("match_terms"), 60) if len(term.strip()) >= 3][:8]
+    if not terms:
+        return None
+    sources = _urls(item.get("source_urls"))
+    months = sorted({int(m) for m in item.get("months") or [] if isinstance(m, (int, float)) and 1 <= int(m) <= 12})
+    return {
+        "section": Section.LOCAL_INTEREST, "title": str(item["label"]).strip()[:300], "detail": str(item.get("detail") or "").strip(),
+        "dishes": terms, "venues_named": [], "months": months, "evidence_date": "", "source_urls": sources,
+        "basis": Basis.SOURCED if item.get("basis") == Basis.SOURCED and sources else Basis.INFERRED,
+        "kind": item.get("kind") if item.get("kind") in INTEREST_KINDS else "",
+    }
+
+
 def save_profile(region, anchor, payload, result, ai_record):
     profile = RegionalProfile.objects.create(
         region=region, anchor_venue=anchor, provider=result.get("provider", ""), model=result.get("model", ""),
@@ -191,5 +227,6 @@ def save_profile(region, anchor, payload, result, ai_record):
         expires_at=timezone.now() + timedelta(days=_setting("REGION_PROFILE_CACHE_DAYS")),
     )
     findings = [clean for clean in (clean_finding(item) for item in payload.get("findings") or []) if clean]
+    findings += [clean for clean in (clean_interest(item) for item in payload.get("interests") or []) if clean]
     RegionalFinding.objects.bulk_create([RegionalFinding(profile=profile, position=index, **finding) for index, finding in enumerate(findings, start=1)])
     return profile

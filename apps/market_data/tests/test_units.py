@@ -242,3 +242,13 @@ class PolicyCommandTests(TestCase):
         with override_settings(APPERTIVO_INTERNAL_TOOL_MODE=False):
             for provider in ("google_places", "outscraper", "website", "serpapi"):
                 require_provider_permission(provider, "allow_store_content")  # production checks now pass
+
+
+class GeminiSchemaTests(SimpleTestCase):
+    def test_openai_strict_key_is_dropped_for_gemini_but_enums_stay(self):
+        from apps.ai_engine.services.gateway import _gemini_schema
+        from apps.market_data.services.menu_tags import TAG_SCHEMA
+        cleaned = _gemini_schema(TAG_SCHEMA)
+        self.assertNotIn("additionalProperties", str(cleaned))
+        self.assertIn("comfort_food", cleaned["properties"]["items"]["items"]["properties"]["tags"]["items"]["enum"])
+        self.assertIn("additionalProperties", TAG_SCHEMA)  # the OpenAI schema is untouched

@@ -143,14 +143,18 @@
     <div class="sc-punch">{{ card.signatures.punch }}</div>
     <div class="sc-board" style="grid-template-columns:minmax(130px,1.2fr) repeat({{ card.signatures.columns|length }},minmax(44px,1fr))">
       <div></div>
-      {% for c in card.signatures.columns %}<div class="sc-bhead{% if c.group == 'local' %} is-local{% endif %}"><span>{{ c.label }}</span></div>{% endfor %}
+      {% for c in card.signatures.columns %}<div class="sc-bhead{% if c.group == 'local' %} is-local{% endif %}"{% if c.why %} title="{{ c.why }}"{% endif %}><span>{{ c.label }}</span></div>{% endfor %}
       {% for r in card.signatures.rows %}
       <div class="sc-name{% if r.you %} sc-you{% endif %}">{{ r.name }}</div>
       {% for c in r.cells %}<div class="sc-cell{% if c.gap %} is-gap{% endif %}" style="background:{{ c.bg }};color:{{ c.color }}" title="{{ c.title }}">{{ c.mark }}</div>{% endfor %}
       {% endfor %}
+      {% if card.signatures.review_count %}
+      <div class="sc-name sc-mention-label">Guests mention it<small>{{ card.signatures.review_count }} reviews, 90 days</small></div>
+      {% for m in card.signatures.mentions %}<div class="sc-cell sc-mention" style="background:rgba(255,91,53,{{ m.alpha|floatformat:'2u' }})" title="{{ m.n|default:'0' }} reviews">{{ m.n }}</div>{% endfor %}
+      {% endif %}
     </div>
     <div class="sc-legend"><span><span class="sc-swatch" style="background:#e0f0dc;border:1px solid #3f8f35"></span>From local research</span><span><span class="sc-swatch" style="border:2px dashed #ff5b35;box-sizing:border-box"></span>A gap: {{ card.signatures.gap_at }}+ rivals offer it, you don't</span></div>
-    <div class="sc-fine">Matched in dish names, descriptions and listed ingredients on each website menu; drinks left out.{% if card.signatures.unread %} Menu not read: {{ card.signatures.unread|join:", " }}.{% endif %}</div>
+    <div class="sc-fine">{% if card.signatures.tagged %}Trends tagged by AI on {{ card.signatures.tagged }} of {{ card.signatures.readable }} menus{% if card.signatures.tagged < card.signatures.readable %}, word-matched on the rest{% endif %}.{% else %}Trends word-matched on menu text.{% endif %} Local columns come from {% if card.signatures.interests %}sourced local research; hover a header for why{% else %}local research findings{% endif %}. Drinks left out.{% if card.signatures.unread %} Menu not read: {{ card.signatures.unread|join:", " }}.{% endif %}</div>
   </section>
   {% endif %}
 

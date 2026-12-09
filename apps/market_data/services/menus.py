@@ -18,6 +18,7 @@ from apps.ai_engine.models import AIRequest
 from apps.ai_engine.services.gateway import AIGateway, AIProviderUnavailable
 from apps.integrations.services.provider_errors import error_from_exception
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, ExtractedMenu, MenuAsset, MenuItem, WebPage
+from apps.market_data.services.menu_tags import needs_tags, tag_menu
 from apps.market_data.services.outcomes import CostTally, Done, StopTask
 from apps.market_data.services.pages import extract_menu_image_urls, pages_block, prepare_pages
 
@@ -221,7 +222,8 @@ def run_menu(task, *, http=requests):
     if not run.force_refresh:
         existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
         if existing:
-            return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).")
+            tagged = _tag(existing, task, run)
+            return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
     if not text_pages and not images:
         ExtractedMenu.objects.create(venue=venue, input_hash=digest, prompt_version=PROMPT_VERSION, status=ExtractedMenu.Status.NOT_FOUND, coverage_notes=["No menu pages or menu images were found on the crawled site."])
         return Done(Status.SUCCEEDED, "No menu found on the website.")
@@ -295,4 +297,21 @@ def run_menu(task, *, http=requests):
     ])
     if status == ExtractedMenu.Status.FAILED:
         raise StopTask("Every menu extraction call failed; see the menu's coverage notes.")
-    return Done(Status.SUCCEEDED, f"{len(items)} items ({menu.get_status_display().lower()}) from {len(used_pages)} pages and {len(images)} images.")
+    tagged = _tag(menu, task, run)
+    return Done(Status.SUCCEEDED, f"{len(items)} items ({menu.get_status_display().lower()}) from {len(used_pages)} pages and {len(images)} images.{tagged}")
+
+
+def _tag(menu, task, run):
+    """Tag the menu's dishes when not done yet. Best effort: a failure leaves it untagged for the next run."""
+    if not needs_tags(menu):
+        return ""
+    try:
+        count, request_id = tag_menu(menu, run)
+    except Exception as exc:
+        return f" Tagging skipped: {str(exc)[:120]}"
+    tally = CostTally()  # apply() adds to the task's extraction cost
+    record = AIRequest.objects.filter(request_id=request_id).first()
+    tally.add(record.estimated_cost_usd if record else None)
+    tally.apply(task)
+    task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
+    return f" Tagged {count} dishes."

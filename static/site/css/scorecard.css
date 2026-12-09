@@ -107,8 +107,11 @@
 /* interests board */
 .sc-board{display:grid;gap:4px;align-items:end;margin-top:18px;overflow-x:auto}
 .sc-board .sc-name{align-self:center}
-.sc-bhead{height:118px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;border-radius:6px 6px 0 0}
+.sc-bhead{height:136px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;border-radius:6px 6px 0 0}
 .sc-bhead span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;color:#111416;white-space:nowrap}
 .sc-bhead.is-local{background:#e0f0dc}.sc-bhead.is-local span{color:#2f6b28}
 .sc-board .sc-cell{height:26px;align-self:center;cursor:default}
 .sc-cell.is-gap{border:2px dashed #ff5b35}
+.sc-mention-label{border-top:1px solid #e6e1d8;padding-top:6px;line-height:1.2}
+.sc-mention-label small{display:block;font-size:11px;font-weight:400;color:#7a746b}
+.sc-cell.sc-mention{color:#3a1a10;font-weight:600;margin-top:6px}

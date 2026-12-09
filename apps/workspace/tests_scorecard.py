@@ -26,8 +26,8 @@ def venue_data(name, *, you=False, rating=4.4, count=100, menu=None, reviews=(),
     }
 
 
-def item(name, price, category="Entree", description=""):
-    return {"name": name, "category": category, "description": description, "price": price}
+def item(name, price, category="Entree", description="", tags=()):
+    return {"name": name, "category": category, "description": description, "price": price, "tags": list(tags)}
 
 
 def data(venues, region=None):
@@ -91,14 +91,44 @@ class BuildTests(TestCase):
         self.assertEqual(set(labels[:2]), {"Salmon", "Local / place name"})  # local research first; the inferred finding adds nothing
         self.assertNotIn("Huckleberries", labels)
         self.assertNotIn("Coleslaw", labels)  # only a finding's lead dish counts
-        self.assertIn("Wood-fired", labels)
+        self.assertIn("Wood-fired & smoked", labels)
         self.assertNotIn("Global flavors", labels)  # a miso dressing isn't a global dish
         mine = dict(zip(labels, sig["rows"][0]["cells"]))
         self.assertEqual(mine["Salmon"]["mark"], 1)
         self.assertEqual(mine["Kids' menu"]["mark"], "✓")  # from the Google listing
-        self.assertTrue(mine["Wood-fired"]["gap"])  # both rivals have it, we don't
+        self.assertTrue(mine["Wood-fired & smoked"]["gap"])  # both rivals have it, we don't
         self.assertIn("wood-fired", sig["punch"])
         self.assertEqual(card["calendar"]["bands"][0]["name"], "Salmon barbecue")
+
+    def test_board_uses_ai_tags_sourced_interests_and_review_mentions(self):
+        region = {"city": "Mount Vernon", "summary": "", "trade_area": [], "findings": [
+            {"section": "local_interest", "title": "Oysters", "detail": "Samish Bay oyster farms.", "dishes": ["oyster"], "venues": [],
+             "months": [], "evidence_date": "", "sources": 2, "basis": "sourced", "kind": "ingredient"},
+            {"section": "local_interest", "title": "Tulip-season brunch", "detail": "", "dishes": ["tulip"], "venues": [],
+             "months": [4], "evidence_date": "", "sources": 0, "basis": "inferred", "kind": "trend"},
+        ]}
+        oyster_talk = [(5, d, "the oysters were perfect", False) for d in range(1, 7)]
+        me = venue_data("Us", you=True, menu=[item("Ribeye", 40), item("Mac and cheese", 9, tags=["comfort_food"])], reviews=oyster_talk)
+        me["tagged"] = True
+        # Tagged menus trust the tags, not the words: "Chef's Burger" counts as comfort food only because the model said so.
+        a = venue_data("A", menu=[item("Chef's Burger", 18, tags=["comfort_food"]), item("Oysters on the half shell", 20),
+                                  item("Wood-Fired Pizza", 16)])
+        a["tagged"] = True
+        b = venue_data("B", menu=[item("Pot Roast", 22, tags=["comfort_food"]), item("Baked oysters", 19)])
+        b["tagged"] = True
+        sig = scorecard.build(data([me, a, b], region))["signatures"]
+        labels = [c["label"] for c in sig["columns"]]
+        self.assertIn("Oysters", labels)
+        self.assertNotIn("Tulip-season brunch", labels)  # unsourced interests stay out
+        self.assertNotIn("Wood-fired & smoked", labels)  # untagged words don't count on a tagged menu
+        mine = dict(zip(labels, sig["rows"][0]["cells"]))
+        self.assertEqual(mine["Comfort food"]["mark"], 1)
+        self.assertTrue(mine["Oysters"]["gap"])
+        oysters = labels.index("Oysters")
+        self.assertEqual(sig["mentions"][oysters]["n"], 6)
+        self.assertEqual(sig["review_count"], 6)
+        self.assertEqual((sig["tagged"], sig["readable"]), (3, 3))
+        self.assertIn("Guests bring up oysters in 6 reviews", sig["punch"])
 
 
 class CompetitivePageTests(TestCase):

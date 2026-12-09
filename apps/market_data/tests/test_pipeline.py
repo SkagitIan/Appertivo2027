@@ -159,7 +159,19 @@ class FakeFirecrawl:
 class FakeMenuGateway:
     image_error = None
 
+    tag_error = None
+    tag_calls = []
+
     def generate(self, prompt, **kwargs):
+        if kwargs.get("task_category") == "low_cost":  # dish tagging on the cheap model
+            FakeMenuGateway.tag_calls.append(prompt)
+            if FakeMenuGateway.tag_error:
+                raise FakeMenuGateway.tag_error
+            request_id = f"tag-{AIRequest.objects.count()}"
+            AIRequest.objects.create(request_id=request_id, provider="gemini", model="cheap-model", status="succeeded", estimated_cost_usd=Decimal("0.001"))
+            index = next(line.split(".")[0] for line in prompt.splitlines() if "Smash Burger" in line)
+            rows = [{"index": int(index), "tags": ["comfort_food", "not_a_tag"]}]
+            return {"request_id": request_id, "provider": "gemini", "model": "cheap-model", "structured_output": {"items": rows}}
         request_id = f"menu-{AIRequest.objects.count()}"
         AIRequest.objects.create(request_id=request_id, provider="openai", model="test-model", status="succeeded", estimated_cost_usd=Decimal("0.01"))
         if kwargs.get("images"):
@@ -201,7 +213,13 @@ REGION_PAYLOAD = {
          "months": [], "evidence_date": None, "source_urls": ["https://forum.example/a", "https://forum.example/b"], "basis": "sourced"},
         {"section": "seasonal", "title": "Tulip festival", "detail": "April crowds.", "dishes": [], "venues": [], "months": [4, 13],
          "evidence_date": None, "source_urls": [], "basis": "sourced"},
+        {"section": "local_interest", "title": "Dropped", "detail": "", "dishes": [], "venues": [], "months": [], "evidence_date": None, "source_urls": [], "basis": "sourced"},
         {"section": "not_a_section", "title": "Dropped", "detail": "", "dishes": [], "venues": [], "months": [], "evidence_date": None, "source_urls": [], "basis": "inferred"},
+    ],
+    "interests": [
+        {"label": "Wood-fired cooking", "kind": "style", "detail": "Several new places cook over wood.", "match_terms": ["wood-fired", "wood fired", "x"],
+         "months": [], "source_urls": ["https://news.example/wood"], "basis": "sourced"},
+        {"label": "Huckleberry desserts", "kind": "nonsense", "detail": "", "match_terms": ["huckleberry"], "months": [8], "source_urls": [], "basis": "sourced"},
     ],
 }
 
@@ -233,6 +251,8 @@ class PipelineTestCase(TestCase):
         FakeDiscoveryGateway.submit_error = None
         FakeFirecrawl.started, FakeFirecrawl.status_calls, FakeFirecrawl.max_concurrent_seen = [], {}, 0
         FakeMenuGateway.image_error = None
+        FakeMenuGateway.tag_error = None
+        FakeMenuGateway.tag_calls = []
         FakeSerp.calls = []
         FakeRegionalGateway.submits = 0
         FakeOutscraper.reset()
@@ -258,6 +278,7 @@ class PipelineTestCase(TestCase):
             "apps.market_data.services.outscraper_jobs.get_request_result": FakeOutscraper.result,
             "apps.market_data.services.crawl.FirecrawlService": FakeFirecrawl,
             "apps.market_data.services.menus.AIGateway": FakeMenuGateway,
+            "apps.market_data.services.menu_tags.AIGateway": FakeMenuGateway,
             "apps.market_data.services.menus.download_image": fake_download,
             "apps.market_data.services.search.SerpApiService": FakeSerp,
             "apps.market_data.services.regional.AIGateway": FakeRegionalGateway,
@@ -311,6 +332,14 @@ class FullRunTests(PipelineTestCase):
         self.assertEqual(burger.price_min, Decimal("16.00"))
         self.assertIsNone(menu.items.get(name="Pie").price_min)  # no invented price
         self.assertEqual(MenuAsset.objects.filter(venue=subject, status="ok").count(), 1)
+        # Dishes are tagged on the cheap model; unknown tags are dropped and the tag call's cost is added to the menu task.
+        self.assertEqual(burger.tags, ["comfort_food"])
+        self.assertEqual(menu.items.get(name="Pie").tags, [])
+        menu.refresh_from_db()
+        self.assertEqual(menu.tags_version, 1)
+        menu_task = run.tasks.get(kind="menu", venue=subject)
+        self.assertIn("Tagged 1 dishes.", menu_task.detail)
+        self.assertEqual(menu_task.estimated_cost_usd, Decimal("0.021"))
 
         # Region search runs once; the subject gets a news search; competitors only a general search.
         self.assertTrue(SearchResult.objects.filter(region__city="Mount Vernon").exists())
@@ -324,11 +353,15 @@ class FullRunTests(PipelineTestCase):
         # One regional profile for the town; unsupported findings are kept as inferences, bad ones dropped.
         self.assertEqual(FakeRegionalGateway.submits, 1)
         profile = RegionalProfile.objects.get(region__city="Mount Vernon")
-        basis = dict(profile.findings.values_list("title", "basis"))
+        basis = dict(profile.findings.exclude(section="local_interest").values_list("title", "basis"))
         self.assertEqual(basis, {"Samish Bay oysters": "sourced", "No late-night food": "inferred", "Tulip festival": "inferred"})
         self.assertEqual(profile.findings.get(title="Tulip festival").months, [4])
         self.assertEqual(profile.findings.get(title="Samish Bay oysters").dishes, ["oysters"])
         self.assertEqual(run.tasks.get(kind="region_profile").estimated_cost_usd, Decimal("0.08"))
+        wood = profile.findings.get(section="local_interest", title="Wood-fired cooking")
+        self.assertEqual((wood.kind, wood.basis, wood.dishes), ("style", "sourced", ["wood-fired", "wood fired"]))
+        huck = profile.findings.get(title="Huckleberry desserts")
+        self.assertEqual((huck.kind, huck.basis), ("", "inferred"))  # no sources: kept as an inference
 
         # Costs: configured amounts are summed; unconfigured ones are flagged unknown, never zeroed.
         details = run.tasks.filter(kind="details").first()
@@ -352,6 +385,7 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.reviews.submit_venue_reviews": None,
             "apps.market_data.services.outscraper_jobs.get_request_result": None,
             "apps.market_data.services.menus.AIGateway": None,
+            "apps.market_data.services.menu_tags.AIGateway": None,
             "apps.market_data.services.regional.AIGateway": None,
         }):
             run = self.run_pipeline()
@@ -435,6 +469,25 @@ class FailureHandlingTests(PipelineTestCase):
         self.assertTrue(any("Image batch 1 skipped" in note for note in menu.coverage_notes))
         self.assertTrue(menu.items.filter(name="Smash Burger").exists())
         self.assertEqual(run.tasks.get(kind="menu", venue__google_place_id=SUBJECT_ID).status, "succeeded")
+
+    def test_tagging_failure_keeps_the_menu_and_a_later_run_tags_the_cached_menu(self):
+        FakeMenuGateway.tag_error = ProviderError("gemini failed (503)", provider="gemini", status_code=503)
+        with self.patches():
+            run = self.run_pipeline()
+        task = run.tasks.get(kind="menu", venue__google_place_id=SUBJECT_ID)
+        self.assertEqual(task.status, "succeeded")
+        self.assertIn("Tagging skipped", task.detail)
+        menu = ExtractedMenu.objects.get(venue__google_place_id=SUBJECT_ID)
+        self.assertEqual(menu.tags_version, 0)
+
+        dispatch.clear_inline()
+        FakeMenuGateway.tag_error = None
+        with self.patches(**{"apps.market_data.services.menus.AIGateway": None}):  # no new extraction, only tagging
+            run = self.run_pipeline()
+        task = run.tasks.get(kind="menu", venue__google_place_id=SUBJECT_ID)
+        self.assertEqual(task.status, "cached")
+        self.assertIn("Tagged 1 dishes.", task.detail)
+        self.assertEqual(menu.items.get(name="Smash Burger").tags, ["comfort_food"])
 
     def test_missing_website_skips_crawl_and_menu(self):
         PlaceSnapshot.objects.update(normalized_data={**PlaceSnapshot.objects.get().normalized_data, "website_uri": ""})

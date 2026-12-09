@@ -9,6 +9,15 @@ from django.utils import timezone
 from apps.activity.models import ActivityEvent
 from apps.ai_engine.models import AIProviderConfig, AIRoutingRule, AIRequest, AIResponse
 
+def _gemini_schema(schema):
+    """Gemini's responseSchema takes an OpenAPI subset; drop the OpenAI strict-mode key it does not need."""
+    if isinstance(schema, dict):
+        return {key: _gemini_schema(value) for key, value in schema.items() if key != "additionalProperties"}
+    if isinstance(schema, list):
+        return [_gemini_schema(value) for value in schema]
+    return schema
+
+
 class AIProviderUnavailable(RuntimeError):
     pass
 
@@ -132,7 +141,7 @@ class AIGateway:
             if system_instruction:
                 body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
             if response_schema:
-                body["generationConfig"].update({"responseMimeType": "application/json", "responseSchema": response_schema})
+                body["generationConfig"].update({"responseMimeType": "application/json", "responseSchema": _gemini_schema(response_schema)})
             endpoint = f"{config['base_url'].rstrip('/')}/models/{model}:generateContent"
             response = requests.post(endpoint, headers={"Content-Type": "application/json", "x-goog-api-key": config["api_key"]}, json=body, timeout=config["timeout"])
             response.raise_for_status()

@@ -190,6 +190,10 @@ MARKET_DATA = {
     "OPENAI_POLL_SECONDS": int(os.getenv("MARKET_DATA_OPENAI_POLL_SECONDS", "10")),
     "OPENAI_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OPENAI_MAX_WAIT_SECONDS", "900")),
     "MENU_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_MENU_MAX_OUTPUT_TOKENS", "32000")),
+    # Menu tagging is simple classification: routed as "low_cost" (Gemini by default). Blank = use routing.
+    "MENU_TAG_PROVIDER": os.getenv("MARKET_DATA_MENU_TAG_PROVIDER", ""),
+    "MENU_TAG_MODEL": os.getenv("MARKET_DATA_MENU_TAG_MODEL", ""),
+    "MENU_TAG_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_MENU_TAG_MAX_OUTPUT_TOKENS", "8000")),
     "MENU_MAX_IMAGES": int(os.getenv("MARKET_DATA_MENU_MAX_IMAGES", "12")),
     "MENU_IMAGES_PER_CALL": int(os.getenv("MARKET_DATA_MENU_IMAGES_PER_CALL", "4")),
     "MENU_IMAGE_MAX_BYTES": int(os.getenv("MARKET_DATA_MENU_IMAGE_MAX_BYTES", str(8 * 1024 * 1024))),

@@ -225,6 +225,9 @@ class ExtractedMenu(models.Model):
     coverage_notes = models.JSONField(default=list, blank=True)
     ai_requests = models.JSONField(default=list, blank=True)
     extracted_at = models.DateTimeField(auto_now_add=True)
+    tags_version = models.PositiveSmallIntegerField(default=0)  # 0 = dishes not tagged yet (services/menu_tags.py)
+    tags_request_id = models.CharField(max_length=64, blank=True)
+    tagged_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-extracted_at"]
@@ -245,6 +248,7 @@ class MenuItem(models.Model):
     source_kind = models.CharField(max_length=10, default="text")
     source_url = models.URLField(max_length=1000, blank=True)
     evidence_excerpt = models.TextField(blank=True)
+    tags = models.JSONField(default=list, blank=True)  # AI-assigned dining-trend tags, from menu_tags.TAGS
 
     class Meta:
         ordering = ["menu", "category", "name"]
@@ -362,6 +366,7 @@ class RegionalFinding(models.Model):
         UNMET_DEMAND = "unmet_demand", "Unmet demand"
         SEASONAL = "seasonal", "Seasonal driver"
         RECENT_CHANGE = "recent_change", "Recent change"
+        LOCAL_INTEREST = "local_interest", "Local interest (what diners look for)"
 
     class Basis(models.TextChoices):
         SOURCED = "sourced", "Found in sources"
@@ -378,6 +383,7 @@ class RegionalFinding(models.Model):
     evidence_date = models.CharField(max_length=60, blank=True)
     source_urls = models.JSONField(default=list, blank=True)
     basis = models.CharField(max_length=20, choices=Basis.choices)
+    kind = models.CharField(max_length=20, blank=True)  # local_interest only: dish, ingredient, style or trend
 
     class Meta:
         ordering = ["profile", "section", "position"]
