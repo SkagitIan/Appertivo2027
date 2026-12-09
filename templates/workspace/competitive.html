@@ -51,12 +51,15 @@
       <small>{{ card.city }} scorecard · {{ card.as_of|date:"F Y" }}</small>
       <h1>{{ card.subject }} vs. {{ card.rival_count }} local restaurants</h1>
     </div>
-    <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
+    <div class="sc-band-side">
+      <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
+      <button type="button" class="sc-print" data-print><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>Save as PDF</button>
+    </div>
   </header>
 
   {% if card.actions %}
   <section>
-    <div class="sc-sec-head"><h2>Your 3 highest-value moves</h2><span>Tap a card for the evidence and the next step.</span></div>
+    <div class="sc-sec-head"><h2>Your 3 highest-value moves</h2><span class="sc-hint">Tap a card for the evidence and the next step.</span></div>
     <div class="sc-moves">
       {% for a in card.actions|slice:":3" %}{% include "workspace/scorecard/action.html" %}{% endfor %}
     </div>

@@ -219,6 +219,7 @@ class CompetitivePageTests(TestCase):
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68
         self.assertNotContains(response, "Add Competitive Analysis to your tools to get your report.")
+        self.assertContains(response, "Save as PDF")
 
     def test_league_sort_by_column(self):
         self.client.force_login(self.user)
