@@ -655,3 +655,15 @@ class RestaurantReviewSummary(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "restaurant"], name="unique_restaurant_review_summary")]
+
+
+class MarketReviewReport(models.Model):
+    """Cross-restaurant review comparison: facts are calculated in code, findings are validated against them."""
+
+    run = models.OneToOneField(AnalysisRun, on_delete=models.CASCADE, related_name="market_review_report")
+    facts = models.JSONField(default=list)
+    payload = models.JSONField(default=dict)
+    rejected_findings = models.PositiveIntegerField(default=0)
+    adjusted_findings = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
