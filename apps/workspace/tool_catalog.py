@@ -26,9 +26,9 @@ TOOLS = [
     {"key": "links", "free": True, "price": Decimal("0"), "icon": "link", "title": "Track Links", "available": True,
      "description": "See which campaigns actually bring guests back.",
      "cta": "Create a tracking link", "status": "Early version", "url_name": "app-links"},
-    {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "compare_arrows", "title": "Delivery Comparisons", "available": False,
+    {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "compare_arrows", "title": "Delivery Comparisons", "available": True,
      "description": "See what delivery apps really cost you.",
-     "cta": "Compare delivery fees", "status": "Coming soon", "url_name": "app-tool"},
+     "cta": "Compare delivery fees", "status": "Early version", "url_name": "app-delivery"},
 ]
 
 # Pages for tools that are not built yet. Each explains the first step honestly.
@@ -42,9 +42,6 @@ SOON_PAGES = {
     "specials": {"title": "Generate Specials", "icon": "auto_awesome", "heading": "Turn what you have into tonight's special.",
                  "intro": "Generate Specials is designed to suggest specials from the ingredients you already have.",
                  "first_step": "Draft a special", "detail": "Tell it what you have on hand, and it will draft a special for you to adjust."},
-    "delivery": {"title": "Delivery Comparisons", "icon": "compare_arrows", "heading": "See what delivery apps really cost you.",
-                 "intro": "Delivery Comparisons is designed to show how each delivery service's fees affect your margins.",
-                 "first_step": "Compare delivery fees", "detail": "Enter your typical order and compare what each service takes."},
 }
 
 

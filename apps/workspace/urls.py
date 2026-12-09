@@ -1,10 +1,11 @@
 from django.urls import path
 
-from . import links, onboarding, views
+from . import delivery, links, onboarding, views
 
 urlpatterns = [
     path("", views.overview, name="app-overview"),
     path("competitive-analysis/", views.competitive, name="app-competitive"),
+    path("delivery/", delivery.delivery_page, name="app-delivery"),
     path("links/", links.links_page, name="app-links"),
     path("links/<int:pk>/", links.link_detail, name="app-link-detail"),
     path("links/<int:pk>/toggle/", links.link_toggle, name="app-link-toggle"),
