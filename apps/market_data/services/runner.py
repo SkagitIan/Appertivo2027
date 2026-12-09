@@ -15,7 +15,7 @@ from django.utils import timezone
 from apps.ai_engine.services.gateway import AIProviderUnavailable, BackgroundResponseFailed
 from apps.competitive_analysis.services.policies import DataPolicyBlocked
 from apps.integrations.services.places import IntegrationNotConfigured
-from apps.integrations.services.provider_errors import ProviderError, bounded_text, error_from_exception
+from apps.integrations.services.provider_errors import BLOCKING_PHRASES, ProviderError, bounded_text, error_from_exception
 from apps.market_data.models import AcquisitionRun, AcquisitionTask
 from apps.market_data.services import dispatch
 from apps.market_data.services.outcomes import Done, StopTask, Wait
@@ -181,6 +181,8 @@ def _classify(exc):
     if isinstance(exc, StopTask):
         return "fail", str(exc)
     if isinstance(exc, BackgroundResponseFailed):
+        if any(phrase in str(exc).lower() for phrase in BLOCKING_PHRASES):
+            return "block", str(exc)
         return ("retry", None) if exc.status in {"failed", "incomplete", "cancelled"} else ("fail", str(exc))
     if isinstance(exc, ValueError) and not isinstance(exc, ProviderError):
         return "fail", str(exc)

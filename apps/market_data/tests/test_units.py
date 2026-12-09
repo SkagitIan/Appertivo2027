@@ -45,6 +45,14 @@ class ErrorClassificationTests(SimpleTestCase):
         self.assertFalse(error.retryable or error.blocking)
 
 
+    def test_background_response_out_of_credit_blocks(self):
+        from apps.ai_engine.services.gateway import BackgroundResponseFailed
+        from apps.market_data.services.runner import _classify
+
+        exc = BackgroundResponseFailed('OpenAI background response ended failed: {"type": "insufficient_quota", "code": "credit_balance_exhausted"}', status="failed")
+        self.assertEqual(_classify(exc)[0], "block")
+        self.assertEqual(_classify(BackgroundResponseFailed("server_error", status="failed"))[0], "retry")
+
 class FirecrawlAdapterTests(SimpleTestCase):
     def test_crawl_body_always_sets_a_page_limit(self):
         body = FirecrawlService(api_key="k").crawl_body("https://a.example/", limit=25, depth=2)
