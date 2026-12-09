@@ -24,7 +24,7 @@
   <div id="landing">
     <header class="site-header">
       <a href="{% url 'home' %}" class="brand wordmark">appertivo<span class="wordmark-spark">✦</span></a>
-      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'resources-index' %}">Resources</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
+      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'resources-index' %}">Resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
       <div class="header-actions">
         {% if user.is_authenticated %}
         <a class="button button-green" href="{% url 'app-overview' %}">Open your workspace</a>
