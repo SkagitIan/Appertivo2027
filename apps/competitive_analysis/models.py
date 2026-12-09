@@ -639,3 +639,19 @@ class ReviewSignal(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["run", "topic", "stance"])]
+
+
+class RestaurantReviewSummary(models.Model):
+    """Per-restaurant review intelligence, calculated in code from ReviewSignal rows."""
+
+    run = models.ForeignKey(AnalysisRun, on_delete=models.CASCADE, related_name="review_summaries")
+    restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="review_summaries")
+    role = models.CharField(max_length=20)
+    period_start = models.DateField(null=True, blank=True)
+    period_end = models.DateField(null=True, blank=True)
+    reviews_analyzed = models.PositiveIntegerField(default=0)
+    payload = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["run", "restaurant"], name="unique_restaurant_review_summary")]
