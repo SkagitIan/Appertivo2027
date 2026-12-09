@@ -10,3 +10,4 @@
   {% include "auth/_field.html" with field=form.password %}
 {% endblock %}
 {% block submit_label %}Log in{% endblock %}
+{% block card_after_form %}<p class="auth-card-copy" style="margin-top:16px"><a href="{% url 'password-reset' %}">Forgot your password?</a></p>{% endblock %}

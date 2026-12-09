@@ -133,3 +133,55 @@ class LoginLogoutTests(TestCase):
         self.client.force_login(self.user)
         self.assertRedirects(self.client.get("/login/"), "/app/", fetch_redirect_response=False)
         self.assertRedirects(self.client.get("/signup/"), "/app/", fetch_redirect_response=False)
+
+
+from django.core import mail
+from django.test import override_settings
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SITE_URL="https://example.test")
+class TransactionalEmailTests(TestCase):
+    def test_signup_sends_welcome_email(self):
+        self.client.post("/signup/", {"name": "Maria Lopez", "email": "maria@example.com", "password": GOOD_PASSWORD})
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["maria@example.com"])
+        self.assertIn("Hi Maria", message.body)
+        self.assertIn("https://example.test/app/", message.body)
+        self.assertEqual(message.alternatives[0][1], "text/html")
+
+    def test_signup_survives_mail_failure(self):
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.dummy.NoSuchBackend"):
+            response = self.client.post("/signup/", {"name": "Sam", "email": "sam@example.com", "password": GOOD_PASSWORD})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(email="sam@example.com").exists())
+
+    def test_password_reset_email_and_flow(self):
+        user = User.objects.create_user("owner@example.com", "owner@example.com", GOOD_PASSWORD)
+        response = self.client.post("/password-reset/", {"email": "owner@example.com"})
+        self.assertRedirects(response, "/password-reset/sent/")
+        self.assertEqual(len(mail.outbox), 1)
+        link = [line for line in mail.outbox[0].body.splitlines() if line.startswith("https://example.test/password-reset/")][0]
+        path = link.replace("https://example.test", "")
+        confirm = self.client.get(path, follow=True)
+        self.assertContains(confirm, "New password")
+        new_password = "another-solid-passphrase-77"
+        done = self.client.post(confirm.request["PATH_INFO"], {"new_password1": new_password, "new_password2": new_password})
+        self.assertRedirects(done, "/password-reset/done/")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(new_password))
+
+    def test_password_reset_for_unknown_email_sends_nothing_and_does_not_reveal_it(self):
+        response = self.client.post("/password-reset/", {"email": "nobody@example.com"})
+        self.assertRedirects(response, "/password-reset/sent/")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_login_page_links_to_reset(self):
+        self.assertContains(self.client.get("/login/"), "/password-reset/")
+
+    @override_settings(ALLOWED_HOSTS=["*"])
+    def test_reset_link_ignores_host_header(self):
+        User.objects.create_user("owner@example.com", "owner@example.com", GOOD_PASSWORD)
+        self.client.post("/password-reset/", {"email": "owner@example.com"}, HTTP_HOST="evil.test")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("evil.test", mail.outbox[0].body)

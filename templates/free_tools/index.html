@@ -1,0 +1,15 @@
+{% extends "site/base.html" %}
+{% block title %}Free Restaurant Tools and Calculators | Appertivo{% endblock %}
+{% block description %}Free calculators for independent restaurants: delivery fee math and menu price and food cost. No account needed.{% endblock %}
+{% block og_title %}Free restaurant tools and calculators | Appertivo{% endblock %}
+{% block content %}
+<main class="section" style="max-width:860px;margin:0 auto;padding:48px 24px;">
+  <p class="eyebrow">Free tools</p>
+  <h1>Free calculators for restaurant owners.</h1>
+  <p>No account needed. Your numbers are used to work out the answer on this page and are not saved.</p>
+  <div style="display:grid;gap:20px;margin-top:24px;">
+    {% for t in tools %}<article style="border:1px solid #e6e2d8;border-radius:12px;padding:20px;"><h2 style="margin:0 0 8px;font-size:1.25rem;"><a href="{% url t.url_name %}">{{ t.title }}</a></h2><p style="margin:0">{{ t.description }}</p></article>{% endfor %}
+  </div>
+  <p style="margin-top:32px;">Looking for guides? Visit the <a href="{% url 'resources-index' %}">resource center</a>.</p>
+</main>
+{% endblock %}

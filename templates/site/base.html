@@ -5,7 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="{% block description %}Appertivo gives independent restaurant owners practical intelligence tools to analyze local competitors, track vendor prices, improve menus, generate specials, and compare delivery services.{% endblock %}">
   <title>{% block title %}Appertivo{% endblock %}</title>
+  <meta name="robots" content="{% block robots %}index,follow,max-image-preview:large{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
+  <meta property="og:site_name" content="{{ SITE_NAME }}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}Appertivo{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Restaurant intelligence tools for independent restaurant owners.{% endblock %}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ default_og_image }}">
+  <meta name="twitter:card" content="summary_large_image">
   {% include "site/_head_assets.html" %}
+  {% block jsonld %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -14,7 +24,7 @@
   <div id="landing">
     <header class="site-header">
       <a href="{% url 'home' %}" class="brand wordmark">appertivo<span class="wordmark-spark">✦</span></a>
-      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'home' %}#resources">Restaurant resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
+      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'resources-index' %}">Resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
       <div class="header-actions">
         {% if user.is_authenticated %}
         <a class="button button-green" href="{% url 'app-overview' %}">Open your workspace</a>
@@ -25,6 +35,12 @@
       </div>
     </header>
     {% block content %}{% endblock %}
+    <footer class="site-footer" style="padding:32px 24px;text-align:center;font-size:14px;color:#6b7478;">
+      <nav aria-label="Footer" style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+        <a href="{% url 'resources-index' %}">Resource center</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a><a href="{% url 'login' %}">Log in</a>
+      </nav>
+      <p>© Appertivo. Restaurant intelligence for independent owners.</p>
+    </footer>
   </div>
   {% endblock %}
   <div id="toast-region" class="toast-region" aria-live="polite"></div>

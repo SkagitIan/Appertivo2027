@@ -1,0 +1,36 @@
+{% extends "site/base.html" %}
+{% block title %}Delivery Fee Calculator for Restaurants | Appertivo{% endblock %}
+{% block description %}Free delivery fee calculator: enter an order subtotal, commission, food cost, and packaging to see what your restaurant keeps and the menu price that matches dine-in dollars.{% endblock %}
+{% block og_title %}Delivery fee calculator for restaurants | Appertivo{% endblock %}
+{% block content %}
+<main class="section" style="max-width:760px;margin:0 auto;padding:48px 24px;">
+  <p class="eyebrow">Free tool</p>
+  <h1>Delivery fee calculator</h1>
+  <p>See what you keep from a delivery order. Use the rates from your own agreement; they vary by service and plan. Nothing you enter is saved.</p>
+  <form method="get" action="{% url 'free-delivery-calculator' %}">
+    {% include "free_tools/_field.html" with name="subtotal" label="Order subtotal ($)" value=values.subtotal placeholder="40.00" error=errors.subtotal %}
+    {% include "free_tools/_field.html" with name="commission" label="Commission (%)" value=values.commission placeholder="20" error=errors.commission hint="From your delivery agreement." %}
+    {% include "free_tools/_field.html" with name="other_fees" label="Other fees (% of subtotal)" value=values.other_fees placeholder="0" error=errors.other_fees hint="Processing or marketing fees charged as a percentage." %}
+    {% include "free_tools/_field.html" with name="food_cost" label="Food cost (% of subtotal)" value=values.food_cost placeholder="30" error=errors.food_cost %}
+    {% include "free_tools/_field.html" with name="packaging" label="Packaging per order ($)" value=values.packaging placeholder="1.50" error=errors.packaging %}
+    {% include "free_tools/_field.html" with name="promo" label="Promotions you fund per order ($)" value=values.promo placeholder="0" error=errors.promo %}
+    <button class="button button-green" type="submit">Calculate</button>
+  </form>
+  {% if result %}
+  <section aria-live="polite" style="margin-top:32px;border:1px solid #2f9e6b;border-radius:12px;padding:24px;">
+    <h2 style="margin-top:0;">You keep ${{ result.keep }}{% if result.keep_pct is not None %} <small style="font-weight:400;">({{ result.keep_pct }}% of the order)</small>{% endif %}</h2>
+    <table style="width:100%;border-collapse:collapse;">
+      <tr><td>Commission</td><td align="right">−${{ result.commission }}</td></tr>
+      <tr><td>Other fees</td><td align="right">−${{ result.other_fees }}</td></tr>
+      <tr><td>Food cost</td><td align="right">−${{ result.food_cost }}</td></tr>
+      <tr><td>Packaging</td><td align="right">−${{ result.packaging }}</td></tr>
+      <tr><td>Promotions</td><td align="right">−${{ result.promo_cost }}</td></tr>
+    </table>
+    <p>The same order in your dining room would leave ${{ result.dine_in_keep }} after food cost, so this order leaves <strong>${{ result.difference }} less</strong>. This is before labor, rent, and overhead.</p>
+    {% if result.breakeven_price %}<p>To keep the same dollars as dine-in, the delivery subtotal would need to be about <strong>${{ result.breakeven_price }}</strong> ({{ result.breakeven_markup_pct }}% above the dine-in subtotal). Check your delivery service's rules on menu pricing and think about what your guests will accept.</p>{% endif %}
+  </section>
+  {% endif %}
+  <p style="margin-top:32px;">Background: <a href="{% url 'resources-article' 'delivery-app-fees' %}">What delivery apps really cost a restaurant</a>.</p>
+  <aside style="background:#f4f1ea;border-radius:12px;padding:20px;margin:24px 0;"><strong>Want more tools like this?</strong> <a href="{% url 'signup' %}" data-track="cta_click">Create a free Appertivo account</a>.</aside>
+</main>
+{% endblock %}

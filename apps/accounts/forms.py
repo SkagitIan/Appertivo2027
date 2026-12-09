@@ -1,6 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm
+from django.conf import settings
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
+from django.urls import reverse
 from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
@@ -58,3 +60,22 @@ class SignupForm(forms.Form):
     def save(self):
         data = self.cleaned_data
         return User.objects.create_user(username=data["email"], email=data["email"], password=data["password"], display_name=data["name"])
+
+
+class ResetRequestForm(PasswordResetForm):
+    """Sends our branded reset email. The link uses SITE_URL, never the request's Host header."""
+
+    email = forms.EmailField(label="Email address", max_length=150, widget=forms.EmailInput(attrs={"autofocus": True, "autocomplete": "email", "placeholder": "you@yourrestaurant.com", "id": "auth-email"}))
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
+        from .emails import send_templated_email
+
+        path = reverse("password-reset-confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
+        send_templated_email(to_email, "Reset your Appertivo password", "password_reset", {"reset_url": f"{settings.SITE_URL}{path}"})
+
+
+class ResetSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].widget.attrs.update({"id": "auth-password", "placeholder": "At least 8 characters", "autofocus": True})
+        self.fields["new_password2"].widget.attrs.update({"id": "auth-password2", "placeholder": "Repeat the password"})
