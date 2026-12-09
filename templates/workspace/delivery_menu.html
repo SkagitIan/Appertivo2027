@@ -1,35 +1,30 @@
 {% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/delivery_menu.css' %}">{% endblock %}
 {% block title %}Delivery Menu Autopilot | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 simple-page">
+<main class="app-main-v2 delivery-autopilot">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Delivery Menu Autopilot</span></div>
-  <p class="eyebrow">Delivery Menu Autopilot</p>
-  <h1>Give us your menu. We’ll tell you what belongs on delivery.</h1>
-  <p class="simple-page-intro">Appertivo reads every item, estimates what survives delivery costs, and gives you a focused menu you can approve.</p>
+  <div class="delivery-hero">
+    <div><p class="eyebrow">Delivery Menu Autopilot</p><h1>Give us your menu.<br><span>We’ll tell you what belongs on delivery.</span></h1><p>Appertivo reads every item, estimates what survives delivery costs, and gives you a focused menu you can approve.</p></div>
+    <div class="delivery-hero-mark"><span class="material-symbols-rounded">delivery_dining</span><small>MENU IN</small><b>DECISIONS OUT</b></div>
+  </div>
   {% if not house_file or house_file.status != 'ready' %}
-  <section class="simple-page-card">
-    <h2>Start with your menu</h2>
-    <p>Paste the menu text below, or upload a text-based menu file. Appertivo will turn it into the reusable menu record used across your tools.</p>
-    <form method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}
-      <label>Menu text<textarea name="menu_text" rows="12" placeholder="Burgers\nClassic Burger — $16\nHouse fries — $6"></textarea></label>
-      <label>Upload menu file<input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label>
-      <button class="button button-green" type="submit">Read my menu</button>
+  <section class="delivery-intake-card">
+    <div class="delivery-card-heading"><div class="delivery-step">01</div><div><h2>Start with your menu</h2><p>Paste it in or upload a file. We’ll turn it into the reusable menu record behind your Appertivo tools.</p></div></div>
+    <form class="delivery-intake-form" method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}
+      <label class="delivery-field"><span>Paste menu text</span><textarea name="menu_text" rows="12" placeholder="BURGERS&#10;Classic Burger — $16&#10;House fries — $6"></textarea><small>Include prices and descriptions when you have them.</small></label>
+      <div class="delivery-upload-side"><label class="delivery-upload"><span class="material-symbols-rounded">upload_file</span><strong>Upload a menu file</strong><small>TXT, CSV, Markdown, or HTML · up to 5 MB</small><input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label><button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Read my menu</button></div>
     </form>
+    <div class="delivery-privacy"><span class="material-symbols-rounded">lock</span> Your menu becomes part of your private restaurant house file.</div>
   </section>
   {% else %}
-  <section class="simple-page-card">
-    <p class="eyebrow">Recommendation</p>
-    <h2>We did the hard part for you.</h2>
-    <p class="tile-note">Keep {{ analysis.recommendations.all|length }} reviewed items in your delivery plan. Checkboxes are your final say.</p>
-    <form method="post" action="{% url 'app-delivery-apply' %}">{% csrf_token %}
-      <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th></th><th align="left">Item</th><th align="left">Decision</th><th align="right">Price</th><th align="left">Why</th></tr></thead><tbody>
-      {% for item in analysis.recommendations.all %}<tr style="border-top:1px solid #e6e2d8"><td><input type="checkbox" name="include_{{ item.pk }}" {% if item.included %}checked{% endif %}></td><td><strong>{{ item.name }}</strong><br><small>{{ item.category }}</small></td><td>{{ item.get_decision_display }}</td><td><input name="price_{{ item.pk }}" value="{{ item.price|default_if_none:'' }}" inputmode="decimal" style="max-width:90px"></td><td>{{ item.reason }}</td></tr>{% endfor %}
-      </tbody></table></div>
-      <p><button class="button button-green" type="submit">Apply this delivery menu</button></p>
-    </form>
-    <p class="tile-note">Show me the math: estimated contribution uses 25% commission, 32% food cost, and $1.50 packaging. These are editable assumptions in the next iteration.</p>
+  <section class="delivery-result-card">
+    <div class="delivery-card-heading"><div class="delivery-step">02</div><div><p class="eyebrow">Recommendation</p><h2>We did the hard part for you.</h2><p>Keep {{ analysis.recommendations.all|length }} reviewed items in your delivery plan. Checkboxes are your final say.</p></div></div>
+    <form method="post" action="{% url 'app-delivery-apply' %}">{% csrf_token %}<div class="delivery-table-wrap"><table class="delivery-table"><thead><tr><th></th><th>Item</th><th>Decision</th><th>Price</th><th>Why</th></tr></thead><tbody>{% for item in analysis.recommendations.all %}<tr><td><input type="checkbox" name="include_{{ item.pk }}" {% if item.included %}checked{% endif %}></td><td><strong>{{ item.name }}</strong><small>{{ item.category }}</small></td><td><span class="decision decision-{{ item.decision }}">{{ item.get_decision_display }}</span></td><td><input name="price_{{ item.pk }}" value="{{ item.price|default_if_none:'' }}" inputmode="decimal"></td><td>{{ item.reason }}</td></tr>{% endfor %}</tbody></table></div><button class="button button-green" type="submit">Apply this delivery menu</button></form>
+    <p class="delivery-math"><span class="material-symbols-rounded">calculate</span> Estimated contribution uses 25% commission, 32% food cost, and $1.50 packaging.</p>
   </section>
-  <section class="simple-page-card"><h2>Refresh the menu</h2><form method="post" action="{% url 'app-delivery-import' %}" enctype="multipart/form-data">{% csrf_token %}<textarea name="menu_text" rows="6" placeholder="Paste an updated menu"></textarea><button class="button" type="submit">Analyze an updated menu</button></form></section>
+  <section class="delivery-refresh-card"><h2>Update your menu</h2><p>Paste the latest version whenever prices or items change.</p><form method="post" action="{% url 'app-delivery-import' %}">{% csrf_token %}<textarea name="menu_text" rows="5" placeholder="Paste an updated menu"></textarea><button class="button" type="submit">Analyze updated menu</button></form></section>
   {% endif %}
 </main>
 {% endblock %}
