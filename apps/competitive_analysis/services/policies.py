@@ -11,7 +11,7 @@ class DataPolicyBlocked(PermissionError):
 
 def require_provider_permission(provider, permission):
     policy = ProviderDataPolicy.objects.filter(provider=provider).first()
-    if not policy and provider in {"google_places", "outscraper", "website"} and settings.APPERTIVO_INTERNAL_TOOL_MODE:
+    if not policy and provider in {"google_places", "outscraper", "website", "serpapi"} and settings.APPERTIVO_INTERNAL_TOOL_MODE:
         # The Phase 1 workspace is intentionally internal. A production deployment must create
         # an explicit provider policy instead of relying on this local fallback.
         return SimpleNamespace(
@@ -23,7 +23,7 @@ def require_provider_permission(provider, permission):
             allow_derived_retention=True,
             allow_indefinite_retention=True,
             retention_days=None,
-            attribution={"google_places": "Google Maps", "outscraper": "Outscraper", "website": "Official restaurant website"}.get(provider, provider),
+            attribution={"google_places": "Google Maps", "outscraper": "Outscraper", "website": "Official restaurant website", "serpapi": "Google Search via SerpAPI"}.get(provider, provider),
         )
     if not policy or not getattr(policy, permission, False):
         raise DataPolicyBlocked(f"{provider} is blocked until {permission.replace('allow_', '').replace('_', ' ')} is explicitly permitted in provider policy.")

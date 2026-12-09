@@ -1,0 +1,288 @@
+"""Competitor discovery (one OpenAI web-search call) and resolution to Google places."""
+import json
+import re
+from datetime import timedelta
+from difflib import SequenceMatcher
+from math import asin, cos, radians, sin, sqrt
+
+from django.conf import settings
+from django.utils import timezone
+
+from apps.ai_engine.models import AIRequest
+from apps.ai_engine.services.gateway import AIGateway
+from apps.integrations.services.places import fetch_place_details, search_text_near
+from apps.integrations.services.provider_errors import ProviderError
+from apps.market_data.models import AcquisitionTask, CompetitorEntry, CompetitorSet
+from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
+from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
+
+PROMPT_VERSION = 1
+Kind = AcquisitionTask.Kind
+Status = AcquisitionTask.Status
+OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
+
+DISCOVERY_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["search_summary", "candidates"],
+    "properties": {
+        "search_summary": {"type": "string"},
+        "candidates": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["name", "address", "website_url", "occasion", "reason", "source_urls"],
+            "properties": {
+                "name": {"type": "string"},
+                "address": {"type": "string"},
+                "website_url": {"type": ["string", "null"]},
+                "occasion": {"type": "string", "enum": OCCASIONS},
+                "reason": {"type": "string"},
+                "source_urls": {"type": "array", "items": {"type": "string"}},
+            },
+        }},
+    },
+}
+
+
+def _setting(name):
+    return settings.MARKET_DATA[name]
+
+
+def normalized_name(value):
+    return re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).strip()
+
+
+def distance_meters(lat_a, lng_a, lat_b, lng_b):
+    if None in (lat_a, lng_a, lat_b, lng_b):
+        return None
+    lat_a, lng_a, lat_b, lng_b = map(lambda v: radians(float(v)), (lat_a, lng_a, lat_b, lng_b))
+    a = sin((lat_b - lat_a) / 2) ** 2 + cos(lat_a) * cos(lat_b) * sin((lng_b - lng_a) / 2) ** 2
+    return int(2 * 6371000 * asin(sqrt(a)))
+
+
+def discovery_prompt(subject, count):
+    places = subject.places_normalized or {}
+    attributes = places.get("service_attributes") or {}
+    facts = {
+        "name": subject.name, "address": subject.address, "website_url": subject.website or None,
+        "primary_type": subject.primary_type, "types": places.get("types", []),
+        "price_level": places.get("price_level"), "rating": places.get("rating"),
+        "attributes": {key: attributes[key] for key in sorted(attributes)},
+    }
+    occasions = ", ".join(OCCASIONS)
+    return f"""You are researching local restaurant competition from a business standpoint. Use web search for current, verifiable public sources. Search the subject first, then its local market.
+
+SUBJECT
+{json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
+
+TASK
+Return the top {count} competitors to this restaurant: businesses competing for the same local customers, considering location, cuisine and dishes, price tier, service style and dining occasions. Order them from strongest competitor to weakest.
+
+For each, give the business name, full street address, official website if found (otherwise null), one occasion tag ({occasions}), a one or two sentence reason, and the source URLs you relied on. Use "direct" for the same concept and customer; the other tags for competitors that win a specific occasion or pull customers from the same area.
+
+Only include real, currently operating businesses you can support with search results. Exclude the subject itself, permanently closed businesses, caterers without a restaurant, wedding venues and anything outside the practical local market. If you are unsure whether a place is still open, leave it out."""
+
+
+# ----- discovery -----
+
+def _cached_set(subject):
+    return CompetitorSet.objects.filter(
+        subject=subject, status=CompetitorSet.Status.RESOLVED, prompt_version=PROMPT_VERSION, expires_at__gt=timezone.now(),
+    ).first()
+
+
+def run_discover(task):
+    run, subject = task.run, task.run.subject
+    if not run.force_refresh and not task.remote_job_id:
+        cached = _cached_set(subject)
+        if cached:
+            run.competitor_set = cached
+            run.save(update_fields=["competitor_set"])
+            _queue_resolve(run)
+            return Done(Status.CACHED, f"Reused competitor set from {cached.created_at:%b %d, %Y}.")
+    gateway = AIGateway()
+    if not task.remote_job_id:
+        started = gateway.submit_background(
+            discovery_prompt(subject, _setting("DISCOVERY_CANDIDATES")), task_category="structured",
+            response_schema=DISCOVERY_SCHEMA, max_output_tokens=_setting("DISCOVERY_MAX_OUTPUT_TOKENS"),
+            tools=[{"type": "web_search", "search_context_size": _setting("DISCOVERY_SEARCH_CONTEXT")}],
+            strict=False,  # matches the tested experiment (web search + non-strict JSON); output is validated here
+            organization=run.organization, restaurant=run.restaurant, user=run.initiated_by,
+        )
+        task.remote_job_id = f"{started['request_id']}|{started['response_id']}"
+        task.remote_started_at = timezone.now()
+        task.save(update_fields=["remote_job_id", "remote_started_at"])
+        return Wait(_setting("OPENAI_POLL_SECONDS"), "Searching the web for competitors.")
+    request_id, response_id = task.remote_job_id.split("|", 1)
+    try:
+        result = gateway.collect_background(request_id, response_id, response_schema=DISCOVERY_SCHEMA)
+    except Exception:
+        _clear_remote(task)  # a retry must start a new search, not re-read a failed one
+        raise
+    if result is None:
+        waited = (timezone.now() - task.remote_started_at).total_seconds() if task.remote_started_at else 0
+        if waited > _setting("OPENAI_MAX_WAIT_SECONDS"):
+            _clear_remote(task)
+            raise ProviderError("Competitor search did not finish in time.", provider="openai", retryable=True)
+        return Wait(_setting("OPENAI_POLL_SECONDS"), f"Searching the web for competitors ({int(waited)}s).")
+    tally = CostTally()
+    record = AIRequest.objects.filter(request_id=request_id).first()
+    tally.add(record.estimated_cost_usd if record else None)
+    tally.apply(task)
+    payload = result.get("structured_output")
+    if not isinstance(payload, dict):
+        _clear_remote(task)
+        raise StopTask("Competitor search returned output that was not valid JSON.")
+    competitor_set = save_competitor_set(subject, payload, result, record)
+    run.competitor_set = competitor_set
+    run.save(update_fields=["competitor_set"])
+    _queue_resolve(run)
+    return Done(Status.SUCCEEDED, f"Found {competitor_set.entries.count()} candidates.")
+
+
+def _clear_remote(task):
+    task.remote_job_id, task.remote_started_at = "", None
+    task.save(update_fields=["remote_job_id", "remote_started_at", "estimated_cost_usd", "cost_unknown"])
+
+
+def save_competitor_set(subject, payload, result, ai_record):
+    competitor_set = CompetitorSet.objects.create(
+        subject=subject, status=CompetitorSet.Status.DISCOVERED, provider=result.get("provider", ""),
+        model=result.get("model", ""), prompt_version=PROMPT_VERSION, search_summary=str(payload.get("search_summary", ""))[:4000],
+        raw_response=payload, ai_request=ai_record,
+        expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")),
+    )
+    seen = {normalized_name(subject.name)}
+    rank = 0
+    for candidate in payload.get("candidates") or []:
+        if not isinstance(candidate, dict):
+            continue
+        name = str(candidate.get("name") or "").strip()
+        key = normalized_name(name)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        rank += 1
+        occasion = candidate.get("occasion") if candidate.get("occasion") in OCCASIONS else CompetitorEntry.Occasion.DIRECT
+        website = str(candidate.get("website_url") or "")
+        CompetitorEntry.objects.create(
+            competitor_set=competitor_set, rank=rank, ai_name=name[:200], ai_address=str(candidate.get("address") or "")[:300],
+            ai_website=website[:500] if website.startswith(("http://", "https://")) else "", occasion=occasion,
+            reason=str(candidate.get("reason") or "")[:2000],
+            source_urls=[str(url)[:1000] for url in (candidate.get("source_urls") or []) if isinstance(url, str)][:10],
+        )
+    return competitor_set
+
+
+def _queue_resolve(run):
+    from apps.market_data.services.runner import add_task
+
+    add_task(run, Kind.RESOLVE, priority=6)
+
+
+# ----- resolution -----
+
+def best_match(entry, places):
+    wanted_name, wanted_address = normalized_name(entry.ai_name), normalized_name(entry.ai_address)
+    scored = []
+    for place in places:
+        display = place.get("displayName") or {}
+        name = normalized_name(display.get("text", "") if isinstance(display, dict) else str(display))
+        address = normalized_name(place.get("formattedAddress", ""))
+        name_score = SequenceMatcher(None, wanted_name, name).ratio() if wanted_name and name else 0
+        address_score = SequenceMatcher(None, wanted_address, address).ratio() if wanted_address and address else 0
+        score = name_score * 0.75 + address_score * 0.25
+        if wanted_name and name and (wanted_name in name or name in wanted_name):
+            score += 0.15
+        scored.append((score, place))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    if not scored or scored[0][0] < _setting("MATCH_THRESHOLD"):
+        return None, scored[0][0] if scored else 0
+    return scored[0][1], scored[0][0]
+
+
+def _queue_competitor_lanes(run, venue, rank):
+    from apps.market_data.services.runner import add_task
+
+    if needs_details(venue, force=run.force_refresh):
+        add_task(run, Kind.DETAILS, venue=venue, priority=50 + rank)
+    add_task(run, Kind.CRAWL, venue=venue, priority=20 + rank)
+    add_task(run, Kind.REVIEWS, venue=venue, priority=40 + rank)
+    add_task(run, Kind.SEARCH, venue=venue, priority=60 + rank)
+
+
+def run_resolve(task):
+    run = task.run
+    competitor_set = run.competitor_set
+    if competitor_set is None:
+        return Done(Status.SKIPPED, "No competitor set to resolve.")
+    subject = run.subject
+    limit = _setting("MAX_COMPETITORS")
+    tally = CostTally()
+    accepted_place_ids = set()
+    accepted = 0
+    try:
+        for entry in competitor_set.entries.order_by("rank"):
+            if entry.match_status == CompetitorEntry.MatchStatus.MATCHED and entry.venue_id:
+                if accepted < limit and entry.venue.google_place_id not in accepted_place_ids:
+                    accepted += 1
+                    accepted_place_ids.add(entry.venue.google_place_id)
+                    _queue_competitor_lanes(run, entry.venue, entry.rank)
+                continue
+            if entry.match_status not in (CompetitorEntry.MatchStatus.PENDING, CompetitorEntry.MatchStatus.ERROR):
+                continue
+            if accepted >= limit:
+                entry.match_status = CompetitorEntry.MatchStatus.NOT_NEEDED
+                entry.save(update_fields=["match_status"])
+                continue
+            query = ", ".join(part for part in (entry.ai_name, entry.ai_address) if part)
+            places, log = search_text_near(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=_setting("MAX_DISTANCE_METERS"), max_results=5)
+            tally.add_log(log)
+            match, score = best_match(entry, places)
+            entry.match_score = round(score, 3) if score else None
+            if match is None:
+                entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.NO_MATCH, "No sufficiently similar Google place."
+            elif match.get("id") == subject.google_place_id:
+                entry.match_status = CompetitorEntry.MatchStatus.IS_SUBJECT
+            elif match.get("businessStatus") != "OPERATIONAL":
+                entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.CLOSED, f"Google status: {match.get('businessStatus') or 'unknown'}"
+            elif match.get("id") in accepted_place_ids:
+                entry.match_status = CompetitorEntry.MatchStatus.DUPLICATE
+            else:
+                location = match.get("location") or {}
+                distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+                entry.distance_meters = distance
+                if distance is not None and distance > _setting("MAX_DISTANCE_METERS"):
+                    entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.TOO_FAR, f"{distance / 1000:.1f} km away"
+                else:
+                    venue = upsert_from_search(match)
+                    if not venue.website and entry.ai_website:
+                        venue.website = entry.ai_website  # cited by the discovery search; Places listed none
+                        venue.save(update_fields=["website", "updated_at"])
+                    entry.venue, entry.match_status = venue, CompetitorEntry.MatchStatus.MATCHED
+                    accepted += 1
+                    accepted_place_ids.add(venue.google_place_id)
+                    _queue_competitor_lanes(run, venue, entry.rank)
+            entry.save()
+    finally:
+        tally.apply(task)
+        task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
+    competitor_set.status, competitor_set.resolved_at = CompetitorSet.Status.RESOLVED, timezone.now()
+    competitor_set.save(update_fields=["status", "resolved_at"])
+    total = competitor_set.entries.count()
+    if accepted == 0:
+        raise StopTask(f"None of the {total} candidates matched an operating Google place.")
+    return Done(Status.SUCCEEDED, f"Kept {accepted} of {total} candidates.")
+
+
+# ----- place details -----
+
+def run_details(task):
+    venue = task.venue
+    if not needs_details(venue, force=task.run.force_refresh):
+        return Done(Status.CACHED, "Place Details still fresh.")
+    normalized, raw, fields, log = fetch_place_details(venue.google_place_id)
+    tally = CostTally()
+    tally.add_log(log)
+    tally.apply(task)
+    task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
+    apply_details(venue, normalized, raw, fields)
+    return Done(Status.SUCCEEDED, f"Status {venue.business_status or 'unknown'}.")

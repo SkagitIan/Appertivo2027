@@ -12,7 +12,7 @@ This phase establishes the platform engine only: Django project configuration, P
 
 - Do not build individual restaurant-facing AI products or product-specific workflows until the engine is complete and reviewed.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
-- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase.
+- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
 - Do not add deployment automation. Railway is a later deployment target.
 - Do not make live provider calls in tests or as part of normal site rendering.
 
@@ -28,6 +28,7 @@ This phase establishes the platform engine only: Django project configuration, P
 - `apps/activity/`: structured activity records and limited browser-event endpoint.
 - `apps/documents/`: uploaded document metadata and sourced/extracted facts.
 - `apps/admin_dashboard/`: custom Django admin operations view.
+- `apps/market_data/`: competitive-analysis data acquisition. Shared `Venue` records keyed by Google Place ID (not organization), competitor sets, reviews, crawled pages, menus and search results, plus `AcquisitionRun`/`AcquisitionTask` and the Procrastinate task in `tasks.py`. Acquisition only: analysis reads these tables and never calls a provider. Plan: `docs/COMPETITIVE_DATA_PIPELINE.md`.
 - `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
 - `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
 - `manage.py`: Django management entry point.
@@ -67,6 +68,13 @@ This phase establishes the platform engine only: Django project configuration, P
 - Tool choices are saved in `workspace.ToolSelection`. The checkout is a mock (`apps/workspace/billing.py`): it records the selection and charges nothing. Replace it with Stripe Checkout later; do not imply a purchase happened.
 - Toasts (`static/site/js/toast.js`) report background actions; Django messages render through the same region.
 
+## Market data acquisition
+
+- Start a run with `python manage.py acquire_market_data --restaurant <id>` (queues it) and run the worker with `python manage.py procrastinate worker`. `--inline` runs everything in one process for local testing. Both make paid requests.
+- Firecrawl allows at most `FIRECRAWL_MAX_ACTIVE_JOBS` (plan: 2) crawls at once; always send a crawl `limit`. Store crawl pages immediately (Firecrawl keeps results 24 hours).
+- Out-of-credit and missing-key errors block the run with a clear reason; transient errors retry with backoff; other failures are recorded as data gaps.
+- Owners never trigger acquisition directly; it is a staff tool until budgets and pricing are configured.
+
 ## Data provenance rules
 
 - Preserve raw provider payloads separately from normalized canonical fields.
@@ -105,7 +113,7 @@ This phase establishes the platform engine only: Django project configuration, P
 - Request only fields needed by the current workflow. Track requested fields and estimate costs only from configured rates.
 - Treat quota and pricing as provider/project configuration that may change. Do not copy historical free quotas into code.
 - Keep Outscraper review limits and timeouts bounded and configurable. Do not run costly enrichment as a page-render side effect.
-- Keep external enrichment user-triggered or explicitly scheduled after a future job architecture is approved.
+- Keep external enrichment user-triggered or explicitly scheduled. Long provider work runs as `market_data` jobs, never inside a web request.
 
 ## Testing requirements
 

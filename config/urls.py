@@ -7,6 +7,7 @@ from apps.workspace import pwa
 
 urlpatterns = [
     path("staff/research/", include("apps.competitive_analysis.urls")),
+    path("market-data/", include("apps.market_data.urls")),
     path("tools/restaurant-competitive-analysis/", demo_report, name="product-demo"),
     path("tools/menu-profit/", menu_profit_preview, name="menu-profit-preview"),
     path("", home, name="home"),

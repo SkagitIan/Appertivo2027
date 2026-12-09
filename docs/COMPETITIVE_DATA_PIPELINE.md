@@ -1,6 +1,8 @@
 # Competitive Analysis: Data Acquisition Pipeline Plan
 
-Status: **approved direction, not yet built.** Scope is **data acquisition only**. Analysis is out of scope here.
+Status: **built (steps 1–9), mocked tests passing; live acceptance run (step 10) not yet done.** Scope is **data acquisition only**. Analysis is out of scope here.
+
+Code: `apps/market_data/`. Run: `python manage.py acquire_market_data --restaurant <id>` then `python manage.py procrastinate worker` (or add `--inline`).
 
 ## The line between acquisition and analysis
 

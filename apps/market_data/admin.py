@@ -1,0 +1,112 @@
+from django.contrib import admin, messages
+from django.urls import reverse
+from django.utils.html import format_html
+
+from .models import (
+    AcquisitionRun, AcquisitionTask, CompetitorEntry, CompetitorSet, CrawlSnapshot, ExtractedMenu, MenuAsset,
+    MenuItem, Region, SearchResult, Venue, VenueReview, WebPage,
+)
+from .services.runner import known_spend
+
+
+class TaskInline(admin.TabularInline):
+    model = AcquisitionTask
+    extra = 0
+    can_delete = False
+    fields = ("kind", "venue", "region", "status", "attempts", "detail", "error", "estimated_cost_usd", "cost_unknown", "started_at", "finished_at")
+    readonly_fields = fields
+
+
+@admin.register(AcquisitionRun)
+class AcquisitionRunAdmin(admin.ModelAdmin):
+    list_display = ("pk", "subject", "organization", "status", "known_cost", "started_at", "finished_at")
+    list_filter = ("status",)
+    search_fields = ("subject__name", "restaurant__name")
+    readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "started_at", "finished_at", "status_link")
+    inlines = (TaskInline,)
+
+    @admin.display(description="Known cost (USD)")
+    def known_cost(self, obj):
+        return known_spend(obj)
+
+    @admin.display(description="Status JSON")
+    def status_link(self, obj):
+        return format_html('<a href="{}">Open</a>', reverse("market-data-run-status", args=[obj.pk]))
+
+
+@admin.register(AcquisitionTask)
+class AcquisitionTaskAdmin(admin.ModelAdmin):
+    list_display = ("pk", "run", "kind", "venue", "status", "attempts", "detail", "estimated_cost_usd", "cost_unknown")
+    list_filter = ("kind", "status")
+    search_fields = ("venue__name", "detail", "error")
+    actions = ("requeue",)
+
+    @admin.action(description="Requeue selected tasks that failed")
+    def requeue(self, request, queryset):
+        from .services import dispatch
+        from .services.runner import refresh_run
+
+        count = 0
+        for task in queryset.filter(status=AcquisitionTask.Status.FAILED):
+            task.status, task.attempts, task.error, task.finished_at, task.remote_job_id = AcquisitionTask.Status.QUEUED, 0, "", None, ""
+            task.save()
+            refresh_run(task.run)
+            dispatch.enqueue(task)
+            count += 1
+        self.message_user(request, f"Requeued {count} failed tasks.", messages.SUCCESS)
+
+
+class EntryInline(admin.TabularInline):
+    model = CompetitorEntry
+    extra = 0
+    can_delete = False
+    fields = ("rank", "ai_name", "ai_address", "occasion", "match_status", "match_score", "distance_meters", "venue", "reason")
+    readonly_fields = fields
+
+
+@admin.register(CompetitorSet)
+class CompetitorSetAdmin(admin.ModelAdmin):
+    list_display = ("pk", "subject", "status", "model", "created_at", "expires_at")
+    readonly_fields = ("subject", "status", "provider", "model", "prompt_version", "search_summary", "ai_request", "created_at", "resolved_at", "expires_at")
+    exclude = ("raw_response",)
+    inlines = (EntryInline,)
+
+
+@admin.register(Venue)
+class VenueAdmin(admin.ModelAdmin):
+    list_display = ("name", "city", "business_status", "website", "places_fetched_at", "reviews_fetched_at")
+    search_fields = ("name", "google_place_id", "city")
+    exclude = ("places_raw",)
+
+
+@admin.register(CrawlSnapshot)
+class CrawlSnapshotAdmin(admin.ModelAdmin):
+    list_display = ("venue", "status", "page_count", "credits_used", "started_at", "finished_at", "expires_at")
+    list_filter = ("status",)
+
+
+@admin.register(WebPage)
+class WebPageAdmin(admin.ModelAdmin):
+    list_display = ("venue", "kind", "url", "fetched_at")
+    list_filter = ("kind",)
+    search_fields = ("venue__name", "url", "title")
+
+
+class MenuItemInline(admin.TabularInline):
+    model = MenuItem
+    extra = 0
+    fields = ("category", "name", "price_text", "price_min", "price_max", "source_kind", "source_url")
+    readonly_fields = fields
+
+
+@admin.register(ExtractedMenu)
+class ExtractedMenuAdmin(admin.ModelAdmin):
+    list_display = ("venue", "status", "model", "extracted_at")
+    list_filter = ("status",)
+    inlines = (MenuItemInline,)
+
+
+admin.site.register(MenuAsset, list_display=("venue", "status", "content_type", "byte_size", "source_url"), list_filter=("status",))
+admin.site.register(VenueReview, list_display=("venue", "rating", "published_at"), search_fields=("venue__name",))
+admin.site.register(SearchResult, list_display=("venue", "region", "engine", "query", "position", "title"), list_filter=("engine",))
+admin.site.register(Region, list_display=("city", "region", "last_fetched_at"))
