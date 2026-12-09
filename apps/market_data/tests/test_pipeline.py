@@ -424,6 +424,22 @@ class WebhookAndStatusTests(PipelineTestCase):
         self.assertEqual(data["run_id"], run.pk)
         self.assertEqual(data["subject"], "Sample Kitchen")
 
+    def test_report_view_is_staff_only_and_lists_pages_and_usage(self):
+        with self.patches():
+            run = start_run(self.restaurant)
+            dispatch.drain_inline()
+        url = reverse("market-data-run-report", args=[run.pk])
+        owner = get_user_model().objects.create_user(username="owner2", password="pw")
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.user)
+        data = self.client.get(url).json()
+        subject = next(v for v in data["venues"] if v["venue"] == "Sample Kitchen")
+        self.assertTrue(subject["pages"])
+        self.assertIn("failed_urls", subject["crawl"])
+        self.assertTrue(data["competitors"])
+        self.assertIn("ai_requests", data["usage"])
+
     def test_terminal_task_is_not_run_again(self):
         with self.patches():
             run = start_run(self.restaurant)
