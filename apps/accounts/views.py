@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
@@ -7,6 +8,18 @@ from .forms import LoginForm, SignupForm
 
 def home(request):
     return render(request, "home.html")
+
+
+def about(request):
+    return render(request, "site/about.html")
+
+
+def privacy(request):
+    return render(request, "site/privacy.html", {"contact_email": settings.CONTACT_EMAIL})
+
+
+def terms(request):
+    return render(request, "site/terms.html", {"contact_email": settings.CONTACT_EMAIL})
 
 
 class AppLoginView(LoginView):

@@ -1,0 +1,43 @@
+{% extends "site/base.html" %}
+{% block title %}Terms &amp; conditions | Appertivo{% endblock %}
+{% block description %}The terms that apply when you use Appertivo.{% endblock %}
+{% block content %}
+<main class="legal-page">
+  <h1>Terms &amp; conditions</h1>
+  <p class="legal-meta">Last updated: December 9, 2026</p>
+  <p class="legal-note">These terms are a plain-language draft and have not yet been reviewed by an attorney.</p>
+
+  <h2>Using Appertivo</h2>
+  <p>By creating an account or using Appertivo you agree to these terms. You must provide accurate information, keep your password secure, and be authorized to act for the restaurant you add. You are responsible for activity under your account.</p>
+
+  <h2>Acceptable use</h2>
+  <ul>
+    <li>Do not misuse the service, attempt to access other accounts or data, or interfere with its operation.</li>
+    <li>Do not use automated means to scrape or overload the service.</li>
+    <li>Do not claim a restaurant that you are not authorized to represent.</li>
+  </ul>
+
+  <h2>Early access and tools</h2>
+  <p>Appertivo is in early access. Tools marked “Coming soon” are not yet available, and pricing shown on the site is planned pricing, not an offer. At this time the service does not collect payment, and selecting a tool does not create a purchase. Features may change or be removed.</p>
+
+  <h2>Data and AI-generated content</h2>
+  <p>Information in Appertivo comes from third-party sources such as Google Places, from documents you provide, and from AI models. It may be incomplete, out of date, or wrong. AI-generated output is a suggestion, not professional, financial, legal, or tax advice. You are responsible for decisions you make using it. Third-party data remains subject to its providers' terms.</p>
+
+  <h2>Your content</h2>
+  <p>You keep ownership of what you submit. You give us permission to store and process it to operate the service for you, as described in our <a href="{% url 'privacy' %}">privacy policy</a>.</p>
+
+  <h2>Our property</h2>
+  <p>The Appertivo name, site, and software belong to us or our licensors. These terms do not give you rights to them beyond using the service.</p>
+
+  <h2>Disclaimers and liability</h2>
+  <p>The service is provided “as is” and “as available,” without warranties of any kind to the extent permitted by law. To the extent permitted by law, Appertivo is not liable for indirect or consequential damages, or lost profits, arising from your use of the service.</p>
+
+  <h2>Suspension and termination</h2>
+  <p>You may stop using Appertivo at any time. We may suspend or end access if these terms are violated or to protect the service.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms and will change the date above when we do. Continuing to use the service after a change means you accept it.</p>
+
+  {% if contact_email %}<h2>Contact</h2><p>Questions about these terms: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>{% endif %}
+</main>
+{% endblock %}

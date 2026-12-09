@@ -25,6 +25,11 @@
       </div>
     </header>
     {% block content %}{% endblock %}
+    <footer class="site-footer">
+      <a href="{% url 'home' %}" class="brand wordmark">appertivo<span class="wordmark-spark">✦</span></a>
+      <nav aria-label="Footer"><a href="{% url 'about' %}">About us</a><a href="{% url 'privacy' %}">Privacy policy</a><a href="{% url 'terms' %}">Terms &amp; conditions</a></nav>
+      <p>&copy; {% now "Y" %} Appertivo. Restaurant intelligence for independent owners.</p>
+    </footer>
   </div>
   {% endblock %}
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
