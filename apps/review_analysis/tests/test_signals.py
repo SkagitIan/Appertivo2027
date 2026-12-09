@@ -1,14 +1,12 @@
 import copy
 from datetime import timedelta
 
-from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.accounts.models import Organization
-from apps.competitive_analysis.models import AnalysisRun, ResearchJob, ReviewExtraction, ReviewSignal
-from apps.competitive_analysis.services import review_signals as rs
-from apps.restaurants.models import Restaurant, Review
+from apps.review_analysis.models import ReviewAnalysisRun, ReviewExtraction, ReviewSignal
+from apps.review_analysis.services import signals as rs
+from apps.market_data.models import Venue, VenueReview
 
 MENU = ["Crab Cakes", "Fish Tacos"]
 
@@ -48,14 +46,12 @@ class SchemaTests(TestCase):
 
 class ExtractionTestCase(TestCase):
     def setUp(self):
-        user = get_user_model().objects.create_user(username="staff", password="x", is_staff=True)
-        org = Organization.objects.create(name="Org", slug="org")
-        self.restaurant = Restaurant.objects.create(organization=org, name="Subject", city="Mount Vernon", created_by=user)
-        job = ResearchJob.objects.create(subject=self.restaurant)
-        self.run = AnalysisRun.objects.create(research_job=job, subject=self.restaurant)
+        self.venue = Venue.objects.create(google_place_id="subject-place", name="Subject")
+        self.restaurant = self.venue  # extractor tests treat the subject venue as the restaurant
+        self.run = ReviewAnalysisRun.objects.create(subject=self.venue)
         now = timezone.now()
-        self.r1 = Review.objects.create(restaurant=self.restaurant, provider="outscraper", external_id="a", text="The crab cakes were crisp. We waited 40 minutes.", published_at=now - timedelta(days=3))
-        self.r2 = Review.objects.create(restaurant=self.restaurant, provider="outscraper", external_id="b", text="Great place.", published_at=now - timedelta(days=2))
+        self.r1 = VenueReview.objects.create(venue=self.venue, provider="outscraper", external_id="a", text="The crab cakes were crisp. We waited 40 minutes.", published_at=now - timedelta(days=3))
+        self.r2 = VenueReview.objects.create(venue=self.venue, provider="outscraper", external_id="b", text="Great place.", published_at=now - timedelta(days=2))
 
 
 class ValidateBatchTests(ExtractionTestCase):
@@ -121,7 +117,7 @@ class ExtractForReviewsTests(ExtractionTestCase):
             ids = [item["review_id"] for item in json.loads(prompt)["reviews"]]
             out = []
             for review_id in ids:
-                review = Review.objects.get(pk=review_id)
+                review = VenueReview.objects.get(pk=review_id)
                 out.append(record(self.restaurant, review, [signal()] if review.pk == self.r1.pk else []))
             return {"reviews": out}
         return call
@@ -146,7 +142,7 @@ class ExtractForReviewsTests(ExtractionTestCase):
     def test_identical_review_is_never_sent_again_in_a_later_run(self):
         calls = []
         self.run_extract(calls)
-        later = AnalysisRun.objects.create(research_job=self.run.research_job, subject=self.restaurant)
+        later = ReviewAnalysisRun.objects.create(subject=self.venue)
         totals = self.run_extract(calls, run=later)
         self.assertEqual((len(calls), totals["reused"]), (1, 2))
         self.assertEqual(ReviewSignal.objects.filter(run=later).count(), 1)
@@ -156,7 +152,7 @@ class ExtractForReviewsTests(ExtractionTestCase):
         self.run_extract(calls)
         self.r2.text = "Great place. Loved the fish tacos."
         self.r2.save()
-        later = AnalysisRun.objects.create(research_job=self.run.research_job, subject=self.restaurant)
+        later = ReviewAnalysisRun.objects.create(subject=self.venue)
         self.run_extract(calls, run=later)
         self.assertEqual(len(calls), 2)
 
@@ -176,7 +172,7 @@ class ExtractForReviewsTests(ExtractionTestCase):
         self.assertEqual(ReviewExtraction.objects.filter(run=self.run).count(), 2)
 
     def test_reviews_without_text_are_skipped(self):
-        blank = Review.objects.create(restaurant=self.restaurant, provider="outscraper", external_id="c", text="  ", published_at=timezone.now())
+        blank = VenueReview.objects.create(venue=self.venue, provider="outscraper", external_id="c", text="  ", published_at=timezone.now())
         calls = []
         rs.extract_for_reviews(self.run, self.restaurant, [blank], MENU, extractor=self.extractor(calls))
         self.assertEqual(calls, [])

@@ -11,9 +11,9 @@ from statistics import median
 
 from django.conf import settings
 
-from apps.competitive_analysis.models import MarketReviewReport, RestaurantReviewSummary
-from apps.competitive_analysis.services.costs import reserve_ai_budget
-from apps.competitive_analysis.services.prompts import PROMPT_VERSIONS, REVIEW_MARKET_SYSTEM
+from apps.review_analysis.models import MarketReport, VenueReviewSummary
+from apps.review_analysis.prompts import PROMPT_VERSIONS, REVIEW_MARKET_SYSTEM
+from apps.review_analysis.services.budget import reserve_ai_call
 
 SCHEMA_VERSION = "1.0"
 PROMPT_VERSION = PROMPT_VERSIONS["review_market"]
@@ -99,44 +99,44 @@ def _position(subject_rate, competitor_median, competitor_count):
 
 def compute_market_facts(run):
     """Return (facts, coverage). Each restaurant counts once; rates are compared, not pooled counts."""
-    summaries = list(RestaurantReviewSummary.objects.filter(run=run).select_related("restaurant"))
-    subject = next((s for s in summaries if s.restaurant_id == run.subject_id), None)
+    summaries = list(VenueReviewSummary.objects.filter(run=run).select_related("venue"))
+    subject = next((s for s in summaries if s.venue_id == run.subject_id), None)
     if subject is None:
         raise MarketReportError("The subject has no review summary.")
-    competitors = [s for s in summaries if s.restaurant_id != run.subject_id and s.reviews_analyzed > 0]
+    competitors = [s for s in summaries if s.venue_id != run.subject_id and s.reviews_analyzed > 0]
     if not competitors or subject.reviews_analyzed == 0:
         raise MarketReportError("Market comparison needs analyzed reviews for the subject and at least one competitor.")
     compared = [subject] + competitors
-    collected = {s.restaurant_id: _collect(s.payload) for s in compared}
+    collected = {s.venue_id: _collect(s.payload) for s in compared}
     keys = sorted({key for rows in collected.values() for key in rows})
-    coverage = {str(s.restaurant_id): dict(s.payload["review_coverage"], name=s.restaurant.name, role=s.role) for s in compared}
-    sampled = {str(s.restaurant_id) for s in compared if s.payload["review_coverage"]["sampled_or_capped"] is True}
+    coverage = {str(s.venue_id): dict(s.payload["review_coverage"], name=s.venue.name, role=s.role) for s in compared}
+    sampled = {str(s.venue_id) for s in compared if s.payload["review_coverage"]["sampled_or_capped"] is True}
     facts = []
     for key in keys:
-        rates = {s.restaurant_id: (collected[s.restaurant_id].get(key) or {}).get("mention_rate") or 0.0 for s in compared}
-        competitor_rates = [rates[s.restaurant_id] for s in competitors]
-        supporting = [s for s in competitors if key in collected[s.restaurant_id]]
-        subject_row = collected[subject.restaurant_id].get(key)
-        total_reviews = sum(len(collected[s.restaurant_id][key]["review_ids"]) for s in supporting) + (len(subject_row["review_ids"]) if subject_row else 0)
+        rates = {s.venue_id: (collected[s.venue_id].get(key) or {}).get("mention_rate") or 0.0 for s in compared}
+        competitor_rates = [rates[s.venue_id] for s in competitors]
+        supporting = [s for s in competitors if key in collected[s.venue_id]]
+        subject_row = collected[subject.venue_id].get(key)
+        total_reviews = sum(len(collected[s.venue_id][key]["review_ids"]) for s in supporting) + (len(subject_row["review_ids"]) if subject_row else 0)
         if total_reviews < settings.REVIEW_MARKET_MIN_REVIEWS:
             continue
-        sample = next((collected[s.restaurant_id][key] for s in supporting), subject_row)
+        sample = next((collected[s.venue_id][key] for s in supporting), subject_row)
         facts.append({
             "kind": key[0], "name": key[1], "topic": sample["topic"], "stance": sample["stance"],
             "label": sample.get("label") or sample.get("dish") or key[1],
             "pattern": pattern_label(len(supporting)),
             "competitors_compared": len(competitors), "competitors_supporting": len(supporting),
-            "restaurants_supporting": [str(s.restaurant_id) for s in supporting],
-            "competitor_distinct_reviews": sum(len(collected[s.restaurant_id][key]["review_ids"]) for s in supporting),
+            "restaurants_supporting": [str(s.venue_id) for s in supporting],
+            "competitor_distinct_reviews": sum(len(collected[s.venue_id][key]["review_ids"]) for s in supporting),
             "subject_distinct_reviews": len(subject_row["review_ids"]) if subject_row else 0,
-            "subject_rate": rates[subject.restaurant_id], "competitor_median_rate": round(median(competitor_rates), 4),
+            "subject_rate": rates[subject.venue_id], "competitor_median_rate": round(median(competitor_rates), 4),
             "competitor_min_rate": min(competitor_rates), "competitor_max_rate": max(competitor_rates),
-            "subject_position": _position(rates[subject.restaurant_id], median(competitor_rates), len(supporting)),
-            "sampled_restaurants": sorted(sampled & ({str(s.restaurant_id) for s in supporting} | ({str(subject.restaurant_id)} if subject_row else set()))),
+            "subject_position": _position(rates[subject.venue_id], median(competitor_rates), len(supporting)),
+            "sampled_restaurants": sorted(sampled & ({str(s.venue_id) for s in supporting} | ({str(subject.venue_id)} if subject_row else set()))),
             "restaurant_rates": {str(rid): rate for rid, rate in rates.items()},
-            "review_ids_by_restaurant": {str(s.restaurant_id): collected[s.restaurant_id][key]["review_ids"] for s in supporting},
+            "review_ids_by_restaurant": {str(s.venue_id): collected[s.venue_id][key]["review_ids"] for s in supporting},
             "subject_review_ids": subject_row["review_ids"] if subject_row else [],
-            "examples": [q for s in supporting for q in collected[s.restaurant_id][key]["evidence"]][:3] or (subject_row["evidence"][:3] if subject_row else []),
+            "examples": [q for s in supporting for q in collected[s.venue_id][key]["evidence"]][:3] or (subject_row["evidence"][:3] if subject_row else []),
         })
     facts.sort(key=lambda f: (-f["competitors_supporting"], -f["competitor_distinct_reviews"], f["kind"], f["name"]))
     facts = facts[:settings.REVIEW_MARKET_MAX_FACTS]
@@ -162,10 +162,10 @@ def _prompt(run, facts, coverage):
 def _gateway_call(run):
     def call(prompt):
         from apps.ai_engine.services.gateway import AIGateway
-        reserve_ai_budget(run.research_job, prompt)
+        reserve_ai_call(run)
         result = AIGateway().generate(
             prompt, task_category="structured", system_instruction=REVIEW_MARKET_SYSTEM, response_schema=MARKET_SCHEMA,
-            provider=run.configuration.get("review_provider", "openai"), restaurant=run.subject,
+            provider=run.review_provider or "openai", organization=run.organization, user=run.initiated_by,
             max_output_tokens=settings.REVIEW_EXTRACTION_MAX_OUTPUT_TOKENS)
         output = result.get("structured_output")
         if not isinstance(output, dict):
@@ -245,6 +245,6 @@ def build_market_report(run, *, extractor=None):
         "competitor_count": len(coverage) - 1, "coverage": coverage,
         "market_findings": findings, "subject_opportunities": opportunities,
     }
-    report, _ = MarketReviewReport.objects.update_or_create(
+    report, _ = MarketReport.objects.update_or_create(
         run=run, defaults={"facts": facts, "payload": payload, "rejected_findings": rejected, "adjusted_findings": adjusted})
     return report

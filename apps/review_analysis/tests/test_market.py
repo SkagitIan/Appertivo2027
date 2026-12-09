@@ -2,11 +2,9 @@ import copy
 
 from django.test import TestCase, override_settings
 
-from apps.accounts.models import Organization
-from apps.competitive_analysis.models import AnalysisRun, MarketReviewReport, ResearchJob, RestaurantReviewSummary
-from apps.competitive_analysis.services import review_market as rm
-from apps.restaurants.models import Restaurant
-from django.contrib.auth import get_user_model
+from apps.review_analysis.models import MarketReport, ReviewAnalysisRun, VenueReviewSummary
+from apps.review_analysis.services import market as rm
+from apps.market_data.models import Venue
 
 
 def summary_payload(analyzed, *, experience=(), dishes=(), requests=(), sampled=False):
@@ -24,15 +22,12 @@ def summary_payload(analyzed, *, experience=(), dishes=(), requests=(), sampled=
 
 class MarketTestCase(TestCase):
     def setUp(self):
-        user = get_user_model().objects.create_user(username="staff", password="x", is_staff=True)
-        self.org = Organization.objects.create(name="Org", slug="org")
-        self.user = user
         self.subject = self.restaurant("Subject")
-        self.run = AnalysisRun.objects.create(research_job=ResearchJob.objects.create(subject=self.subject), subject=self.subject)
+        self.run = ReviewAnalysisRun.objects.create(subject=self.subject)
         self.next_id = 0
 
     def restaurant(self, name):
-        return Restaurant.objects.create(organization=self.org, name=name, created_by=self.user)
+        return Venue.objects.create(google_place_id=f"place-{name}-{Venue.objects.count()}", name=name)
 
     def ids(self, count):
         out = [str(self.next_id + i) for i in range(count)]
@@ -40,7 +35,7 @@ class MarketTestCase(TestCase):
         return out
 
     def add(self, restaurant, analyzed, role="competitor", **kwargs):
-        return RestaurantReviewSummary.objects.create(run=self.run, restaurant=restaurant, role=role, reviews_analyzed=analyzed, payload=summary_payload(analyzed, **kwargs))
+        return VenueReviewSummary.objects.create(run=self.run, venue=restaurant, role=role, reviews_analyzed=analyzed, payload=summary_payload(analyzed, **kwargs))
 
     def competitors(self, count, with_wait=0, analyzed=10, **kwargs):
         rows = []
@@ -59,10 +54,10 @@ class FactTests(MarketTestCase):
         self.add(self.subject, 10, role="subject")
         self.competitors(6, with_wait=3)
         self.assertEqual(self.wait_fact()["pattern"], "recurring_market_pattern")
-        RestaurantReviewSummary.objects.filter(run=self.run).exclude(restaurant=self.subject).delete()
+        VenueReviewSummary.objects.filter(run=self.run).exclude(venue=self.subject).delete()
         self.competitors(5, with_wait=2)
         self.assertEqual(self.wait_fact()["pattern"], "early_signal")
-        RestaurantReviewSummary.objects.filter(run=self.run).exclude(restaurant=self.subject).delete()
+        VenueReviewSummary.objects.filter(run=self.run).exclude(venue=self.subject).delete()
         self.competitors(5, with_wait=1)
         with override_settings(REVIEW_MARKET_MIN_REVIEWS=2):
             self.assertEqual(self.wait_fact()["pattern"], "single_restaurant")
@@ -101,7 +96,7 @@ class FactTests(MarketTestCase):
         self.add(self.subject, 10, role="subject")
         sampled = self.competitors(1, with_wait=1, sampled=True)[0]
         self.competitors(1, with_wait=1)
-        self.assertEqual(self.wait_fact()["sampled_restaurants"], [str(sampled.restaurant_id)])
+        self.assertEqual(self.wait_fact()["sampled_restaurants"], [str(sampled.venue_id)])
 
     def test_single_review_signals_are_ignored(self):
         self.add(self.subject, 10, role="subject")
@@ -214,7 +209,7 @@ class BuildReportTests(MarketTestCase):
 
         report = rm.build_market_report(self.run, extractor=extractor)
         rm.build_market_report(self.run, extractor=extractor)
-        self.assertEqual(MarketReviewReport.objects.filter(run=self.run).count(), 1)
+        self.assertEqual(MarketReport.objects.filter(run=self.run).count(), 1)
         self.assertEqual(report.payload["competitor_count"], 4)
         self.assertEqual(report.payload["market_findings"][0]["pattern"], "recurring_market_pattern")
         self.assertNotIn("review_ids_by_restaurant", prompts[0])

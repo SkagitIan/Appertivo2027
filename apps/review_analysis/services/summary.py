@@ -9,7 +9,7 @@ from datetime import datetime, time, timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from apps.competitive_analysis.models import RestaurantReviewSummary, ReviewAcquisition, ReviewExtraction, ReviewSignal
+from apps.review_analysis.models import ReviewExtraction, ReviewSignal, VenueReviewSummary
 
 SCHEMA_VERSION = "1.0"
 MAX_EVIDENCE_PER_FINDING = 3
@@ -116,7 +116,7 @@ def _keys_for_signal(signal):
 
 def emerging_changes(run, reviews, signals):
     """Compare mention rates between the earlier and later half of the run window."""
-    start, end = run.review_start, run.review_end
+    start, end = run.period_start, run.period_end
     if not start or not end or end <= start:
         return []
     midpoint = datetime.combine(start + (end - start) / 2, time.min, tzinfo=timezone.get_current_timezone()) if (end - start).days else None
@@ -148,9 +148,11 @@ def emerging_changes(run, reviews, signals):
     return sorted(changes, key=lambda item: (-abs(item["later_rate"] - item["earlier_rate"]), item["kind"], item["name"]))
 
 
-def _coverage(restaurant, reviews, window_reviews, reviews_available):
-    acquisition = ReviewAcquisition.objects.filter(restaurant=restaurant).order_by("-created_at").first()
-    limit_reached = bool(acquisition and acquisition.collection_limit and acquisition.reviews_retrieved >= acquisition.collection_limit)
+def _coverage(venue, reviews, window_reviews, reviews_available):
+    """Coverage of what was analyzed. The provider reports no total, so reviews_available stays null unless given."""
+    from django.conf import settings as django_settings
+    limit = django_settings.MARKET_DATA["REVIEW_LIMIT"]
+    limit_reached = bool(limit) and window_reviews >= limit
     analyzed = len(reviews)
     if reviews_available is None:
         sampled = True if limit_reached else None
@@ -160,31 +162,31 @@ def _coverage(restaurant, reviews, window_reviews, reviews_available):
         "reviews_available": reviews_available, "reviews_in_window": window_reviews, "reviews_analyzed": analyzed,
         "reviews_with_signals": len({r.pk for r in reviews if r.signals_in_run}),
         "sampled_or_capped": sampled, "collection_limit_reached": limit_reached,
-        "note": "reviews_available is unknown unless the provider reported a total." if reviews_available is None else "",
+        "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set." if reviews_available is None else "",
     }
 
 
-def build_restaurant_summary(run, restaurant, *, role, window_reviews=None, reviews_available=None):
+def build_venue_summary(run, venue, *, role, window_reviews=None, reviews_available=None):
     """Calculate and save the summary for one restaurant. Returns the saved row."""
-    extractions = ReviewExtraction.objects.filter(run=run, review__restaurant=restaurant).select_related("review")
+    extractions = ReviewExtraction.objects.filter(run=run, review__venue=venue).select_related("review")
     reviews = [row.review for row in extractions]
-    signals = list(ReviewSignal.objects.filter(run=run, review__restaurant=restaurant).order_by("review_id", "pk"))
+    signals = list(ReviewSignal.objects.filter(run=run, review__venue=venue).order_by("review_id", "pk"))
     with_signals = {s.review_id for s in signals}
     for review in reviews:
         review.signals_in_run = review.pk in with_signals
     analyzed = len(reviews)
     payload = {
-        "schema_version": SCHEMA_VERSION, "restaurant_id": str(restaurant.pk), "role": role,
-        "period_start": run.review_start.isoformat() if run.review_start else None,
-        "period_end": run.review_end.isoformat() if run.review_end else None,
-        "review_coverage": _coverage(restaurant, reviews, window_reviews if window_reviews is not None else analyzed, reviews_available),
+        "schema_version": SCHEMA_VERSION, "restaurant_id": str(venue.pk), "role": role,
+        "period_start": run.period_start.isoformat() if run.period_start else None,
+        "period_end": run.period_end.isoformat() if run.period_end else None,
+        "review_coverage": _coverage(venue, reviews, window_reviews if window_reviews is not None else analyzed, reviews_available),
         "dish_findings": dish_findings(signals, analyzed), "experience_findings": experience_findings(signals, analyzed),
         "occasions": occasion_findings(signals, analyzed), "explicit_requests": explicit_requests(signals, analyzed),
         "emerging_changes": emerging_changes(run, reviews, signals),
     }
-    summary, _ = RestaurantReviewSummary.objects.update_or_create(
-        run=run, restaurant=restaurant,
-        defaults={"role": role, "period_start": run.review_start, "period_end": run.review_end,
+    summary, _ = VenueReviewSummary.objects.update_or_create(
+        run=run, venue=venue,
+        defaults={"role": role, "period_start": run.period_start, "period_end": run.period_end,
                   "reviews_analyzed": analyzed, "payload": payload},
     )
     return summary

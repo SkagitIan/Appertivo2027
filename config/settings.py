@@ -37,7 +37,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig",
     "procrastinate.contrib.django",
 ]
@@ -159,6 +159,7 @@ REVIEW_RECURRING_MIN_RESTAURANTS = int(os.getenv("REVIEW_RECURRING_MIN_RESTAURAN
 REVIEW_EARLY_SIGNAL_MIN_RESTAURANTS = int(os.getenv("REVIEW_EARLY_SIGNAL_MIN_RESTAURANTS", "2"))
 REVIEW_MARKET_MIN_REVIEWS = int(os.getenv("REVIEW_MARKET_MIN_REVIEWS", "2"))
 REVIEW_MARKET_MAX_FACTS = int(os.getenv("REVIEW_MARKET_MAX_FACTS", "40"))
+REVIEW_ANALYSIS_MAX_AI_CALLS = int(os.getenv("REVIEW_ANALYSIS_MAX_AI_CALLS", "60"))
 RESEARCH_MAX_CANDIDATES = int(os.getenv("RESEARCH_MAX_CANDIDATES", "30"))
 RESEARCH_MAX_COMPETITORS = int(os.getenv("RESEARCH_MAX_COMPETITORS", "8"))
 RESEARCH_MAX_DISCOVERY_DISTANCE_METERS = int(os.getenv("RESEARCH_MAX_DISCOVERY_DISTANCE_METERS", "30000"))

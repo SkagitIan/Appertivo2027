@@ -10,9 +10,9 @@ import re
 from django.conf import settings
 from django.db import transaction
 
-from apps.competitive_analysis.models import ReviewExtraction, ReviewSignal
-from apps.competitive_analysis.services.costs import reserve_ai_budget
-from apps.competitive_analysis.services.prompts import PROMPT_VERSIONS, REVIEW_SIGNALS_SYSTEM
+from apps.review_analysis.models import ReviewExtraction, ReviewSignal
+from apps.review_analysis.prompts import PROMPT_VERSIONS, REVIEW_SIGNALS_SYSTEM
+from apps.review_analysis.services.budget import reserve_ai_call
 
 SCHEMA_VERSION = "1.0"
 PROMPT_VERSION = PROMPT_VERSIONS["review_signals"]
@@ -174,22 +174,22 @@ def _reuse_prior_extraction(run, review, digest):
     return True
 
 
-def _prompt(restaurant, batch, menu_names):
+def _prompt(venue, batch, menu_names):
     items = [{"review_id": str(review.pk), "review_date": review.published_at.date().isoformat() if review.published_at else None,
               "rating": float(review.rating) if review.rating is not None else None,
               "text": review.text.strip()[:MAX_REVIEW_CHARS]} for review in batch]
-    return json.dumps({"restaurant_id": str(restaurant.pk), "schema_version": SCHEMA_VERSION,
+    return json.dumps({"restaurant_id": str(venue.pk), "schema_version": SCHEMA_VERSION,
                        "menu_items": sorted(set(menu_names))[:MAX_MENU_NAMES], "reviews": items}, ensure_ascii=False)
 
 
-def _gateway_extractor(run, restaurant):
+def _gateway_extractor(run):
     def call(prompt):
         from apps.ai_engine.services.gateway import AIGateway
-        reserve_ai_budget(run.research_job, prompt)
+        reserve_ai_call(run)
         result = AIGateway().generate(
             prompt, task_category="structured", system_instruction=REVIEW_SIGNALS_SYSTEM,
-            response_schema=REVIEW_SIGNALS_SCHEMA, provider=run.configuration.get("review_provider", "openai"),
-            restaurant=restaurant, max_output_tokens=settings.REVIEW_EXTRACTION_MAX_OUTPUT_TOKENS,
+            response_schema=REVIEW_SIGNALS_SCHEMA, provider=run.review_provider or "openai",
+            organization=run.organization, user=run.initiated_by, max_output_tokens=settings.REVIEW_EXTRACTION_MAX_OUTPUT_TOKENS,
         )
         output = result.get("structured_output")
         if not isinstance(output, dict):
@@ -198,7 +198,7 @@ def _gateway_extractor(run, restaurant):
     return call
 
 
-def extract_for_reviews(run, restaurant, reviews, menu_names, *, extractor=None, batch_size=None):
+def extract_for_reviews(run, venue, reviews, menu_names, *, extractor=None, batch_size=None):
     """Extract and save signals for text-bearing reviews. Returns counts.
 
     Reviews already extracted in this run (same input) are skipped, and identical
@@ -219,12 +219,12 @@ def extract_for_reviews(run, restaurant, reviews, menu_names, *, extractor=None,
         pending.append((review, digest))
     if not pending:
         return totals
-    call = extractor or _gateway_extractor(run, restaurant)
+    call = extractor or _gateway_extractor(run)
     for start in range(0, len(pending), batch_size):
         chunk = pending[start:start + batch_size]
         batch = [review for review, _ in chunk]
-        payload = call(_prompt(restaurant, batch, menu_names))
-        clean, dropped = validate_batch(payload, batch, restaurant.pk, menu_names)
+        payload = call(_prompt(venue, batch, menu_names))
+        clean, dropped = validate_batch(payload, batch, venue.pk, menu_names)
         for review, digest in chunk:
             _save(run, review, digest, clean[review.pk], dropped[review.pk])
             totals["signals"] += len(clean[review.pk])

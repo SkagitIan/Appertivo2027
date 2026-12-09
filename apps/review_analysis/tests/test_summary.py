@@ -1,27 +1,27 @@
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.competitive_analysis.models import ReviewAcquisition, ReviewExtraction, ReviewSignal
-from apps.competitive_analysis.services.review_summary import build_restaurant_summary
-from apps.competitive_analysis.models import AnalysisRun
-from apps.competitive_analysis.test_review_signals import ExtractionTestCase
-from apps.restaurants.models import Restaurant, Review
+from apps.review_analysis.models import ReviewAnalysisRun, ReviewExtraction, ReviewSignal
+from apps.review_analysis.services.summary import build_venue_summary
+from apps.review_analysis.tests.test_signals import ExtractionTestCase
+from apps.market_data.models import Venue, VenueReview
 
 
 class SummaryTestCase(ExtractionTestCase):
     def setUp(self):
         super().setUp()
-        self.run.review_start = date(2026, 9, 10)
-        self.run.review_end = date(2026, 12, 9)
+        self.run.period_start = date(2026, 9, 10)
+        self.run.period_end = date(2026, 12, 9)
         self.run.save()
         self.count = 0
 
     def add_review(self, day, signals=(), text="text"):
         self.count += 1
         when = timezone.make_aware(datetime(2026, 9, 10) + timedelta(days=day))
-        review = Review.objects.create(restaurant=self.restaurant, provider="outscraper", external_id=f"x{self.count}", text=text, published_at=when)
+        review = VenueReview.objects.create(venue=self.venue, provider="outscraper", external_id=f"x{self.count}", text=text, published_at=when)
         ReviewExtraction.objects.create(run=self.run, review=review, schema_version="1.0", prompt_version="v", input_hash="h", signal_count=len(signals))
         for item in signals:
             fields = {"topic": "dish", "target": "", "normalized_target": "", "sentiment": "positive", "stance": "praise", "occasion": "not_stated", "evidence": "q"}
@@ -30,13 +30,13 @@ class SummaryTestCase(ExtractionTestCase):
         return review
 
     def summarize(self, **kwargs):
-        return build_restaurant_summary(self.run, self.restaurant, role="subject", **kwargs).payload
+        return build_venue_summary(self.run, self.venue, role="subject", **kwargs).payload
 
 
 class AggregateTests(SummaryTestCase):
     def setUp(self):
         super().setUp()
-        Review.objects.all().delete()
+        VenueReview.objects.all().delete()
         ReviewExtraction.objects.all().delete()
 
     def test_counts_are_distinct_reviews_not_signals(self):
@@ -89,12 +89,12 @@ class AggregateTests(SummaryTestCase):
 
     def test_other_restaurants_and_runs_are_not_mixed_in(self):
         self.add_review(5, [{"normalized_target": "Crab Cakes"}])
-        other = Restaurant.objects.create(organization=self.restaurant.organization, name="Other", created_by=self.restaurant.created_by)
-        review = Review.objects.create(restaurant=other, provider="outscraper", external_id="o1", text="t", published_at=timezone.now())
+        other = Venue.objects.create(google_place_id="other-place", name="Other")
+        review = VenueReview.objects.create(venue=other, provider="outscraper", external_id="o1", text="t", published_at=timezone.now())
         ReviewExtraction.objects.create(run=self.run, review=review, schema_version="1.0", prompt_version="v", input_hash="h")
         ReviewSignal.objects.create(run=self.run, review=review, topic="dish", target="x", normalized_target="Crab Cakes", sentiment="positive", stance="praise", evidence="q")
-        other_run = AnalysisRun.objects.create(research_job=self.run.research_job, subject=self.restaurant)
-        mine = Review.objects.get(restaurant=self.restaurant)
+        other_run = ReviewAnalysisRun.objects.create(subject=self.venue)
+        mine = VenueReview.objects.get(venue=self.venue)
         ReviewSignal.objects.create(run=other_run, review=mine, topic="dish", target="x", normalized_target="Crab Cakes", sentiment="positive", stance="praise", evidence="q")
         payload = self.summarize()
         self.assertEqual(payload["dish_findings"][0]["mention_count"], 1)
@@ -105,14 +105,14 @@ class AggregateTests(SummaryTestCase):
         self.summarize()
         self.add_review(6, [{"normalized_target": "Crab Cakes"}])
         self.summarize()
-        self.assertEqual(self.run.review_summaries.count(), 1)
-        self.assertEqual(self.run.review_summaries.get().payload["dish_findings"][0]["mention_count"], 2)
+        self.assertEqual(self.run.summaries.count(), 1)
+        self.assertEqual(self.run.summaries.get().payload["dish_findings"][0]["mention_count"], 2)
 
 
 class CoverageTests(SummaryTestCase):
     def setUp(self):
         super().setUp()
-        Review.objects.all().delete()
+        VenueReview.objects.all().delete()
         ReviewExtraction.objects.all().delete()
 
     def test_known_available_total_marks_sample(self):
@@ -122,8 +122,8 @@ class CoverageTests(SummaryTestCase):
 
     def test_hitting_collection_limit_is_reported_when_total_unknown(self):
         self.add_review(5)
-        ReviewAcquisition.objects.create(restaurant=self.restaurant, requested_start=date(2026, 9, 10), requested_end=date(2026, 12, 9), reviews_retrieved=100, collection_limit=100)
-        coverage = self.summarize()["review_coverage"]
+        with override_settings(MARKET_DATA={**settings.MARKET_DATA, "REVIEW_LIMIT": 1}):
+            coverage = self.summarize()["review_coverage"]
         self.assertTrue(coverage["collection_limit_reached"])
         self.assertTrue(coverage["sampled_or_capped"])
 
@@ -138,7 +138,7 @@ class CoverageTests(SummaryTestCase):
 class EmergingChangeTests(SummaryTestCase):
     def setUp(self):
         super().setUp()
-        Review.objects.all().delete()
+        VenueReview.objects.all().delete()
         ReviewExtraction.objects.all().delete()
 
     def fill(self, early_waits, late_waits, per_half=5):
