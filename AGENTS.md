@@ -10,7 +10,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 
 ## Explicit non-goals
 
-- Restaurant-facing tools are built when the product owner asks for them. A tool that is not built stays labeled "Coming soon"; `apps/workspace/tool_catalog.py` is the source of truth for what exists.
+- Tools, owner-facing or internal-only, are built when the product owner asks for them. An owner-facing tool that is not built stays labeled "Coming soon"; `apps/workspace/tool_catalog.py` is the source of truth for what exists.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
 - Do not add Celery, Redis, containers, or a separate MCP server. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
 - Railway deploys the `development` branch. Do not add other deployment automation (CI/CD pipelines, infrastructure-as-code) without asking.
@@ -44,7 +44,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 
 How to decide where new work goes. The aim is that a new tool reuses pieces instead of copying them.
 
-- **Three layers.** (1) *Acquisition* collects and stores outside data (`market_data`, `menu_acquisition`). (2) *Analysis* reads stored data and produces results (`review_analysis`, later a menu analysis app). (3) *Tools* are what owners see (`workspace`, `free_tools`, `delivery_menu`): thin pages that run analysis and present it.
+- **Three layers.** (1) *Acquisition* collects and stores outside data (`market_data`, `menu_acquisition`). (2) *Analysis* reads stored data and produces results (`review_analysis`, later a menu analysis app). (3) *Tools* are what people use: owner-facing (`workspace`, `free_tools`, `delivery_menu`) or internal staff-only tools (admin actions, management commands, `/staff/` pages). Both are thin: they run analysis and present it. Internal tools don't need a `tool_catalog.py` entry, and owners must never reach them.
 - **One analysis app per kind of analysis.** It owns its tables, has one entry function (like `run_review_analysis(run)`), and has a management command with a `--dry-run` that prints counts and planned paid calls. It never collects data and never calls a provider except through `AIGateway`.
 - **Apps don't import each other's internals.** When one analysis needs another's output, read the output tables through a small function, or put the shared thing in the data layer (for example a master ingredient list keyed by venue and menu item that both menu and review analysis read). Two analysis apps should not depend on each other.
 - **Tools don't compute.** A tool or the scorecard calls analysis and formats the result. Analysis logic (counting, matching, comparing) does not belong in views, templates or `scorecard.py` (the scorecard's keyword review topics predate this rule and should move to `review_analysis` when it is wired in).
