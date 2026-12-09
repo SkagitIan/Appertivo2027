@@ -996,6 +996,52 @@ def _league_punch(venues, me):
     return text + "."
 
 
+def _leaderboard(venues):
+    """Build a transparent prototype score from the signals already in the report."""
+    keys = ("reputation", "momentum", "attention", "visibility", "menu")
+    labels = {"reputation": "Reputation", "momentum": "Momentum", "attention": "Attention",
+              "visibility": "Visibility", "menu": "Menu strength"}
+
+    def percentile(value, values, *, inverse=False):
+        if value is None or not values:
+            return 50
+        ordered = sorted(values)
+        rank = sum(1 for item in ordered if item < value) / max(1, len(ordered) - 1)
+        return round((1 - rank if inverse else rank) * 100)
+
+    ratings = [v["rating"] for v in venues if v["rating"] is not None]
+    momentum = [v["mom"] for v in venues if v["mom"] is not None]
+    attention = [v["rev90"] for v in venues if v["rev90"] is not None]
+    visibility = [v["onl"] for v in venues if v["onl"] is not None]
+    menus = [v["items"] for v in venues if v["items"] is not None]
+    weights = {"reputation": .30, "momentum": .20, "attention": .20, "visibility": .15, "menu": .15}
+    scored = []
+    for venue in venues:
+        scores = {
+            "reputation": percentile(venue["rating"], ratings),
+            "momentum": percentile(venue["mom"], momentum),
+            "attention": percentile(venue["rev90"], attention),
+            "visibility": percentile(venue["onl"], visibility),
+            "menu": percentile(venue["items"], menus),
+        }
+        score = round(sum(scores[key] * weights[key] for key in keys))
+        strongest = max(keys, key=lambda key: scores[key])
+        weakest = min(keys, key=lambda key: scores[key])
+        scored.append({"name": venue["short"], "you": venue["you"], "score": score, "scores": scores,
+                       "strongest": labels[strongest], "weakest": labels[weakest], "rating": venue["rating"],
+                       "recent": venue["recent"], "mom": venue["mom"], "rev90": venue["rev90"],
+                       "capped": venue["capped"], "onl": venue["onl"], "items": venue["items"]})
+    scored.sort(key=lambda row: (-row["score"], not row["you"], row["name"]))
+    for index, row in enumerate(scored, 1):
+        row["rank"] = index
+        row["badge"] = "Fastest riser" if row["strongest"] == "Momentum" else "Most visible" if row["strongest"] == "Visibility" else "Menu leader" if row["strongest"] == "Menu strength" else "Reputation leader" if row["strongest"] == "Reputation" and index == 1 else ""
+        row["score_bars"] = [row["scores"][key] for key in keys]
+    mine = next(row for row in scored if row["you"])
+    return {"rows": scored, "you": mine, "labels": [labels[key] for key in keys],
+            "headline": f"You rank {_ord(mine['rank'])} of {len(scored)} overall — strongest on {mine['strongest'].lower()}, with the clearest opportunity in {mine['weakest'].lower()}.",
+            "method": "Overall score combines reputation, momentum, local attention, online visibility, and menu strength. Scores are relative to this competitor set."}
+
+
 def _momentum_punch(venues, me):
     up = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] > 0.05]
     down = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] < -0.05]
@@ -1200,6 +1246,7 @@ def build(data, sort="rating"):
     calendar = _calendar(data.get("region"), venues, me, start, end)
     rhythm = _rhythm(venues, me, end)
     heads, league = _league(venues, sort)
+    leaderboard = _leaderboard(venues)
     region = data.get("region")
     capped = [v["short"] for v in venues if v["capped"]]
     no_reviews = [v["short"] for v in venues if v["rev90"] is None]
@@ -1218,6 +1265,7 @@ def build(data, sort="rating"):
                         + (f", pricier on {len(pricier)}" if pricier else "") + ".") if board else "",
         "momentum": _momentum(venues), "momentum_punch": _momentum_punch(venues, me),
         "league_punch": _league_punch(venues, me),
+        "leaderboard": leaderboard,
         "rhythm": rhythm,
         "talk": talk,
         "online_cols": ONLINE_COLS,
