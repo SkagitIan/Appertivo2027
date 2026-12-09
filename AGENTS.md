@@ -83,8 +83,9 @@ This phase establishes the platform engine only: Django project configuration, P
 - Start a run from the Restaurant admin ("Start market data acquisition run" action) or with `python manage.py acquire_market_data --restaurant <id>` (queues it) and run the worker with `python manage.py procrastinate worker`. `--inline` runs everything in one process for local testing. Both make paid requests.
 - Firecrawl allows at most `FIRECRAWL_MAX_ACTIVE_JOBS` (plan: 2) crawls at once; always send a crawl `limit`. Store crawl pages immediately (Firecrawl keeps results 24 hours).
 - Outscraper calls are async (submit, then poll `/requests/{id}`), at most `MARKET_DATA_OUTSCRAPER_MAX_ACTIVE` in flight (`services/outscraper_jobs.py`).
+- Yelp and Tripadvisor are not collected (removed Dec 2026: Outscraper's Yelp requests stalled and the data was not trusted). `PlatformListing` rows and `yelp`/`tripadvisor` reviews from earlier runs stay in the database but are not exported.
 - Out-of-credit and missing-key errors block the run with a clear reason; transient errors retry with backoff; other failures are recorded as data gaps.
-- Each run also collects: a regional culinary profile (one OpenAI web-search call per town, `services/regional.py`, cached `MARKET_DATA_REGION_PROFILE_CACHE_DAYS`, every finding keeps sources; unsourced ones are stored as inferences), Yelp and Tripadvisor listings plus newest reviews through Outscraper (`services/platforms.py`, `MARKET_DATA_PLATFORM_REVIEW_LIMIT`, 5 while testing), and social profile links from crawled page links and name-search results (`services/social.py`, no provider calls, presence only).
+- Each run also collects: a regional culinary profile (one OpenAI web-search call per town, `services/regional.py`, cached `MARKET_DATA_REGION_PROFILE_CACHE_DAYS`, every finding keeps sources; unsourced ones are stored as inferences), and social profile links from crawled page links and name-search results (`services/social.py`, no provider calls, presence only).
 - Owners never trigger acquisition directly; it is a staff tool until budgets and pricing are configured.
 
 ## Data provenance rules

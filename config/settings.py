@@ -209,13 +209,10 @@ MARKET_DATA = {
     "REGION_PROFILE_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_PROFILE_CACHE_DAYS", "90")),
     "REGION_PROFILE_SEARCH_CONTEXT": os.getenv("MARKET_DATA_REGION_PROFILE_SEARCH_CONTEXT", "medium"),
     "REGION_PROFILE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_REGION_PROFILE_MAX_OUTPUT_TOKENS", "16000")),
-    # Yelp and Tripadvisor through Outscraper. Kept at 5 reviews per platform while testing.
+    # Async Outscraper requests (Google reviews): requests in flight across runs, polling, and how long to wait.
     "OUTSCRAPER_MAX_ACTIVE": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_ACTIVE", "3")),
     "OUTSCRAPER_POLL_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_POLL_SECONDS", "45")),
     "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),
-    "PLATFORM_REVIEW_LIMIT": int(os.getenv("MARKET_DATA_PLATFORM_REVIEW_LIMIT", "5")),
-    "PLATFORM_REFRESH_DAYS": int(os.getenv("MARKET_DATA_PLATFORM_REFRESH_DAYS", "30")),
-    "YELP_REVIEW_SORT": os.getenv("MARKET_DATA_YELP_REVIEW_SORT", "date_desc"),
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
 }

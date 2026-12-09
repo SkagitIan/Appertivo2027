@@ -28,20 +28,28 @@ PROVIDER_FOR_KIND = {
     Kind.DISCOVER: "openai", Kind.RESOLVE: "google_places", Kind.DETAILS: "google_places",
     Kind.REVIEWS: "outscraper", Kind.CRAWL: "firecrawl", Kind.MENU: "openai",
     Kind.SEARCH: "serpapi", Kind.REGION: "serpapi", Kind.REGION_PROFILE: "openai",
-    Kind.YELP: "outscraper", Kind.TRIPADVISOR: "outscraper",
+    Kind.YELP: "outscraper", Kind.TRIPADVISOR: "outscraper",  # removed lanes; kept so older tasks still resolve
 }
 
 
 def _handlers():
-    from apps.market_data.services import competitors, crawl, menus, platforms, regional, reviews, search
+    from apps.market_data.services import competitors, crawl, menus, regional, reviews, search
 
     return {
         Kind.DISCOVER: competitors.run_discover, Kind.RESOLVE: competitors.run_resolve,
         Kind.DETAILS: competitors.run_details, Kind.REVIEWS: reviews.run_reviews,
         Kind.CRAWL: crawl.run_crawl, Kind.MENU: menus.run_menu,
         Kind.SEARCH: search.run_venue_search, Kind.REGION: search.run_region_search,
-        Kind.REGION_PROFILE: regional.run_region_profile, Kind.YELP: platforms.run_yelp, Kind.TRIPADVISOR: platforms.run_tripadvisor,
+        Kind.REGION_PROFILE: regional.run_region_profile, Kind.YELP: _removed_lane, Kind.TRIPADVISOR: _removed_lane,
     }
+
+
+def _removed_lane(task):
+    """Yelp and Tripadvisor collection was removed (Outscraper requests stalled; data not trusted). Older tasks skip."""
+    if task.remote_job_id:
+        task.remote_job_id = ""
+        task.save(update_fields=["remote_job_id"])
+    return Done(Status.SKIPPED, "Yelp and Tripadvisor are no longer collected.")
 
 
 def _setting(name):

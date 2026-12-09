@@ -15,7 +15,7 @@ from apps.market_data.services.outcomes import CostTally, StopTask, Wait
 
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
-OUTSCRAPER_KINDS = (Kind.REVIEWS, Kind.YELP, Kind.TRIPADVISOR)
+OUTSCRAPER_KINDS = (Kind.REVIEWS,)
 SLOT_LOCK_KEY = 73_027_301
 RESERVED = "reserving"
 

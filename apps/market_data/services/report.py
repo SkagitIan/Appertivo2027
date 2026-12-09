@@ -89,24 +89,6 @@ def _places_summary(venue):
     }
 
 
-def _float(value):
-    return float(value) if value is not None else None
-
-
-def platform_data(venue, listing):
-    reviews = venue.reviews.filter(provider=listing.platform).order_by("-published_at")
-    return {
-        "platform": listing.platform, "status": listing.status, "url": listing.url, "listed_name": listing.listed_name,
-        "rating": _float(listing.rating), "review_count": listing.review_count, "ranking": listing.ranking_text,
-        "note": listing.note, "fetched_at": listing.fetched_at.isoformat(),
-        "reviews": [
-            {"rating": _float(r.rating), "published_at": r.published_at.isoformat() if r.published_at else None,
-             "text": r.text[:1500], "has_owner_response": bool(r.owner_response)}
-            for r in reviews
-        ],
-    }
-
-
 def region_profile_data(region):
     from apps.market_data.models import RegionalProfile
 
@@ -136,7 +118,6 @@ def venue_data(venue):
              "text": r.text[:1500], "has_owner_response": bool(r.owner_response)}
             for r in venue.reviews.filter(provider="outscraper").order_by("-published_at")
         ],
-        "platforms": [platform_data(venue, listing) for listing in venue.platform_listings.all()],
         "social_profiles": [
             {"platform": p.platform, "handle": p.handle, "url": p.url, "source": p.source}
             for p in venue.social_profiles.all()

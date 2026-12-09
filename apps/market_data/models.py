@@ -271,7 +271,7 @@ class SearchResult(models.Model):
 
 
 class PlatformListing(models.Model):
-    """A venue's page on a review platform other than Google (Yelp, Tripadvisor), found through Outscraper."""
+    """A venue's page on Yelp or Tripadvisor, found through Outscraper. No longer collected; earlier rows are kept."""
     class Platform(models.TextChoices):
         YELP = "yelp", "Yelp"
         TRIPADVISOR = "tripadvisor", "Tripadvisor"

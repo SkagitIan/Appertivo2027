@@ -8,10 +8,8 @@ from django.utils import timezone
 
 from apps.accounts.models import Organization
 from apps.integrations.services.provider_errors import ProviderError, error_from_response
-from apps.integrations.services.outscraper import normalize_review, split_platform_payload
 from apps.market_data.models import AcquisitionRun, AcquisitionTask, PlatformListing, SearchResult, SocialProfile, Venue, VenueReview, WebPage
-from apps.market_data.services.outcomes import CostTally
-from apps.market_data.services.platforms import pick_tripadvisor, run_tripadvisor, run_yelp
+from apps.market_data.services.runner import execute_task
 from apps.restaurants.models import Restaurant
 from apps.market_data.services.regional import clean_finding
 from apps.market_data.services.social import collect_social_links, parse_profile, title_names_venue
@@ -73,144 +71,18 @@ class SocialLinkTests(TestCase):
         self.assertEqual(list(SocialProfile.objects.filter(venue=venue).values_list("handle", flat=True)), ["theoysterandthistle"])
 
 
-class PlatformParsingTests(TestCase):
-    def test_nested_and_flat_payloads_split_into_business_and_reviews(self):
-        nested = {"data": [{"name": "Max Dale's", "rating": 4.5, "reviews": 210, "reviews_data": [
-            {"review_id": "r1", "review_rating": 5, "review_text": "Great", "review_datetime_utc": "11/02/2026 18:20:00", "author_title": "Jo Smith"}]}]}
-        businesses, reviews = split_platform_payload(nested)
-        self.assertEqual((businesses[0]["name"], len(reviews)), ("Max Dale's", 1))
-        record = normalize_review(reviews[0])
-        self.assertEqual((record["rating"], record["text"], record["published_at"].month), (5, "Great", 11))
-        self.assertNotIn("author_title", record["raw"])  # reviewer details are not kept
-        flat = {"data": [[{"review_id": "r2", "rating": "4", "text": "Fine", "date": "2026-10-01"}]]}
-        businesses, reviews = split_platform_payload(flat)
-        self.assertEqual((businesses, normalize_review(reviews[0])["rating"]), ([], 4.0))
-
-    def test_documented_yelp_and_tripadvisor_review_rows(self):
-        """Rows shaped like the examples in Outscraper's API docs (/yelp-reviews, /tripadvisor-reviews)."""
-        yelp = {"id": "x", "status": "Success", "data": [[{"query": "max-dales", "business_name": "Max Dale's", "review_rating": 4,
-                 "review_text": "Good", "review_photos": [], "review_tags": [], "owner_replies": [{"text": "Thanks!"}], "review_id": "mMzh"}]]}
-        businesses, reviews = split_platform_payload(yelp)
-        record = normalize_review(reviews[0])
-        self.assertEqual((businesses, record["review_id"], record["owner_response"]), ([], "mMzh", "Thanks!"))
-        link = "https://www.tripadvisor.com/ShowUserReviews-g1-d2-r945962867-Max_Dales.html"
-        tripadvisor = {"data": [[{"query": "q", "review_link": link, "review_date": "2024-04-09", "author_title": "BertysMum",
-                        "review_rating": 5, "review_title": "Great", "review_text": "Loved it", "owner_response": ""}]]}
-        record = normalize_review(split_platform_payload(tripadvisor)[1][0])
-        self.assertEqual((record["review_id"], record["source_url"], record["published_at"].year), (link, link, 2024))
-        self.assertNotIn("author_title", record["raw"])
-
-
-class ListingLookupTests(TestCase):
-    def setUp(self):
-        self.venue = Venue.objects.create(google_place_id="p2", name="Cask & Cleaver Steakhouse", city="Mount Vernon", region="WA")
-
-    def test_a_yelp_result_with_a_different_name_is_not_taken(self):
-        from apps.market_data.services.platforms import pick_yelp
-
-        other = [{"name": "Totally Different Diner", "url": "https://www.yelp.com/biz/diner", "rating": None, "review_count": None, "ranking": "", "address": "", "raw": {}}]
-        url, note, business = pick_yelp(self.venue, other)
-        self.assertEqual(url, "")
-        self.assertIn("Totally Different Diner", note)
-
-    def test_tripadvisor_search_takes_the_restaurant_review_link_whose_name_matches(self):
-        page = "https://www.tripadvisor.com/Restaurant_Review-g58-d9-Reviews-Cask_Cleaver_Steakhouse-Mount_Vernon_Washington.html"
-        results = [{"name": "", "url": "", "rating": 4.5, "review_count": 88, "ranking": "", "address": "", "raw": {},
-                    "links": ["https://media.tacdn.com/x.jpg", page + "?ref=1"]}]
-        url, note, business = pick_tripadvisor(self.venue, results)
-        self.assertEqual((url, business["review_count"]), (page, 88))
-
-    def test_a_same_named_place_in_another_town_is_rejected(self):
-        """Run 4 matched Cask & Cleaver Steakhouse to Cask & Cleaver Brewing in British Columbia."""
-        from apps.integrations.services.outscraper import parse_tripadvisor_search
-
-        row = {"name": "Cask & Cleaver Brewing", "type": "EATERY", "review": {"count": 8, "rating": 5}, "address": "100 Mile House, British Columbia, Canada",
-               "listing_url": "https://www.tripadvisor.com/Restaurant_Review-g182202-d26312040-Reviews-Cask_Cleaver_Brewing-100_Mile_House_Cariboo_British_Columbia.html"}
-        results = parse_tripadvisor_search(ready([row]))
-        self.assertEqual((results[0]["rating"], results[0]["review_count"]), (5, 8))  # nested review block is read
-        url, note, business = pick_tripadvisor(self.venue, results)
-        self.assertEqual(url, "")
-        self.assertIn("100 Mile House", note)
-
-
-def ready(rows):
-    return {"id": "x", "status": "Success", "data": [rows]}
-
-
-@override_settings(MARKET_DATA={**settings.MARKET_DATA, "OUTSCRAPER_MAX_ACTIVE": 1})
-class PlatformRunTests(TestCase):
-    """Async Outscraper flow: re-runs spend nothing on a listing already found; a failed review fetch keeps the URL."""
-
-    def setUp(self):
-        self.venue = Venue.objects.create(google_place_id="p3", name="Max Dale's", city="Mount Vernon", region="WA")
+class RemovedPlatformLaneTests(TestCase):
+    def test_a_waiting_yelp_task_from_before_the_removal_is_skipped_without_a_provider_call(self):
+        venue = Venue.objects.create(google_place_id="p7", name="Max Dale's", city="Mount Vernon", region="WA")
         organization = Organization.objects.create(name="Group", slug="group")
         restaurant = Restaurant.objects.create(organization=organization, name="Max Dale's")
-        self.make_run = lambda: AcquisitionRun.objects.create(organization=organization, restaurant=restaurant, subject=self.venue)
-        for target, value in {"require_provider_permission": SimpleNamespace(retention_days=30)}.items():
-            patcher = patch(f"apps.market_data.services.platforms.{target}", return_value=value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
-
-    def task(self, kind):
-        return AcquisitionTask.objects.create(run=self.make_run(), kind=kind, venue=self.venue)  # one task per kind and venue per run
-
-    def step(self, task, result=None, **submits):
-        """Run the handler once with the given fake submit functions and request result."""
-        patches = [patch(f"apps.market_data.services.platforms.{name}", side_effect=value) for name, value in submits.items()]
-        patches.append(patch("apps.market_data.services.outscraper_jobs.get_request_result", return_value=result))
-        for item in patches:
-            item.start()
-        try:
-            handler = run_yelp if task.kind == "yelp" else run_tripadvisor
-            return handler(task)
-        finally:
-            for item in patches:
-                item.stop()
-            task.refresh_from_db()
-
-    def test_search_then_reviews_and_a_failed_review_fetch_keeps_the_url(self):
-        sent = lambda *args, **kwargs: ("req-1", None)
-        task = self.task(AcquisitionTask.Kind.YELP)
-        outcome = self.step(task, submit_yelp_search=sent)
-        self.assertEqual((type(outcome).__name__, task.remote_job_id), ("Wait", "search:req-1"))
-        self.assertEqual(type(self.step(task, result=None)).__name__, "Wait")  # still pending
-        search_rows = [{"name": "Max Dale's", "business_url": "https://www.yelp.com/biz/max-dales-mount-vernon?osq=x", "rating": 4.2, "reviews": 300}]
-        outcome = self.step(task, result=ready(search_rows), submit_platform_reviews=lambda *a, **k: ("req-2", None))
-        self.assertEqual(task.remote_job_id, "reviews:req-2")
-        listing = PlatformListing.objects.get(venue=self.venue, platform="yelp")
-        self.assertEqual((listing.url, float(listing.rating), listing.expires_at <= timezone.now()), ("https://www.yelp.com/biz/max-dales-mount-vernon", 4.2, True))
-        with patch("apps.market_data.services.outscraper_jobs.get_request_result", side_effect=ProviderError("x finished with failure", provider="outscraper", status_code=204, retryable=True)):
-            with self.assertRaises(ProviderError):
-                run_yelp(task)
+        run = AcquisitionRun.objects.create(organization=organization, restaurant=restaurant, subject=venue)
+        task = AcquisitionTask.objects.create(run=run, kind=AcquisitionTask.Kind.YELP, venue=venue, status=AcquisitionTask.Status.WAITING,
+                                              remote_job_id="search:req-1")
+        with patch("apps.market_data.services.outscraper_jobs.get_request_result", side_effect=AssertionError("polled")):
+            execute_task(task.pk)
         task.refresh_from_db()
-        self.assertEqual(task.remote_job_id, "")  # released so the retry resubmits
-
-        retry = self.task(AcquisitionTask.Kind.YELP)  # next run: no new search, straight to reviews
-        self.step(retry, submit_yelp_search=AssertionError("searched again"), submit_platform_reviews=lambda *a, **k: ("req-3", None))
-        review_rows = [{"query": "q", "review_id": "r1", "review_rating": 5, "review_text": "Great", "owner_replies": []}]
-        outcome = self.step(retry, result=ready(review_rows))
-        self.assertEqual(outcome.status, "succeeded")
-        listing.refresh_from_db()
-        self.assertEqual((listing.review_count, listing.found_via, listing.expires_at > timezone.now()), (300, "outscraper search", True))
-        self.assertEqual(VenueReview.objects.filter(venue=self.venue, provider="yelp").count(), 1)
-        self.assertEqual(self.step(self.task(AcquisitionTask.Kind.YELP), submit_platform_reviews=AssertionError("fetched again")).status, "cached")
-
-    def test_not_found_is_remembered(self):
-        task = self.task(AcquisitionTask.Kind.TRIPADVISOR)
-        self.step(task, submit_tripadvisor_search=lambda *a, **k: ("req-1", None))
-        self.assertEqual(self.step(task, result=ready([])).status, "succeeded")
-        self.assertEqual(self.step(self.task(AcquisitionTask.Kind.TRIPADVISOR), submit_tripadvisor_search=AssertionError("searched again")).status, "cached")
-
-    def test_only_the_configured_number_of_requests_are_in_flight(self):
-        busy = AcquisitionTask.objects.create(run=self.make_run(), kind=AcquisitionTask.Kind.REVIEWS, venue=self.venue,
-                                              remote_job_id="reviews:req-9", status=AcquisitionTask.Status.WAITING)
-        task = self.task(AcquisitionTask.Kind.TRIPADVISOR)
-        outcome = self.step(task, submit_tripadvisor_search=AssertionError("sent while the slot was busy"))
-        self.assertIn("free Outscraper slot", outcome.detail)
-        busy.status = AcquisitionTask.Status.SUCCEEDED
-        busy.save()
-        self.step(task, submit_tripadvisor_search=lambda *a, **k: ("req-1", None))
-        self.assertEqual(task.remote_job_id, "search:req-1")
+        self.assertEqual((task.status, task.remote_job_id), ("skipped", ""))
 
 
 class OutscraperErrorTests(TestCase):
