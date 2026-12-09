@@ -8,6 +8,7 @@ from django.utils import timezone
 from .access import owner_app
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
+from .scorecard import scorecard_for
 from .services import foundation_status, load_foundation, primary_restaurant, recent_research_jobs, tool_statuses
 from .tool_catalog import SOON_PAGES, TOOLS
 
@@ -45,7 +46,10 @@ def overview(request):
 
 @owner_app
 def competitive(request):
-    return render(request, "workspace/competitive.html", _context(request, "competitive", jobs=list(recent_research_jobs(request.user, 10))))
+    # primary_restaurant is scoped to the user's own organizations, so the scorecard only ever shows their data.
+    card = scorecard_for(primary_restaurant(request.user), sort=request.GET.get("sort", "rating"))
+    return render(request, "workspace/competitive.html", _context(
+        request, "competitive", card=card, jobs=[] if card else list(recent_research_jobs(request.user, 10))))
 
 
 @owner_app

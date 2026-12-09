@@ -20,7 +20,7 @@ This phase establishes the platform engine only: Django project configuration, P
 
 - `config/`: settings, URL routing, ASGI and WSGI entry points.
 - `apps/accounts/`: custom user, organizations, membership, homepage view, owner login/signup/logout.
-- `apps/workspace/`: signed-in owner app (overview, competitive analysis, restaurant, settings, coming-soon pages) and PWA endpoints (manifest, service worker, offline page).
+- `apps/workspace/`: signed-in owner app (overview, competitive analysis, restaurant, settings, coming-soon pages) and PWA endpoints (manifest, service worker, offline page). The competitive analysis page is a scorecard built in `scorecard.py` from the restaurant's latest complete/partial `AcquisitionRun`: database reads only, no provider calls; with no finished run it shows the empty state.
 - `apps/restaurants/`: canonical restaurant data, external identities, Places snapshots, reviews.
 - `apps/integrations/`: data source registry, integration request log, provider adapters.
 - `apps/ai_engine/`: provider and routing configuration, AI request/response records, gateway.

@@ -1,6 +1,9 @@
 {% extends "workspace/base.html" %}
+{% load static %}
 {% block title %}Competitive Analysis | Appertivo{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}">{% endblock %}
 {% block app_content %}
+{% if not card %}
 <main class="app-main-v2 detail-main">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Competitive Analysis</span></div>
   <div class="detail-heading">
@@ -34,4 +37,288 @@
     </div>
   </section>
 </main>
+{% else %}
+<main class="app-main-v2 sc">
+<div class="sc-wrap">
+
+  <header class="sc-band">
+    <div>
+      <small>{{ card.city }} scorecard · {{ card.as_of|date:"F Y" }}</small>
+      <h1>{{ card.subject }} vs. {{ card.rival_count }} local restaurants</h1>
+    </div>
+    <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
+  </header>
+
+  {% if card.headlines %}
+  <section class="sc-grid4">
+    {% for h in card.headlines %}
+    <div class="sc-card sc-head" style="border-top-color:{{ h.color }}"><b style="color:{{ h.color }}">{{ h.big }}</b><strong>{{ h.line }}</strong><span>{{ h.source }}</span></div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+    <div class="sc-eyebrow" style="margin-bottom:10px">Where you stand · rank among restaurants with data</div>
+    <div class="sc-grid5">
+      {% for t in card.tiles %}
+      <div class="sc-card sc-tile">
+        <div style="font-size:13px;font-weight:600;color:#596166">{{ t.label }}</div>
+        <div style="margin-top:8px"><span class="sc-rank">{{ t.rank }}</span><span class="sc-of">{{ t.of }}</span></div>
+        <div class="sc-pips">{% for p in t.pips %}<i style="background:{{ p }}"></i>{% endfor %}</div>
+        <div style="font-size:12px;color:#596166;margin-top:10px;line-height:1.4">{{ t.detail }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="sc-card sc-league" id="league">
+    <div style="padding:0 20px 12px"><h2 class="sc-h2">The league table</h2><div class="sc-sub">Tap a column to rank by it.</div></div>
+    <div class="sc-lrow is-head">
+      <div class="sc-th" style="text-align:left">#</div><div class="sc-th" style="text-align:left">Restaurant</div>
+      {% for hd in card.league_heads %}<div><a class="sc-th{% if hd.on %} on{% endif %}" href="?sort={{ hd.key }}#league">{{ hd.label }}{% if hd.on %} ↓{% endif %}</a></div>{% endfor %}
+    </div>
+    {% for r in card.league %}
+    <div class="sc-lrow{% if r.you %} is-you{% endif %}">
+      <div style="font-weight:800;color:{% if r.you %}#c2410c{% else %}#8a9296{% endif %}">{{ r.pos }}</div>
+      <div class="sc-name" style="font-size:14px;{% if r.you %}font-weight:800{% endif %}">{{ r.name }}</div>
+      <div style="font-weight:700">{{ r.rating }}</div>
+      <div style="color:#596166">{{ r.count }}</div>
+      <div style="font-weight:600">{{ r.rev90 }}</div>
+      <div>{{ r.recent }}</div>
+      <div style="font-weight:700;color:{{ r.mom_color }}">{{ r.mom }}</div>
+      <div style="color:#596166">{{ r.price }}</div>
+      <div style="color:#596166">{{ r.items }}</div>
+      <div class="sc-dots">{% for d in r.dots %}<i style="background:{{ d }}"></i>{% endfor %}<b style="font-size:12px;margin-left:6px;width:28px;text-align:right">{{ r.online }}</b></div>
+    </div>
+    {% endfor %}
+    <div class="sc-fine" style="padding:0 20px">New reviews, recent stars and momentum cover the {{ card.notes.window_days }} days before {{ card.as_of|date:"M j" }}; momentum = recent stars minus all-time rating, shown when a restaurant has at least 3 recent reviews. Menu items = everything on the website menu, drinks included. Found online = own website, Instagram, Facebook, Yelp and Tripadvisor on page one when you Google the restaurant's name. "—" = not collected.{% if card.notes.capped %} {{ card.notes.capped|join:", " }} hit our {{ card.notes.review_limit }}-review limit.{% endif %}</div>
+  </section>
+
+  {% if card.board %}
+  <section class="sc-card" data-tabs>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+      <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals</h2><div class="sc-sub">Your price against the middle price of the rivals who serve it. Tap a dish to see every menu.</div></div>
+      <div class="sc-legend" style="margin:0"><span><span class="sc-swatch" style="background:#3f8f35"></span>You're cheaper</span><span><span class="sc-swatch" style="background:#ff5b35"></span>You're pricier</span></div>
+    </div>
+    <div class="sc-punch">{{ card.board_punch }}</div>
+    <div class="sc-split">
+      <div>
+        <div class="sc-gap" style="cursor:default;padding-bottom:0"><span class="sc-th" style="text-align:left">Dish</span><span class="sc-fine" style="margin:0;display:flex;justify-content:space-between"><span>−50%</span><span>even</span><span>+50%</span></span><span class="sc-th">You</span><span class="sc-th">Gap</span></div>
+        {% for g in card.board %}
+        <button type="button" class="sc-gap" data-tab="{{ g.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+          <span class="sc-name">{{ g.label }}</span>
+          <span class="sc-bar"><i style="left:{{ g.left|floatformat:'2u' }}%;width:{{ g.w|floatformat:'2u' }}%;background:{{ g.color }}"></i></span>
+          <span class="sc-num">{{ g.you }}</span>
+          <span class="sc-num" style="font-weight:800;color:{{ g.text }}">{{ g.gap }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <div>
+        {% for g in card.board %}
+        <div class="sc-side" data-panel="{{ g.key }}"{% if not forloop.first %} hidden{% endif %}>
+          <div class="sc-eyebrow">{{ g.group }}</div>
+          <h3>{{ g.label }}</h3>
+          <div style="font-size:15px;font-weight:600;margin-top:4px;color:#596166">{{ g.punch }}</div>
+          <div style="margin-top:8px">
+            {% for pr in g.rows %}
+            <div class="sc-prow">
+              <div class="sc-name"{% if pr.you %} style="font-weight:800"{% endif %}>{{ pr.name }}</div>
+              <div class="sc-pbar"><i style="width:{{ pr.w|floatformat:'2u' }}%;background:{{ pr.bg }}"></i><span style="color:{{ pr.color }}">{{ pr.item }}</span></div>
+              <div style="font-size:14px;font-weight:800;text-align:right">{{ pr.price }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="sc-fine">Dishes are matched by name across each restaurant's website menu; where a menu has several matches we use the plainest name. Portion sizes and included sides aren't compared. A dish counts as even within 5%.</div>
+  </section>
+  {% endif %}
+
+  {% if card.signatures %}
+  <section class="sc-card" data-tabs>
+    <h2 class="sc-h2">Local signatures · who puts the area on the menu</h2>
+    <div class="sc-sub">Foods our local research ties to the area, checked against every website menu. Tap a column to see the dishes.</div>
+    <div class="sc-punch">{{ card.signatures.punch }}</div>
+    <div class="sc-split">
+      <div class="sc-matrix" style="grid-template-columns:minmax(0,1fr) repeat({{ card.signatures.columns|length }},minmax(70px,110px))">
+        <div></div>
+        {% for c in card.signatures.columns %}<button type="button" class="sc-pill" style="white-space:normal;line-height:1.2;font-size:11px" data-tab="sig{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ c }}</button>{% endfor %}
+        {% for r in card.signatures.rows %}
+        <div class="sc-name{% if r.you %} sc-you{% endif %}">{{ r.name }}</div>
+        {% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};color:{{ c.color }}">{{ c.mark }}</div>{% endfor %}
+        {% endfor %}
+      </div>
+      <div>
+        {% for p in card.signatures.panels %}
+        <div class="sc-side" data-panel="sig{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+          <div class="sc-eyebrow">Why it counts</div>
+          <h3>{{ p.label }}</h3>
+          <div style="font-size:13px;color:#596166;margin-top:6px;line-height:1.5">{{ p.why }}</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+            {% for l in p.lines %}<div style="display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:13px;line-height:1.4"><div class="{% if l.you %}sc-you{% endif %}" style="font-weight:600">{{ l.name }}</div><div>{{ l.items }}</div></div>{% endfor %}
+          </div>
+          <div class="sc-fine">{{ p.count }}{% if p.note %} {{ p.note }}{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="sc-fine">Menu text from each restaurant's website, drinks left out.{% if card.signatures.unread %} Menus we couldn't read: {{ card.signatures.unread|join:", " }}.{% endif %} A word match is a starting point, not a verdict on the dish.</div>
+  </section>
+  {% endif %}
+
+  <section class="sc-grid2">
+    <div class="sc-card">
+      <h2 class="sc-h2">Momentum</h2>
+      <div class="sc-sub">All-time Google rating (grey) to the last {{ card.notes.window_days }} days (colour).</div>
+      <div style="display:grid;grid-template-columns:120px 1fr 52px;gap:10px;margin-top:14px"><div></div><div class="sc-ticks">{% for t in card.momentum.ticks %}<span style="left:{{ t.left|floatformat:'2u' }}%">{{ t.label }}</span>{% endfor %}</div><div></div></div>
+      {% for m in card.momentum.rows %}
+      <div class="sc-mrow">
+        <div class="sc-name{% if m.you %} sc-you{% endif %}">{{ m.name }}</div>
+        <div class="sc-track">
+          <b style="left:{{ m.l|floatformat:'2u' }}%;width:{{ m.w|floatformat:'2u' }}%;background:{{ m.color }}"></b>
+          <i style="top:4px;left:{{ m.a|floatformat:'2u' }}%;width:12px;height:12px;background:#c9cfd2"></i>
+          <i style="top:3px;left:{{ m.r|floatformat:'2u' }}%;width:14px;height:14px;background:{{ m.color }};border:2px solid #fff;box-sizing:border-box"></i>
+        </div>
+        <div class="sc-num" style="font-weight:800;color:{{ m.color }}">{{ m.delta }}</div>
+      </div>
+      {% empty %}<p class="sc-sub">Not enough recent reviews to measure.</p>
+      {% endfor %}
+      <div class="sc-fine">Recent averages rest on small numbers: {{ card.notes.you_n }} reviews for you.</div>
+    </div>
+
+    {% if card.rhythm.panels %}
+    <div class="sc-card" data-tabs>
+      <h2 class="sc-h2">Review rhythm</h2>
+      <div class="sc-sub">New Google reviews per week, last 13 weeks. Pick a rival to compare.</div>
+      <div class="sc-tabs">{% for p in card.rhythm.panels %}<button type="button" class="sc-pill" data-tab="rr{{ p.id }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ p.name }}</button>{% endfor %}</div>
+      {% for p in card.rhythm.panels %}
+      <div data-panel="rr{{ p.id }}"{% if not forloop.first %} hidden{% endif %}>
+        <div class="sc-punch">{{ p.punch }}</div>
+        <div class="sc-bars">{% for w in p.weeks %}<div><i style="height:{{ w.you|floatformat:'2u' }}%;background:#ff5b35"></i><i style="height:{{ w.them|floatformat:'2u' }}%;background:#596166"></i></div>{% endfor %}</div>
+        <div class="sc-blabels">{% for w in p.weeks %}<span>{{ w.label }}</span>{% endfor %}</div>
+        <div class="sc-legend"><span><span class="sc-swatch" style="background:#ff5b35"></span>{{ card.subject }} · {{ card.rhythm.you_total }}</span><span><span class="sc-swatch" style="background:#596166"></span>{{ p.name }} · {{ p.total }}</span></div>
+      </div>
+      {% endfor %}
+      <div class="sc-fine">Weeks start on the date shown.{% if card.notes.capped %} Early weeks for {{ card.notes.capped|join:", " }} are undercounted by our {{ card.notes.review_limit }}-review limit.{% endif %}</div>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if card.moves or card.calendar %}
+  <section class="sc-grid2">
+    {% if card.moves %}
+    <div class="sc-card">
+      <h2 class="sc-h2">Market moves</h2>
+      <div class="sc-sub">Openings, closings and changes our local research found. The date is when the source reported it.</div>
+      <div class="sc-timeline">
+        {% for m in card.moves %}
+        <div style="--dot:{{ m.dot }}"><small>Reported {{ m.when }} · {{ m.sources }} source{{ m.sources|pluralize }}</small><strong>{{ m.title }}</strong><p>{{ m.detail }}</p></div>
+        {% endfor %}
+      </div>
+      <div class="sc-fine">Orange marks a change at one of the restaurants on this scorecard. A move with one source is less certain.</div>
+    </div>
+    {% endif %}
+    {% if card.calendar %}
+    <div class="sc-card">
+      <h2 class="sc-h2">The town's calendar</h2>
+      <div class="sc-sub">Seasons from local research, against new Google reviews per month.</div>
+      <div class="sc-cal">
+        <div></div>{% for m in card.calendar.months %}<div class="sc-fine" style="margin:0;text-align:center;font-weight:700">{{ m }}</div>{% endfor %}
+        {% for b in card.calendar.bands %}<div class="sc-name" title="{{ b.name }}">{{ b.name }}</div>{% for c in b.cells %}<i style="background:{{ c }}"></i>{% endfor %}{% endfor %}
+      </div>
+      <div class="sc-rev">
+        {% for r in card.calendar.reviews %}<div class="sc-name{% if r.you %} sc-you{% endif %}">{{ r.name }}</div>{% for c in r.cells %}<div><small>{{ c.n }}</small><i style="height:{{ c.h|floatformat:'1u' }}px;background:{{ c.bg }}"></i></div>{% endfor %}{% endfor %}
+      </div>
+      <div class="sc-legend"><span><span class="sc-swatch" style="background:repeating-linear-gradient(45deg,#eef0f0 0,#eef0f0 3px,#fff 3px,#fff 6px);border:1px solid #e4e7e7"></span>Not collected yet</span><span>Reviews cover {{ card.calendar.window }}; the first and last months are partial.</span></div>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="sc-grid2">
+    {% if card.talk %}
+    <div class="sc-card">
+      <h2 class="sc-h2">What guests talk about: you vs. the rivals</h2>
+      <div class="sc-sub">Share of last-{{ card.notes.window_days }}-day reviews that mention each topic. Your {{ card.talk.you_n }} reviews against the rivals' {{ card.talk.them_n }}.</div>
+      <div class="sc-punch">{{ card.talk.punch }}</div>
+      {% for t in card.talk.rows %}
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><strong style="font-size:14px">{{ t.theme }}</strong><span style="font-size:12px;color:#596166">{{ t.stars }}</span></div>
+        <div class="sc-talk"><span>You</span><div><i style="width:{{ t.you_w|floatformat:'2u' }}%;background:#ff5b35"></i></div><b>{{ t.you }}</b></div>
+        <div class="sc-talk"><span>Rivals</span><div><i style="width:{{ t.them_w|floatformat:'2u' }}%;background:#596166"></i></div><b>{{ t.them }}</b></div>
+      </div>
+      {% endfor %}
+      <div class="sc-fine">A keyword preview (e.g. "server", "cocktail", "birthday"), not AI tagging. Stars = average rating of the reviews that mention the topic.{% if card.notes.no_reviews %} No reviews collected for {{ card.notes.no_reviews|join:", " }}.{% endif %}</div>
+    </div>
+    {% endif %}
+    {% if card.online_rows %}
+    <div class="sc-card">
+      <h2 class="sc-h2">Google your name</h2>
+      <div class="sc-sub">What shows on page one when a guest searches each restaurant's name and town.</div>
+      <div class="sc-punch">{{ card.online_punch }}</div>
+      <div class="sc-matrix" style="grid-template-columns:minmax(0,1fr) repeat(7,44px);margin-top:18px">
+        <div></div>{% for c in card.online_cols %}<div class="sc-colhead">{{ c }}</div>{% endfor %}
+        {% for r in card.online_rows %}<div class="sc-name{% if r.you %} sc-you{% endif %}" style="font-size:12px">{{ r.name }}</div>{% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};color:#fff">{% if c.on %}✓{% endif %}</div>{% endfor %}{% endfor %}
+      </div>
+      <div class="sc-fine">One Google search per restaurant, top 10 results, on the collection date. Results change by day and device. Booking = OpenTable, Resy or Tock; Ordering = Toast, DoorDash, Grubhub and similar.</div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="sc-grid2">
+    {% if card.scatter %}
+    <div class="sc-card">
+      <h2 class="sc-h2">Price vs. rating</h2>
+      <div class="sc-sub">Google's per-person price range (midpoint) against the Google rating.</div>
+      <div class="sc-plot">
+        {% for y in card.scatter.y %}<span class="y" style="top:{{ y.top|floatformat:'2u' }}%">{{ y.label }}</span><span class="yl" style="top:{{ y.top|floatformat:'2u' }}%"></span>{% endfor %}
+        {% for x in card.scatter.x %}<span class="x" style="left:{{ x.left|floatformat:'2u' }}%">{{ x.label }}</span>{% endfor %}
+        {% for d in card.scatter.dots %}<span class="d{% if d.you %} you{% endif %}" style="left:{{ d.left|floatformat:'2u' }}%;top:{{ d.top|floatformat:'2u' }}%">{{ d.n }}</span>{% endfor %}
+      </div>
+      <div style="text-align:center;font-size:11px;color:#8a9296;margin-top:26px">Price per person (midpoint) →</div>
+      <div class="sc-key">{% for k in card.scatter.key %}<div><b class="{% if k.you %}you{% endif %}">{{ k.n }}</b><span class="sc-name{% if k.you %} sc-you{% endif %}">{{ k.name }}</span><small>{{ k.detail }}</small></div>{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="sc-card">
+      <h2 class="sc-h2">Social presence</h2>
+      <div class="sc-sub">Accounts linked from each restaurant's website, or a Google result naming it. Presence only, no follower counts.</div>
+      <div class="sc-punch">{{ card.social.punch }}</div>
+      <div class="sc-matrix" style="grid-template-columns:minmax(0,1fr) repeat(5,58px);margin-top:18px">
+        <div></div>{% for c in card.social.cols %}<div class="sc-colhead">{{ c }}</div>{% endfor %}
+        {% for r in card.social.rows %}<div class="sc-name{% if r.you %} sc-you{% endif %}" style="font-size:12px">{{ r.name }}</div>{% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};border:2px solid {{ c.border }};color:{{ c.color }}">{{ c.mark }}</div>{% endfor %}{% endfor %}
+      </div>
+      <div class="sc-legend"><span><span class="sc-swatch" style="background:#111416"></span>Linked from their website</span><span><span class="sc-swatch" style="border:2px solid #111416;box-sizing:border-box"></span>Found on Google</span></div>
+      <div class="sc-fine">A blank means we didn't find one, not that none exists.{% if card.social.none %} Nothing found for {{ card.social.none|join:", " }}.{% endif %} An account linked from a website can belong to a parent business (a casino or hotel).</div>
+    </div>
+  </section>
+
+  <section class="sc-grid2">
+    {% if card.hours %}
+    <div class="sc-card" data-tabs>
+      <h2 class="sc-h2">Who's open when</h2>
+      <div class="sc-sub">Hours listed on Google. Pick a day.</div>
+      <div class="sc-tabs">{% for d in card.hours.days %}<button type="button" class="sc-pill" data-tab="day{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ d.label }}</button>{% endfor %}</div>
+      {% for d in card.hours.days %}
+      <div data-panel="day{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+        <div class="sc-punch" style="font-size:18px">{{ d.punch }}</div>
+        <div class="sc-hrow" style="margin-top:10px"><div></div><div class="sc-ticks">{% for t in card.hours.ticks %}<span style="left:{{ t.left|floatformat:'2u' }}%">{{ t.label }}</span>{% endfor %}</div></div>
+        {% for r in d.rows %}
+        <div class="sc-hrow"><div class="sc-name{% if r.you %} sc-you{% endif %}" style="font-size:12px">{{ r.name }}</div><div class="sc-htrack">{% for s in r.spans %}<i style="left:{{ s.left|floatformat:'2u' }}%;width:{{ s.w|floatformat:'2u' }}%;background:{% if r.you %}#ff5b35{% else %}#596166{% endif %}"></i>{% endfor %}{% if r.closed %}<span>Closed</span>{% endif %}</div></div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="sc-card sc-next">
+      <h2 class="sc-h2">Next scorecard</h2>
+      <p style="font-size:13px;color:#596166;line-height:1.5;margin:8px 0 0">Once a second month is collected, this page will show who climbed and who slipped, price changes on rivals' menus, and arrows on every rank. {{ card.as_of|date:"F" }} is the baseline.</p>
+    </div>
+  </section>
+
+</div>
+</main>
+<script src="{% static 'site/js/tabs.js' %}" defer></script>
+{% endif %}
 {% endblock %}
