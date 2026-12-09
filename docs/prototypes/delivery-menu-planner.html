@@ -4,18 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delivery Menu Planner</title>
-<meta name="claude:search" content="Menu planner for restaurant owners that decides what to change for delivery. It lists which dish prices to raise on DoorDash, Uber Eats and Grubhub, which dishes to pull from the apps, which plan to stay on and which bundles to test, each with dollars per month. Includes a heat-colored dish grid, a printing receipt for each dish and a menu capture step for photos, links and pasted text. Uses an example menu.">
+<meta name="claude:search" content="Delivery price check for restaurant owners. Takes one number, the commission a delivery app charges, and shows for each dish the app price needed to keep the same money, with nearby restaurants' menu prices drawn as dots on a price line. Says which dishes have room to charge that price and which would top every nearby menu, and lists which nearby restaurants offer delivery. Uses an example restaurant.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: verdict and ranked actions first, evidence (grid + receipt) second, bundles and plan check third. Receipt paper is the one bold move. */
+/* Layout idea: one number in, one verdict out. A price line per dish puts your price, the app price you need and every nearby menu on the same axis. */
 :root{
   --ink:#111416; --muted:#5f686c; --line:#e1e5e4; --bg:#f4f5f3; --card:#ffffff;
-  --orange:#ff5b35; --green:#2f7d32; --deep:#173526; --paper:#fffcf3;
-  --good:#2f7d32; --warn:#a85f00; --bad:#c2331a;
-  --h5:#d3ebcb; --h4:#e4f1d8; --h3:#f5efcf; --h2:#fbe3c8; --h1:#fbd5c6; --h0:#f4b9aa;
-  --c-food:#c9b58f; --c-pack:#d5dbd9; --c-labor:#a7b2b0; --c-fee:#ff5b35; --c-proc:#ffa88f; --c-keep:#3f8f35;
+  --orange:#ff5b35; --deep:#173526; --paper:#fffcf3;
+  --good:#2f7d32; --warn:#a85f00;
   --display:'Space Grotesk',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
   color-scheme:light;
 }
@@ -25,179 +23,109 @@ body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--orange);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:12px;flex-wrap:wrap}
 .brand{font:700 18px var(--display);letter-spacing:-.01em}
 .brand b{color:var(--orange)}
-.topr{display:flex;gap:8px;align-items:center}
+.topr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{font:500 12px var(--mono);border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;color:var(--muted)}
 .menuchip{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font:600 13px var(--body)}
 .menuchip i{width:9px;height:9px;border-radius:50%;background:var(--good)}
 .menuchip.need{background:#fff3ee;border-color:var(--orange)}
 .menuchip.need i{background:var(--orange)}
 .eyebrow{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-h1{font:700 clamp(26px,3.6vw,40px)/1.08 var(--display);letter-spacing:-.02em;margin:8px 0 8px;text-wrap:balance;max-width:26ch}
-h2{font:700 22px/1.15 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
-h3{font:700 15px var(--display);margin:0}
+h1{font:700 clamp(26px,3.6vw,40px)/1.08 var(--display);letter-spacing:-.02em;margin:8px 0 8px;text-wrap:balance;max-width:28ch}
+h2{font:700 21px/1.15 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
 .fine{font-size:12.5px;color:var(--muted);max-width:90ch}
-
-/* verdict */
-.verdict{background:var(--deep);color:#fff;border-radius:12px;padding:22px 24px;margin:6px 0 12px}
-.verdict .eyebrow{color:#9fc4a9}
-.verdict h1{color:#fff;max-width:34ch}
-.verdict p{margin:0;color:#cfe3d4;max-width:70ch}
-.verdict .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
-.tile .tl{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-.tile .num{font:700 clamp(26px,3.4vw,38px)/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.tile .sub{font-size:13px;margin:8px 0 0;color:var(--muted)}
-.tile.good .num{color:var(--good)}.tile.bad .num{color:var(--bad)}
+.example{display:inline-block;background:#fff3ee;border:1px solid #ffd4c6;border-radius:8px;padding:6px 12px;font-size:13px;color:#7a2a12;margin:6px 0 0}
 .btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:6px;padding:7px 14px;font:600 13px var(--body)}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.orange{background:var(--orange);border-color:var(--orange);color:#111}
-.btn.light{background:#fff;color:var(--deep);border-color:#fff}
 .btn.sm{padding:4px 10px;font-size:12px}
-
-/* actions */
 section.block{margin-top:30px}
-.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.sh p{margin:4px 0 0;color:var(--muted);font-size:14px}
-.acts{display:grid;gap:8px}
-.act{display:grid;grid-template-columns:auto 1fr auto;gap:6px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:12px 16px}
-.act.reprice,.act.partial{border-left-color:var(--orange)}
-.act.pull{border-left-color:var(--bad)}
-.act.cost{border-left-color:var(--warn)}
-.act.done{border-left-color:var(--good);opacity:.75}
-.tag{font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:3px 8px;background:#fff0ea;color:#8a2c12;white-space:nowrap;align-self:start}
-.act.pull .tag{background:#fbe3de;color:var(--bad)}
-.act.cost .tag{background:#fdf0d8;color:var(--warn)}
-.act.done .tag{background:#e3f1de;color:var(--good)}
-.act b{font-weight:700}
-.act .why{font-size:13.5px;color:var(--muted);margin-top:1px}
-.act .gain{font:600 15px var(--mono);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.act .gain small{display:block;font:400 11px var(--mono);color:var(--muted)}
-.act .go{grid-column:3;justify-self:end}
-.grp{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:8px;padding:14px 16px}
-.grp .gh2{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.grp .gh2 b{font-size:16px}
-.grp .gh2 .why{font-size:13.5px;color:var(--muted);margin:2px 0 0;max-width:70ch}
-.mini{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(130px,1fr) minmax(150px,1.3fr) auto auto;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.mini:first-of-type{margin-top:10px}
-.mini .mono{font:500 13px var(--mono);font-variant-numeric:tabular-nums}
-.mini .m{color:var(--muted);font-size:13px}
-.mini .g{font:600 13px var(--mono);text-align:right;white-space:nowrap}
-.empty{color:var(--muted);font-size:14px;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:14px 16px}
+.sh{margin-bottom:12px}
+.sh p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:75ch}
 
-/* toolbar */
-.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-bottom:12px}
-.bar label{display:flex;gap:10px;align-items:center;font-size:14px}
-.bar input[type=range]{width:170px;accent-color:var(--orange)}
-.markup-val{font:600 14px var(--mono);min-width:3.2ch;font-variant-numeric:tabular-nums}
-.bar select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
-.bar .note{font-size:13px;color:var(--muted);margin-left:auto}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:500}
-.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rates{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:18px}
+.rates h2{margin-bottom:4px}
+.rates .sub{margin:0 0 14px;color:var(--muted);font-size:14px;max-width:70ch}
+.rrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.rr{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.rr b{font:700 16px var(--display)}
+.rr label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+.rr input{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:500 15px var(--mono);width:100%;background:#fff}
+.rr.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 
-/* grid + receipt */
-.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
-.gridcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ghead,.row{display:grid;grid-template-columns:minmax(150px,1.7fr) 74px repeat(4,minmax(86px,1fr));gap:8px;align-items:center;padding:0 14px}
-.ghead{background:var(--deep);color:#fff;padding-top:10px;padding-bottom:10px;font-size:12px}
-.ghead button{background:none;border:0;color:inherit;text-align:left;padding:0;font:600 13px var(--body);line-height:1.25}
-.ghead small{display:block;font:400 11px var(--mono);opacity:.75}
-.row{width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--line);padding-top:10px;padding-bottom:10px;min-height:62px}
-.row:hover{background:#fafbf9}
-.row[aria-pressed=true]{background:#fff7f3;box-shadow:inset 4px 0 0 var(--orange)}
-.nm{font-weight:700;display:block;line-height:1.2}
-.cat{font-size:12px;color:var(--muted)}
-.pr{font:500 14px var(--mono);font-variant-numeric:tabular-nums}
-.pr s{display:block;font-size:11px;color:var(--muted)}
-.cell{border-radius:6px;padding:6px 8px 7px;font:600 15px var(--mono);font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
-.cell .bar2{display:block;height:3px;background:rgba(17,20,22,.12);border-radius:2px;margin-top:5px}
-.cell .bar2 i{display:block;height:100%;background:var(--ink);opacity:.55;border-radius:2px}
-.cell small{display:block;font:400 11px var(--mono);opacity:.7}
-.h5{background:var(--h5)}.h4{background:var(--h4)}.h3{background:var(--h3)}.h2{background:var(--h2)}.h1{background:var(--h1)}.h0{background:var(--h0)}
-.cell.off{background:#eceeed;color:var(--muted);font-size:12px;font-weight:500}
-.cell.under small{color:var(--bad);font-weight:600;opacity:1}
-.cell.won::before{content:"✓";position:absolute;right:7px;top:4px;font:700 12px var(--mono);color:var(--good);animation:pop .4s}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);align-items:center}
-.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.pickchan{display:none}
+.verdict{background:var(--deep);color:#fff;border-radius:12px;padding:22px 24px;margin-top:14px}
+.verdict .eyebrow{color:#9fc4a9}
+.verdict h1{color:#fff;max-width:36ch}
+.verdict p{margin:0 0 6px;color:#cfe3d4;max-width:75ch}
+.verdict p.empty-note{color:#ffd4c6}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .tl{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.tile .num{font:700 clamp(26px,3.2vw,36px)/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:13px;margin:8px 0 0;color:var(--muted)}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.bar select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;color:var(--ink)}
+.key{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.key span{display:inline-flex;gap:6px;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa4a7}
+.dot.you{background:var(--ink);width:12px;height:12px}
+.dot.app{background:#fff;border:3px solid var(--orange);width:13px;height:13px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.th,.tr{display:grid;grid-template-columns:minmax(110px,1fr) 66px minmax(190px,1.7fr) 74px minmax(140px,1.2fr);gap:12px;align-items:center;padding:0 14px}
+.th{background:var(--deep);color:#fff;padding-top:9px;padding-bottom:9px;font:600 12px var(--body)}
+.tr{width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--line);padding-top:10px;padding-bottom:10px;min-height:68px}
+.tr:hover{background:#fafbf9}
+.tr[aria-pressed=true]{background:#fff7f3;box-shadow:inset 4px 0 0 var(--orange)}
+.gname{font-weight:700;display:block;line-height:1.2}
+.gcat{font-size:12px;color:var(--muted)}
+.mono{font:500 14px var(--mono);font-variant-numeric:tabular-nums}
+.strip{position:relative;height:42px}
+.strip .ln{position:absolute;left:0;right:0;top:20px;height:2px;background:#d9dfdd;border-radius:2px}
+.strip .rng{position:absolute;top:18px;height:6px;background:#e4ebe6;border-radius:3px}
+.strip .pt{position:absolute;top:16px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#9aa4a7}
+.strip .pt.you{top:14px;width:13px;height:13px;margin-left:-6.5px;background:var(--ink)}
+.strip .pt.app{top:13px;width:15px;height:15px;margin-left:-7.5px;background:#fff;border:3px solid var(--orange)}
+.strip .lab{position:absolute;top:28px;font:500 10px var(--mono);color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.strip .lab.o{color:#c2410c;font-weight:600;top:0}
+.strip .none{font-size:12px;color:var(--muted);line-height:42px}
+.vd{font-size:13px;line-height:1.35}
+.vd b{display:block;font-size:13.5px}
+.vd.room b{color:var(--good)}
+.vd.above b{color:#c2410c}
+.vd.unchecked b{color:var(--ink)}
 .panel{position:sticky;top:12px}
 .close{display:none}
-.rc{position:relative;background:var(--paper);padding:20px 20px 26px;font-family:var(--mono);font-size:13px;box-shadow:0 1px 0 var(--line),0 10px 28px rgba(23,53,38,.12)}
+.rc{position:relative;background:var(--paper);padding:20px 20px 24px;font-family:var(--mono);font-size:13px;box-shadow:0 1px 0 var(--line),0 10px 28px rgba(23,53,38,.12)}
 .rc::before,.rc::after{content:"";position:absolute;left:0;right:0;height:10px;background:linear-gradient(135deg,var(--bg) 25%,transparent 25%) -5px 0/10px 10px,linear-gradient(225deg,var(--bg) 25%,transparent 25%) -5px 0/10px 10px}
 .rc::before{top:-9px;transform:scaleY(-1)}
 .rc::after{bottom:-9px}
-.rc h2{font-family:var(--display);font-size:24px;margin:2px 0 10px}
+.rc h3{font:700 22px var(--display);margin:2px 0 10px}
 .rc .eyebrow{color:#8a8470}
-.rc .chips{margin-bottom:8px}
-.rc .chip{font-size:12px;padding:4px 10px;background:transparent;border-color:#d8d2bd}
-.rc .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
-.lines{list-style:none;margin:12px 0;padding:10px 0;border-top:1px dashed #b9b29b;border-bottom:1px dashed #b9b29b}
-.lines li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-variant-numeric:tabular-nums;animation:print .32s both}
-.lines li.sum{font-weight:600;border-top:1px solid #d8d2bd;margin-top:4px;padding-top:6px}
-.lines li.keep{font-size:16px;font-weight:600;color:var(--good)}
-.lines li.keep.neg{color:var(--bad)}
-.split{display:flex;height:16px;border-radius:3px;overflow:hidden;background:#e8e3d0;margin:12px 0 6px}
-.split i{display:block;height:100%;transition:width .35s}
-.sl{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11px;color:#6d6853}
-.sl i{display:inline-block;width:9px;height:9px;margin-right:4px}
-.vs{margin:14px 0 4px;padding:10px 12px;background:#fff;border:1px solid #e5dfca;font-size:12.5px;line-height:1.5}
-.vs b{font-weight:600}
-.stamps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.stamp-btn{border:1.5px solid #bdb59b;background:transparent;border-radius:4px;padding:5px 9px;font:600 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.stamp-btn[aria-pressed=true]{border-color:var(--bad);color:var(--bad);transform:rotate(-2deg);animation:slam .35s}
-.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:14px;padding-top:12px;border-top:1px dashed #b9b29b}
-.ctl label{display:flex;flex-direction:column;font-size:11px;color:#6d6853;gap:3px}
-.ctl input{border:1px solid #d8d2bd;background:#fff;padding:5px 7px;border-radius:4px;font:500 13px var(--mono);width:100%}
-.ctl .full{grid-column:1/-1}
+.lines{list-style:none;margin:10px 0;padding:10px 0;border-top:1px dashed #b9b29b;border-bottom:1px dashed #b9b29b}
+.lines li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-variant-numeric:tabular-nums;animation:print .3s both}
+.lines li.keep{font-size:15px;font-weight:600;color:var(--good);border-top:1px solid #d8d2bd;margin-top:4px;padding-top:6px}
+.rc .say{margin:10px 0;padding:10px 12px;background:#fff;border:1px solid #e5dfca;font-size:12.5px;line-height:1.5}
+.rc .say b{font-weight:600}
+.rc ul.near{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px}
+.rc ul.near li{display:flex;justify-content:space-between;padding:2px 0}
+.rc ul.near li.me{font-weight:700}
+.rc .src{font-size:11.5px;color:#8a8470;margin-top:10px}
 
-/* bundles + plans */
-.assume{display:flex;gap:14px 24px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:12px}
-.assume label{display:flex;gap:8px;align-items:center}
-.assume input{width:64px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:500 14px var(--mono)}
-.bund{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.bc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
-.bc h3{font-size:17px;margin:0 0 2px}
-.bc .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
-.bc table{width:100%;border-collapse:collapse;font-size:13.5px}
-.bc td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
-.bc td:last-child{text-align:right;font:600 13px var(--mono);white-space:nowrap;padding-left:10px}
-.bc tr.net td{font-weight:700;font-size:15px;border-top:2px solid var(--ink)}
-.bc .pos{color:var(--good)}.bc .neg{color:var(--bad)}
-.bc .verd{margin:10px 0 0;font-size:13.5px}
-.plans{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
-.plans th,.plans td{padding:10px 14px;text-align:left;border-top:1px solid var(--line)}
-.plans thead th{background:var(--deep);color:#fff;border-top:0;font-size:12px}
-.plans td{font:500 14px var(--mono);font-variant-numeric:tabular-nums}
-.plans td small{display:block;font-size:11px;color:var(--muted)}
-.plans th[scope=row]{font:700 14px var(--body)}
-.plans td.best{background:var(--h5);font-weight:600}
-.plans td.cur{box-shadow:inset 0 0 0 2px var(--ink)}
-.say{margin:12px 0 0;padding:12px 14px;background:#f2f6ef;border-left:4px solid var(--good);font-size:14px;max-width:90ch}
-.say.warn{background:#fff6ec;border-color:var(--orange)}
+.nd{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.nd th,.nd td{padding:9px 14px;text-align:left;border-top:1px solid var(--line)}
+.nd thead th{background:var(--deep);color:#fff;border-top:0;font-size:12px}
+.nd tr.me td{background:#fff7f3;font-weight:600}
+.yes{color:var(--good);font-weight:600}.no{color:#c2410c;font-weight:600}.unk{color:var(--muted)}
 .tscroll{overflow-x:auto}
 
-details.set{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0;margin-top:12px}
-details.set summary{padding:14px 18px;font:700 16px var(--display);cursor:pointer}
-details.set .inner{padding:0 18px 18px}
-.fees{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.fees fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.fees legend{font:700 14px var(--display);padding:0 6px}
-.fees label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted);gap:2px}
-.fees input,.cap textarea,.cap input.t{border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:500 13px var(--mono);width:100%;background:#fff}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
-.toast.on{opacity:1}
-.backdrop{display:none}
-
-/* gate + capture */
 .locked{filter:blur(7px);pointer-events:none;user-select:none}
 .gate{display:none;background:#fff3ee;border:2px solid var(--orange);border-radius:12px;padding:20px 22px;margin:10px 0 18px}
 .gate.on{display:block}
-.gate h2{margin-bottom:6px}
 .modal{position:fixed;inset:0;background:rgba(17,20,22,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
 .modal.on{display:flex}
 .cap{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:22px 24px;position:relative}
@@ -205,12 +133,13 @@ details.set .inner{padding:0 18px 18px}
 .cap .x{position:absolute;right:16px;top:16px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-weight:700}
 .cap .why{color:var(--muted);margin:0 0 16px;font-size:14px;max-width:60ch}
 .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.opt{text-align:left;background:#fafbf9;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.opt{text-align:left;background:#fafbf9;border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative}
 .opt:hover{border-color:var(--ink)}
 .opt b{display:block;font:700 15px var(--display)}
 .opt span{font-size:13px;color:var(--muted)}
+.cap textarea,.cap input.t{border:1px solid var(--line);border-radius:5px;padding:8px 10px;font:500 13px var(--mono);width:100%;background:#fff}
 .cap textarea{min-height:120px;resize:vertical}
-.cap .acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .rev{width:100%;border-collapse:collapse;margin:8px 0}
 .rev td{padding:3px 4px 3px 0}
 .rev input{width:100%;border:1px solid var(--line);border-radius:5px;padding:6px 8px;font:500 13px var(--mono)}
@@ -218,13 +147,13 @@ details.set .inner{padding:0 18px 18px}
 .rev td:last-child{width:34px}
 .revbox{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .proto{font-size:12px;color:#7a2a12;background:#fff3ee;border-radius:6px;padding:6px 10px;margin:0 0 12px}
-.src{display:inline-block;font:500 12px var(--mono);background:#eef3ec;border-radius:4px;padding:2px 8px;margin-left:6px}
+.srcb{display:inline-block;font:500 12px var(--mono);background:#eef3ec;border-radius:4px;padding:2px 8px;margin-left:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
+.toast.on{opacity:1}
+.backdrop{display:none}
 
 @keyframes print{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-@keyframes slam{0%{transform:scale(2.2) rotate(-10deg);opacity:0}60%{transform:scale(.95) rotate(-2deg);opacity:1}100%{transform:scale(1) rotate(-2deg)}}
-@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
 @media (max-width:1020px){
   .main{grid-template-columns:1fr}
   .panel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:88vh;overflow:auto;z-index:40;transform:translateY(105%);transition:transform .25s;background:var(--bg);padding:14px 14px 22px;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
@@ -234,18 +163,11 @@ details.set .inner{padding:0 18px 18px}
   .rc::before{display:none}
 }
 @media (max-width:760px){
-  .mini{grid-template-columns:1fr 1fr}
-  .mini .g{text-align:left}
-  .stats{grid-template-columns:1fr}
-  .act{grid-template-columns:1fr}
-  .act .gain,.act .go{grid-column:1;text-align:left;justify-self:start}
-  .ghead{display:none}
-  .row{grid-template-columns:1fr auto;gap:2px 10px;padding-top:12px;padding-bottom:12px}
-  .row .pr{grid-column:2;grid-row:1;text-align:right}
-  .row .cell{display:none;grid-column:1/-1}
-  .main[data-ch=direct] .row .cell.c-direct,.main[data-ch=dd] .row .cell.c-dd,.main[data-ch=ue] .row .cell.c-ue,.main[data-ch=gh] .row .cell.c-gh{display:block}
-  .pickchan{display:flex;margin:0 0 10px}
-  .bar .note{margin-left:0}
+  .th{display:none}
+  .tr{grid-template-columns:1fr auto;gap:4px 10px;padding-top:12px;padding-bottom:12px}
+  .tr .strip{grid-column:1/-1;order:3}
+  .tr .vd{grid-column:1/-1;order:4}
+  .tr .be{grid-column:2;grid-row:2;text-align:right}
   .opts{grid-template-columns:1fr}
 }
 </style>
@@ -257,73 +179,49 @@ details.set .inner{padding:0 18px 18px}
     <div class="topr"><button class="menuchip" id="menuChip" type="button"></button><span class="pill">Free tool · Delivery Menu Planner</span></div>
   </div>
 
-  <div class="gate" id="gate"><h2>Add your menu to see your verdict.</h2><p style="margin:0 0 12px;color:#7a2a12;max-width:60ch">Every number here is built from your dishes and prices. It takes about a minute: upload a photo or PDF, point us to a link, or paste the text.</p><button class="btn orange" id="gateBtn" type="button">Add my menu</button></div>
+  <div class="gate" id="gate"><h2>Add your menu to see your prices.</h2><p style="margin:6px 0 12px;color:#7a2a12;max-width:60ch">The price check starts from your real dishes. Upload a photo or PDF, point us to a link, or paste the text.</p><button class="btn orange" id="gateBtn" type="button">Add my menu</button></div>
 
   <div id="analysis">
+    <p class="eyebrow">Delivery Menu Planner</p>
+    <h1>What should each dish cost on the delivery apps?</h1>
+    <p class="example"><b>Example restaurant.</b> The menu, nearby restaurants and rates are made up. In your account they come from your menu and the restaurants around you.</p>
+
+    <div class="rates">
+      <h2>What do the apps charge you?</h2>
+      <p class="sub">One number per app: the commission on your agreement or payout statement. We do not guess it. Leave an app blank if you are not on it.</p>
+      <div class="rrows" id="rrows"></div>
+    </div>
+
     <div class="verdict" aria-live="polite">
-      <p class="eyebrow">Your verdict · <span id="vApp"></span> · example menu</p>
+      <p class="eyebrow" id="vApp"></p>
       <h1 id="vHead"></h1>
-      <p id="vSub"></p>
-      <div class="row2"><button class="btn orange" id="applyAll" type="button">Apply all changes</button><button class="btn light" id="resetAll" type="button">Undo changes</button><button class="btn light" id="copyPlan" type="button">Copy plan</button></div>
+      <p id="vLine1"></p>
+      <p id="vLine2"></p>
     </div>
+    <div class="stats" id="stats"></div>
 
-    <div class="stats">
-      <div class="tile"><p class="tl">Paid to the apps each month</p><div class="num" id="taxNum">$0</div><p class="sub" id="taxSub"></p></div>
-      <div class="tile good"><p class="tl">Recoverable each month</p><div class="num" id="recNum">$0</div><p class="sub" id="recSub"></p></div>
-      <div class="tile"><p class="tl">Delivery menu keeps</p><div class="num" id="retNum">0%</div><p class="sub" id="retSub"></p></div>
-    </div>
-
-    <section class="block" aria-labelledby="actH">
-      <div class="sh"><div><p class="eyebrow">What to do</p><h2 id="actH">Ranked by dollars a month</h2></div></div>
-      <div class="acts" id="acts"></div>
-    </section>
-
-    <section class="block" aria-labelledby="evH">
-      <div class="sh"><div><p class="eyebrow">The evidence</p><h2 id="evH">What each dish leaves you</h2><p>Dollars left per order after app fees, food, packaging and extra labor. Tap a dish for the receipt.</p></div></div>
+    <section class="block" aria-labelledby="dH">
+      <div class="sh"><h2 id="dH">Your dishes against the neighborhood</h2><p>Each line shows where nearby restaurants price the same dish on their own websites. These are their menu prices, not necessarily what they charge on the apps.</p></div>
       <div class="bar">
-        <label for="markup">What if every app price rose by <input type="range" id="markup" min="0" max="50" step="1" value="0"><span class="markup-val" id="markupVal">0%</span></label>
-        <label for="sort">Sort <select id="sort"><option value="gap">Dollars lost to the app</option><option value="name">Name</option><option value="price">Menu price</option><option value="keep">Left on selected app</option></select></label>
-        <span class="note" id="markupNote"></span>
+        <div class="key"><span><i class="dot"></i>nearby restaurant</span><span><i class="dot you"></i>your menu price</span><span><i class="dot app"></i>app price that fully covers the cut</span></div>
+        <label>Sort <select id="sort"><option value="verdict">Verdict</option><option value="price">Menu price</option><option value="name">Name</option></select></label>
       </div>
-      <div class="chips pickchan" id="pickchan" role="group" aria-label="Choose an app to compare"></div>
-      <div class="main" id="main" data-ch="dd">
-        <div class="gridcard">
-          <div class="ghead" id="ghead"></div>
-          <div id="rows"></div>
-          <div class="legend"><span>Share of price left:</span><span><i style="background:var(--h5)"></i>40%+</span><span><i style="background:var(--h3)"></i>20–30%</span><span><i style="background:var(--h1)"></i>0–10%</span><span><i style="background:var(--h0)"></i>below $0</span></div>
-        </div>
+      <div class="main">
+        <div class="tcard"><div class="th"><span>Dish</span><span>Menu price</span><span>Nearby prices</span><span>Set app price</span><span>What to do</span></div><div id="trs"></div></div>
         <aside class="panel" id="panel" aria-label="Dish detail"><button class="close" id="closePanel" type="button">Close</button><div class="rc" id="rc"></div></aside>
       </div>
       <div class="backdrop" id="backdrop"></div>
+      <p class="fine" id="coverage" style="margin-top:10px"></p>
+      <div style="margin-top:10px"><button class="btn" id="copyPlan" type="button">Copy these prices</button></div>
     </section>
 
-    <section class="block" aria-labelledby="bnH">
-      <div class="sh"><div><p class="eyebrow">Bundles</p><h2 id="bnH">Pairings worth testing</h2><p>We pair a popular dish with a high-margin add-on and price the pair a little under the two items. Results depend on the two guesses below.</p></div></div>
-      <div class="assume">
-        <label>Of every 100 orders, how many would newly add the item? <input id="aNew" inputmode="numeric" aria-label="New add-ons per 100 orders"></label>
-        <label>How many already order both? <input id="aBoth" inputmode="numeric" aria-label="Already order both per 100 orders"></label>
-      </div>
-      <div class="bund" id="bund"></div>
+    <section class="block" aria-labelledby="nH">
+      <div class="sh"><h2 id="nH">Who delivers near you</h2><p id="nSay"></p></div>
+      <div class="tscroll"><table class="nd" id="nd"></table></div>
+      <p class="fine" style="margin-top:8px">“Not listed” means Google has no answer, not that the restaurant does not deliver. Apps come from search results for each restaurant’s name, so they show where a listing exists, not that it is current.</p>
     </section>
 
-    <section class="block" aria-labelledby="plH">
-      <div class="sh"><div><p class="eyebrow">Which app, which plan</p><h2 id="plH">Dollars left per order, by plan</h2><p>Averaged over your whole menu, weighted by how often each dish sells.</p></div></div>
-      <div class="tscroll"><table class="plans" id="plans"></table></div>
-      <div id="planSay"></div>
-    </section>
-
-    <details class="set" id="feeSet">
-      <summary>Fees and order mix</summary>
-      <div class="inner">
-        <p class="fine">Starting presets, not your contract. Replace them with the rates on your agreement or payout statement. Some cities have different Uber Eats pricing. Grubhub processing is an estimate. This example has all three apps on their middle plan.</p>
-        <div class="fees" id="fees"></div>
-        <h3 style="margin-top:16px">Price changes</h3>
-        <div class="fees" id="capIn" style="margin-top:8px"></div>
-        <h3 style="margin-top:16px">Share of delivery orders by app (example)</h3>
-        <div class="fees" id="mix" style="margin-top:8px"></div>
-      </div>
-    </details>
-    <p class="fine" style="margin-top:22px">Single-dish orders. Amounts are left after app fees, food, packaging and extra labor, before fixed overhead. Flat fees are charged once per order. Tips and pass-through taxes are not restaurant earnings. Ads, funded promotions and refunds are not included. “If orders hold” means we assume raising a price does not lose orders, which we cannot know. <a href="#" id="demoFlow">Replay first-time menu capture</a></p>
+    <p class="fine" style="margin-top:26px" id="foot"></p>
   </div>
 </div>
 
@@ -333,423 +231,226 @@ details.set .inner{padding:0 18px 18px}
 <script>
 (function(){
 'use strict';
-var CHANNELS=['direct','dd','ue','gh'];
-var APPS={
-  dd:{name:'DoorDash',plans:[['Basic',15],['Plus',25],['Premier',30]]},
-  ue:{name:'Uber Eats',plans:[['Lite',20],['Plus',25],['Premium',30]]},
-  gh:{name:'Grubhub',plans:[['Basic',5],['Plus',15],['All-access',20]]}
-};
-function CAP(){return S.cap;} // largest app-price increase we recommend, in percent
-function exampleItems(){return [
-  {id:1,name:'Patty melt',cat:'Handhelds',price:18,foodPct:30,pack:.75,labor:.6,orders:100},
-  {id:2,name:'Fish & chips',cat:'Fried plates',price:22,foodPct:40,pack:1.25,labor:1.7,orders:60},
-  {id:3,name:'Brownie',cat:'Dessert',price:6,foodPct:22.5,pack:.3,labor:0,orders:80},
-  {id:4,name:'Caesar salad',cat:'Salads',price:14,foodPct:26,pack:.9,labor:.5,orders:45},
-  {id:5,name:'Chicken wings (10)',cat:'Shareables',price:16,foodPct:38,pack:.8,labor:.9,orders:70},
-  {id:6,name:'Mac & cheese',cat:'Sides',price:12,foodPct:24,pack:.85,labor:.4,orders:40},
-  {id:7,name:'Ribeye dinner',cat:'Entrees',price:38,foodPct:42,pack:1.25,labor:1.5,orders:20},
-  {id:8,name:'Fountain soda',cat:'Drinks',price:4,foodPct:12,pack:.35,labor:0,orders:90},
-  {id:9,name:'Lobster roll',cat:'Handhelds',price:29,foodPct:58,pack:1.1,labor:1.2,orders:25},
-  {id:10,name:'Crab cake sandwich',cat:'Handhelds',price:15,foodPct:62,pack:1.1,labor:1.4,orders:35}
+/* ---------- example data, shaped like the pipeline's output ---------- */
+var AS_OF='Dec 7, 2026';
+var APPS={dd:'DoorDash',ue:'Uber Eats',gh:'Grubhub'};
+function exampleMenu(){return [
+  {name:'Burger',cat:'Casual',price:16,near:[['Harbor Pub',15],['Rivers Edge Grill',17],['Main St Tavern',14.5],['Cedar & Oak',18],['Dockside',16.5]]},
+  {name:'Fish & chips',cat:'Casual',price:22,near:[['Harbor Pub',19],['Rivers Edge Grill',21],['Dockside',24],['Main St Tavern',18.5]]},
+  {name:'Ribeye',cat:'Steaks',price:38,near:[['Cedar & Oak',42],['Rivers Edge Grill',39],['Dockside',45],['Harbor Pub',36]]},
+  {name:'Caesar salad',cat:'Starters',price:14,near:[['Harbor Pub',12],['Rivers Edge Grill',13],['Cedar & Oak',15],['Main St Tavern',11]]},
+  {name:'Wings',cat:'Casual',price:16,near:[['Harbor Pub',15],['Main St Tavern',14],['Dockside',16.5]]},
+  {name:'Mac & cheese',cat:'Casual',price:12,near:[['Harbor Pub',11],['Rivers Edge Grill',12.5]]},
+  {name:'Crab cakes',cat:'Starters',price:19,near:[['Cedar & Oak',21],['Dockside',17],['Rivers Edge Grill',18]]},
+  {name:'Clam chowder',cat:'Starters',price:9,near:[['Dockside',10],['Harbor Pub',8],['Main St Tavern',9.5]]},
+  {name:'Cheesecake',cat:'Desserts',price:9,near:[['Cedar & Oak',10],['Rivers Edge Grill',9],['Harbor Pub',8]]},
+  {name:'Chef’s pasta',cat:'Mains',price:24,near:[]},
+  {name:'Pulled pork plate',cat:'Mains',price:21,near:[]},
+  {name:'Brownie sundae',cat:'Desserts',price:8,near:[]}
 ];}
-function defaultCh(){return {
-  direct:{commission:0,other:0,procPct:3,flat:.3},
-  dd:{plan:1,commission:25,other:0,procPct:0,flat:0},
-  ue:{plan:1,commission:25,other:0,procPct:0,flat:0},
-  gh:{plan:1,commission:15,other:10,procPct:3,flat:.3}
-};}
-var KEY='appertivo-dmp-v3';
-var S={items:exampleItems(),ch:defaultCh(),sel:'dd',open:1,markup:0,mix:{dd:50,ue:35,gh:15},dec:{},sort:'gap',nextId:100,
-  cap:15,bundle:{newPer100:15,bothPer100:10},menu:{state:'confirmed',source:'Example menu'}};
-try{var raw=localStorage.getItem(KEY);if(raw){var L=JSON.parse(raw);if(L&&L.items&&L.ch)S=Object.assign(S,L);}}catch(e){}
-try{var h=window.claude&&window.claude.hot;if(h&&h.data&&h.data.items)S=Object.assign(S,h.data);}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(function(){return S;});}catch(e){}}
+var VENUES=[
+  {name:'Example Bistro (you)',you:true,delivery:true,takeout:true,apps:['DoorDash']},
+  {name:'Harbor Pub',delivery:true,takeout:true,apps:['DoorDash','Uber Eats']},
+  {name:'Rivers Edge Grill',delivery:true,takeout:true,apps:['DoorDash','Uber Eats','Grubhub']},
+  {name:'Main St Tavern',delivery:false,takeout:true,apps:[]},
+  {name:'Cedar & Oak',delivery:null,takeout:true,apps:['Grubhub']},
+  {name:'Dockside',delivery:true,takeout:true,apps:['DoorDash']}
+];
+var KEY='appertivo-dmp-v4';
+var S={menu:exampleMenu(),menuState:'confirmed',source:'Example menu',rates:{dd:'25',ue:'20',gh:''},sales:{dd:'',ue:'',gh:''},sel:'dd',open:0,sort:'verdict'};
+try{var raw=localStorage.getItem(KEY);if(raw){var L=JSON.parse(raw);if(L&&L.menu&&L.rates)S=Object.assign(S,L);}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
-/* ---------- math (integer cents) ---------- */
-function C(x){return Math.round(x*100);}
-function $(cents,sign){var neg=cents<0;var s='$'+(Math.abs(cents)/100).toFixed(2);return neg?'−'+s:(sign?'+'+s:s);}
-function $0(dollars){var n=Math.round(dollars);return (n<0?'−':'')+'$'+Math.abs(n).toLocaleString();}
+/* ---------- math ---------- */
+function m(x){return '$'+x.toFixed(2);}
+function m0(x){return '$'+Math.round(x).toLocaleString();}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function dprice(it){return it.dOverride!=null?it.dOverride:Math.round(C(it.price)*(1+S.markup/100))/100;}
-function calc(it,key,cfg,priceOverride){
-  cfg=cfg||S.ch[key];var direct=key==='direct';
-  var price=direct?C(it.price):(priceOverride!=null?priceOverride:C(dprice(it)));
-  var commission=direct?0:Math.round(price*cfg.commission/100);
-  var other=direct?0:Math.round(price*cfg.other/100);
-  var proc=Math.round(price*cfg.procPct/100)+C(cfg.flat);
-  var food=Math.round(C(it.price)*it.foodPct/100),pack=C(it.pack),labor=C(it.labor);
-  var vc=commission+other+proc+food+pack+labor;
-  return {price:price,commission:commission,other:other,proc:proc,food:food,pack:pack,labor:labor,vc:vc,keep:price-vc};
+function rate(k){var v=parseFloat(S.rates[k]);return isFinite(v)&&v>0&&v<=60?v:null;}
+function activeApps(){return ['dd','ue','gh'].filter(function(k){return rate(k)!==null;});}
+function median(a){var s=a.slice().sort(function(x,y){return x-y;}),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+function roundUp50(x){return Math.ceil(x*2-1e-9)/2;}
+/* the app price that leaves you the same dollars as your menu price: price / (1 - commission) */
+function breakEven(price,c){return price/(1-c/100);}
+function dishInfo(d,c){
+  var be=breakEven(d.price,c),app=roundUp50(be),prices=d.near.map(function(r){return r[1];}),n=prices.length,f=1-c/100;
+  var o={d:d,be:be,app:app,n:n,now:d.price*f};
+  if(!n){o.kind='unchecked';o.target=app;o.head='Raise to '+m(app);o.say='No nearby price to check. Keeps '+m(d.price)+'.';o.after=d.price;return o;}
+  var lo=Math.min.apply(null,prices),hi=Math.max.apply(null,prices),med=median(prices);
+  o.lo=lo;o.hi=hi;o.med=med;
+  if(app<=hi+1e-9){o.kind='room';o.target=app;o.after=d.price;o.head='Raise to '+m(app);o.say='Inside the local range. Keeps all '+m(d.price)+'.';}
+  else{o.kind='above';o.target=Math.max(hi,d.price);o.after=o.target*f;o.head='Raise to '+m(o.target);o.say='Top of the local range. Keeps '+m(o.after)+' of '+m(d.price)+'.';}
+  return o;
 }
-function take(cfg){return (cfg.commission+cfg.other+cfg.procPct)/100;}
-function matchPrice(it,key,cfg){
-  cfg=cfg||S.ch[key];var t=take(cfg);if(t>=1)return null;
-  var d=calc(it,'direct').keep;var fixed=C(cfg.flat)+Math.round(C(it.price)*it.foodPct/100)+C(it.pack)+C(it.labor);
-  return Math.ceil((d+fixed)/(1-t)-1e-9);
-}
-function heat(keep,price){var p=price?keep/price*100:0;return p>=40?'h5':p>=30?'h4':p>=20?'h3':p>=10?'h2':p>=0?'h1':'h0';}
-function planName(key){if(key==='direct')return 'Direct pickup';var a=APPS[key];return a.name+' '+a.plans[S.ch[key].plan][0];}
-function share(key){return (S.mix[key]||0)/Math.max(1,S.mix.dd+S.mix.ue+S.mix.gh);}
-function item(id){for(var i=0;i<S.items.length;i++)if(S.items[i].id===id)return S.items[i];return null;}
-function onApps(it){return S.dec[it.id]!=='pickup';}
-function gap(it,key){return (calc(it,'direct').keep-calc(it,key).keep)*it.orders*share(key);}
-var DEC={keep:'Keep',reprice:'Repriced',bundle:'Bundle',pickup:'Pickup only'};
-
-/* ---------- the decisions ---------- */
-function roundUp50(c){return Math.ceil(c/50)*50;}
-function actions(){
-  var list=[],key=S.sel,cfg=S.ch[key];
-  S.items.forEach(function(it){
-    if(!onApps(it))return;
-    var d=calc(it,'direct').keep,r=calc(it,key),k=r.keep,n=it.orders*share(key);
-    if(d<=0){list.push({kind:'cost',it:it,gain:0,why:'Loses '+$(-d)+' even as direct pickup. Raise the menu price or cut the cost before anything else.'});return;}
-    if(k/d>=.7)return;
-    var mp=matchPrice(it,key),capC=Math.round(C(it.price)*(1+CAP()/100)),kind,target;
-    if(mp!==null&&mp<=capC){kind='reprice';target=roundUp50(mp);}
-    else{var kc=calc(it,key,cfg,capC).keep;if(kc>0&&kc/d>=.5){kind='partial';target=Math.max(Math.floor(capC/50)*50,C(it.price));}else{kind='pull';}}
-    if(kind!=='pull'&&C(dprice(it))>=target)return;
-    var pct=kind==='pull'?0:Math.round((target/C(it.price)-1)*100);
-    var gain,why;
-    if(kind==='pull'){gain=k<0?-k*n/100:0;why=(k<0?'Loses '+$(-k)+' on every '+planName(key)+' order. ':'Keeps only '+$(k)+' per order. ')+'Even at +'+CAP()+'% it keeps under half of its '+$(d)+' direct-pickup dollars. Take it off the app, or cut its cost.';}
-    else{var nk=calc(it,key,cfg,target).keep;gain=(nk-k)*n/100;
-      if(kind==='reprice')why='Keeps '+$(k)+' on '+planName(key)+' against '+$(d)+' direct. At '+$(target)+' on the app (+'+pct+'%) it keeps '+$(nk)+'.';
-      else why='Matching direct pickup would take '+$(mp)+' (+'+Math.round((mp/C(it.price)-1)*100)+'%), more than the +'+CAP()+'% we recommend. Go to '+$(target)+' (+'+pct+'%): keeps '+$(nk)+' of '+$(d)+'. Promote pickup for the rest.';}
-    list.push({kind:kind,it:it,target:target,gain:Math.max(0,gain),why:why,nk:nk,d:d,pct:pct});
-  });
-  list.sort(function(a,b){return b.gain-a.gain;});return list;
-}
-function bundles(){
-  var key=S.sel,cfg=S.ch[key],t=take(cfg),out=[];
-  var pN=S.bundle.newPer100/100,pB=S.bundle.bothPer100/100;
-  S.items.forEach(function(a){
-    if(!onApps(a)||a.price<10)return;
-    var ca=calc(a,key),best=null,Na=a.orders*share(key);
-    S.items.forEach(function(b){
-      if(b.id===a.id||!onApps(b)||b.cat===a.cat||b.price>a.price*.45)return;
-      var cb=calc(b,key);if(cb.keep/cb.price<.35)return;
-      var disc=Math.max(50,Math.round(((ca.price+cb.price)*.04)/50)*50),price=ca.price+cb.price-disc;
-      var keep=price-Math.round(price*(cfg.commission+cfg.other+cfg.procPct)/100)-C(cfg.flat)-(ca.food+ca.pack+ca.labor+cb.food+cb.pack+cb.labor);
-      var inc=keep-ca.keep,dc=Math.round(disc*(1-t));
-      var newGain=Na*pN*inc/100,lose=Na*pB*dc/100,net=newGain-lose;
-      var be=inc>0?(pB*dc/inc)*100:null;
-      if(!best||net>best.net)best={a:a,b:b,disc:disc,price:price,keep:keep,ca:ca,inc:inc,dc:dc,newGain:newGain,lose:lose,net:net,be:be,Na:Na};
-    });
-    if(best)out.push(best);
-  });
-  out.sort(function(x,y){return y.net-x.net;});return out.slice(0,3);
-}
-function planGrid(){
-  var res={};['dd','ue','gh'].forEach(function(k){res[k]=APPS[k].plans.map(function(p,i){
-    var cfg=Object.assign({},S.ch[k],{commission:p[1]}),sum=0,n=0;
-    S.items.forEach(function(it){if(!onApps(it))return;sum+=calc(it,k,cfg).keep*it.orders;n+=it.orders;});
-    return {per:n?sum/n:0,orders:n*share(k),monthly:n?sum*share(k)/100:0};});});
-  return res;
+function sorted(c){
+  var rows=S.menu.map(function(d,i){var o=dishInfo(d,c);o.i=i;return o;});
+  var order={room:0,above:1,unchecked:2};
+  rows.sort(function(a,b){
+    if(S.sort==='name')return a.d.name.localeCompare(b.d.name);
+    if(S.sort==='price')return b.d.price-a.d.price;
+    return (order[a.kind]-order[b.kind])||(b.d.price-a.d.price);
+  });return rows;
 }
 
-/* ---------- rendering ---------- */
+/* ---------- render ---------- */
 var el=function(id){return document.getElementById(id);};
-function renderHead(){
-  var h='<button type="button" data-sort="name">Menu item</button><button type="button" data-sort="price">Menu price</button>';
-  CHANNELS.forEach(function(k){h+='<button type="button" data-chan="'+k+'">'+(k==='direct'?'Direct':APPS[k].name)+'<small>'+(k==='direct'?'pickup':APPS[k].plans[S.ch[k].plan][0])+'</small></button>';});
-  el('ghead').innerHTML=h;
-  var c='';CHANNELS.forEach(function(k){c+='<button type="button" class="chip" data-chan="'+k+'" aria-pressed="'+(S.sel===k)+'">'+(k==='direct'?'Direct pickup':planName(k))+'</button>';});
-  el('pickchan').innerHTML=c;el('main').setAttribute('data-ch',S.sel);
-}
-function sorted(){
-  var list=S.items.slice(),s=S.sort;
-  list.sort(function(a,b){
-    if(s==='name')return a.name.localeCompare(b.name);
-    if(s==='price')return b.price-a.price;
-    if(s==='keep')return calc(b,S.sel).keep-calc(a,S.sel).keep;
-    return gap(b,S.sel)-gap(a,S.sel);
-  });return list;
-}
-function cellHtml(it,key){
-  if(key!=='direct'&&!onApps(it))return '<span class="cell c-'+key+' off">off the app</span>';
-  var r=calc(it,key),d=calc(it,'direct').keep;
-  var cls='cell c-'+key+' '+heat(r.keep,r.price)+(r.keep<0?' under':'')+(key!=='direct'&&(S.markup>0||it.dOverride!=null)&&r.keep>=d?' won':'');
-  var w=r.price?Math.max(0,Math.min(100,r.keep/r.price*100)):0;
-  var sub=key==='direct'?(r.keep<0?'<small>underwater</small>':''):'<small>'+(r.keep-d===0?'= direct':$(r.keep-d))+(r.keep<0?' · underwater':'')+'</small>';
-  return '<span class="'+cls+'"><span>'+$(r.keep)+'</span><span class="bar2"><i style="width:'+w+'%"></i></span>'+sub+'</span>';
-}
-function renderRows(){
-  var h='';sorted().forEach(function(it){
-    var dp=dprice(it),pr='$'+it.price.toFixed(2)+(Math.abs(dp-it.price)>.004&&onApps(it)?'<s>app $'+dp.toFixed(2)+'</s>':'');
-    h+='<button type="button" class="row" data-id="'+it.id+'" aria-pressed="'+(S.open===it.id)+'"><span><span class="nm">'+esc(it.name)+'</span><span class="cat">'+esc(it.cat||'')+(S.dec[it.id]?' · '+DEC[S.dec[it.id]]:'')+'</span></span><span class="pr">'+pr+'</span>';
-    CHANNELS.forEach(function(k){h+=cellHtml(it,k);});h+='</button>';
-  });
-  el('rows').innerHTML=h||'<p class="empty" style="margin:14px">No dishes yet.</p>';
-}
-var taxShown=0;
-function countTo(node,target){
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){node.textContent=$0(target);taxShown=target;return;}
-  var from=taxShown,t0=performance.now();taxShown=target;
-  (function step(t){var p=Math.min(1,(t-t0)/700),e=1-Math.pow(1-p,3);node.textContent=$0(from+(target-from)*e);if(p<1)requestAnimationFrame(step);})(t0);
+function renderRates(){
+  var h='';['dd','ue','gh'].forEach(function(k){
+    h+='<div class="rr'+(S.sel===k&&rate(k)!==null?' sel':'')+'"><b>'+APPS[k]+'</b><label>Commission (%)<input data-rate="'+k+'" inputmode="decimal" value="'+esc(S.rates[k])+'" placeholder="e.g. 25"></label><label>Monthly sales through it ($, optional)<input data-sales="'+k+'" inputmode="decimal" value="'+esc(S.sales[k])+'" placeholder="from your statement"></label></div>';});
+  el('rrows').innerHTML=h;
 }
 function renderVerdict(){
-  var acts=actions(),key=S.sel;
-  el('vApp').textContent=planName(key);
-  var rp=acts.filter(function(a){return a.kind==='reprice'||a.kind==='partial';}).length,pl=acts.filter(function(a){return a.kind==='pull';}).length;
-  var rec=acts.reduce(function(s,a){return s+a.gain;},0),parts=[];
-  if(rp)parts.push('raise '+rp+' app price'+(rp>1?'s':''));
-  if(pl)parts.push('pull '+pl+' dish'+(pl>1?'es':'')+' from '+APPS[key].name);
-  var head=parts.length?parts.join(', ').replace(/^./,function(c){return c.toUpperCase();})+'.':'Your delivery menu holds up on '+planName(key)+'.';
-  el('vHead').textContent=head;
-  el('vSub').textContent=parts.length?'Worth about '+$0(rec)+' a month if order volume holds. Every change is below with the math.':'No dish keeps less than 70% of its direct-pickup dollars. Check the plan comparison and bundles below.';
-  var fees=0,direct=0,orders=0,kd=0,ka=0;
-  S.items.forEach(function(it){if(!onApps(it))return;['dd','ue','gh'].forEach(function(k){
-    var r=calc(it,k),n=it.orders*share(k);fees+=(r.commission+r.other+r.proc)*n;orders+=n;direct+=calc(it,'direct').proc*n;});
-    var n2=it.orders*share(key);kd+=calc(it,'direct').keep*n2;ka+=calc(it,key).keep*n2;});
-  countTo(el('taxNum'),fees/100);
-  el('taxSub').textContent=orders?'Commission and processing on '+Math.round(orders)+' delivery orders. The same sales as direct pickup pay about '+$0(direct/100)+' in card fees.':'Add dishes to see this.';
-  el('recNum').textContent=$0(rec);
-  el('recSub').textContent=acts.length?acts.length+' change'+(acts.length>1?'s':'')+' below. Assumes the same orders at the new prices.':'Nothing to fix on '+planName(key)+'.';
-  var pct=kd>0?Math.round(ka/kd*100):0;
-  el('retNum').textContent=pct+'%';
-  el('retSub').textContent='of direct-pickup dollars on '+planName(key)+', across the dishes still on the app.';
-  var back=0;S.items.forEach(function(it){if(onApps(it)&&calc(it,key).keep>=calc(it,'direct').keep)back++;});
-  el('markupNote').textContent=(S.markup>0||Object.keys(S.items.filter(function(i){return i.dOverride!=null;})).length)?back+' of '+S.items.filter(onApps).length+' dishes at direct-pickup dollars on '+planName(key)+'.':'Drag to see which dishes recover their direct-pickup dollars.';
-  return acts;
+  var act=activeApps();
+  if(!act.length){
+    el('vApp').textContent='Your verdict';el('vHead').textContent='Enter a commission rate to see your prices.';
+    el('vLine1').textContent='We need one number per app, from your agreement or payout statement.';el('vLine1').className='empty-note';el('vLine2').textContent='';el('stats').innerHTML='';
+    el('trs').innerHTML='<p class="fine" style="padding:16px">Enter a rate above and each dish will show the app price that keeps your money.</p>';el('rc').innerHTML='<p class="eyebrow">Dish detail</p><h3>Pick a dish</h3>';el('coverage').textContent='';return;}
+  if(act.indexOf(S.sel)<0)S.sel=act[0];
+  var c=rate(S.sel),rows=sorted(c),room=rows.filter(function(r){return r.kind==='room';}).length,above=rows.filter(function(r){return r.kind==='above';}).length,un=rows.filter(function(r){return r.kind==='unchecked';}).length,checked=room+above;
+  var give=0,won=0;rows.forEach(function(r){if(r.n){give+=r.d.price*c/100;won+=r.after-r.now;}});
+  el('vApp').textContent='Your verdict · '+APPS[S.sel]+' at '+c+'% · example restaurant';
+  el('vLine1').className='';
+  var plus=Math.round(c/(100-c)*1000)/10;
+  if(!checked){el('vHead').textContent='To keep the same money on '+APPS[S.sel]+', charge '+plus+'% more.';el('vLine1').textContent='None of your dishes matched a nearby menu, so we cannot check local prices yet.';el('vLine2').textContent='';}
+  else if(!room){el('vHead').textContent='At '+c+'%, none of your '+checked+' checked dishes can cover '+APPS[S.sel]+'’s cut inside the local price range.';
+    el('vLine1').textContent='Keeping your money takes '+plus+'% more than your menu price, which tops every nearby menu. Raising each dish to the top of its local range wins back '+m(won)+' of the '+m(give)+' the app takes on one order of each.';
+    el('vLine2').textContent='';}
+  else{el('vHead').textContent=room+' of '+checked+' checked dishes can cover '+APPS[S.sel]+'’s cut at local prices.';
+    el('vLine1').textContent='Keeping your money takes '+plus+'% more than your menu price. The other '+above+' would top every nearby menu, so we stop them at the top of the local range. Together that wins back '+m(won)+' of the '+m(give)+' the app takes on one order of each.';el('vLine2').textContent='';}
+  var t='<div class="tile"><p class="tl">The app takes</p><div class="num">$'+c+'</div><p class="sub">of every $100 at your menu prices</p></div>'+
+    '<div class="tile"><p class="tl">Cover the cut at local prices</p><div class="num">'+room+' of '+checked+'</div><p class="sub">'+(un?un+' more dish'+(un===1?' has':'es have')+' no nearby price':'checked dishes')+'</p></div>'+
+    '<div class="tile"><p class="tl">Won back at the local top</p><div class="num">'+m(won)+'</div><p class="sub">of '+m(give)+' per order of each checked dish</p></div>';
+  var s=parseFloat(S.sales[S.sel]);if(isFinite(s)&&s>0)t+='<div class="tile"><p class="tl">Paid to '+APPS[S.sel]+' a month</p><div class="num">'+m0(s*c/100)+'</div><p class="sub">'+c+'% of '+m0(s)+' in sales</p></div>';
+  el('stats').innerHTML=t;
+  renderRows(rows,c);renderReceipt(rows,c);
+  el('coverage').textContent='We could compare '+checked+' of your '+S.menu.length+' dishes with nearby menus. Nearby menus were read from restaurant websites on '+AS_OF+'. The app price uses the commission only, so add any per-order fees to your rate.';
 }
-function renderActions(acts){
-  var h='',raises=acts.filter(function(a){return a.kind==='reprice'||a.kind==='partial';});
-  if(raises.length){
-    var tot=raises.reduce(function(x,a){return x+a.gain;},0),anyCap=raises.some(function(a){return a.kind==='partial';});
-    h+='<div class="grp"><div class="gh2"><div><b>Raise '+raises.length+' price'+(raises.length>1?'s':'')+' on '+APPS[S.sel].name+'</b><p class="why">'+(anyCap?'Matching direct pickup would take more than your +'+CAP()+'% limit on most of these. These are the highest prices we would suggest, and they win back part of the gap.':'These prices match direct-pickup dollars.')+'</p></div><div style="display:flex;gap:10px;align-items:center"><span class="g mono" style="font-weight:600">+'+$0(tot)+'/mo</span><button class="btn sm" type="button" id="applyRaises">Apply all '+raises.length+'</button></div></div>';
-    raises.forEach(function(a){
-      h+='<div class="mini"><b>'+esc(a.it.name)+'</b><span class="mono">'+$(C(dprice(a.it)))+' → '+$(a.target)+' <span class="m">(+'+a.pct+'%)</span></span><span class="m">'+(a.kind==='reprice'?'matches direct pickup':'keeps '+$(a.nk)+' of '+$(a.d))+'</span><span class="g">+'+$0(a.gain)+'/mo</span><button class="btn ghost sm" type="button" data-apply="'+a.it.id+'">Apply</button></div>';});
-    h+='</div>';
-  }
-  acts.filter(function(a){return a.kind==='pull'||a.kind==='cost';}).forEach(function(a){
-    var tag=a.kind==='pull'?'Pull from app':'Fix cost';
-    h+='<div class="act '+a.kind+'"><span class="tag">'+tag+'</span><div><b>'+esc(a.it.name)+(a.kind==='pull'?' → pickup only':'')+'</b><div class="why">'+a.why+'</div></div><div class="gain">'+(a.gain>0?'+'+$0(a.gain)+'/mo<small>losses avoided</small>':'')+'</div>'+
-      (a.kind==='cost'?'<button class="btn ghost sm go" type="button" data-open="'+a.it.id+'">Open receipt</button>':'<button class="btn sm go" type="button" data-apply="'+a.it.id+'">Pull it</button>')+'</div>';
-  });
-  S.items.filter(function(it){return S.dec[it.id]==='reprice'||S.dec[it.id]==='pickup';}).forEach(function(it){
-    h+='<div class="act done"><span class="tag">Done</span><div><b>'+esc(it.name)+(S.dec[it.id]==='pickup'?' → pickup only':' → '+$(C(dprice(it)))+' on the app')+'</b></div><div class="gain"></div><button class="btn ghost sm go" type="button" data-undo="'+it.id+'">Undo</button></div>';});
-  el('acts').innerHTML=h||'<p class="empty">Nothing to change. Every dish on the apps keeps at least 70% of its direct-pickup dollars.</p>';
+function strip(o){
+  var d=o.d;if(!o.n)return '<div class="strip"><span class="none">No nearby price for this dish</span></div>';
+  var vals=[d.price,o.app,o.lo,o.hi],mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
+  function x(v){return ((v-mn)/(mx-mn)*100).toFixed(1);}
+  var h='<div class="strip"><span class="ln"></span><span class="rng" style="left:'+x(o.lo)+'%;width:'+(x(o.hi)-x(o.lo))+'%"></span>';
+  d.near.forEach(function(r){h+='<span class="pt" style="left:'+x(r[1])+'%" title="'+esc(r[0])+' '+m(r[1])+'"></span>';});
+  h+='<span class="pt you" style="left:'+x(d.price)+'%" title="Your menu price"></span><span class="pt app" style="left:'+x(o.app)+'%" title="App price that keeps your money"></span>';
+  h+='<span class="lab" style="left:'+Math.max(8,Math.min(92,x(d.price)))+'%">'+m(d.price)+'</span><span class="lab o" style="left:'+Math.max(8,Math.min(92,x(o.app)))+'%">'+m(o.app)+'</span></div>';
+  return h;
 }
-function renderReceipt(){
-  var it=item(S.open),rc=el('rc');
-  if(!it){rc.innerHTML='<p class="eyebrow">Receipt</p><h2>Pick a dish</h2>';return;}
-  var key=S.sel,r=calc(it,key),d=calc(it,'direct'),cfg=S.ch[key];
-  var lines=[];
-  lines.push(['Sale price'+(key!=='direct'&&Math.abs(dprice(it)-it.price)>.004?' (app price)':''),$(r.price)]);
-  if(key!=='direct'){lines.push(['− Commission ('+cfg.commission+'%)',$(-r.commission)]);
-    if(cfg.other)lines.push(['− Courier / other ('+cfg.other+'%)',$(-r.other)]);}
-  lines.push([(key==='direct'?'− Card fee ':'− Processing ')+'('+cfg.procPct+'%'+(cfg.flat?' + $'+cfg.flat.toFixed(2):'')+')',$(-r.proc)]);
-  lines.push(['− Food ('+it.foodPct+'% of menu price)',$(-r.food)]);
-  lines.push(['− Packaging',$(-r.pack)]);lines.push(['− Extra labor',$(-r.labor)]);
-  var li='';lines.forEach(function(l,i){li+='<li style="animation-delay:'+(i*.05)+'s"><span>'+l[0]+'</span><span>'+l[1]+'</span></li>';});
-  li+='<li class="sum" style="animation-delay:.4s"><span>Variable costs</span><span>'+$(r.vc)+'</span></li>';
-  li+='<li class="keep'+(r.keep<0?' neg':'')+'" style="animation-delay:.45s"><span>Left for overhead and profit</span><span>'+$(r.keep)+'</span></li>';
-  var total=Math.max(r.price,r.vc)||1;function w(x){return (Math.max(0,x)/total*100).toFixed(1)+'%';}
-  var split='<div class="split" role="img" aria-label="Where the sale price goes"><i style="width:'+w(r.food)+';background:var(--c-food)"></i><i style="width:'+w(r.pack)+';background:var(--c-pack)"></i><i style="width:'+w(r.labor)+';background:var(--c-labor)"></i><i style="width:'+w(r.commission+r.other)+';background:var(--c-fee)"></i><i style="width:'+w(r.proc)+';background:var(--c-proc)"></i><i style="width:'+w(r.keep)+';background:var(--c-keep)"></i></div>'+
-    '<div class="sl"><span><i style="background:var(--c-food)"></i>food</span><span><i style="background:var(--c-pack)"></i>packaging</span><span><i style="background:var(--c-labor)"></i>labor</span><span><i style="background:var(--c-fee)"></i>app cut</span><span><i style="background:var(--c-proc)"></i>processing</span><span><i style="background:var(--c-keep)"></i>you keep</span></div>';
-  var vs='';
-  if(key==='direct'){vs='<div class="vs">Direct pickup is the benchmark. Every app is measured against <b>'+$(d.keep)+'</b>.</div>';}
-  else{var mp=matchPrice(it,key),diff=r.keep-d.keep;
-    vs='<div class="vs">Direct pickup keeps <b>'+$(d.keep)+'</b>. '+planName(key)+' keeps <b>'+$(r.keep)+'</b>'+(diff<0?', <b>'+$(-diff)+'</b> less.':diff>0?', <b>'+$(diff)+'</b> more.':'.');
-    if(mp&&diff<0)vs+='<br>Matching direct pickup takes an app price of <b>'+$(mp)+'</b> (+'+((mp/C(it.price)-1)*100).toFixed(1)+'%).';
-    else if(diff>=0)vs+=' That matches or beats direct pickup.';
-    if(it.dOverride!=null)vs+='<br><button type="button" class="btn ghost sm" data-clear="1" style="margin-top:6px">Clear app price</button>';
-    vs+='</div>';}
-  var st='';['keep','pickup'].forEach(function(k){st+='<button type="button" class="stamp-btn" data-dec="'+k+'" aria-pressed="'+(S.dec[it.id]===k)+'">'+(k==='keep'?'Keep as is':'Pickup only')+'</button>';});
-  var chips='';CHANNELS.forEach(function(k){chips+='<button type="button" class="chip" data-chan="'+k+'" aria-pressed="'+(key===k)+'">'+(k==='direct'?'Direct':APPS[k].name)+'</button>';});
-  var plans='';if(key!=='direct'){plans='<div class="chips" role="group" aria-label="Plan">';APPS[key].plans.forEach(function(p,i){plans+='<button type="button" class="chip" data-plan="'+i+'" aria-pressed="'+(cfg.plan===i)+'">'+p[0]+' '+p[1]+'%</button>';});plans+='</div>';}
-  rc.innerHTML='<p class="eyebrow">Receipt · '+esc(it.cat||'dish')+'</p><h2>'+esc(it.name)+'</h2><div class="chips" role="group" aria-label="Channel">'+chips+'</div>'+plans+
-    '<ol class="lines">'+li+'</ol>'+split+vs+'<div class="stamps" role="group" aria-label="Decision">'+st+'</div>'+
-    '<div class="ctl">'+ctl('price','Menu price ($)',it.price)+ctl('foodPct','Food cost (% of menu price)',it.foodPct)+ctl('pack','Packaging ($)',it.pack)+ctl('labor','Extra labor ($)',it.labor)+
-    ctl('dOverride','App price ($)',it.dOverride==null?'':it.dOverride,'same as menu')+ctl('orders','Delivery orders a month',it.orders)+
-    '<div class="full"><button type="button" class="btn ghost sm" data-del="1">Remove this dish</button></div></div>';
+function renderRows(rows){
+  var h='';rows.forEach(function(o){
+    h+='<button type="button" class="tr" data-i="'+o.i+'" aria-pressed="'+(S.open===o.i)+'"><span><span class="gname">'+esc(o.d.name)+'</span><span class="gcat">'+esc(o.d.cat||'')+'</span></span><span class="mono">'+m(o.d.price)+'</span>'+strip(o)+'<span class="mono be">'+m(o.target)+'</span><span class="vd '+o.kind+'"><b>'+o.head+'</b>'+o.say+'</span></button>';});
+  el('trs').innerHTML=h;
 }
-function ctl(k,label,v,ph){return '<label>'+label+'<input data-f="'+k+'" inputmode="decimal" value="'+v+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>';}
-function renderBundles(){
-  el('aNew').value=S.bundle.newPer100;el('aBoth').value=S.bundle.bothPer100;
-  var list=bundles(),h='';
-  list.forEach(function(b){
-    var pos=b.net>0;
-    h+='<div class="bc"><h3>'+esc(b.a.name)+' + '+esc(b.b.name)+'</h3><p class="sub">'+$(b.price)+' on '+planName(S.sel)+'. The guest saves '+$(b.disc)+'. You keep '+$(b.keep)+' per bundle against '+$(b.ca.keep)+' for '+esc(b.a.name)+' alone.</p>'+
-      '<table><tr><td>'+S.bundle.newPer100+' of every 100 '+esc(b.a.name)+' orders add the '+esc(b.b.name)+'</td><td class="pos">'+(b.newGain>=0?'+':'−')+$0(Math.abs(b.newGain))+'/mo</td></tr>'+
-      '<tr><td>'+S.bundle.bothPer100+' of every 100 would have ordered both anyway and now get '+$(b.disc)+' off</td><td class="neg">−'+$0(b.lose)+'/mo</td></tr>'+
-      '<tr class="net"><td>Net</td><td class="'+(pos?'pos':'neg')+'">'+(pos?'+':'−')+$0(Math.abs(b.net))+'/mo</td></tr></table>'+
-      '<p class="verd"><b>'+(pos?'Test it.':'Skip it.')+'</b> '+(b.be!==null?'It pays off if at least '+Math.ceil(b.be)+' of every 100 '+esc(b.a.name)+' orders add the '+esc(b.b.name)+'.':'')+'</p>'+
-      '<button class="btn sm" type="button" data-bundle="'+b.a.id+'" style="margin-top:8px">Add to my plan</button></div>';
-  });
-  el('bund').innerHTML=h||'<p class="empty">No pairing clears break-even with these costs. We look for a dish under $'+'10 apart from a cheap, high-margin add-on from a different category.</p>';
+function renderReceipt(rows,c){
+  var o=null;rows.forEach(function(r){if(r.i===S.open)o=r;});if(!o)o=rows[0];if(!o)return;S.open=o.i;
+  var d=o.d,take=d.price*c/100;
+  var li='<li><span>Menu price</span><span>'+m(d.price)+'</span></li><li style="animation-delay:.06s"><span>− '+APPS[S.sel]+' ('+c+'%)</span><span>−'+m(take)+'</span></li><li class="keep" style="animation-delay:.12s"><span>You keep</span><span>'+m(d.price-take)+'</span></li>';
+  var near='';if(o.n){var all=d.near.map(function(r){return {n:r[0],p:r[1]};});all.push({n:'You',p:d.price,me:1});all.sort(function(a,b){return b.p-a.p;});
+    near='<ul class="near">'+all.map(function(r){return '<li class="'+(r.me?'me':'')+'"><span>'+esc(r.n)+'</span><span>'+m(r.p)+'</span></li>';}).join('')+'</ul>';}
+  var tail=o.n?(o.kind==='room'?'That is inside the nearby range '+m(o.lo)+' to '+m(o.hi)+', so set <b>'+m(o.app)+'</b>.':'That tops every nearby menu (highest '+m(o.hi)+'). Set <b>'+m(o.target)+'</b> instead: you keep '+m(o.after)+' of '+m(d.price)+'.'):'No nearby restaurant lists this dish, so nothing local limits the price. Set <b>'+m(o.app)+'</b> if guests will pay it.';
+  el('rc').innerHTML='<p class="eyebrow">'+esc(d.cat||'Dish')+'</p><h3>'+esc(d.name)+'</h3><ol class="lines">'+li+'</ol>'+
+    '<div class="say">Covering the cut fully takes <b>'+m(o.be)+'</b> on '+APPS[S.sel]+'. '+tail+'</div>'+near+
+    (o.n?'<p class="src">'+o.n+' nearby restaurant'+(o.n===1?'':'s')+', from their own websites, read '+AS_OF+'.</p>':'');
 }
-function renderPlans(){
-  var g=planGrid(),best=null;
-  ['dd','ue','gh'].forEach(function(k){g[k].forEach(function(c,i){if(!best||c.per>best.per)best={k:k,i:i,per:c.per};});});
-  var h='<thead><tr><th scope="col">App</th>';for(var i=0;i<3;i++)h+='<th scope="col">'+['Lowest plan','Middle plan','Highest plan'][i]+'</th>';h+='</tr></thead><tbody>';
-  ['dd','ue','gh'].forEach(function(k){
-    h+='<tr><th scope="row">'+APPS[k].name+'</th>';
-    g[k].forEach(function(c,i){var cur=S.ch[k].plan===i;
-      h+='<td class="'+(best.k===k&&best.i===i?'best ':'')+(cur?'cur':'')+'">'+$(Math.round(c.per))+'<small>'+APPS[k].plans[i][0]+' '+APPS[k].plans[i][1]+'% · '+$0(c.monthly)+'/mo</small></td>';});
-    h+='</tr>';});
-  el('plans').innerHTML=h+'</tbody>';
-  var key=S.sel,cur=S.ch[key].plan,gk=g[key],say='';
-  var curC=gk[cur],low=gk[0];
-  if(cur>0){var need=curC.per>0?low.per/curC.per:0,more=(need-1)*100,saves=low.monthly-curC.monthly;
-    say='<p class="say warn"><b>Stay on '+APPS[key].plans[0][0]+' unless you know '+APPS[key].plans[cur][0]+' brings more orders.</b> At today’s '+Math.round(curC.orders)+' '+APPS[key].name+' orders, '+APPS[key].plans[0][0]+' would keep you '+$0(saves)+' a month more. '+APPS[key].plans[cur][0]+' only breaks even if it adds about '+Math.round(more)+'% more orders ('+Math.round(curC.orders*more/100)+' a month). That is a requirement, not a forecast. Check what the plan actually includes.</p>';}
-  else{var nx=gk[1],need2=nx.per>0?curC.per/nx.per:0,more2=(need2-1)*100,cost=curC.monthly-nx.monthly;
-    say='<p class="say"><b>You are on the lowest '+APPS[key].name+' plan.</b> Moving to '+APPS[key].plans[1][0]+' would cost you '+$0(cost)+' a month at today’s orders and only pays if it adds about '+Math.round(more2)+'% more orders.</p>';}
-  say+='<p class="say'+(best.k===key&&best.i===S.ch[key].plan?'':' warn')+'"><b>Cheapest for your menu: '+APPS[best.k].name+' '+APPS[best.k].plans[best.i][0]+'</b> at '+$(Math.round(best.per))+' left per order on average.'+(best.k===key&&best.i===S.ch[key].plan?' That is the plan selected above.':'')+' Third-party sources also disagree on Grubhub rates, so check yours.</p>';
-  el('planSay').innerHTML=say;
+function renderNearby(){
+  var others=VENUES.filter(function(v){return !v.you;}),yes=others.filter(function(v){return v.delivery===true;}).length,unk=others.filter(function(v){return v.delivery===null;}).length;
+  el('nSay').textContent='Google lists delivery for '+yes+' of '+others.length+' nearby restaurants'+(unk?' ('+unk+' not listed either way)':'')+'.';
+  var h='<thead><tr><th>Restaurant</th><th>Delivery on Google</th><th>Takeout on Google</th><th>Apps found in search</th></tr></thead><tbody>';
+  function cell(v){return v===true?'<span class="yes">Yes</span>':v===false?'<span class="no">No</span>':'<span class="unk">Not listed</span>';}
+  VENUES.forEach(function(v){h+='<tr class="'+(v.you?'me':'')+'"><td>'+esc(v.name)+'</td><td>'+cell(v.delivery)+'</td><td>'+cell(v.takeout)+'</td><td>'+(v.apps.length?esc(v.apps.join(', ')):'<span class="unk">None found</span>')+'</td></tr>';});
+  el('nd').innerHTML=h+'</tbody>';
 }
-function renderFees(){
-  var h='';['dd','ue','gh'].forEach(function(k){var c=S.ch[k];
-    h+='<fieldset><legend>'+APPS[k].name+'</legend>'+fi(k,'commission','Commission %',c.commission)+fi(k,'other','Courier / other %',c.other)+fi(k,'procPct','Processing %',c.procPct)+fi(k,'flat','Flat fee $/order',c.flat)+'</fieldset>';});
-  var c=S.ch.direct;h+='<fieldset><legend>Direct pickup</legend>'+fi('direct','procPct','Card fee %',c.procPct)+fi('direct','flat','Card flat fee $',c.flat)+'</fieldset>';
-  el('fees').innerHTML=h;
-  el('capIn').innerHTML='<fieldset style="grid-template-columns:1fr"><label>Highest app-price increase we recommend (%)<input data-cap-pct="1" inputmode="decimal" value="'+S.cap+'"></label></fieldset>';
-  el('mix').innerHTML=['dd','ue','gh'].map(function(k){return '<fieldset style="grid-template-columns:1fr"><label>'+APPS[k].name+' share of delivery orders (%)<input data-mix="'+k+'" inputmode="decimal" value="'+S.mix[k]+'"></label></fieldset>';}).join('');
-}
-function fi(k,f,l,v){return '<label>'+l+'<input data-fee="'+k+'.'+f+'" inputmode="decimal" value="'+v+'"></label>';}
 function renderMenuChip(){
-  var ok=S.menu.state==='confirmed',b=el('menuChip');
+  var ok=S.menuState==='confirmed',b=el('menuChip');
   b.className='menuchip'+(ok?'':' need');
-  b.innerHTML='<i></i>'+(ok?'Menu · '+S.items.length+' dishes confirmed · Edit':'Menu needed · Add it');
+  b.innerHTML='<i></i>'+(ok?'Menu · '+S.menu.length+' dishes confirmed · Edit':'Menu needed · Add it');
   el('gate').classList.toggle('on',!ok);
   var a=el('analysis');a.classList.toggle('locked',!ok);if(!ok)a.setAttribute('aria-hidden','true');else a.removeAttribute('aria-hidden');
 }
-function renderAnalysis(){
-  renderMenuChip();renderHead();renderRows();var acts=renderVerdict();renderActions(acts);renderReceipt();renderBundles();renderPlans();save();
-}
-function renderLive(){ // keep keyboard focus while typing in the receipt
-  var focused=document.activeElement&&document.activeElement.getAttribute&&document.activeElement.getAttribute('data-f');
-  if(!focused){renderAnalysis();return;}
-  var f=focused,pos=document.activeElement.selectionStart,vals={};
-  el('rc').querySelectorAll('input[data-f]').forEach(function(i){vals[i.getAttribute('data-f')]=i.value;});
-  renderMenuChip();renderHead();renderRows();var acts=renderVerdict();renderActions(acts);renderReceipt();renderBundles();renderPlans();save();
-  Object.keys(vals).forEach(function(k){if(k===f){el('rc').querySelector('input[data-f="'+k+'"]').value=vals[k];}});
-  var n=el('rc').querySelector('input[data-f="'+f+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}
-  el('rc').querySelectorAll('.lines li').forEach(function(l){l.style.animation='none';});
+function renderAll(){
+  renderMenuChip();renderRates();renderVerdict();renderNearby();
+  el('foot').innerHTML='App price = menu price ÷ (1 − commission). It keeps the dollars from each dish the same before your other costs. We do not know your food costs or order counts and do not use them. Nearby prices come from other restaurants’ own websites. <a href="#" id="demoFlow">Replay first-time menu capture</a>';
+  var df=el('demoFlow');if(df)df.addEventListener('click',function(e){e.preventDefault();S.menuState='none';renderAll();openCapture(true);});
+  save();
 }
 function toast(t){var n=el('toast');n.textContent=t;n.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){n.classList.remove('on');},2000);}
 function openPanel(){el('panel').classList.add('open');el('backdrop').classList.add('on');}
 function closePanel(){el('panel').classList.remove('open');el('backdrop').classList.remove('on');}
-function num(v,lo,hi){var x=parseFloat(String(v).replace(/[$,%\s]/g,''));if(!isFinite(x))return null;return Math.min(hi,Math.max(lo,x));}
 
 /* ---------- menu capture (global in the real app) ---------- */
 var CAPS={stage:'choose',draft:[],source:'',forced:false};
-function openCapture(stage,forced){CAPS.forced=!!forced;if(stage)CAPS.stage=stage;renderCapture();el('modal').classList.add('on');}
-function closeCapture(){if(CAPS.forced&&S.menu.state!=='confirmed')return;el('modal').classList.remove('on');}
-function simulatedRead(label){
-  CAPS.stage='reading';CAPS.source=label;renderCapture();
-  setTimeout(function(){CAPS.draft=exampleItems().map(function(i){return Object.assign({},i);});CAPS.stage='review';renderCapture();},900);
-}
+function openCapture(forced){CAPS.forced=!!forced;CAPS.stage='choose';renderCapture();el('modal').classList.add('on');}
+function closeCapture(){if(CAPS.forced&&S.menuState!=='confirmed')return;el('modal').classList.remove('on');}
+function simulatedRead(label){CAPS.stage='reading';CAPS.source=label;renderCapture();setTimeout(function(){CAPS.draft=exampleMenu();CAPS.stage='review';renderCapture();},900);}
 function renderCapture(){
-  var b=el('capBox'),h='',closeBtn=(CAPS.forced&&S.menu.state!=='confirmed')?'':'<button class="x" type="button" data-cap="close">Close</button>';
+  var b=el('capBox'),h='',cb=(CAPS.forced&&S.menuState!=='confirmed')?'':'<button class="x" type="button" data-cap="close">Close</button>';
   if(CAPS.stage==='choose'){
-    h=closeBtn+'<h2 id="capH">'+(CAPS.forced?'We could not find your menu online.':'Update your menu')+'</h2>'+
-      '<p class="why">'+(CAPS.forced?'Every Appertivo tool starts from your real dishes and prices. Add your menu one of these ways. You review everything before it is saved.':'Replace or refresh the dishes every tool uses. You review everything before it is saved.')+'</p>'+
-      '<p class="proto">Prototype: reading photos, PDFs and links is simulated here and loads the example menu. Paste is real. The live tool reads them with our AI gateway.</p>'+
-      '<div class="opts">'+
-      '<label class="opt" style="cursor:pointer"><b>Upload a photo or PDF</b><span>JPEG, PNG or PDF of your printed or table menu. A phone photo works.</span><input type="file" id="capFile" accept="image/*,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>'+
-      '<button class="opt" type="button" data-cap="link"><b>Point us to a link</b><span>Your website menu page, a PDF link, or an online-ordering page.</span></button>'+
+    h=cb+'<h2 id="capH">'+(CAPS.forced?'We could not find your menu online.':'Update your menu')+'</h2><p class="why">'+(CAPS.forced?'Every Appertivo tool starts from your real dishes and prices. Add your menu one of these ways. You check everything before it is saved.':'Replace or refresh the dishes every tool uses. You check everything before it is saved.')+'</p>'+
+      '<p class="proto">Prototype: reading photos, PDFs and links is simulated and loads the example menu. Paste is real.</p><div class="opts">'+
+      '<label class="opt" style="cursor:pointer"><b>Upload a photo or PDF</b><span>A phone photo of your printed menu works.</span><input type="file" id="capFile" accept="image/*,.pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>'+
+      '<button class="opt" type="button" data-cap="link"><b>Point us to a link</b><span>Your menu page, a PDF link, or an ordering page.</span></button>'+
       '<button class="opt" type="button" data-cap="paste"><b>Paste the text</b><span>One dish per line: name, then price.</span></button>'+
       '<button class="opt" type="button" data-cap="type"><b>Type dishes in</b><span>Best for short menus.</span></button></div>';
   }else if(CAPS.stage==='link'){
-    h=closeBtn+'<h2 id="capH">Point us to your menu</h2><p class="why">A public page or PDF link. We read what is on the page. We do not log in anywhere.</p><input class="t" id="capUrl" placeholder="https://yourrestaurant.com/menu" aria-label="Menu link"><div class="acts2"><button class="btn" type="button" data-cap="readlink">Read this link</button><button class="btn ghost" type="button" data-cap="back">Back</button></div>';
+    h=cb+'<h2 id="capH">Point us to your menu</h2><p class="why">A public page or PDF link. We read what is on the page. We do not log in anywhere.</p><input class="t" id="capUrl" placeholder="https://yourrestaurant.com/menu" aria-label="Menu link"><div class="acts2"><button class="btn" type="button" data-cap="readlink">Read this link</button><button class="btn ghost" type="button" data-cap="back">Back</button></div>';
   }else if(CAPS.stage==='paste'){
-    h=closeBtn+'<h2 id="capH">Paste your menu</h2><p class="why">One dish per line, name then price. Example: Patty melt, 18</p><textarea id="capText" aria-label="Menu text" placeholder="Patty melt, 18&#10;Fish &amp; chips - $22&#10;Brownie 6"></textarea><div class="acts2"><button class="btn" type="button" data-cap="readpaste">Read my menu</button><button class="btn ghost" type="button" data-cap="back">Back</button></div>';
+    h=cb+'<h2 id="capH">Paste your menu</h2><p class="why">One dish per line, name then price. Example: Burger, 16</p><textarea id="capText" aria-label="Menu text" placeholder="Burger, 16&#10;Fish &amp; chips - $22&#10;Cheesecake 9"></textarea><div class="acts2"><button class="btn" type="button" data-cap="readpaste">Read my menu</button><button class="btn ghost" type="button" data-cap="back">Back</button></div>';
   }else if(CAPS.stage==='reading'){
     h='<h2 id="capH">Reading your menu…</h2><p class="why">'+esc(CAPS.source)+'</p>';
-  }else if(CAPS.stage==='review'){
+  }else{
     var rows='';CAPS.draft.forEach(function(d,i){rows+='<tr><td><input data-dn="'+i+'" value="'+esc(d.name)+'" aria-label="Dish name"></td><td><input data-dp="'+i+'" value="'+d.price+'" inputmode="decimal" aria-label="Price"></td><td><button class="btn ghost sm" type="button" data-drop="'+i+'" aria-label="Remove dish">×</button></td></tr>';});
-    h=closeBtn+'<h2 id="capH">Check your dishes<span class="src">'+esc(CAPS.source)+'</span></h2><p class="why">Fix any name or price, remove anything that is not a dish. Read values are unconfirmed until you confirm them.</p>'+
-      '<div class="revbox"><table class="rev"><tbody id="revRows">'+rows+'</tbody></table></div><div class="acts2"><button class="btn ghost sm" type="button" data-cap="addrow">Add a dish</button></div>'+
-      '<div class="acts2" style="margin-top:16px"><button class="btn orange" type="button" data-cap="confirm" id="capConfirm">Confirm '+CAPS.draft.length+' dishes</button><button class="btn ghost" type="button" data-cap="back">Start over</button></div>';
+    h=cb+'<h2 id="capH">Check your dishes<span class="srcb">'+esc(CAPS.source)+'</span></h2><p class="why">Fix any name or price and remove anything that is not a dish. Read values are unconfirmed until you confirm them.</p><div class="revbox"><table class="rev"><tbody>'+rows+'</tbody></table></div><div class="acts2"><button class="btn ghost sm" type="button" data-cap="addrow">Add a dish</button></div><div class="acts2" style="margin-top:16px"><button class="btn orange" type="button" data-cap="confirm">Confirm '+CAPS.draft.length+' dishes</button><button class="btn ghost" type="button" data-cap="back">Start over</button></div>';
   }
   b.innerHTML=h;
   var f=el('capFile');if(f)f.addEventListener('change',function(){if(f.files&&f.files[0])simulatedRead('Photo or PDF: '+f.files[0].name);});
-  var first=b.querySelector('input.t,textarea,input[data-dn]');if(first&&CAPS.stage!=='review')first.focus();
+  var first=b.querySelector('input.t,textarea');if(first)first.focus();
 }
-function parsePaste(text){
-  var out=[];text.split(/\n/).forEach(function(l){var m=l.trim().match(/^(.*?)[\s,\-–:|]*\$?\s*(\d+(?:\.\d{1,2})?)\s*$/);if(m&&m[1].trim())out.push({name:m[1].trim().slice(0,60),cat:'Pasted',price:parseFloat(m[2]),foodPct:30,pack:.75,labor:.5,orders:40});});
-  return out.slice(0,80);
-}
+function parsePaste(text){var out=[];text.split(/\n/).forEach(function(l){var mm=l.trim().match(/^(.*?)[\s,\-–:|]*\$?\s*(\d+(?:\.\d{1,2})?)\s*$/);if(mm&&mm[1].trim())out.push({name:mm[1].trim().slice(0,60),cat:'Menu',price:parseFloat(mm[2]),near:[]});});return out.slice(0,80);}
 function confirmMenu(){
-  var old={};S.items.forEach(function(i){old[i.name.toLowerCase()]=i;});
-  var items=CAPS.draft.filter(function(d){return d.name&&d.price>0;}).map(function(d){var o=old[d.name.toLowerCase()];
-    return Object.assign({foodPct:30,pack:.75,labor:.5,orders:40,cat:'Menu'},o||{},d,{id:S.nextId++});});
+  var old={};S.menu.forEach(function(d){old[d.name.toLowerCase()]=d;});
+  var items=CAPS.draft.filter(function(d){return d.name&&d.price>0;}).map(function(d){var o=old[d.name.toLowerCase()];return {name:d.name,cat:(o&&o.cat)||d.cat||'Menu',price:+d.price,near:o?o.near:(d.near||[])};});
   if(!items.length){toast('Add at least one dish with a price');return;}
-  S.items=items;S.dec={};S.open=items[0].id;S.menu={state:'confirmed',source:CAPS.source||'Owner confirmed'};
-  CAPS.forced=false;el('modal').classList.remove('on');renderAnalysis();toast('Menu confirmed: '+items.length+' dishes');
-}
-
-/* ---------- actions on state ---------- */
-function applyAction(a){
-  if(a.kind==='pull'){S.dec[a.it.id]='pickup';}
-  else if(a.kind==='reprice'||a.kind==='partial'){a.it.dOverride=a.target/100;S.dec[a.it.id]='reprice';}
+  S.menu=items;S.open=0;S.menuState='confirmed';S.source=CAPS.source;CAPS.forced=false;el('modal').classList.remove('on');renderAll();toast('Menu confirmed: '+items.length+' dishes');
 }
 function planText(){
-  var acts=actions(),L=['Delivery plan on '+planName(S.sel)+' (example numbers)'];
-  acts.forEach(function(a){L.push((a.kind==='pull'?'Pull '+a.it.name+' from the app':a.kind==='cost'?'Fix cost: '+a.it.name:'Raise '+a.it.name+' to '+$(a.target)+' on the app')+(a.gain>0?' (+'+$0(a.gain)+'/mo if orders hold)':''));});
-  S.items.forEach(function(it){if(S.dec[it.id]==='reprice')L.push('Done: '+it.name+' at '+$(C(dprice(it))));if(S.dec[it.id]==='pickup')L.push('Done: '+it.name+' pickup only');});
-  var p=planGrid()[S.sel],cur=S.ch[S.sel].plan;if(cur>0)L.push('Plan: stay on '+APPS[S.sel].plans[0][0]+' unless '+APPS[S.sel].plans[cur][0]+' adds enough orders to break even.');
+  var act=activeApps();if(!act.length)return '';var c=rate(S.sel),L=['App prices for '+APPS[S.sel]+' at '+c+'% (example restaurant)'];
+  sorted(c).forEach(function(o){L.push(o.d.name+': menu '+m(o.d.price)+' → app '+m(o.target)+(o.n?' (nearby '+m(o.lo)+' to '+m(o.hi)+')':' (no nearby price)')+(o.kind==='above'?'. Fully covering the cut would take '+m(o.app):''));});
   return L.join('\n');
 }
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
-  if(t.classList.contains('row')){S.open=+t.getAttribute('data-id');renderRows();renderReceipt();save();if(window.innerWidth<=1020)openPanel();return;}
-  if(t.hasAttribute('data-open')){S.open=+t.getAttribute('data-open');renderRows();renderReceipt();if(window.innerWidth<=1020)openPanel();else el('rc').scrollIntoView({block:'center',behavior:'smooth'});return;}
-  if(t.hasAttribute('data-chan')){S.sel=t.getAttribute('data-chan');renderAnalysis();return;}
-  if(t.hasAttribute('data-sort')){S.sort=t.getAttribute('data-sort');el('sort').value=S.sort;renderRows();save();return;}
-  if(t.hasAttribute('data-plan')){var k=S.sel,i=+t.getAttribute('data-plan');S.ch[k].plan=i;S.ch[k].commission=APPS[k].plans[i][1];renderAnalysis();renderFees();return;}
-  if(t.hasAttribute('data-dec')){var it=item(S.open);if(it){var v=t.getAttribute('data-dec');if(S.dec[it.id]===v)delete S.dec[it.id];else S.dec[it.id]=v;renderAnalysis();}return;}
-  if(t.hasAttribute('data-clear')){delete item(S.open).dOverride;delete S.dec[S.open];renderAnalysis();return;}
-  if(t.hasAttribute('data-del')){S.items=S.items.filter(function(x){return x.id!==S.open;});S.open=S.items[0]?S.items[0].id:null;renderAnalysis();closePanel();return;}
-  if(t.hasAttribute('data-apply')){var id=+t.getAttribute('data-apply');actions().forEach(function(a){if(a.it.id===id)applyAction(a);});renderAnalysis();toast('Applied');return;}
-  if(t.hasAttribute('data-undo')){var uid=+t.getAttribute('data-undo'),u=item(uid);delete u.dOverride;delete S.dec[uid];renderAnalysis();return;}
-  if(t.hasAttribute('data-bundle')){S.dec[+t.getAttribute('data-bundle')]=S.dec[+t.getAttribute('data-bundle')]||'bundle';save();toast('Added to your plan');return;}
-  if(t.id==='applyRaises'){var n0=0;actions().forEach(function(a){if(a.kind==='reprice'||a.kind==='partial'){applyAction(a);n0++;}});renderAnalysis();toast('Raised '+n0+' prices');return;}
-  if(t.id==='applyAll'){var n=0;actions().forEach(function(a){if(a.kind!=='cost'){applyAction(a);n++;}});renderAnalysis();toast(n?'Applied '+n+' changes':'Nothing to apply');return;}
-  if(t.id==='resetAll'){S.items.forEach(function(i){delete i.dOverride;});S.dec={};S.markup=0;el('markup').value=0;el('markupVal').textContent='0%';renderAnalysis();toast('Changes undone');return;}
-  if(t.id==='copyPlan'){try{navigator.clipboard.writeText(planText()).then(function(){toast('Plan copied');},function(){toast('Copy blocked in this view');});}catch(x){toast('Copy blocked in this view');}return;}
+  if(t.classList.contains('tr')){S.open=+t.getAttribute('data-i');var c=rate(S.sel),rows=sorted(c);renderRows(rows);renderReceipt(rows,c);save();if(window.innerWidth<=1020)openPanel();return;}
   if(t.id==='closePanel'){closePanel();return;}
-  if(t.id==='menuChip'||t.id==='gateBtn'){openCapture(S.menu.state==='confirmed'?'choose':'choose',S.menu.state!=='confirmed');return;}
-  if(t.hasAttribute('data-cap')){var c=t.getAttribute('data-cap');
-    if(c==='close'){closeCapture();return;}
-    if(c==='back'){CAPS.stage='choose';renderCapture();return;}
-    if(c==='link'||c==='paste'){CAPS.stage=c;renderCapture();return;}
-    if(c==='type'){CAPS.stage='review';CAPS.source='Typed by you';CAPS.draft=[{name:'',cat:'Menu',price:'',foodPct:30,pack:.75,labor:.5,orders:40}];renderCapture();return;}
-    if(c==='readlink'){var u2=(el('capUrl').value||'').trim();if(!/^https?:\/\/.+\..+/.test(u2)){toast('Enter a full link starting with https://');return;}simulatedRead('Link: '+u2.slice(0,60));return;}
-    if(c==='readpaste'){var d2=parsePaste(el('capText').value);if(!d2.length){toast('No “name, price” lines found');return;}CAPS.draft=d2;CAPS.source='Pasted text';CAPS.stage='review';renderCapture();return;}
-    if(c==='addrow'){CAPS.draft.push({name:'',cat:'Menu',price:'',foodPct:30,pack:.75,labor:.5,orders:40});renderCapture();var r=el('revRows').querySelectorAll('input[data-dn]');r[r.length-1].focus();return;}
-    if(c==='confirm'){confirmMenu();return;}}
+  if(t.id==='copyPlan'){var txt=planText();if(!txt){toast('Enter a rate first');return;}try{navigator.clipboard.writeText(txt).then(function(){toast('Prices copied');},function(){toast('Copy blocked in this view');});}catch(x){toast('Copy blocked in this view');}return;}
+  if(t.id==='menuChip'||t.id==='gateBtn'){openCapture(S.menuState!=='confirmed');return;}
+  if(t.hasAttribute('data-cap')){var cp=t.getAttribute('data-cap');
+    if(cp==='close'){closeCapture();return;}
+    if(cp==='back'){CAPS.stage='choose';renderCapture();return;}
+    if(cp==='link'||cp==='paste'){CAPS.stage=cp;renderCapture();return;}
+    if(cp==='type'){CAPS.stage='review';CAPS.source='Typed by you';CAPS.draft=[{name:'',cat:'Menu',price:'',near:[]}];renderCapture();return;}
+    if(cp==='readlink'){var u=(el('capUrl').value||'').trim();if(!/^https?:\/\/.+\..+/.test(u)){toast('Enter a full link starting with https://');return;}simulatedRead('Link: '+u.slice(0,60));return;}
+    if(cp==='readpaste'){var d2=parsePaste(el('capText').value);if(!d2.length){toast('No “name, price” lines found');return;}CAPS.draft=d2;CAPS.source='Pasted text';CAPS.stage='review';renderCapture();return;}
+    if(cp==='addrow'){CAPS.draft.push({name:'',cat:'Menu',price:'',near:[]});renderCapture();var r=el('capBox').querySelectorAll('input[data-dn]');r[r.length-1].focus();return;}
+    if(cp==='confirm'){confirmMenu();return;}}
   if(t.hasAttribute('data-drop')){CAPS.draft.splice(+t.getAttribute('data-drop'),1);renderCapture();return;}
 });
 el('backdrop').addEventListener('click',closePanel);
 el('modal').addEventListener('click',function(e){if(e.target===el('modal'))closeCapture();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('modal').classList.contains('on'))closeCapture();});
-el('demoFlow').addEventListener('click',function(e){e.preventDefault();S.menu={state:'none',source:''};renderAnalysis();openCapture('choose',true);});
-el('markup').addEventListener('input',function(e){S.markup=+e.target.value;el('markupVal').textContent=S.markup+'%';renderAnalysis();});
-el('sort').addEventListener('change',function(e){S.sort=e.target.value;renderRows();save();});
+el('sort').addEventListener('change',function(e){S.sort=e.target.value;renderVerdict();save();});
+function keepFocus(t,fn){var a=t.hasAttribute('data-rate')?'data-rate':'data-sales',k=t.getAttribute(a),pos=t.selectionStart;fn();var n=document.querySelector('input['+a+'="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}}
 document.addEventListener('input',function(e){
   var t=e.target;
-  if(t.hasAttribute('data-f')){var it=item(S.open),f=t.getAttribute('data-f');if(!it)return;
-    if(t.value.trim()===''&&f==='dOverride'){delete it.dOverride;}
-    else{var lim={price:[.01,1000],foodPct:[0,100],pack:[0,100],labor:[0,100],dOverride:[.01,2000],orders:[0,100000]}[f],v=num(t.value,lim[0],lim[1]);if(v===null)return;it[f]=v;}
-    renderLive();return;}
-  if(t.hasAttribute('data-fee')){var p=t.getAttribute('data-fee').split('.'),v2=num(t.value,0,100);if(v2===null)return;S.ch[p[0]][p[1]]=v2;renderLive();return;}
-  if(t.hasAttribute('data-cap-pct')){var v5=num(t.value,0,100);if(v5===null)return;S.cap=v5;renderLive();return;}
-  if(t.hasAttribute('data-mix')){var v3=num(t.value,0,100);if(v3===null)return;S.mix[t.getAttribute('data-mix')]=v3;renderLive();return;}
-  if(t.id==='aNew'||t.id==='aBoth'){var v4=num(t.value,0,100);if(v4===null)return;if(t.id==='aNew')S.bundle.newPer100=v4;else S.bundle.bothPer100=v4;renderBundlesKeep();return;}
+  if(t.hasAttribute('data-rate')){S.rates[t.getAttribute('data-rate')]=t.value;S.sel=t.getAttribute('data-rate');keepFocus(t,function(){renderRates();renderVerdict();});save();return;}
+  if(t.hasAttribute('data-sales')){S.sales[t.getAttribute('data-sales')]=t.value;S.sel=t.getAttribute('data-sales');keepFocus(t,function(){renderRates();renderVerdict();});save();return;}
   if(t.hasAttribute('data-dn')){CAPS.draft[+t.getAttribute('data-dn')].name=t.value;return;}
-  if(t.hasAttribute('data-dp')){var pv=parseFloat(String(t.value).replace(/[$,\s]/g,''));CAPS.draft[+t.getAttribute('data-dp')].price=isFinite(pv)?pv:'';return;}
+  if(t.hasAttribute('data-dp')){var v=parseFloat(String(t.value).replace(/[$,\s]/g,''));CAPS.draft[+t.getAttribute('data-dp')].price=isFinite(v)?v:'';return;}
 });
-function renderBundlesKeep(){var an=el('aNew').value,ab=el('aBoth').value,id=document.activeElement.id,pos=document.activeElement.selectionStart;renderBundles();el('aNew').value=an;el('aBoth').value=ab;var n=el(id);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}save();}
 
 /* ---------- boot ---------- */
-if(!item(S.open))S.open=S.items[0]?S.items[0].id:null;
-el('markup').value=S.markup;el('markupVal').textContent=S.markup+'%';el('sort').value=S.sort;
-renderFees();renderAnalysis();
-if(S.menu.state!=='confirmed')openCapture('choose',true);
-window.DMP={calc:calc,matchPrice:matchPrice,state:function(){return S;},actions:actions,bundles:bundles,planGrid:planGrid,C:C};
+renderAll();
+if(S.menuState!=='confirmed')openCapture(true);
+window.DMP={breakEven:breakEven,dishInfo:dishInfo,state:function(){return S;}};
 })();
 </script>
 </body>

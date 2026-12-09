@@ -2,117 +2,68 @@
 
 Replaces the placeholder Delivery Comparisons page (`apps/workspace/delivery.py`). Catalog key stays `delivery`.
 
-Build order: plan → prototype artifact (`docs/prototypes/delivery-menu-planner.html`, tuned first) → Django last. Python (`Decimal`) becomes the source of truth; tests reproduce the prototype's numbers to the cent.
+Build order: prototype artifact (`docs/prototypes/delivery-menu-planner.html`, tuned first) → Django last. Python (`Decimal`) is the source of truth; tests reproduce the prototype's numbers to the cent.
 
-## Principle: decide for the owner
+## Rule: only say what the data supports
 
-The page opens with a verdict, not a calculator. Every verdict shows its math and can be applied in one click. Evidence (grid, receipt) sits below it.
+An earlier version invented a plan tier, food costs, order counts and an app mix. All of that is removed. The tool uses two kinds of input and nothing else.
 
-## Decision rules (implement identically in Python)
-
-Compute on the selected app and plan. `d` = direct-pickup keep, `k` = keep on the app, `cap` = highest app-price increase we recommend (owner setting, default 15%).
-
-| Condition | Verdict |
-|---|---|
-| `d <= 0` | **Fix cost.** Loses money even as direct pickup. No app advice until fixed. |
-| `k / d >= 0.70` | No action. |
-| Match price (price at which `k == d`) is within `cap` | **Raise price** to the match price rounded up to $0.50. |
-| Match price is above `cap`, and keep at the capped price is `> 0` and `>= 50%` of `d` | **Raise price** to the capped price (rounded down to $0.50). Say plainly that it recovers part of the gap. |
-| Otherwise | **Pull from app** (pickup only). Dish stays on direct channels. |
-
-- Dollars per month = (new keep − current keep) × delivery orders × that app's order share. Labeled "if orders hold": we cannot know how price changes move volume.
-- Pulled dishes drop out of the app totals; undo restores them.
-- Headline: "Raise N app prices, pull M dishes from <app>." Tiles: paid to apps per month, recoverable per month, share of direct-pickup dollars kept.
-
-```text
-keep        = price - commission - other% - processing(% + flat) - food - packaging - extra labor
-match price = ceil((direct keep + food + packaging + labor + flat) / (1 - commission% - other% - processing%))
-```
-
-## Plan and app check (statement, not a lab)
-
-Table: average dollars left per order for each app × plan, weighted by dish sales, with the best cell marked. Then one sentence:
-- On a higher plan: "Stay on <lowest> unless <current> brings ≥ X% more orders. It would keep you $Y/month more today." X = lowest-plan per-order keep ÷ current per-order keep − 1.
-- On the lowest plan: what moving up costs per month and the extra orders it needs.
-- Always labeled "required volume, not a forecast". We do not claim what a plan includes.
-
-## Bundles (auto-generated, plain math)
-
-No lab. For each popular dish ($10+), pick the best add-on from a different category priced ≤ 45% of it with ≥ 35% keep on the app. Bundle price = sum − discount (4% of the sum, rounded to $0.50, minimum $0.50).
-
-Each card states three lines the owner can check:
-1. "N of every 100 <dish> orders add the <add-on>" → + new add-on dollars per month.
-2. "M of every 100 would have ordered both anyway and now get $X off" → − lost dollars per month.
-3. Net per month, "Test it" or "Skip it", and the break-even ("pays off if at least B of every 100 add it").
-
-N and M are two owner-editable guesses (defaults 15 and 10), labeled as guesses. Top three by net are shown.
-
-## Menu capture (shared across the whole owner app)
-
-Every Appertivo tool starts from the owner's real dishes and prices. Today there is no owner-confirmed menu: `apps/market_data` crawls the restaurant's site and extracts menus through `AIGateway`, but those rows (`ExtractedMenu`/`MenuItem`) are venue-scoped, AI-read, and can end `not_found` or `failed`. Competitive Analysis' `Menu`/`MenuItem` hold observed competitor data.
-
-**New: `OwnerMenu` + `OwnerMenuItem`** (organization-scoped, new app). Item fields: name, category, description, price (`Decimal`), source (found online / upload / link / paste / manual), provenance JSON (source URL or document id, excerpt, retrieval time). Owner-entered economics are separate, nullable fields: food-cost %, packaging, extra labor, monthly delivery orders. Status: `none` → `draft` → `confirmed`.
-
-**Ways in**
-1. **Found online.** When the acquisition menu task finishes `complete` or `partial`, create a draft from the extracted items. Never confirmed automatically.
-2. **Upload** a photo or PDF. Validate size, extension and signature (reuse `sniff_image`, add `%PDF-`); store as `documents.UploadedDocument`; extract through `AIGateway` using the shared item schema and rules from `market_data/services/menus.py`.
-3. **Link** to a menu page or PDF. Fetch with the existing public-host guard (`_public_host`, `download_image`) and the website capture code; same extraction.
-4. **Paste** "name, price" lines: deterministic parser, no AI.
-5. **Type** dishes in.
-All extraction is user-triggered, bounded in size and cost, and logged with request ID and estimated cost. Verify current provider docs before sending PDFs or images (AGENTS.md); if the gateway cannot take a PDF inline, decide between a PDF-to-text dependency and image-only upload before building.
-
-**Review is mandatory.** Extracted values are unconfirmed until the owner edits and confirms them; confirmed items are user-verified and distinguishable from third-party data. A later re-read never silently overwrites confirmed items (show a diff).
-
-**Forced where it matters**
-- **Onboarding:** after the foundation load, wait for the menu task. Found → "check your dishes" screen. `not_found`, `failed` or none → forced capture. Onboarding does not finish without a confirmed menu (one dish is enough to start).
-- **Menu-dependent tools** (this planner, Menu Analysis, Competitive Analysis): a `menu_required` decorator shows the capture gate instead of the tool until a menu is confirmed. Overview, settings and the restaurant page stay reachable.
-
-**Available everywhere**
-- Context processor `menu_status` (none / draft / confirmed, dish count) feeds a header chip on every owner page: "Menu · 10 dishes confirmed · Edit" or "Menu needed · Add it".
-- One HTMX-loaded dialog (`/app/menu/capture/`) that any page, tool or onboarding step can open.
-- One service, `owner_menu(restaurant)`, that tools read. Tools never parse menus themselves.
-
-**To verify before building:** whether an owner's acquisition run (`start_run`) is already triggered during onboarding, and how the menu task result is exposed to the owner app.
-
-## First release scope
-
-| In | Later |
-|---|---|
-| Menu capture (all five ways), review, global chip, gates | Payout-statement import to compare modeled fees with actual deductions |
-| Verdict, ranked actions, apply/undo, copy plan | Local price context: competitor website/dine-in prices for comparable dishes (n and date shown, labeled as not delivery prices) |
-| Grid per channel, receipt, what-if price slider | Peak-hour station minutes (kitchen load) |
-| Bundle ideas, plan and app table | App pickup tiers |
-| Fees and order mix settings | Saving plans per account; PriceWatcher link |
-
-## Money model notes
-
-- Direct pickup is the benchmark: card fee 3% + $0.30 (assumed, editable).
-- Food cost is a % of the original menu price, so a delivery price change never changes food cost.
-- Flat fees apply once per order. Tips and pass-through taxes are not earnings. Ads, funded promotions and refunds are separate and left out of v1.
-
-## Fee presets (starting points, editable, never presented as the owner's contract)
-
-| App | Plans (commission) | Notes |
+| Input | Source | Real? |
 |---|---|---|
-| DoorDash | Basic 15%, Plus 25%, Premier 30% | Standard processing included |
-| Uber Eats | Lite 20%, Plus 25%, Premium 30% | Some cities differ; Uber One adds points on Plus |
-| Grubhub | Basic 5%, Plus 15%, All-access 20% | Courier delivery +10%, processing estimated at 3% + $0.30 |
+| Your dishes and menu prices | Owner-confirmed menu (see Menu capture) | Owner-confirmed |
+| Nearby restaurants' prices for the same dish | `market_data` menus (`ExtractedMenu`/`MenuItem`), matched by the scorecard's `DISHES` patterns (`apps/workspace/scorecard.py`, `_price_board`) | Pipeline data, read from their own websites |
+| Which nearby restaurants offer delivery / takeout | Google Place Details `places_normalized["service_attributes"]` (`delivery`, `takeout`); null means not listed | Pipeline data |
+| Which delivery apps appear for each restaurant | SERP results (`SearchResult.link`) matched against ordering hosts (`ONLINE_HOSTS["ordering"]`) | Pipeline data; shows a listing exists, not that it is current |
+| The app's commission % | Owner types it (agreement or payout statement). No default, no presets. | Owner input |
+| Monthly sales through the app (optional) | Owner types it | Owner input |
 
-Not verified against each app's own merchant terms. Do that before the Django release and store `source_url` and `as_of` with every preset. Third-party sources disagree on Grubhub.
+Not available, so not used: food cost, packaging, labor, order counts, plan tiers, any app's own menu prices.
 
-## The fun (kept, in service of the decisions)
+## What it does
 
-Receipt that prints line by line; split bar of where each dollar goes; "Apply" stamps; what-if slider that puts a ✓ on dishes that recover their direct-pickup dollars; monthly "paid to the apps" counter; underwater flags.
+1. **Owner enters a commission per app.** Blank apps are off. With no rate the page asks for one and shows nothing else.
+2. **Verdict** from arithmetic plus local data:
+   - App price that fully covers the cut = `menu price / (1 − commission)` (= +`c/(1−c)` %).
+   - Per dish with nearby prices (n ≥ 1): if that price (rounded up to $0.50) is at or below the highest nearby price → **Raise to that price**. Otherwise → **Raise to the top of the local range** (never below the current price) and show what the owner still gives up.
+   - Per dish with no nearby price: show the covering price, labeled unchecked.
+   - Headline counts how many checked dishes can cover the cut inside the local range, and how much of the cut raising to the local top wins back (one order of each checked dish).
+   - With monthly sales entered: fees paid per month = sales × rate.
+3. **Price line per dish** (the visual): nearby restaurants as dots, your menu price, and the covering app price on one axis, with a receipt for the selected dish (menu price, app cut, what you keep, nearby list with names).
+4. **Who delivers near you:** Google delivery/takeout flags and apps found in search for the owner and each nearby restaurant. "Not listed" is unknown, never "no".
+5. **Copy these prices** as plain text.
 
-## Honesty rules (AGENTS.md)
+Nothing is labeled a forecast because nothing predicts demand: we do not know how an app price change moves orders and say nothing about it.
 
-- Prototype menu, costs and order counts are examples and labeled so. The signed-in tool shows the owner's data or an honest empty state.
-- Dollar impacts say "if orders hold".
-- No live provider calls in tests or page render. No payment or purchase flow.
+## Honesty requirements
+
+- Nearby prices are other restaurants' own-website menu prices, not their app prices. Say so wherever they appear, with count (n) and read date.
+- Coverage line: "We could compare X of your Y dishes."
+- Commission only: other per-order fees are the owner's to add into the rate.
+- The prototype's restaurant, menu, nearby venues and rates are labeled examples. In the signed-in tool the empty states are honest (no menu → capture gate; no nearby data → "We cannot check local prices yet").
+
+## Menu capture (shared across the owner app)
+
+Every tool starts from the owner's real dishes. Today `apps/market_data` extracts menus from the website through `AIGateway` (`ExtractedMenu`: `complete`, `partial`, `not_found`, `failed`), but those rows are venue-scoped and AI-read, not owner-confirmed.
+
+**New `OwnerMenu` + `OwnerMenuItem`** (organization-scoped): name, category, price (`Decimal`), source (found online / upload / link / paste / manual), provenance JSON. Status `none` → `draft` → `confirmed`.
+
+**Ways in:** found online (draft from a `complete`/`partial` `ExtractedMenu`, never auto-confirmed); upload a photo or PDF; point to a link; paste "name, price" lines (deterministic, no AI); type dishes. Extraction is user-triggered and goes through `AIGateway` using the existing item schema and rules in `market_data/services/menus.py`. Uploads validate size, extension and file signature (reuse `sniff_image`, add `%PDF-`) and are stored as `documents.UploadedDocument`. Links use the existing public-host guard (`_public_host`, `download_image`). Verify current provider docs before sending PDFs or images; if the gateway cannot take a PDF inline, decide between a PDF-to-text dependency and image-only upload first.
+
+**Review is mandatory.** Extracted values are unconfirmed until the owner edits and confirms them. A later re-read never silently overwrites confirmed items.
+
+**Forced where it matters:** onboarding (after the foundation load, wait for the menu task: found → check screen; not found, failed or none → forced capture) and a `menu_required` gate on menu-dependent tools. Overview, settings and the restaurant page stay reachable.
+
+**Available everywhere:** a `menu_status` context processor drives a header chip ("Menu · 12 dishes confirmed · Edit" / "Menu needed · Add it"); one HTMX dialog (`/app/menu/capture/`) any page can open; one service, `owner_menu(restaurant)`, that tools read.
+
+**To verify before building:** that an owner's acquisition run actually starts during onboarding (AGENTS.md says owners never trigger acquisition directly and it is a staff tool until budgets are configured), and how the menu result reaches the owner app. If acquisition stays staff-only, the "found online" path needs a decision from the product owner.
 
 ## Django wiring (last)
 
-- `apps/free_tools/delivery_planner.py`: `Decimal` calculator, decision rules, bundles, plan table. Unit tests reproduce the prototype's example table (patty melt $10.41 / $8.55 / $7.65 / $7.71 on direct / DoorDash Basic / Uber Lite / Grubhub Basic) and the $22.88 match price.
-- New owner-menu app with migrations, capture views, `menu_required`, context processor, tests with mocked gateway and fetcher.
-- Server-rendered planner, HTMX for recalculation and apply/undo, small JS for the receipt animation. Owner views stay `login_required` and organization-scoped.
+- `apps/free_tools/delivery_planner.py`: `Decimal` functions for covering price, rounding, verdict kind, win-back totals. Tests: covering price for $16 at 25% is $21.33 (shown $21.50); at 20% a $22 dish needs $27.50; verdict kinds against hand-made nearby prices.
+- A function that reads the owner's confirmed menu plus the latest finished `AcquisitionRun`'s competitor menus through the same code paths as `scorecard.gather`/`_price_board` (database reads only, no provider calls). Reuse, do not copy, the dish matching.
+- Server-rendered page; HTMX for recalculating when the rate changes; small JS for the price line and receipt animation. `login_required`, organization-scoped.
 - Catalog: replace "Early version"; keep the `delivery-app-fees` resource link.
+
+## Possible later data (needs a decision, not built)
+
+The pipeline already finds app listing links in search results. Passing those listing pages through the existing crawl and menu-extraction lanes could show what each nearby restaurant actually charges on DoorDash or Uber Eats, so the tool could compare app prices to their own-site prices. That needs a review of each app's terms of service and the cost of extra crawls before anyone builds it.
