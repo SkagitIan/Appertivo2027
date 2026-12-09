@@ -1,0 +1,10 @@
+<article class="sc-move">
+  <div class="sc-move-top"><b>{{ a.n }}</b><span class="sc-chip">{{ a.area }}</span></div>
+  <h3>{{ a.title }}</h3>
+  <dl>
+    <div><dt>Impact</dt><dd><span class="sc-level is-{{ a.impact|lower }}">{{ a.impact }}</span> {{ a.impact_why }}</dd></div>
+    <div><dt>Evidence</dt><dd>{{ a.evidence }}</dd></div>
+    <div><dt>Difficulty</dt><dd><span class="sc-level is-{{ a.difficulty|lower }}">{{ a.difficulty }}</span></dd></div>
+    <div><dt>Next step</dt><dd>{{ a.next }}</dd></div>
+  </dl>
+</article>

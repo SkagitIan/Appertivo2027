@@ -348,6 +348,7 @@ def _board_row(key, label, group, me, mine, rivals):
     even = abs(gap) <= 0.05
     return {
         "key": key, "label": label, "group": group, "you": _money(mine["price"]), "you_price": mine["price"], "gap_value": gap,
+        "median": med, "n_rivals": len(rivals),
         "gap": "even" if even else ("+" if gap > 0 else "−") + f"{round(abs(gap) * 100)}%",
         "left": 50 + g * 100 if g < 0 else 50, "w": max(abs(g) * 100, 0.6),
         "color": "#c9cfd2" if even else GREEN if g < 0 else ORANGE,
@@ -449,7 +450,8 @@ def _talk(me, rivals):
         ys = [r["rating"] for r in y if r["rating"] is not None]
         ts = [r["rating"] for r in t if r["rating"] is not None]
         rows.append({
-            "theme": theme, "you": f"{round(you * 100)}%", "them": f"{round(them * 100)}%",
+            "theme": theme, "you": f"{round(you * 100)}%", "them": f"{round(them * 100)}%", "you_share": you, "them_share": them,
+            "you_stars": sum(ys) / len(ys) if len(ys) >= 3 else None, "them_stars": sum(ts) / len(ts) if len(ts) >= 5 else None,
             "you_w": min(100, you * 100 / 0.6), "them_w": min(100, them * 100 / 0.6), "diff": them - you,
             "stars": "Stars when mentioned: you " + (f"{sum(ys) / len(ys):.1f}★" if len(ys) >= 3 else "too few")
                      + " · rivals " + (f"{sum(ts) / len(ts):.1f}★" if ts else "—"),
@@ -459,7 +461,9 @@ def _talk(me, rivals):
         punch = f"Rivals' guests bring up {widest['theme'].lower()} more often than yours."
     else:
         punch = f"Your guests bring up {widest['theme'].lower()} more often than rivals' guests do."
-    return {"rows": rows, "punch": punch, "you_n": len(mine), "them_n": len(rival_reviews)}
+    rated = [r["rating"] for r in rival_reviews if r["rating"] is not None]
+    return {"rows": rows, "punch": punch, "you_n": len(mine), "them_n": len(rival_reviews),
+            "them_avg": sum(rated) / len(rated) if rated else None}
 
 
 # ---------------------------------------------------------------------------
@@ -619,6 +623,9 @@ def _signatures(venues, me, region):
         "unread": [v["short"] for v in venues if not v["menu"]], "gap_at": gap_at,
         "tagged": tagged, "readable": len(readable),
         "interests": any(f["section"] == "local_interest" for f in region["findings"]) if region else False,
+        "gaps": [{"label": c["label"], "group": c["group"], "rivals": c["rivals"], "n_rivals": n_rivals, "mentions": c["mentions"],
+                  "examples": [name for v in readable if not v["you"] for name in c["hits"][v["id"]] if name != GOOGLE_SAYS][:3]}
+                 for c in columns if not c["mine"] and (c["rivals"] >= gap_at or c["mentions"] >= 5)],
     }
 
 
@@ -845,31 +852,34 @@ def _calendar(region, venues, me, start, end):
 
 
 def _headlines(me, venues, board, rhythm):
+    """Four plain-English verdicts; the number sits underneath as support."""
     out = []
     if me["online"] is not None:
         n = me["onl"]
-        rivals_3 = sum(1 for v in venues if not v["you"] and (v["onl"] or 0) >= 3)
-        line = "Google your name and your own site isn't on page one." if not me["online"][0] else "Your own site shows on page one of a name search."
-        out.append({"big": f"{n} of 5", "color": ORANGE if n < 3 else GREEN, "line": line,
-                    "source": f"Own site, Instagram, Facebook, Yelp and Tripadvisor counted. {rivals_3} of {len(venues) - 1} rivals show at least 3."})
+        own = me["online"][0]
+        out.append({"label": "Google visibility", "verdict": "Strong" if n >= 4 else "Fair" if n >= 2 else "Weak",
+                    "color": GREEN if n >= 4 else ORANGE,
+                    "line": "Your website shows when people Google your name." if own else "Your website isn't on page one when people Google your name.",
+                    "support": f"{n} of 5 profiles found on page one (own site, Instagram, Facebook, Yelp, Tripadvisor)"})
     if me["mom"] is not None:
-        measured = sorted([v for v in venues if v["mom"] is not None], key=lambda v: -v["mom"])
-        place = measured.index(me) + 1
-        out.append({"big": _signed(me["mom"]) + "★", "color": GREEN if me["mom"] >= 0 else ORANGE,
-                    "line": "Most improved restaurant in town." if place == 1 and me["mom"] > 0 else f"{_ord(place)} for momentum of {len(measured)} measured.",
-                    "source": f"Last 90 days average {me['recent']:.2f}★ against your {me['rating']:.1f}★ all-time."})
+        word = "Improving" if me["mom"] > 0.05 else "Slipping" if me["mom"] < -0.05 else "Steady"
+        out.append({"label": "Review momentum", "verdict": word, "color": GREEN if me["mom"] >= -0.05 else ORANGE,
+                    "line": f"Guests in the last 90 days rate you {me['recent']:.2f}★, against {me['rating']:.1f}★ all-time.",
+                    "support": f"{_signed(me['mom'])}★ change, from {me['rev90']} new reviews"})
     if board:
         cheaper = [r for r in board if r["gap_value"] < -0.05]
         pricier = [r for r in board if r["gap_value"] > 0.05]
-        out.append({"big": f"{len(cheaper)} of {len(board)}", "color": GREEN if len(cheaper) >= len(pricier) else ORANGE,
-                    "line": "Shared dishes where you're cheaper than the rivals' middle price.",
-                    "source": ("Pricier on " + ", ".join(r["label"].lower() for r in pricier[:4]) + ".") if pricier else "Not pricier on any shared dish."})
+        word = "Below market" if len(cheaper) > len(pricier) + 2 else "Above market" if len(pricier) > len(cheaper) + 2 else "Mixed"
+        out.append({"label": "Menu prices", "verdict": word, "color": GREEN if word != "Above market" else ORANGE,
+                    "line": _board_conclusion(board),
+                    "support": f"Cheaper on {len(cheaper)} of {len(board)} dishes rivals also sell, pricier on {len(pricier)}"})
     if rhythm["panels"]:
         top = rhythm["panels"][0]
         rival = next(v for v in venues if v["id"] == top["id"])
-        out.append({"big": f"{rival['rev90']}{'+' if rival['capped'] else ''} – {me['rev90'] or 0}", "color": ORANGE if rival["rev90"] > (me["rev90"] or 0) else GREEN,
-                    "line": f"{rival['short']} is out-reviewing you." if rival["rev90"] > (me["rev90"] or 0) else f"You out-review {rival['short']}.",
-                    "source": f"New Google reviews in 90 days. {top['punch']}"})
+        behind = rival["rev90"] > (me["rev90"] or 0)
+        out.append({"label": "Review volume", "verdict": "Falling behind" if behind else "Leading", "color": ORANGE if behind else GREEN,
+                    "line": f"{rival['short']} is collecting new reviews faster than you." if behind else f"You collect new reviews faster than {rival['short']}.",
+                    "support": f"New reviews in 90 days: {rival['short']} {rival['rev90']}{'+' if rival['capped'] else ''}, you {me['rev90'] or 0}"})
     return out[:4]
 
 
@@ -887,10 +897,13 @@ def _tiles(venues, me):
     for label, key, detail in specs:
         r = _rank(venues, key, me)
         if r is None:
-            tiles.append({"label": label, "rank": "—", "of": "", "pips": [], "detail": "Not collected for you this month."})
+            tiles.append({"label": label, "verdict": "No data", "good": False, "rank": "", "pips": [], "detail": "Not collected for you this month."})
             continue
         pips = [ORANGE if i == r["pos"] - 1 else "#c9cfd2" if i < r["pos"] - 1 else "#eef0f0" for i in range(r["n"])]
-        tiles.append({"label": label, "rank": ("T-" if r["tied"] else "") + _ord(r["pos"]), "of": f"of {r['n']}", "pips": pips, "detail": detail()})
+        share = (r["pos"] - 1) / max(1, r["n"] - 1)
+        verdict = "Top of town" if r["pos"] == 1 else "Upper half" if share < 0.4 else "Middle" if share <= 0.6 else "Lower half" if share < 0.85 else "Near the bottom"
+        tiles.append({"label": label, "verdict": verdict, "good": share < 0.4,
+                      "rank": f"{_ord(r['pos'])} of {r['n']}" + (" (tied)" if r["tied"] else ""), "pips": pips, "detail": detail()})
     return tiles
 
 
@@ -979,6 +992,143 @@ def _calendar_punch(calendar, end):
     return f"Next season to plan for, {ahead} month{'s' if ahead != 1 else ''} out ({MONTHS[start - 1]}): {name}."
 
 
+# ---------------------------------------------------------------------------
+# Recommended moves: each built only from figures on this page, ranked by impact and ease
+# ---------------------------------------------------------------------------
+
+IMPACT = {"High": 3, "Medium": 2, "Low": 1}
+EASE = {"Easy": 2, "Medium": 1, "Harder": 0}
+THEME_ACTIONS = {
+    "Service": "Feature your team in posts and ask happy guests to mention service in their reviews.",
+    "Drinks": "Promote your bar: post your cocktail list and a weekly drink feature.",
+    "Atmosphere": "Show your room: post photos of the dining room and bar at dinner time.",
+    "Value": "Promote one clear value item (a set menu or happy hour) where guests will see it.",
+    "Waits": "Make it easy to book: put a reservation link on Google and your site, and say you take walk-ins if you do.",
+    "Occasions": "Market birthdays and anniversaries: a dessert or note for celebrations, mentioned when people book.",
+}
+
+
+def _lower(label):
+    return " ".join(w if w.isupper() else w.lower() for w in label.split())
+
+
+def _join(words):
+    words = list(words)
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _menu_gap_action(signatures):
+    gaps = (signatures or {}).get("gaps") or []
+    if not gaps:
+        return None
+    gap = max(gaps, key=lambda g: g["rivals"] / max(1, g["n_rivals"]) + g["mentions"] / 20)
+    evidence = f"{gap['rivals']} of {gap['n_rivals']} rivals have it on their menu"
+    if gap["mentions"]:
+        evidence += f"; guests mention it in {gap['mentions']} reviews (last 90 days)"
+    if gap["label"].startswith("Local"):
+        return {"area": "Menu", "title": "Name local farms and places on your menu",
+                "impact": "Medium", "impact_why": "Rivals use local names to stand out; you don't yet.",
+                "evidence": evidence + ".", "difficulty": "Easy",
+                "next": "Add the farm or place name to two or three dishes you already source locally."}
+    examples = f" Rivals sell: {_join(gap['examples'])}." if gap["examples"] else ""
+    return {"area": "Menu", "title": f"Add or promote two {gap['label'].lower()} dishes",
+            "impact": "High" if gap["mentions"] >= 5 or gap["rivals"] * 2 >= gap["n_rivals"] else "Medium",
+            "impact_why": "A category rivals sell and guests already talk about." if gap["mentions"] else "A category most rivals sell and you don't.",
+            "evidence": evidence + "." + examples, "difficulty": "Medium",
+            "next": f"Run two {gap['label'].lower()} specials for two weeks and track how often they sell."}
+
+
+def _pricing_action(board):
+    low = sorted([r for r in board if r["gap_value"] < -0.15 and r["n_rivals"] >= 2], key=lambda r: r["you_price"] - r["median"])[:2]
+    high = sorted([r for r in board if r["gap_value"] > 0.25], key=lambda r: -r["gap_value"])[:2]
+    if not low and not high:
+        return None
+    parts, evidence, steps = [], [], []
+    if low:
+        parts.append("raise " + _join(_lower(r["label"]) for r in low))
+        evidence += [f"{r['label']} {r['you']} vs rivals' middle {_money(round(r['median'], 2))}" for r in low]
+        steps.append(f"Raise {_join(r['label'].lower() for r in low)} by about half the gap and watch orders for a month.")
+    if high:
+        parts.append("review " + _join(_lower(r["label"]) for r in high))
+        evidence += [f"{r['label']} {r['you']} vs {_money(round(r['median'], 2))}" for r in high]
+        steps.append(f"Check portion and description on {_join(r['label'].lower() for r in high)}; trim the price or say what makes it worth more.")
+    title = "Reprice: " + "; ".join(parts)
+    why = ("At the rivals' middle price: " + ", ".join(f"{_money(round(r['median'] - r['you_price'], 2))} more per {_lower(r['label'])}" for r in low) + "."
+           if low else "Outlier prices are the ones guests notice.")
+    return {"area": "Prices", "title": title[0].upper() + title[1:], "impact": "High" if low else "Medium", "impact_why": why,
+            "evidence": "; ".join(evidence) + ".", "difficulty": "Easy", "next": " ".join(steps)}
+
+
+def _complaint_action(talk):
+    if not talk or talk["them_avg"] is None:
+        return None
+    weak = [r for r in talk["rows"] if r["them_stars"] is not None and r["them_share"] >= 0.05 and r["them_stars"] <= talk["them_avg"] - 0.3]
+    if not weak:
+        return None
+    row = min(weak, key=lambda r: r["them_stars"] - talk["them_avg"])
+    ours = f" Your guests who mention it give {row['you_stars']:.1f}★." if row["you_stars"] is not None else ""
+    return {"area": "Guests", "title": f"Win on {row['theme'].lower()}: it's a sore spot in rivals' reviews",
+            "impact": "Medium", "impact_why": "Guests unhappy elsewhere are looking for a better option.",
+            "evidence": f"{row['them']} of rivals' recent reviews mention {row['theme'].lower()}, at {row['them_stars']:.1f}★ "
+                        f"against their {talk['them_avg']:.1f}★ average.{ours}",
+            "difficulty": "Easy", "next": THEME_ACTIONS[row["theme"]]}
+
+
+def _visibility_action(me):
+    if me["online"] is None or me["online"][0]:
+        return None
+    return {"area": "Online", "title": "Get your website onto page one when people Google your name",
+            "impact": "High", "impact_why": "People searching your name are close to booking.",
+            "evidence": f"A Google search for your name shows {me['onl']} of 5 profiles we check; your own site isn't one of them.",
+            "difficulty": "Easy", "next": "Check the website link on your Google Business Profile, and make sure your site's page title has your name and town."}
+
+
+def _reviews_action(me, venues):
+    rivals = [v for v in venues if not v["you"] and v["rev90"]]
+    if not rivals or me["rev90"] is None:
+        return None
+    top = max(rivals, key=lambda v: v["rev90"])
+    replies = me["rep_pct"]
+    if top["rev90"] < 1.5 * max(1, me["rev90"]) and (replies is None or replies >= 0.5):
+        return None
+    evidence = f"{top['short']} got {top['rev90']}{'+' if top['capped'] else ''} new Google reviews in 90 days; you got {me['rev90']}."
+    if replies is not None:
+        evidence += f" You replied to {round(replies * 100)}% of yours."
+    return {"area": "Reviews", "title": "Ask more guests for Google reviews" + ("" if replies is not None and replies >= 0.8 else ", and reply to them"),
+            "impact": "High" if top["rev90"] >= 2 * max(1, me["rev90"]) else "Medium",
+            "impact_why": "Recent reviews are what people read before choosing.",
+            "evidence": evidence, "difficulty": "Easy",
+            "next": "Put a review QR code on the check presenter" + (
+                " and keep replying the way you do." if replies is not None and replies >= 0.8 else " and reply to every new review within a week.")}
+
+
+def _hours_action(me, venues):
+    days = [d for d in range(7) if me["hours"][d]]
+    if not days:
+        return None
+    later = []
+    for d in days:
+        close = me["hours"][d][-1][1]
+        later.append(sum(1 for v in venues if not v["you"] and v["hours"][d] and v["hours"][d][-1][1] > close))
+    rivals = sum(1 for v in venues if not v["you"] and any(v["hours"]))
+    worst = max(later)
+    if not rivals or worst * 2 < rivals:
+        return None
+    return {"area": "Hours", "title": "Test a later close on your busiest night",
+            "impact": "Medium", "impact_why": "Late diners in town are going elsewhere.",
+            "evidence": f"On some nights {worst} of {rivals} rivals are still open after you close.",
+            "difficulty": "Harder", "next": "Try staying open an hour later one night a week for a month, with the bar menu only."}
+
+
+def _actions(me, venues, board, signatures, talk):
+    found = [a for a in (_menu_gap_action(signatures), _pricing_action(board), _complaint_action(talk),
+                         _visibility_action(me), _reviews_action(me, venues), _hours_action(me, venues)) if a]
+    found.sort(key=lambda a: -(IMPACT[a["impact"]] * 2 + EASE[a["difficulty"]]))
+    for i, a in enumerate(found, 1):
+        a["n"] = i
+    return found
+
+
 def build(data, sort="rating"):
     venues = data["venues"]
     me = venues[0]
@@ -988,6 +1138,8 @@ def build(data, sort="rating"):
         _figures(v, start, end, data["review_limit"])
     rivals = venues[1:]
     board, board_cover = _price_board(venues, me)
+    signatures = _signatures(venues, me, data.get("region"))
+    talk = _talk(me, rivals)
     moves = _moves(data.get("region"), venues, me)
     calendar = _calendar(data.get("region"), venues, me, start, end)
     rhythm = _rhythm(venues, me, end)
@@ -1011,7 +1163,7 @@ def build(data, sort="rating"):
         "momentum": _momentum(venues), "momentum_punch": _momentum_punch(venues, me),
         "league_punch": _league_punch(venues, me),
         "rhythm": rhythm,
-        "talk": _talk(me, rivals),
+        "talk": talk,
         "online_cols": ONLINE_COLS,
         "online_rows": [{"name": v["short"], "you": v["you"],
                          "cells": [{"on": x, "bg": (ORANGE if v["you"] else "#111416") if x else ("#ffe3da" if v["you"] else "#f1f3f3")} for x in v["online"]]}
@@ -1020,7 +1172,8 @@ def build(data, sort="rating"):
                          else "Search your name: your website shows on page one." if me["online"] else ""),
         "scatter": _scatter(venues), "scatter_punch": _scatter_punch(venues, me),
         "hours": _hours(venues, me),
-        "signatures": _signatures(venues, me, region),
+        "signatures": signatures,
+        "actions": _actions(me, venues, board, signatures, talk),
         "moves": moves, "moves_punch": _moves_punch(moves) if moves else "",
         "calendar": calendar, "calendar_punch": _calendar_punch(calendar, end) if calendar else "",
         "social": _social(venues, me),

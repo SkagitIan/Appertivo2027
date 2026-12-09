@@ -1,0 +1,12 @@
+{% if card.online_rows %}
+<div class="sc-card">
+  <h2 class="sc-h2">Google your name</h2>
+  <div class="sc-sub">What shows on page one when a guest searches each restaurant's name and town.</div>
+  <div class="sc-punch">{{ card.online_punch }}</div>
+  <div class="sc-matrix" style="grid-template-columns:minmax(0,1fr) repeat(7,44px);margin-top:18px">
+    <div></div>{% for c in card.online_cols %}<div class="sc-colhead">{{ c }}</div>{% endfor %}
+    {% for r in card.online_rows %}<div class="sc-name{% if r.you %} sc-you{% endif %}" style="font-size:12px">{{ r.name }}</div>{% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};color:#fff">{% if c.on %}✓{% endif %}</div>{% endfor %}{% endfor %}
+  </div>
+  <div class="sc-fine">One Google search per restaurant, top 10 results, on the collection date. Results change by day and device. Booking = OpenTable, Resy or Tock; Ordering = Toast, DoorDash, Grubhub and similar.</div>
+</div>
+{% endif %}

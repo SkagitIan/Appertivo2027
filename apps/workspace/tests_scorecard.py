@@ -153,6 +153,37 @@ class BuildTests(TestCase):
         self.assertIn("Guests bring up oysters in 6 reviews", sig["punch"])
 
 
+class ActionTests(TestCase):
+    def test_moves_come_from_page_figures_and_rank_by_impact_and_ease(self):
+        me = venue_data("Us", you=True, menu=[item("Ribeye", 40), item("Cheesecake", 15)],
+                        reviews=[(5, d, "lovely", True) for d in (2, 5, 9)], search=["https://yelp.com/biz/us"])
+        a = venue_data("A", menu=[item("Ribeye Steak", 60), item("Cheesecake", 10)],
+                       reviews=[(5, d, "great", False) for d in range(1, 9)] + [(2, d, "way overpriced, poor value", False) for d in range(1, 6)],
+                       search=["https://a.example/", "https://instagram.com/a"])
+        b = venue_data("B", menu=[item("Bone-in Ribeye", 64), item("Cheesecake", 11)], reviews=[(5, d, "nice", False) for d in range(1, 9)])
+        actions = scorecard.build(data([me, a, b]))["actions"]
+        by_area = {x["area"]: x for x in actions}
+        prices = by_area["Prices"]
+        self.assertEqual(prices["title"], "Reprice: raise ribeye; review cheesecake")
+        self.assertIn("$22 more per ribeye", prices["impact_why"])  # 40 against the median of 60 and 64
+        self.assertIn("Online", by_area)  # our own site isn't in our name search
+        self.assertIn("value", by_area["Guests"]["title"])
+        self.assertEqual([x["n"] for x in actions], list(range(1, len(actions) + 1)))
+        self.assertEqual({actions[0]["impact"], actions[0]["difficulty"]}, {"High", "Easy"})
+        for x in actions:
+            self.assertTrue(x["evidence"] and x["next"] and x["impact_why"])
+
+    def test_headlines_are_plain_english_verdicts(self):
+        me = venue_data("Us", you=True, reviews=[(5, d, "", True) for d in (2, 5, 9)], rating=4.2, search=["https://us.example/"])
+        me["website"] = "https://us.example/"
+        a = venue_data("A", reviews=[(4, d, "", False) for d in range(1, 4)])
+        card = scorecard.build(data([me, a]))
+        heads = {h["label"]: h for h in card["headlines"]}
+        self.assertEqual(heads["Review momentum"]["verdict"], "Improving")
+        self.assertIn("+0.80★", heads["Review momentum"]["support"])
+        self.assertTrue(all(t["verdict"] for t in card["tiles"]))
+
+
 class CompetitivePageTests(TestCase):
     def setUp(self):
         self.user, self.restaurant = make_owner("owner@example.com", "Max Steak")
@@ -182,6 +213,9 @@ class CompetitivePageTests(TestCase):
         self.assertContains(response, "Max Steak House vs. 1 local restaurants")
         self.assertContains(response, "Price board · 1 dishes you share with rivals")
         self.assertContains(response, "You rank 2nd of 2 on Google rating")
+        for heading in ("Your position", "What competitors are doing", "Where money is being left on the table",
+                        "What customers are saying"):
+            self.assertContains(response, heading)
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68
         self.assertNotContains(response, "Self-serve analysis is not open yet.")

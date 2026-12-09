@@ -1,0 +1,19 @@
+<div class="sc-card">
+  <h2 class="sc-h2">Momentum</h2>
+  <div class="sc-sub">All-time Google rating (grey) to the last {{ card.notes.window_days }} days (colour).</div>
+  <div class="sc-punch">{{ card.momentum_punch }}</div>
+  <div style="display:grid;grid-template-columns:120px 1fr 52px;gap:10px;margin-top:14px"><div></div><div class="sc-ticks">{% for t in card.momentum.ticks %}<span style="left:{{ t.left|floatformat:'2u' }}%">{{ t.label }}</span>{% endfor %}</div><div></div></div>
+  {% for m in card.momentum.rows %}
+  <div class="sc-mrow">
+    <div class="sc-name{% if m.you %} sc-you{% endif %}">{{ m.name }}</div>
+    <div class="sc-track">
+      <b style="left:{{ m.l|floatformat:'2u' }}%;width:{{ m.w|floatformat:'2u' }}%;background:{{ m.color }}"></b>
+      <i style="top:4px;left:{{ m.a|floatformat:'2u' }}%;width:12px;height:12px;background:#c9cfd2"></i>
+      <i style="top:3px;left:{{ m.r|floatformat:'2u' }}%;width:14px;height:14px;background:{{ m.color }};border:2px solid #fff;box-sizing:border-box"></i>
+    </div>
+    <div class="sc-num" style="font-weight:800;color:{{ m.color }}">{{ m.delta }}</div>
+  </div>
+  {% empty %}<p class="sc-sub">Not enough recent reviews to measure.</p>
+  {% endfor %}
+  <div class="sc-fine">Recent averages rest on small numbers: {{ card.notes.you_n }} reviews for you.</div>
+</div>
