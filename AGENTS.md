@@ -2,7 +2,7 @@
 
 ## Mission
 
-Build a dependable, easy-to-extend Django platform foundation for future AI-powered tools serving independent restaurant owners. The core advantage is reusable restaurant context, trustworthy data provenance, clear API cost controls, and a consistent AI provider gateway.
+Build a dependable, easy-to-extend Django platform foundation for future AI-powered tools serving independent restaurant owners. The core advantage is reusable restaurant context, trustworthy data provenance, clear API cost controls, and a consistent AI provider gateway. This is an exploratory build: be free to try ideas and restructure, but be careful with money. Paid provider and AI calls are the only real cost, so every paid path needs a cap and a way to preview what it will spend.
 
 ## Current scope
 
@@ -10,10 +10,10 @@ The platform engine is reviewed and approved. It includes: Django project config
 
 ## Explicit non-goals
 
-- Build restaurant-facing tools only one at a time, after the product owner approves each (see the completion gate). The foundation itself is approved.
+- Restaurant-facing tools are built when the product owner asks for them. A tool that is not built stays labeled "Coming soon"; `apps/workspace/tool_catalog.py` is the source of truth for what exists.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
-- Do not add Celery, Redis, containers, or a separate MCP server in this foundation phase. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
-- Do not add deployment automation. Railway is a later deployment target.
+- Do not add Celery, Redis, containers, or a separate MCP server. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
+- Railway deploys the `development` branch. Do not add other deployment automation (CI/CD pipelines, infrastructure-as-code) without asking.
 - Do not make live provider calls in tests or as part of normal site rendering.
 
 ## Directory structure
@@ -33,9 +33,24 @@ The platform engine is reviewed and approved. It includes: Django project config
 - `apps/admin_dashboard/`: custom Django admin operations view.
 - `apps/market_data/`: competitive-analysis data acquisition. Shared `Venue` records keyed by Google Place ID (not organization), competitor sets, reviews, crawled pages, menus and search results, plus `AcquisitionRun`/`AcquisitionTask` and the Procrastinate task in `tasks.py`. Acquisition only: analysis reads these tables and never calls a provider. Plan: `docs/COMPETITIVE_DATA_PIPELINE.md`.
 - `apps/review_analysis/`: standalone review analysis on stored `market_data.VenueReview` rows (never collects data, never called by acquisition). Extract per-review signals with a strict schema (`services/signals.py`), aggregate per venue in code (`summary.py`), compare the subject with competitors (`market.py`: code-calculated facts, AI interprets, code validates citations), orchestrated by `runner.py`. Run `python manage.py analyze_reviews --venue <place id> --dry-run` to see counts and planned AI calls; without `--dry-run` it makes paid AI calls, capped by `REVIEW_ANALYSIS_MAX_AI_CALLS`. Reviews already extracted with identical text are reused, never re-sent. Not yet exposed to owners.
+- `apps/menu_acquisition/`: owner menu intake. Takes the menu an owner submits and extracts it into the canonical menu tables (`competitive_analysis.Menu`/`MenuItem`).
+- `apps/delivery_menu/`: the free Delivery Menu Autopilot tool. Reads an owner's canonical menu and stores delivery recommendations and plans.
+- `apps/competitive_analysis/`: the older research and analysis pipeline (staff pages under `/staff/research/`, `run_analysis` command). Superseded by `market_data` + `review_analysis`; owners never reach it. **Do not delete the app yet:** its `Menu`, `MenuItem` and `EvidenceRecord` tables are the canonical store for owner-submitted menus and are used by `menu_acquisition` and `delivery_menu`. Note the two menu stores: owner-submitted menus live here; menus extracted from a venue's website live in `market_data.ExtractedMenu`.
 - `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
 - `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
 - `manage.py`: Django management entry point.
+
+## Architecture: apps and tools
+
+How to decide where new work goes. The aim is that a new tool reuses pieces instead of copying them.
+
+- **Three layers.** (1) *Acquisition* collects and stores outside data (`market_data`, `menu_acquisition`). (2) *Analysis* reads stored data and produces results (`review_analysis`, later a menu analysis app). (3) *Tools* are what owners see (`workspace`, `free_tools`, `delivery_menu`): thin pages that run analysis and present it.
+- **One analysis app per kind of analysis.** It owns its tables, has one entry function (like `run_review_analysis(run)`), and has a management command with a `--dry-run` that prints counts and planned paid calls. It never collects data and never calls a provider except through `AIGateway`.
+- **Apps don't import each other's internals.** When one analysis needs another's output, read the output tables through a small function, or put the shared thing in the data layer (for example a master ingredient list keyed by venue and menu item that both menu and review analysis read). Two analysis apps should not depend on each other.
+- **Tools don't compute.** A tool or the scorecard calls analysis and formats the result. Analysis logic (counting, matching, comparing) does not belong in views, templates or `scorecard.py` (the scorecard's keyword review topics predate this rule and should move to `review_analysis` when it is wired in).
+- **Shared by two or more apps means shared code.** The first copy may live in its app. When a second app needs it (AI call caps, strict-schema validation, evidence checks), move it to one shared place instead of copying again.
+- **New app vs. extend an app.** Make a new app for a new kind of analysis, a new tool with its own tables, or a new data source. Extend an existing app for a new field, a new view of the same data, or a change to the same analysis.
+- **Asking for a feature.** Say what it does for the owner, where it appears (free tool, paid scorecard, staff only), what stored data it needs, and whether it makes paid calls and the limit per use. Decide new app vs. extend from those answers before writing code.
 
 ## Coding standards
 
@@ -124,6 +139,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 
 ## API cost controls
 
+- Spend is the one thing to guard. Any command or job that makes paid provider or AI calls must (a) have a per-run cap that is checked before the call, (b) offer a dry run that shows counts and planned calls without spending, and (c) skip work whose inputs are unchanged (cache by input hash). Review analysis uses `REVIEW_ANALYSIS_MAX_AI_CALLS` and identical reviews are never re-sent.
 - Use Places API (New) field masks; never request wildcard fields in production.
 - Cache repeatable reads with explicit, configurable TTLs and allow deliberate force-refresh behavior.
 - Request only fields needed by the current workflow. Track requested fields and estimate costs only from configured rates.
@@ -134,6 +150,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 ## Testing requirements
 
 - Run `python manage.py check`, migrations checks, and `python manage.py test` after implementation changes when a local database is available.
+- Tests need a local PostgreSQL (`POSTGRES_*` variables; the test database is created automatically). Mocks only, no live credentials.
 - Tests must cover routing, permission checks, normalization, cache behavior, error logging, and safe browser-event payloads as those features mature.
 - Mock provider SDK clients and HTTP requests. Never make paid API calls in automated tests.
 - Verify homepage and admin dashboard responses using Django's test client after template or URL changes.
@@ -162,12 +179,6 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 - Configure static assets, persistent/private document storage, HTTPS proxy headers, allowed hosts, trusted CSRF origins, health checks, database connection behavior, and backups before accepting users.
 - Keep local development and production settings aligned without embedding secrets or deployment-specific values in source.
 
-## Completion gate before product tools
+## Building tools
 
-**Status: the foundation was reviewed and approved by the product owner on 2026-12-09. Product tools may now be built on it.**
-
-The gate below still describes what each new tool must keep working. Do not weaken any of it to ship a tool faster:
-
-schema and migrations, organization access rules, provider gateway with mocked coverage, tool permission checks, integration caching and provenance, safe document handling, admin visibility and cost/error summaries, and local setup reproducibility.
-
-Build tools one at a time, in the order the product owner names. Approved so far: the free Delivery Menu Planner (`delivery` in `apps/workspace/tool_catalog.py`) and Competitive Analysis (`competitive`, owner-started with a competitor review step). Every other tool stays "Coming soon" until it is approved the same way.
+The foundation was reviewed and approved by the product owner on 2026-12-09, and tools are built on it as the owner asks. What every tool keeps working (not a checklist to weaken, just the baseline): schema and migrations checked in, organization scoping, all AI through the gateway with mocked tests, caching and provenance for provider data, safe document handling, admin visibility with cost and error summaries, and a reproducible local setup. Currently built: Delivery Menu Autopilot, Track Links and Competitive Analysis (owner-started, with a competitor review step); see `tool_catalog.py` for the full list and status.
