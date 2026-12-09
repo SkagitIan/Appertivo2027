@@ -33,10 +33,10 @@
     <p class="tools-sub">Pick a tool and take the first step. <a href="{% url 'onboarding' %}?step=tools">Manage your tools</a></p>
     <div class="tool-tiles">
       {% for tool in tools %}
-      <article class="tool-tile">
+      <article class="tool-tile{% if tool.badge.new %} is-new{% endif %}">
         <div class="tool-tile-top">
           <span class="material-symbols-rounded tool-tile-icon" aria-hidden="true">{{ tool.icon }}</span>
-          <span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{% if tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>
+          {% if tool.badge %}<span class="tool-tile-status is-live{% if tool.badge.new %} is-new{% endif %}">{{ tool.badge.label }}</span>{% else %}<span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{% if tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>{% endif %}
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>

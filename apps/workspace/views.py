@@ -8,6 +8,7 @@ from django.utils import timezone
 from .access import owner_app
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
+from .scorecard import report_badge
 from .services import foundation_status, load_foundation, primary_restaurant, recent_research_jobs, tool_statuses
 from .tool_catalog import SOON_PAGES, TOOLS
 
@@ -37,15 +38,14 @@ def overview(request):
     restaurant = primary_restaurant(request.user)
     picked = tool_statuses(restaurant.organization) if restaurant else {}
     tools = [{**tool, "url": reverse(tool["url_name"], args=[] if tool["available"] else [tool["key"]]), "on_list": tool["key"] in picked} for tool in TOOLS]
+    badge = report_badge(restaurant)
+    for tool in tools:
+        if tool["key"] == "competitive" and badge:
+            tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
     return render(request, "workspace/overview.html", _context(
         request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
         greeting=_greeting(), first_name=first_name, jobs=jobs, latest_job=jobs[0] if jobs else None, tools=tools,
     ))
-
-
-@owner_app
-def competitive(request):
-    return render(request, "workspace/competitive.html", _context(request, "competitive", jobs=list(recent_research_jobs(request.user, 10))))
 
 
 @owner_app

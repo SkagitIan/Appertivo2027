@@ -131,11 +131,6 @@ class GooglePlacesService:
         query = query.strip()
         if len(query) < 3:
             return []
-        from datetime import datetime, time
-        since = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
-        daily_count = IntegrationRequest.objects.filter(provider="google_places", operation="autocomplete", started_at__gte=since).count()
-        if daily_count >= settings.PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY:
-            raise IntegrationNotConfigured("Daily Google Places autocomplete request limit reached.")
         request_id = str(uuid.uuid4())
         rule = EnrichmentRule.objects.filter(provider="google_places", operation="autocomplete").first()
         if rule and not rule.enabled:
@@ -145,8 +140,6 @@ class GooglePlacesService:
             cost = rule.estimated_cost_usd if rule else (Decimal(settings.PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD) if settings.PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD else None)
         except InvalidOperation:
             cost = None
-        if cost is None and not settings.APPERTIVO_INTERNAL_TOOL_MODE:
-            raise IntegrationNotConfigured("Configure an autocomplete cost estimate before searching Google Places.")
         log = IntegrationRequest.objects.create(provider="google_places", operation="autocomplete", request_id=request_id, fields_requested=fields.split(","), request_metadata={"query_length": len(query)}, estimated_cost_usd=cost)
         # Keep the first-pass selector request identical to Google's minimal
         # working request. Candidate filtering happens after selection.
@@ -304,3 +297,74 @@ class GooglePlacesService:
         finally:
             log.completed_at = timezone.now()
             log.save()
+
+
+def _places_error(response, operation):
+    from apps.integrations.services.provider_errors import error_from_response
+    return error_from_response("google_places", response, operation)
+
+
+def search_text_near(query, *, latitude=None, longitude=None, radius_meters=30000, max_results=5, api_key=None, timeout=15):
+    """Text Search with an optional location bias. Returns (places, IntegrationRequest).
+
+    Used to match an AI-named competitor ("name, address") to a real Google place. The field mask
+    (PLACES_TEXT_SEARCH_FIELDS) already includes status, website and location, so no Details call is
+    needed to decide whether a candidate is usable.
+    """
+    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.provider_errors import configured_cost, error_from_exception, finish_log, start_log
+
+    require_provider_permission("google_places", "allow_query")
+    key = api_key or settings.PLACES_API_KEY
+    if not key:
+        raise IntegrationNotConfigured("Set GOOGLE_PLACES_API_KEY to search Google Places.")
+    fields = _field_list(settings.PLACES_TEXT_SEARCH_FIELDS, prefix="places.")
+    body = {"textQuery": query.strip(), "pageSize": max(1, min(20, max_results)), "languageCode": "en"}
+    if latitude is not None and longitude is not None:
+        body["locationBias"] = {"circle": {"center": {"latitude": float(latitude), "longitude": float(longitude)}, "radius": float(min(radius_meters, 50000))}}
+    cost = configured_cost(settings.PLACES_TEXT_SEARCH_ESTIMATED_COST_USD)
+    log = start_log("google_places", "text_search", {"query_length": len(query), "biased": "locationBias" in body}, estimated_cost=cost, fields=fields)
+    try:
+        response = requests.post(
+            f"{settings.PLACES_API_BASE_URL.rstrip('/')}/places:searchText",
+            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": ",".join(fields), "Content-Type": "application/json"},
+            json=body, timeout=timeout,
+        )
+        if response.status_code >= 400:
+            raise _places_error(response, "text search")
+        places = response.json().get("places", [])
+        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "result_count": len(places)})
+        return places, log
+    except Exception as exc:
+        error = error_from_exception("google_places", exc, "text search")
+        finish_log(log, "failed", error=error)
+        raise error from exc
+
+
+def fetch_place_details(place_id, *, fields=None, api_key=None, timeout=15):
+    """Place Details for a shared venue (no organization). Returns (normalized, raw, fields, IntegrationRequest)."""
+    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.provider_errors import configured_cost, error_from_exception, finish_log, start_log
+
+    require_provider_permission("google_places", "allow_query")
+    require_provider_permission("google_places", "allow_store_content")
+    key = api_key or settings.PLACES_API_KEY
+    if not key:
+        raise IntegrationNotConfigured("Set GOOGLE_PLACES_API_KEY to retrieve Place Details.")
+    fields = _field_list(fields or settings.PLACES_DETAILS_FIELDS)
+    cost = configured_cost(settings.PLACES_DETAILS_ESTIMATED_COST_USD)
+    log = start_log("google_places", "place_details", {"place_id": place_id}, estimated_cost=cost, fields=fields)
+    try:
+        response = requests.get(
+            f"{settings.PLACES_API_BASE_URL.rstrip('/')}/places/{place_id}",
+            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": ",".join(fields)}, timeout=timeout,
+        )
+        if response.status_code >= 400:
+            raise _places_error(response, "place details")
+        raw = response.json()
+        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code})
+        return _normalized_place(raw, place_id), raw, fields, log
+    except Exception as exc:
+        error = error_from_exception("google_places", exc, "place details")
+        finish_log(log, "failed", error=error)
+        raise error from exc

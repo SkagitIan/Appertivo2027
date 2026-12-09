@@ -1,0 +1,11 @@
+<div class="sc-card">
+  <h2 class="sc-h2">Online presence</h2>
+  <div class="sc-sub">Where a guest can find each restaurant: social accounts, and what shows on page one when they Google its name and town.</div>
+  <div class="sc-punch">{{ card.social.punch }}</div>
+  <div class="sc-matrix" style="grid-template-columns:minmax(120px,1fr) repeat({{ card.social.cols|length }},minmax(52px,72px));margin-top:18px;overflow-x:auto">
+    <div></div>{% for c in card.social.cols %}<div class="sc-colhead">{{ c }}</div>{% endfor %}
+    {% for r in card.social.rows %}<div class="sc-name{% if r.you %} sc-you{% endif %}" style="font-size:12px">{{ r.name }}</div>{% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};border:2px solid {{ c.border }};color:{{ c.color }}">{{ c.mark }}</div>{% endfor %}{% endfor %}
+  </div>
+  <div class="sc-legend"><span><span class="sc-swatch" style="background:#111416"></span>Linked from their website</span><span><span class="sc-swatch" style="border:2px solid #111416;box-sizing:border-box"></span>Found on Google</span><span>– = no search collected</span></div>
+  <div class="sc-fine">Site on Google, Booking and Ordering come from one Google search per restaurant (name and town, top 10 results, on the collection date); results change by day and device. Booking = OpenTable, Resy, Tock or SevenRooms; Ordering = Toast, DoorDash, Grubhub and similar. A blank means we didn't find one, not that none exists.{% if card.social.none %} No social accounts found for {{ card.social.none|join:", " }}.{% endif %} An account linked from a website can belong to a parent business (a casino or hotel).</div>
+</div>

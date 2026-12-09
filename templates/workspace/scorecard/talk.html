@@ -1,0 +1,15 @@
+{% if card.talk %}
+<div class="sc-card">
+  <h2 class="sc-h2">What guests talk about: you vs. the rivals</h2>
+  <div class="sc-sub">Share of last-{{ card.notes.window_days }}-day reviews that mention each topic. Your {{ card.talk.you_n }} reviews against the rivals' {{ card.talk.them_n }}.</div>
+  <div class="sc-punch">{{ card.talk.punch }}</div>
+  {% for t in card.talk.rows %}
+  <div style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><strong style="font-size:14px">{{ t.theme }}</strong><span style="font-size:12px;color:#596166">{{ t.stars }}</span></div>
+    <div class="sc-talk"><span>You</span><div><i style="width:{{ t.you_w|floatformat:'2u' }}%;background:#ff5b35"></i></div><b>{{ t.you }}</b></div>
+    <div class="sc-talk"><span>Rivals</span><div><i style="width:{{ t.them_w|floatformat:'2u' }}%;background:#596166"></i></div><b>{{ t.them }}</b></div>
+  </div>
+  {% endfor %}
+  <div class="sc-fine">A keyword preview (e.g. "server", "cocktail", "birthday"), not AI tagging. Stars = average rating of the reviews that mention the topic.{% if card.notes.no_reviews %} No reviews collected for {{ card.notes.no_reviews|join:", " }}.{% endif %}</div>
+</div>
+{% endif %}

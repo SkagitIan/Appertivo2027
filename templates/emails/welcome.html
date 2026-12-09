@@ -1,0 +1,8 @@
+{% extends "emails/_base.html" %}
+{% block body %}
+<p>Hi{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Welcome to Appertivo. Your account is ready.</p>
+<p>Next step: find your restaurant so Appertivo can set up your workspace.</p>
+<p><a href="{{ app_url }}" style="display:inline-block;background:#2f9e6b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Open your workspace</a></p>
+<p style="color:#6b7478;font-size:14px;">Appertivo is built for independent restaurant owners. Some tools are still being built and are marked “Coming soon” in the app.</p>
+{% endblock %}

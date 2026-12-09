@@ -1,0 +1,13 @@
+{% if card.moves %}
+<div class="sc-card">
+  <h2 class="sc-h2">Market moves</h2>
+  <div class="sc-sub">Openings, closings and changes our local research found. The date is when the source reported it.</div>
+  <div class="sc-punch">{{ card.moves_punch }}</div>
+  <div class="sc-scroll"><div class="sc-timeline">
+    {% for m in card.moves %}
+    <div style="--dot:{{ m.dot }}"><small>Reported {{ m.when }} · {{ m.sources }} source{{ m.sources|pluralize }}</small><strong>{{ m.title }}</strong><p>{{ m.detail }}</p></div>
+    {% endfor %}
+  </div></div>
+  <div class="sc-fine">Orange marks a change at one of the restaurants on this scorecard. A move with one source is less certain.</div>
+</div>
+{% endif %}

@@ -1,0 +1,7 @@
+{% autoescape off %}Hi,
+
+{% if ready %}Your competitive analysis for {{ restaurant }} is ready.{% else %}Your competitive analysis for {{ restaurant }} stopped before it finished. The Appertivo team can see what went wrong in the admin.{% endif %}
+{{ app_url }}
+
+- Appertivo
+{% endautoescape %}

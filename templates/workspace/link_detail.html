@@ -1,0 +1,22 @@
+{% extends "workspace/base.html" %}
+{% block title %}{{ link.name }} | Track Links | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  <div class="detail-breadcrumb"><a href="{% url 'app-links' %}">Track Links</a><span>/</span><span>{{ link.name }}</span></div>
+  <h1>{{ link.name }}</h1>
+  <section class="simple-page-card">
+    <p><strong>Short link:</strong> <code>{{ link.short_url }}</code></p>
+    <p><strong>Goes to:</strong> <a href="{{ link.destination_url }}" rel="noopener noreferrer">{{ link.destination_url }}</a></p>
+    <p><strong>Visits:</strong> {{ total }}{% if not link.is_active %} · This link is turned off.{% endif %}</p>
+    <form method="post" action="{% url 'app-link-toggle' link.pk %}">{% csrf_token %}<button class="button" type="submit">{% if link.is_active %}Turn off{% else %}Turn on{% endif %}</button></form>
+  </section>
+  <section class="simple-page-card">
+    <h2>By source</h2>
+    {% if by_source %}<ul>{% for row in by_source %}<li>{{ row.label }}: {{ row.n }}</li>{% endfor %}</ul>{% else %}<p>No visits yet.</p>{% endif %}
+  </section>
+  <section class="simple-page-card">
+    <h2>Recent visits</h2>
+    {% if recent %}<ul>{% for c in recent %}<li>{{ c.clicked_at|date:"M j, Y g:i a" }}{% if c.source %} · {{ c.source }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>No visits yet.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -1,6 +1,9 @@
 {% extends "workspace/base.html" %}
+{% load static %}
 {% block title %}Competitive Analysis | Appertivo{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}">{% endblock %}
 {% block app_content %}
+{% if not card %}
 <main class="app-main-v2 detail-main">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Competitive Analysis</span></div>
   <div class="detail-heading">
@@ -18,8 +21,13 @@
       <h2>{% if jobs %}Your analyses{% else %}No analyses yet.{% endif %}</h2>
       {% if jobs %}
       <ul class="status-list">{% for job in jobs %}<li><span>{{ job.subject.name }}</span><small>{{ job.get_status_display }} · {{ job.created_at|date:"M j, Y" }}</small></li>{% endfor %}</ul>
+      {% elif purchased and runs_left %}
+      <p>We'll find your nearby competitors, let you check the list, then build your report. It runs in the background: watch it here, or leave and we'll email you when it's ready.</p>
+      <form method="post" action="{% url 'app-competitive-start' %}" style="margin-top:14px">{% csrf_token %}<button class="button button-green" type="submit">Start my competitive analysis</button></form>
+      {% elif purchased %}
+      <p>You've used this month's competitive analysis. A new one opens 30 days after the last.</p>
       {% else %}
-      <p>Self-serve analysis is not open yet. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
+      <p>Add Competitive Analysis to your tools to get your report. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
       {% endif %}
     </div>
   </section>
@@ -34,4 +42,99 @@
     </div>
   </section>
 </main>
+{% else %}
+<main class="app-main-v2 sc">
+<div class="sc-wrap">
+
+  <header class="sc-band">
+    <div>
+      <small>{{ card.city }} scorecard · {{ card.as_of|date:"F Y" }}</small>
+      <h1>{{ card.subject }} vs. {{ card.rival_count }} local restaurants</h1>
+    </div>
+    <div class="sc-band-side">
+      <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
+      <button type="button" class="sc-print" data-print><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>Save as PDF</button>
+    </div>
+  </header>
+
+  {% if card.actions %}
+  <section>
+    <div class="sc-sec-head"><h2>Your 3 highest-value moves</h2><span class="sc-hint">Tap a card for the evidence and the next step.</span></div>
+    <div class="sc-moves">
+      {% for a in card.actions|slice:":3" %}{% include "workspace/scorecard/action.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>Your position</h2></div>
+    {% if card.headlines %}
+    <div class="sc-grid4">
+      {% for h in card.headlines %}
+      <div class="sc-card sc-head" style="border-top-color:{{ h.color }}"><small>{{ h.label }}</small><b style="color:{{ h.color }}">{{ h.verdict }}</b><strong>{{ h.line }}</strong><span>{{ h.support }}</span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="sc-grid5">
+      {% for t in card.tiles %}
+      <div class="sc-card sc-tile">
+        <div class="sc-tile-label">{{ t.label }}</div>
+        <div class="sc-tile-verdict{% if t.good %} is-good{% endif %}">{{ t.verdict }}</div>
+        <div class="sc-pips">{% for p in t.pips %}<i style="background:{{ p }}"></i>{% endfor %}</div>
+        <div class="sc-tile-rank">{{ t.rank }}</div>
+        <div class="sc-tile-detail">{{ t.detail }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% include "workspace/scorecard/league.html" %}
+    <div class="sc-grid2">{% include "workspace/scorecard/momentum.html" %}{% if card.scatter %}{% include "workspace/scorecard/scatter.html" %}{% endif %}</div>
+  </section>
+
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>What competitors are doing</h2></div>
+    <ul class="sc-tips">
+      {% if card.signatures %}<li>{{ card.signatures.punch }}</li>{% endif %}
+      {% if card.moves %}<li>{{ card.moves_punch }}</li>{% endif %}
+      {% if card.hours %}<li>{{ card.hours.days.0.label }}: {{ card.hours.days.0.punch }}</li>{% endif %}
+    </ul>
+    {% if card.signatures %}{% include "workspace/scorecard/signatures.html" %}{% endif %}
+    <div class="sc-grid2">{% if card.moves %}{% include "workspace/scorecard/moves.html" %}{% endif %}{% if card.hours %}{% include "workspace/scorecard/hours.html" %}{% endif %}</div>
+    {% include "workspace/scorecard/social.html" %}
+  </section>
+
+  {% if card.board %}
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>Where money is being left on the table</h2></div>
+    <ul class="sc-tips">
+      {% for a in card.actions %}{% if a.area == "Prices" or a.area == "Menu" %}<li>{{ a.title }}. {{ a.impact_why }}</li>{% endif %}{% endfor %}
+    </ul>
+    {% include "workspace/scorecard/board.html" %}
+  </section>
+  {% endif %}
+
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>What customers are saying</h2></div>
+    <ul class="sc-tips">
+      {% if card.rhythm.panels %}<li>{{ card.rhythm.panels.0.punch }}</li>{% endif %}
+      {% if card.calendar_punch %}<li>{{ card.calendar_punch }}</li>{% endif %}
+    </ul>
+    <div class="sc-grid2">{% if card.talk %}{% include "workspace/scorecard/talk.html" %}{% endif %}{% if card.rhythm.panels %}{% include "workspace/scorecard/rhythm.html" %}{% endif %}</div>
+    {% if card.calendar %}<div class="sc-grid2">{% include "workspace/scorecard/calendar.html" %}</div>{% endif %}
+  </section>
+
+  {% if card.actions %}
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>Recommended actions</h2><span>Every move we found, best first.</span></div>
+    <div class="sc-moves">
+      {% for a in card.actions %}{% include "workspace/scorecard/action.html" %}{% endfor %}
+    </div>
+    <p class="sc-fine">Suggestions built from this month's figures; you know your kitchen and guests best. {{ card.as_of|date:"F" }} is the baseline: next month's scorecard will show who climbed and who slipped, rivals' price changes, and arrows on every rank.</p>
+  </section>
+  {% endif %}
+
+</div>
+</main>
+<script src="{% static 'site/js/scorecard.js' %}" defer></script>
+<script src="{% static 'site/js/tabs.js' %}" defer></script>
+{% endif %}
 {% endblock %}

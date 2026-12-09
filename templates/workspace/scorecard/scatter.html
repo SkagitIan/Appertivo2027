@@ -1,0 +1,14 @@
+{% if card.scatter %}
+<div class="sc-card">
+  <h2 class="sc-h2">Price vs. rating</h2>
+  <div class="sc-sub">Google's per-person price range (midpoint) against the Google rating.</div>
+  {% if card.scatter_punch %}<div class="sc-punch">{{ card.scatter_punch }}</div>{% endif %}
+  <div class="sc-plot">
+    {% for y in card.scatter.y %}<span class="y" style="top:{{ y.top|floatformat:'2u' }}%">{{ y.label }}</span><span class="yl" style="top:{{ y.top|floatformat:'2u' }}%"></span>{% endfor %}
+    {% for x in card.scatter.x %}<span class="x" style="left:{{ x.left|floatformat:'2u' }}%">{{ x.label }}</span>{% endfor %}
+    {% for d in card.scatter.dots %}<span class="d{% if d.you %} you{% endif %}" style="left:{{ d.left|floatformat:'2u' }}%;top:{{ d.top|floatformat:'2u' }}%">{{ d.n }}</span>{% endfor %}
+  </div>
+  <div style="text-align:center;font-size:11px;color:#8a9296;margin-top:26px">Price per person (midpoint) →</div>
+  <div class="sc-key">{% for k in card.scatter.key %}<div><b class="{% if k.you %}you{% endif %}">{{ k.n }}</b><span class="sc-name{% if k.you %} sc-you{% endif %}">{{ k.name }}</span><small>{{ k.detail }}</small></div>{% endfor %}</div>
+</div>
+{% endif %}

@@ -30,3 +30,33 @@ class ToolSelection(models.Model):
 
     def __str__(self):
         return f"{self.organization} · {self.tool_key} · {self.status}"
+
+
+class TrackedLink(models.Model):
+    """A short link an owner shares (flyer QR code, social bio, receipt). Visits are counted, nothing personal is stored."""
+
+    organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE, related_name="tracked_links")
+    created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    name = models.CharField(max_length=120)
+    destination_url = models.URLField(max_length=2000)
+    code = models.CharField(max_length=12, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+
+class LinkClick(models.Model):
+    """One visit to a tracked link. No IP address, user agent, or cookie is stored."""
+
+    link = models.ForeignKey(TrackedLink, on_delete=models.CASCADE, related_name="clicks")
+    clicked_at = models.DateTimeField(auto_now_add=True)
+    source = models.CharField(max_length=40, blank=True, help_text="Optional label from ?src=, e.g. flyer or instagram.")
+
+    class Meta:
+        indexes = [models.Index(fields=["link", "clicked_at"])]
+        ordering = ["-clicked_at"]

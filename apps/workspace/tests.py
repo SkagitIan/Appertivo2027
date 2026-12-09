@@ -20,7 +20,7 @@ def make_owner(email, restaurant_name, display_name="Owner"):
 
 class AppAccessTests(TestCase):
     def test_every_app_page_redirects_anonymous_users_to_login(self):
-        for path in ["/app/", "/app/competitive-analysis/", "/app/tools/menu/", "/app/restaurant/", "/app/settings/"]:
+        for path in ["/app/", "/app/competitive-analysis/", "/app/tools/menu/", "/app/links/", "/app/restaurant/", "/app/settings/"]:
             response = self.client.get(path)
             self.assertRedirects(response, f"/login/?next={path}", fetch_redirect_response=False, msg_prefix=path)
 
@@ -43,7 +43,7 @@ class OverviewTests(TestCase):
         self.assertContains(response, "Casa Uno")
         self.assertContains(response, "Tell Appertivo about Casa Uno.")
         self.assertContains(response, "Nothing yet. Activity from your tools will show up here.")
-        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Comparisons"]:
+        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertContains(response, tool)
 
     def test_overview_contains_no_prototype_sample_data(self):
@@ -53,12 +53,12 @@ class OverviewTests(TestCase):
 
     def test_overview_marks_unbuilt_tools_as_coming_soon(self):
         response = self.client.get("/app/")
-        self.assertContains(response, "Coming soon", count=5)
+        self.assertContains(response, "Coming soon", count=3)
         self.assertContains(response, "Sample report", count=1)  # status pill on the one tool with something to open
 
     def test_every_tool_has_a_first_step_button_on_the_overview(self):
         response = self.client.get("/app/")
-        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Compare delivery fees"]:
+        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Analyze your menu"]:
             self.assertContains(response, cta)
         self.assertContains(response, 'class="tool-tile-cta"', count=6)
 
@@ -70,7 +70,7 @@ class OverviewTests(TestCase):
         self.assertNotIn("CORE TOOL", html)
         self.assertEqual(html.count('class="tool-tile"'), 6)
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
-        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Comparisons"]:
+        for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
         self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
 
@@ -123,7 +123,7 @@ class RestaurantAndSettingsTests(TestCase):
         self.assertEqual(self.user.display_name, "Ana R")
 
     def test_every_unbuilt_tool_has_its_own_page_with_a_first_step(self):
-        for slug, first_step in [("pricewatcher", "upload an invoice"), ("menu", "upload your menu"), ("specials", "draft a special"), ("links", "create a tracking link"), ("delivery", "compare delivery fees")]:
+        for slug, first_step in [("pricewatcher", "upload an invoice"), ("menu", "upload your menu"), ("specials", "draft a special")]:
             response = self.client.get(f"/app/tools/{slug}/")
             self.assertContains(response, "is not available yet.", msg_prefix=slug)
             self.assertContains(response, f"Your first step: {first_step}.", msg_prefix=slug)
@@ -135,7 +135,7 @@ class RestaurantAndSettingsTests(TestCase):
     def test_competitive_page_links_sample_report_and_explains_no_self_serve(self):
         response = self.client.get("/app/competitive-analysis/")
         self.assertContains(response, "/tools/restaurant-competitive-analysis/")
-        self.assertContains(response, "Self-serve analysis is not open yet.")
+        self.assertContains(response, "Add Competitive Analysis to your tools to get your report.")
 
 
 class PwaTests(TestCase):
@@ -224,13 +224,6 @@ class OnboardingTests(TestCase):
         data = response.json()
         self.assertEqual(data["results"], [{"place_id": PLACE_ID, "name": "Casa Maria", "address": "12 Main St, Mount Vernon, WA"}])
         self.assertEqual(data["attribution"], "Google Maps")
-
-    @override_settings(ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION=1)
-    def test_autocomplete_is_capped_per_session(self):
-        self.search()
-        response, post = self.search()
-        self.assertEqual(response.status_code, 429)
-        post.assert_not_called()
 
     def test_provider_failure_gives_generic_error(self):
         import requests
@@ -339,3 +332,4 @@ class OnboardingTests(TestCase):
     def test_owner_with_restaurant_skips_find_step(self):
         self.confirm_place()
         self.assertRedirects(self.client.get("/app/onboarding/"), "/app/", fetch_redirect_response=False)
+

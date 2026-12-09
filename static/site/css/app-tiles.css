@@ -76,3 +76,8 @@
 .onb-modal:not([hidden]) { position: fixed; inset: 0; background: #11141680; display: flex; justify-content: center; align-items: flex-start; padding: 32px 16px; overflow: auto; z-index: 500; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .onboarding [hidden] { display: none !important; }
+.tool-tile.is-new { border-color: #ff5b35; box-shadow: 0 0 0 3px #fff1ec; }
+.tool-tile-status.is-new { color: #fff; background: #ff5b35; display: inline-flex; align-items: center; gap: 6px; }
+.tool-tile-status.is-new::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: tile-pulse 1.6s ease-in-out infinite; }
+@keyframes tile-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tool-tile-status.is-new::before { animation: none; } }

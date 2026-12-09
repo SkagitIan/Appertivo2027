@@ -4,6 +4,7 @@ Provider calls stay in apps.integrations.services.places; these views only parse
 check permissions, and shape responses.
 """
 import json
+import logging
 import re
 import uuid
 
@@ -26,10 +27,11 @@ from .services import (
 )
 from .tool_catalog import FREE_KEYS, FULL_TOOLKIT, PAID_KEYS, TOOLS, TOOLS_BY_KEY
 
+logger = logging.getLogger(__name__)
+
 PLACE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{10,255}$")
 MAX_REMEMBERED_SUGGESTIONS = 60
 SEARCH_UNAVAILABLE = "Search isn't available right now. You can enter your restaurant manually."
-SEARCH_LIMIT = "You've reached the search limit for now. Please enter your restaurant manually."
 
 
 def _session_token(request):
@@ -37,7 +39,7 @@ def _session_token(request):
 
 
 def _clear_search_session(request):
-    for key in ("places_session_token", "places_suggestions", "places_ac_count"):
+    for key in ("places_session_token", "places_suggestions"):
         request.session.pop(key, None)
 
 
@@ -81,13 +83,11 @@ def autocomplete(request):
     attribution = places_attribution()
     if len(query) < 3:
         return JsonResponse({"results": [], "attribution": attribution})
-    count = request.session.get("places_ac_count", 0)
-    if count >= settings.ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION:
-        return JsonResponse({"error": SEARCH_LIMIT}, status=429)
-    request.session["places_ac_count"] = count + 1
     try:
         suggestions = GooglePlacesService().autocomplete(query, session_token=_session_token(request))
-    except (IntegrationNotConfigured, DataPolicyBlocked, requests.RequestException, ValueError):
+    except (IntegrationNotConfigured, DataPolicyBlocked, requests.RequestException, ValueError) as error:
+        # The owner sees a generic message; the reason goes to the server log (no key or query text in it).
+        logger.warning("Places autocomplete unavailable: %s: %s", type(error).__name__, str(error)[:300])
         return JsonResponse({"error": SEARCH_UNAVAILABLE}, status=503)
     remembered = request.session.setdefault("places_suggestions", {})
     results = []
@@ -136,6 +136,16 @@ def confirm(request):
     return JsonResponse({"ok": True, "restaurant": restaurant.name, "address": suggestion["address"]})
 
 
+def _queue_local_research(restaurant, user):
+    """Start the background regional profile every tool reuses. Best effort: never blocks onboarding."""
+    from apps.market_data.services.runner import start_region_research
+
+    try:
+        start_region_research(restaurant, user=user)
+    except Exception as error:  # logged for staff; the owner carries on
+        logger.warning("Local research not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
+
+
 @login_required
 @require_POST
 def foundation(request):
@@ -145,6 +155,7 @@ def foundation(request):
     ok, message = load_foundation(restaurant, session_token=request.session.get("places_session_token"))
     if ok:
         _clear_search_session(request)
+        _queue_local_research(restaurant, request.user)
         return JsonResponse({"ok": True, "message": message})
     return JsonResponse({"ok": False, "error": message}, status=502)
 
@@ -177,4 +188,11 @@ def tools(request):
     result = save_tool_selections(restaurant.organization, requested,
                                   prefilled_key=request.session.pop("interest_tool", None))
     messages.success(request, result.message)
+    if "competitive" in result.tool_keys:  # bought it: go straight to the page and watch it start
+        from .competitive import start_owner_analysis
+
+        _, problem = start_owner_analysis(request.user, restaurant)
+        if problem:
+            messages.info(request, problem)
+        return redirect("app-competitive")
     return redirect("app-overview")

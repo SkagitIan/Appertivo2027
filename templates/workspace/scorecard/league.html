@@ -1,0 +1,22 @@
+<section class="sc-card sc-league" id="league">
+  <div style="padding:0 20px 12px"><h2 class="sc-h2">The league table</h2><div class="sc-sub sc-hint">Tap a column to rank by it.</div>{% if card.league_punch %}<div class="sc-punch">{{ card.league_punch }}</div>{% endif %}</div>
+  <div class="sc-lrow is-head">
+    <div class="sc-th" style="text-align:left">#</div><div class="sc-th" style="text-align:left">Restaurant</div>
+    {% for hd in card.league_heads %}<div><a class="sc-th{% if hd.on %} on{% endif %}" href="?sort={{ hd.key }}#league">{{ hd.label }}{% if hd.on %} ↓{% endif %}</a></div>{% endfor %}
+  </div>
+  {% for r in card.league %}
+  <div class="sc-lrow{% if r.you %} is-you{% endif %}">
+    <div style="font-weight:800;color:{% if r.you %}#c2410c{% else %}#8a9296{% endif %}">{{ r.pos }}</div>
+    <div class="sc-name" style="font-size:14px;{% if r.you %}font-weight:800{% endif %}">{{ r.name }}</div>
+    <div style="font-weight:700">{{ r.rating }}</div>
+    <div style="color:#596166">{{ r.count }}</div>
+    <div style="font-weight:600">{{ r.rev90 }}</div>
+    <div>{{ r.recent }}</div>
+    <div style="font-weight:700;color:{{ r.mom_color }}">{{ r.mom }}</div>
+    <div style="color:#596166">{{ r.price }}</div>
+    <div style="color:#596166">{{ r.items }}</div>
+    <div class="sc-dots">{% for d in r.dots %}<i style="background:{{ d }}"></i>{% endfor %}<b style="font-size:12px;margin-left:6px;width:28px;text-align:right">{{ r.online }}</b></div>
+  </div>
+  {% endfor %}
+  <div class="sc-fine" style="padding:0 20px">New reviews, recent stars and momentum cover the {{ card.notes.window_days }} days before {{ card.as_of|date:"M j" }}; momentum = recent stars minus all-time rating, shown when a restaurant has at least 3 recent reviews. Menu items = everything on the website menu, drinks included. Found online = own website, Instagram, Facebook, Yelp and Tripadvisor on page one when you Google the restaurant's name. "—" = not collected.{% if card.notes.capped %} {{ card.notes.capped|join:", " }} hit our {{ card.notes.review_limit }}-review limit.{% endif %}</div>
+</section>

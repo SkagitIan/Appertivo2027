@@ -1,0 +1,24 @@
+{% extends "site/base.html" %}
+{% block title %}About us | Appertivo{% endblock %}
+{% block description %}Appertivo builds practical intelligence tools for independent restaurant owners.{% endblock %}
+{% block content %}
+<main class="legal-page">
+  <p class="eyebrow">About us</p>
+  <h1>Better information for independent restaurants.</h1>
+  <p>Appertivo is building practical tools that help independent restaurant owners make everyday decisions with better information: who your local competitors are, what your menu is telling you, what your vendors are charging, and how delivery services compare.</p>
+
+  <h2>Why we exist</h2>
+  <p>Large restaurant groups have analysts and data teams. Independent owners usually have a busy kitchen and a few spare minutes. We want to give owners the same kind of clear, usable information without needing a spreadsheet or a consultant.</p>
+
+  <h2>How we work</h2>
+  <ul>
+    <li><strong>Sourced data.</strong> We keep track of where information comes from, such as Google Places, so you can tell third-party data apart from your own and from AI-generated suggestions.</li>
+    <li><strong>Honest about what is built.</strong> Tools that are not ready are labeled “Coming soon,” and example numbers are labeled as examples.</li>
+    <li><strong>Your information stays yours.</strong> See our <a href="{% url 'privacy' %}">privacy policy</a> for what we collect and why.</li>
+  </ul>
+
+  <h2>Where we are today</h2>
+  <p>Appertivo is in early access. You can create a free account and find your restaurant; additional tools are being released over time.</p>
+  <p><a class="button button-green" href="{% url 'signup' %}">Get started free</a></p>
+</main>
+{% endblock %}

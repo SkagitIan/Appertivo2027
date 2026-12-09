@@ -1,0 +1,16 @@
+{% if card.rhythm.panels %}
+<div class="sc-card" data-tabs>
+  <h2 class="sc-h2">Review rhythm</h2>
+  <div class="sc-sub">New Google reviews per week, last 13 weeks. Pick a rival to compare.</div>
+  <div class="sc-tabs">{% for p in card.rhythm.panels %}<button type="button" class="sc-pill" data-tab="rr{{ p.id }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ p.name }}</button>{% endfor %}</div>
+  {% for p in card.rhythm.panels %}
+  <div data-panel="rr{{ p.id }}"{% if not forloop.first %} hidden{% endif %}>
+    <div class="sc-punch">{{ p.punch }}</div>
+    <div class="sc-bars">{% for w in p.weeks %}<div><i style="height:{{ w.you|floatformat:'2u' }}%;background:#ff5b35"></i><i style="height:{{ w.them|floatformat:'2u' }}%;background:#596166"></i></div>{% endfor %}</div>
+    <div class="sc-blabels">{% for w in p.weeks %}<span>{{ w.label }}</span>{% endfor %}</div>
+    <div class="sc-legend"><span><span class="sc-swatch" style="background:#ff5b35"></span>{{ card.subject }} · {{ card.rhythm.you_total }}</span><span><span class="sc-swatch" style="background:#596166"></span>{{ p.name }} · {{ p.total }}</span></div>
+  </div>
+  {% endfor %}
+  <div class="sc-fine">Weeks start on the date shown.{% if card.notes.capped %} Early weeks for {{ card.notes.capped|join:", " }} are undercounted by our {{ card.notes.review_limit }}-review limit.{% endif %}</div>
+</div>
+{% endif %}

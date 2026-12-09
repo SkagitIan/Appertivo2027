@@ -1,4 +1,5 @@
 import hashlib
+import json
 import uuid
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -97,3 +98,139 @@ class OutscraperService:
             })
             saved.append(review)
         return saved
+
+
+def _review_groups(payload):
+    groups = payload if isinstance(payload, list) else payload.get("data", payload.get("results", []))
+    if isinstance(groups, dict):
+        groups = [groups]
+    flattened = []
+    for group in groups or []:
+        if isinstance(group, list):
+            flattened.extend(item for item in group if isinstance(item, dict))
+        elif isinstance(group, dict):
+            flattened.append(group)
+    return flattened
+
+
+def submit_venue_reviews(place_id, *, limit, start_date, api_key=None, timeout=None):
+    """Queue a Google Maps reviews request (newest first, since start_date). Returns (request ID, IntegrationRequest)."""
+    from datetime import datetime, time as dt_time, timezone as dt_timezone
+    from apps.competitive_analysis.services.policies import require_provider_permission
+
+    require_provider_permission("outscraper", "allow_store_content")
+    cutoff = int(datetime.combine(start_date, dt_time.min, tzinfo=dt_timezone.utc).timestamp())
+    params = {"query": place_id, "reviewsLimit": int(limit), "sort": "newest", "cutoff": cutoff}
+    return submit_request("/google-maps-reviews", params, "reviews", api_key=api_key, timeout=timeout)
+
+
+def parse_venue_reviews(payload, *, start_date, end_date):
+    """Review records from a finished Google Maps reviews request, limited to start_date..end_date.
+
+    Each record is a plain dict with review_id, rating, text, published_at (aware datetime or None), source_url and
+    owner_response.
+    """
+    from datetime import datetime, timezone as dt_timezone
+
+    records = []
+    for group in _review_groups(payload):
+        reviews = group.get("reviews_data")
+        if reviews is None:
+            reviews = group.get("reviews")
+        if reviews is None and "review_text" in group:
+            reviews = [group]
+        for item in reviews if isinstance(reviews, list) else []:
+            if not isinstance(item, dict):
+                continue
+            published_at = None
+            try:
+                if item.get("review_timestamp"):
+                    published_at = datetime.fromtimestamp(int(item["review_timestamp"]), tz=dt_timezone.utc)
+            except (TypeError, ValueError, OSError):
+                published_at = None
+            if published_at and not (start_date <= published_at.date() <= end_date):
+                continue
+            review_id = str(item.get("review_id") or item.get("reviews_id") or item.get("review_link") or "")
+            if not review_id:
+                review_id = hashlib.sha256(json.dumps(item, sort_keys=True, default=str).encode()).hexdigest()
+            records.append({
+                "review_id": review_id[:255], "rating": item.get("review_rating"), "text": item.get("review_text") or "",
+                "published_at": published_at, "source_url": (item.get("review_link") or "")[:1000],
+                "owner_response": item.get("owner_answer") or "",
+            })
+    return records
+
+
+# ----- Async requests -----
+# Outscraper recommends async=true: submit, then read /requests/{id} after the expected run time (usually 1-3 minutes).
+# Holding the connection open with async=false times out under load. Results stay available 4 hours after completion.
+
+RETRY_LATER_PHRASES = ("too many requests", "try again later")
+
+
+def _payload_error(payload, label, status):
+    from apps.integrations.services.provider_errors import ProviderError
+
+    message = str(payload.get("errorMessage") or payload.get("error"))[:500]
+    retryable = any(phrase in message.lower() for phrase in RETRY_LATER_PHRASES)
+    return ProviderError(f"{label} failed ({status}): {message}", provider="outscraper", status_code=status, retryable=retryable)
+
+
+def _api_key(api_key):
+    key = api_key or settings.OUTSCRAPER_API_KEY
+    if not key:
+        raise IntegrationNotConfigured("Set OUTSCRAPER_API_KEY to retrieve Outscraper data.")
+    return key
+
+
+def submit_request(path, params, operation, *, api_key=None, timeout=None):
+    """Queue an Outscraper request. Returns (request ID, IntegrationRequest). The log carries the estimated cost."""
+    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.provider_errors import ProviderError, configured_cost, error_from_exception, error_from_response, finish_log, start_log
+
+    require_provider_permission("outscraper", "allow_query")
+    key = _api_key(api_key)
+    log = start_log("outscraper", operation, dict(params), estimated_cost=configured_cost(settings.OUTSCRAPER_ESTIMATED_COST_USD))
+    try:
+        response = requests.get(f"{settings.OUTSCRAPER_BASE_URL}{path}", headers={"X-API-KEY": key}, params={**params, "async": "true"},
+                                timeout=timeout or settings.OUTSCRAPER_SUBMIT_TIMEOUT)
+        if response.status_code >= 400:
+            raise error_from_response("outscraper", response, operation)
+        payload = response.json()
+        if isinstance(payload, dict) and payload.get("error"):
+            raise _payload_error(payload, f"outscraper {operation}", response.status_code)
+        request_id = str(payload.get("id") or "") if isinstance(payload, dict) else ""
+        if not request_id:
+            raise ProviderError(f"outscraper {operation} returned no request ID.", provider="outscraper", retryable=True)
+    except Exception as exc:
+        error = error_from_exception("outscraper", exc, operation)
+        finish_log(log, "failed", error=error)
+        raise error from exc
+    finish_log(log, "started", response_metadata={"http_status": response.status_code, "outscraper_request_id": request_id})
+    return request_id, log
+
+
+def get_request_result(request_id, *, api_key=None, timeout=None):
+    """Return the finished payload, or None while Outscraper is still working. A failed request raises (retryable)."""
+    from apps.integrations.services.provider_errors import ProviderError, error_from_exception, error_from_response
+
+    try:
+        response = requests.get(f"{settings.OUTSCRAPER_BASE_URL}/requests/{request_id}", headers={"X-API-KEY": _api_key(api_key)},
+                                timeout=timeout or settings.OUTSCRAPER_SUBMIT_TIMEOUT)
+        if response.status_code == 204:
+            raise ProviderError("outscraper request finished with failure and no results.", provider="outscraper", status_code=204, retryable=True)
+        if response.status_code >= 400:
+            raise error_from_response("outscraper", response, "request_result")
+        payload = response.json()
+    except ProviderError:
+        raise
+    except Exception as exc:
+        raise error_from_exception("outscraper", exc, "request_result") from exc
+    if isinstance(payload, dict) and payload.get("error"):
+        raise _payload_error(payload, "outscraper request_result", response.status_code)
+    status = str(payload.get("status", "")).lower() if isinstance(payload, dict) else "success"
+    if status == "pending":
+        return None
+    if status == "failure":
+        raise ProviderError("outscraper request finished with failure.", provider="outscraper", retryable=True)
+    return payload

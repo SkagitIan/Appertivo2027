@@ -1,0 +1,22 @@
+{% extends "site/base.html" %}
+{% block title %}Restaurant Resource Center: Food Cost, Menu Pricing, Delivery | Appertivo{% endblock %}
+{% block description %}Practical guides for independent restaurant owners on food cost, menu pricing, delivery fees, vendor invoices, and competitor research.{% endblock %}
+{% block og_title %}Restaurant resource center | Appertivo{% endblock %}
+{% block og_description %}Practical guides for independent restaurant owners: food cost, menu pricing, delivery fees, vendors, and competitors.{% endblock %}
+{% block content %}
+<main class="section" style="max-width:960px;margin:0 auto;padding:48px 24px;">
+  <p class="eyebrow">Resource center</p>
+  <h1>Practical guides for independent restaurants.</h1>
+  <p>Short, usable explanations of the numbers that run a restaurant. Each guide shows the formula and a worked example. Examples use made-up numbers to show the method, not benchmarks for your restaurant.</p>
+  <div class="resource-list" style="display:grid;gap:20px;margin-top:32px;">
+    {% for a in articles %}
+    <article style="border:1px solid #e6e2d8;border-radius:12px;padding:20px;">
+      <p class="eyebrow" style="margin:0 0 6px">{{ a.category }} · {{ a.read_minutes }} min read</p>
+      <h2 style="margin:0 0 8px;font-size:1.25rem;"><a href="{% url 'resources-article' a.slug %}">{{ a.title }}</a></h2>
+      <p style="margin:0">{{ a.description }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  <p style="margin-top:32px;"><a class="button button-green" href="{% url 'free-tools-index' %}">Try the free tools →</a></p>
+</main>
+{% endblock %}
