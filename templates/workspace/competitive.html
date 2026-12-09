@@ -137,34 +137,20 @@
   {% endif %}
 
   {% if card.signatures %}
-  <section class="sc-card" data-tabs>
-    <h2 class="sc-h2">Local signatures · who puts the area on the menu</h2>
-    <div class="sc-sub">Foods our local research ties to the area, checked against every website menu. Tap a column to see the dishes.</div>
+  <section class="sc-card">
+    <h2 class="sc-h2">Local foods &amp; dining trends · who's on them</h2>
+    <div class="sc-sub">Dishes per menu. Hover a number to see them. ✓ = Google's listing says so though the website menu doesn't show it.</div>
     <div class="sc-punch">{{ card.signatures.punch }}</div>
-    <div class="sc-split">
-      <div class="sc-matrix" style="grid-template-columns:minmax(0,1fr) repeat({{ card.signatures.columns|length }},minmax(70px,110px))">
-        <div></div>
-        {% for c in card.signatures.columns %}<button type="button" class="sc-pill" style="white-space:normal;line-height:1.2;font-size:11px" data-tab="sig{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ c }}</button>{% endfor %}
-        {% for r in card.signatures.rows %}
-        <div class="sc-name{% if r.you %} sc-you{% endif %}">{{ r.name }}</div>
-        {% for c in r.cells %}<div class="sc-cell" style="background:{{ c.bg }};color:{{ c.color }}">{{ c.mark }}</div>{% endfor %}
-        {% endfor %}
-      </div>
-      <div>
-        {% for p in card.signatures.panels %}
-        <div class="sc-side" data-panel="sig{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
-          <div class="sc-eyebrow">Why it counts</div>
-          <h3>{{ p.label }}</h3>
-          <div style="font-size:13px;color:#596166;margin-top:6px;line-height:1.5">{{ p.why }}</div>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
-            {% for l in p.lines %}<div style="display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:13px;line-height:1.4"><div class="{% if l.you %}sc-you{% endif %}" style="font-weight:600">{{ l.name }}</div><div>{{ l.items }}</div></div>{% endfor %}
-          </div>
-          <div class="sc-fine">{{ p.count }}{% if p.note %} {{ p.note }}{% endif %}</div>
-        </div>
-        {% endfor %}
-      </div>
+    <div class="sc-board" style="grid-template-columns:minmax(130px,1.2fr) repeat({{ card.signatures.columns|length }},minmax(44px,1fr))">
+      <div></div>
+      {% for c in card.signatures.columns %}<div class="sc-bhead{% if c.group == 'local' %} is-local{% endif %}"><span>{{ c.label }}</span></div>{% endfor %}
+      {% for r in card.signatures.rows %}
+      <div class="sc-name{% if r.you %} sc-you{% endif %}">{{ r.name }}</div>
+      {% for c in r.cells %}<div class="sc-cell{% if c.gap %} is-gap{% endif %}" style="background:{{ c.bg }};color:{{ c.color }}" title="{{ c.title }}">{{ c.mark }}</div>{% endfor %}
+      {% endfor %}
     </div>
-    <div class="sc-fine">Menu text from each restaurant's website, drinks left out.{% if card.signatures.unread %} Menus we couldn't read: {{ card.signatures.unread|join:", " }}.{% endif %} A word match is a starting point, not a verdict on the dish.</div>
+    <div class="sc-legend"><span><span class="sc-swatch" style="background:#e0f0dc;border:1px solid #3f8f35"></span>From local research</span><span><span class="sc-swatch" style="border:2px dashed #ff5b35;box-sizing:border-box"></span>A gap: {{ card.signatures.gap_at }}+ rivals offer it, you don't</span></div>
+    <div class="sc-fine">Matched in dish names, descriptions and listed ingredients on each website menu; drinks left out.{% if card.signatures.unread %} Menu not read: {{ card.signatures.unread|join:", " }}.{% endif %}</div>
   </section>
   {% endif %}
 

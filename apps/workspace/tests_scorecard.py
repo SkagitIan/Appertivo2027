@@ -72,21 +72,32 @@ class BuildTests(TestCase):
         self.assertEqual(week[0], [(16.0, 25.5)])  # Monday, closing 1:30 am
         self.assertIsNone(week[6])
 
-    def test_local_signatures_use_sourced_findings_only(self):
+    def test_interests_board_uses_sourced_findings_trends_and_google_flags(self):
         region = {"city": "Mount Vernon", "summary": "A hub for Skagit County.", "trade_area": ["Burlington"], "findings": [
             {"section": "identity", "title": "Salmon barbecue", "detail": "", "dishes": ["alder-grilled salmon", "coleslaw"], "venues": [],
              "months": [4, 5], "evidence_date": "", "sources": 2, "basis": "sourced"},
             {"section": "identity", "title": "Guess", "detail": "", "dishes": ["huckleberries"], "venues": [], "months": [],
              "evidence_date": "", "sources": 0, "basis": "inferred"},
         ]}
-        me = venue_data("Us", you=True, menu=[item("Sockeye Salmon", 39)])
-        a = venue_data("A", menu=[item("Skagit Valley Salad", 12), item("Rigatoni al Salmone", 30), item("Huckleberry pie", 9)])
-        b = venue_data("B", menu=[item("Salmon Salad", 18), item("Local Oysters", 20)])
+        me = venue_data("Us", you=True, menu=[item("Sockeye Salmon", 39), item("House Salad", 9, description="applewood smoked bacon, miso dressing")])
+        me["attributes"] = {"menuForChildren": True}
+        a = venue_data("A", menu=[item("Skagit Valley Salad", 12), item("Rigatoni al Salmone", 30), item("Huckleberry pie", 9),
+                                  item("Wood-Fired Pizza", 18), item("Chicken Tenders", 8, category="Kids")])
+        b = venue_data("B", menu=[item("Salmon Salad", 18), item("Local Oysters", 20), item("Smoked Brisket", 24),
+                                  item("Grilled Cheese", 7, category="Kids Menu")])
         card = scorecard.build(data([me, a, b], region))
         sig = card["signatures"]
-        self.assertEqual(sig["columns"], ["Names the area or “local”", "Salmon"])  # the inferred finding adds nothing
-        self.assertIn("2 rivals name the area", sig["punch"])
-        self.assertEqual(sig["panels"][1]["lines"][1]["items"], "Rigatoni al Salmone")
+        labels = [c["label"] for c in sig["columns"]]
+        self.assertEqual(set(labels[:2]), {"Salmon", "Local / place name"})  # local research first; the inferred finding adds nothing
+        self.assertNotIn("Huckleberries", labels)
+        self.assertNotIn("Coleslaw", labels)  # only a finding's lead dish counts
+        self.assertIn("Wood-fired", labels)
+        self.assertNotIn("Global flavors", labels)  # a miso dressing isn't a global dish
+        mine = dict(zip(labels, sig["rows"][0]["cells"]))
+        self.assertEqual(mine["Salmon"]["mark"], 1)
+        self.assertEqual(mine["Kids' menu"]["mark"], "✓")  # from the Google listing
+        self.assertTrue(mine["Wood-fired"]["gap"])  # both rivals have it, we don't
+        self.assertIn("wood-fired", sig["punch"])
         self.assertEqual(card["calendar"]["bands"][0]["name"], "Salmon barbecue")
 
 

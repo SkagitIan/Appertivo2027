@@ -67,7 +67,7 @@ def _menu_items(venue):
     if menu is None:
         return None
     return [
-        {"name": i.name, "category": i.category, "description": i.description,
+        {"name": i.name, "category": i.category, "description": i.description, "ingredients": i.ingredients_explicit or [],
          "price": float(i.price_min) if i.price_min is not None else None}
         for i in menu.items.all()
     ]
@@ -79,6 +79,7 @@ def venue_input(venue, *, you=False):
     return {
         "id": str(venue.pk), "name": venue.name, "you": you, "website": venue.website,
         "rating": places.get("rating"), "count": places.get("user_rating_count"),
+        "attributes": places.get("service_attributes") or {},
         "price_lo": lo, "price_hi": hi,
         "hours": _hours_from_periods((places.get("regular_opening_hours") or {}).get("periods")),
         "reviews": [
@@ -355,6 +356,27 @@ GENERIC_TERMS = {"produce", "vegetables", "entrées", "entrees", "salads", "seaf
                  "beer", "beers", "wine", "wines", "coffee"}
 SIGNATURE_SECTIONS = {"identity", "local_ingredient", "seasonal"}  # the area's own foods, not one venue's favorites
 
+# Dining trends and styles guests look for: (label, pattern for the dish name, pattern for the description and listed
+# ingredients or None, whether the menu section counts). Most trends read the name only, so a miso glaze on a side
+# doesn't make a menu "global".
+TRENDS = [
+    ("Wood-fired", r"wood[- ]?fired|wood[- ]?grilled|smoked|smokehouse|\balder\b|cedar[- ]?plank|mesquite|hickory|barbecue|\bbbq\b|brisket",
+     r"wood[- ]?fired|wood[- ]?grilled|smokehouse|\balder\b|cedar[- ]?plank|mesquite|hickory|house[- ]smoked", False),
+    ("Shellfish", r"oyster(?! mushroom)|\bclams?\b|mussel|\bcrab\b|dungeness|scallop|geoduck|shellfish",
+     r"oysters?(?! mushroom)|\bclams?\b|mussels|dungeness|scallops|geoduck", False),
+    ("Comfort food", r"mac(aroni)? ?(and|&|n'?) ?cheese|pot pie|meatloaf|chicken[- ]fried|fried chicken|shepherd'?s pie|cottage pie|pot roast|"
+                     r"dumplings|grilled cheese|biscuits (and|&) gravy|\bchil[il]i\b|poutine|casserole|chicken (and|&) waffles", None, False),
+    ("Farm & seasonal", r"\bfarms?\b|seasonal|harvest|heirloom|organic|foraged", r"\bfarms?\b|seasonal|heirloom|organic|foraged", False),
+    ("Global flavors", r"gochuj|kimchi|korean|\bthai\b|curry|\bbao\b|banh mi|harissa|chimichurri|\bmiso\b|birria|tikka|shawarma|"
+                       r"poke\b|ramen|bulgogi|katsu|furikake|yuzu|sambal", None, False),
+    ("Plant-based", r"vegan|vegetarian|plant[- ]based|impossible|beyond|\btofu\b|falafel|\(veg\)|\bveggie\b", r"\bvegan\b", False),
+    ("Gluten-free", r"gluten[- ]free|\(gf\)|\bgf\b", r"gluten[- ]free|\bgf\b|celiac", False),
+    ("Brunch", r"brunch|benedict|french toast|pancake|waffle(?! fries)|omelet|breakfast", None, True),
+    ("Shareables", r"shareable|for the table|to share|sharing|platter|charcuterie|\bboard\b", None, False),
+    ("Happy hour", r"happy hour", None, True),
+    ("Kids' menu", r"\bkids?\b|children", None, True),
+]
+
 
 def _term_pattern(term):
     stem = term[:-3] + "(y|ies)" if term.endswith("ies") else term.rstrip("s")
@@ -368,86 +390,93 @@ def _place_words(region):
     return sorted(words)
 
 
+# Google listing flags that also answer a trend, for menus that don't list it (e.g. a kids' menu handed out at the table).
+GOOGLE_FLAGS = {"Kids' menu": "menuForChildren", "Brunch": "servesBrunch", "Plant-based": "servesVegetarianFood"}
+
+
+def _item_matches(item, col):
+    if re.search(col["name"], item["name"], re.I):
+        return True
+    if col["text"] and re.search(col["text"], " ".join([item.get("description") or ""] + list(item.get("ingredients") or [])), re.I):
+        return True
+    return col["section"] and bool(re.search(col["name"], item.get("category") or "", re.I))
+
+
+def _interest_columns(region):
+    """Columns for the interests board: local-research foods first, then dining trends."""
+    columns = []
+    if region:
+        places = _place_words(region)
+        place = r"\blocal(ly)?\b|" + "|".join(rf"\b{re.escape(p)}\b" for p in places)
+        columns.append({"label": "Local / place name", "group": "local", "name": place, "text": place, "section": False})
+        seen = set()
+        for f in region["findings"]:
+            if f["section"] not in SIGNATURE_SECTIONS or f["basis"] != "sourced":
+                continue
+            for dish in f["dishes"][:1]:  # the lead dish; the rest are usually sides
+                term = dish.lower().split()[-1]
+                key = term.rstrip("s")
+                if term in GENERIC_TERMS or len(term) < 4 or key in seen:
+                    continue
+                seen.add(key)
+                pattern = _term_pattern(term)
+                columns.append({"label": term.capitalize(), "group": "local", "name": pattern, "text": pattern, "section": False})
+    columns += [{"label": label, "group": "trend", "name": name, "text": text, "section": section} for label, name, text, section in TRENDS]
+    return columns
+
+
 def _signatures(venues, me, region):
-    if not region:
-        return None
     readable = [v for v in venues if v["menu"]]
     if not readable:
         return None
     columns = []
-    places = _place_words(region)
-    place_re = r"\blocal(ly)?\b|" + "|".join(rf"\b{re.escape(p)}\b" for p in places)
-    columns.append({"label": "Names the area or “local”", "pattern": place_re, "search_description": True,
-                    "why": "Local research describes a farm-rich valley and kitchens that commit to local sourcing. "
-                           "Naming the place or the farm on the menu is how guests see it.",
-                    "note": "Matches “local” or a place name: " + ", ".join(p.title() for p in places) + "."})
-    terms = Counter()
-    sources = {}
-    for f in region["findings"]:
-        if f["section"] not in SIGNATURE_SECTIONS or f["basis"] != "sourced":
-            continue
-        for dish in f["dishes"][:1]:  # the lead dish; the rest are usually sides
-            term = dish.lower().split()[-1]
-            if term in GENERIC_TERMS or len(term) < 4:
-                continue
-            terms[term] += 1
-            sources.setdefault(term, f["title"])
-    scored = []
-    for term in terms:
-        pattern = _term_pattern(term)
-        hits = sum(1 for v in readable if any(re.search(pattern, i["name"], re.I) for i in v["menu"] if not _is_drink(i)))
-        if hits >= 2:
-            scored.append((hits, terms[term], term, pattern))
-    for hits, _, term, pattern in sorted(scored, reverse=True)[:3]:
-        columns.append({"label": term.capitalize(), "pattern": pattern, "search_description": False,
-                        "why": f"Local research: {sources[term]}.", "note": ""})
-    for col in columns:
-        col["hits"] = {}
+    for col in _interest_columns(region):
+        hits = {}
         for v in readable:
-            names = []
-            for i in v["menu"]:
-                if _is_drink(i):
-                    continue
-                text = i["name"] + (" " + (i["description"] or "") if col["search_description"] else "")
-                if re.search(col["pattern"], text, re.I):
-                    names.append(_clean(i["name"]))
-            col["hits"][v["id"]] = list(dict.fromkeys(names))
+            names = [_clean(i["name"]) for i in v["menu"] if not _is_drink(i) and _item_matches(i, col)]
+            flag = GOOGLE_FLAGS.get(col["label"])
+            if not names and flag and (v.get("attributes") or {}).get(flag):
+                names = ["Google listing says yes"]
+            hits[v["id"]] = list(dict.fromkeys(names))
+        rivals = sum(1 for v in readable if not v["you"] and hits[v["id"]])
+        if sum(1 for names in hits.values() if names) < 2:
+            continue  # one restaurant or none: nothing to compare
+        columns.append({**col, "hits": hits, "rivals": rivals, "mine": bool(hits.get(me["id"]))})
+    if not columns:
+        return None
+    # Area foods first, then trends; within each, the most widely served first.
+    columns.sort(key=lambda c: (c["group"] != "local", -c["rivals"]))
+    n_rivals = sum(1 for v in readable if not v["you"])
+    gap_at = max(2, n_rivals // 3)  # flag a gap when at least a third of rivals offer it
     rows = []
     for v in venues:
         cells = []
         for col in columns:
             if not v["menu"]:
-                cells.append({"mark": "not read", "bg": "#f8f9f9", "color": "#8a9296"})
+                cells.append({"mark": "·", "bg": "#f8f9f9", "color": "#c3c9cb", "title": "Menu not read", "gap": False})
                 continue
-            n = len(col["hits"][v["id"]])
-            if not n:
-                cells.append({"mark": "—", "bg": "#fff1ec" if v["you"] else "#f8f9f9", "color": OTEXT if v["you"] else "#c3c9cb"})
+            names = col["hits"][v["id"]]
+            gap = v["you"] and not names and col["rivals"] >= gap_at
+            if names:
+                bg = ORANGE if v["you"] else "#111416"
+                mark = "✓" if names == ["Google listing says yes"] else len(names)
+                cells.append({"mark": mark, "bg": bg, "color": "#ffffff", "title": " · ".join(names[:8]), "gap": False})
             else:
-                cells.append({"mark": f"{n} dish{'es' if n > 1 else ''}", "bg": "#ffd9cc" if v["you"] else "#e4e7e7", "color": "#111416"})
+                cells.append({"mark": "", "bg": "#fff1ec" if v["you"] else "#f3f4f4", "color": OTEXT, "title": "None found", "gap": gap})
         rows.append({"name": v["short"], "you": v["you"], "cells": cells})
-    panels = []
-    for col in columns:
-        hits = [v for v in readable if col["hits"][v["id"]]]
-        panels.append({
-            "label": col["label"], "why": col["why"], "note": col["note"],
-            "lines": [{"name": v["short"], "you": v["you"], "items": " · ".join(col["hits"][v["id"]][:6])} for v in hits],
-            "count": f"{len([v for v in hits if not v['you']])} of {len([v for v in readable if not v['you']])} rival menus read."
-                     + ("" if col["hits"].get(me["id"]) else f" {me['short']}: none."),
-        })
-    missing = [c["label"] for c in columns[1:] if not col_has(c, me)]
-    rivals_with_place = sum(1 for v in readable if not v["you"] and columns[0]["hits"][v["id"]])
+    missing = [c["label"] for c in columns if not c["mine"] and c["rivals"] >= gap_at]
+    only_you = [c["label"] for c in columns if c["mine"] and c["rivals"] == 0]
     parts = []
-    if not columns[0]["hits"].get(me["id"]) and rivals_with_place:
-        parts.append(f"{rivals_with_place} rivals name the area or “local” on their menus; yours doesn't.")
     if missing:
-        parts.append("You have no " + ", ".join(m.lower() for m in missing) + " dishes.")
-    punch = " ".join(parts) or "Your menu covers every local signature we track."
-    return {"columns": [c["label"] for c in columns], "rows": rows, "panels": panels, "punch": punch,
-            "unread": [v["short"] for v in venues if not v["menu"]]}
-
-
-def col_has(col, me):
-    return bool(col["hits"].get(me["id"]))
+        parts.append("Rivals offer what you don't: " + ", ".join(m.lower() for m in missing[:5]) + ".")
+    if only_you:
+        parts.append("Only you: " + ", ".join(m.lower() for m in only_you) + ".")
+    return {
+        "columns": [{"label": c["label"], "group": c["group"], "rivals": c["rivals"]} for c in columns],
+        "local_count": sum(1 for c in columns if c["group"] == "local"),
+        "rows": rows, "punch": " ".join(parts) or "You cover every local food and trend your rivals do.",
+        "unread": [v["short"] for v in venues if not v["menu"]], "n_rivals": n_rivals, "gap_at": gap_at,
+    }
 
 
 # ---------------------------------------------------------------------------
