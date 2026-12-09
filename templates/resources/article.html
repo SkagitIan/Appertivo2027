@@ -1,0 +1,32 @@
+{% extends "site/base.html" %}
+{% block title %}{{ meta.title }} | Appertivo{% endblock %}
+{% block description %}{{ meta.description }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ meta.title }}{% endblock %}
+{% block og_description %}{{ meta.description }}{% endblock %}
+{% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block content %}
+<main class="section" style="max-width:760px;margin:0 auto;padding:48px 24px;">
+  <p style="font-size:14px;"><a href="{% url 'resources-index' %}">← Resource center</a></p>
+  <p class="eyebrow">{{ meta.category }} · {{ meta.read_minutes }} min read</p>
+  <h1>{{ meta.title }}</h1>
+  <p style="color:#6b7478;">Updated {{ meta.updated }}</p>
+  <div class="article-body" style="font-size:1.05rem;line-height:1.65;">
+    {% include article_template %}
+  </div>
+  {% if tool %}
+  <aside style="border:1px solid #2f9e6b;border-radius:12px;padding:20px;margin:32px 0;">
+    <strong>Do the math for you:</strong> the free <a href="{% url tool.url_name %}">{{ tool.title }}</a> works through this example with your numbers.
+  </aside>
+  {% endif %}
+  <aside style="background:#f4f1ea;border-radius:12px;padding:20px;margin:32px 0;">
+    <strong>Want the full picture of your restaurant?</strong>
+    <p style="margin:6px 0 12px;">Create a free Appertivo account to see how your restaurant compares with nearby competitors.</p>
+    <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Get started free →</a>
+  </aside>
+  {% if related %}
+  <h2>Keep reading</h2>
+  <ul>{% for a in related %}<li><a href="{% url 'resources-article' a.slug %}">{{ a.title }}</a></li>{% endfor %}</ul>
+  {% endif %}
+</main>
+{% endblock %}

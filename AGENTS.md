@@ -27,6 +27,9 @@ This phase establishes the platform engine only: Django project configuration, P
 - `apps/context_tools/`: tool invocation records and in-process tool registry.
 - `apps/activity/`: structured activity records and limited browser-event endpoint.
 - `apps/documents/`: uploaded document metadata and sourced/extracted facts.
+- `apps/seo/`: `robots.txt`, `sitemap.xml` (public pages only, built from `SITE_URL`), and the context processor for canonical/Open Graph URLs. Auth and signed-in pages send `noindex`.
+- `apps/resources/`: public resource center (`/resources/`). Article metadata in `content.py`, bodies in `templates/resources/articles/<slug>.html`. No invented statistics; examples are labeled made-up.
+- `apps/free_tools/`: public, no-account calculators (`/free-tools/`): delivery fees and menu price/food cost. Pure arithmetic in `calculators.py`; nothing is stored.
 - `apps/admin_dashboard/`: custom Django admin operations view.
 - `apps/market_data/`: competitive-analysis data acquisition. Shared `Venue` records keyed by Google Place ID (not organization), competitor sets, reviews, crawled pages, menus and search results, plus `AcquisitionRun`/`AcquisitionTask` and the Procrastinate task in `tasks.py`. Acquisition only: analysis reads these tables and never calls a provider. Plan: `docs/COMPETITIVE_DATA_PIPELINE.md`.
 - `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
@@ -59,6 +62,12 @@ This phase establishes the platform engine only: Django project configuration, P
 - Every outbound request gets a request ID, safe metadata, start/end status, latency or completion time where available, and bounded error text.
 - Do not log credentials, authorization headers, passwords, full sensitive user submissions, or unredacted secrets.
 - Use retries only for transient failures; use explicit timeouts and configurable retry counts.
+
+## Email, SEO, and Track Links
+
+- Transactional email goes through `apps/accounts/emails.py` (`send_templated_email`; never raises). Set `EMAIL_HOST` and related variables for SMTP; with none set, messages print to the console. Reset and welcome links use `SITE_URL`, never the Host header.
+- Set `SITE_URL` in production: canonical tags, Open Graph tags, JSON-LD, the sitemap, and emails all use it.
+- Track Links (`apps/workspace/links.py`, `/l/<code>/`) is the first built free tool. It stores a timestamp and an optional `?src=` label per visit, nothing about the visitor. Destinations must be http(s) and not on our own host; 100 active links per organization.
 
 ## Onboarding and tool selection
 

@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig",
+    "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
     "apps.market_data.apps.MarketDataConfig",
     "procrastinate.contrib.django",
 ]
@@ -58,7 +59,7 @@ TEMPLATES = [{
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request", "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
+        "django.contrib.messages.context_processors.messages", "apps.seo.context.site",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
@@ -204,6 +205,26 @@ MARKET_DATA = {
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
 }
+
+# Public base URL, used in emails, canonical links, and the sitemap. No trailing slash.
+SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
+SITE_NAME = "Appertivo"
+
+# Transactional email. With no EMAIL_HOST the console backend prints messages (local development only).
+# Any SMTP provider works; the provider is the product owner's choice.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Appertivo <hello@localhost>")
+SERVER_EMAIL = os.getenv("SERVER_EMAIL", DEFAULT_FROM_EMAIL)
+PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT_SECONDS", str(3 * 60 * 60)))
 
 # Send server error tracebacks to stdout so they appear in Railway's logs.
 LOGGING = {

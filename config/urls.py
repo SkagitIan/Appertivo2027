@@ -4,6 +4,8 @@ from apps.accounts.views import home
 from apps.competitive_analysis.views import demo_report, menu_profit_preview
 from apps.activity.views import track_event
 from apps.workspace import pwa
+from apps.seo import views as seo_views
+from apps.workspace import links as link_views
 
 urlpatterns = [
     path("staff/research/", include("apps.competitive_analysis.urls")),
@@ -11,6 +13,11 @@ urlpatterns = [
     path("tools/restaurant-competitive-analysis/", demo_report, name="product-demo"),
     path("tools/menu-profit/", menu_profit_preview, name="menu-profit-preview"),
     path("", home, name="home"),
+    path("l/<str:code>/", link_views.follow, name="link-follow"),
+    path("robots.txt", seo_views.robots, name="robots"),
+    path("sitemap.xml", seo_views.sitemap, name="sitemap"),
+    path("resources/", include("apps.resources.urls")),
+    path("free-tools/", include("apps.free_tools.urls")),
     path("", include("apps.accounts.urls")),
     path("app/", include("apps.workspace.urls")),
     path("manifest.webmanifest", pwa.manifest, name="pwa-manifest"),
