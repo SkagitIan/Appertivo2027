@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div id="content-main">
+  <p>Reads reviews already stored for the venue and its competitors. <strong>Preview</strong> makes no AI calls. <strong>Start</strong> queues paid AI calls, capped per run.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" name="preview" value="1" class="button">Preview</button>
+  </form>
+  {% if plan %}
+    <h2>{{ subject.name }}: {{ competitors|length }} competitors from the latest competitor set</h2>
+    <table>
+      <thead><tr><th>Venue</th><th>Role</th><th>Stored reviews</th><th>With text</th><th>Needs AI</th></tr></thead>
+      <tbody>{% for v in plan.venues %}<tr><td>{{ v.venue }}</td><td>{{ v.role }}</td><td>{{ v.stored_reviews }}</td><td>{{ v.with_text }}</td><td>{{ v.needs_ai }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p>Planned AI calls: <strong>{{ plan.planned_ai_calls }}</strong> (limit {{ plan.call_cap }}).
+    {% if plan.planned_ai_calls > plan.call_cap %}<strong>Over the limit: raise REVIEW_ANALYSIS_MAX_AI_CALLS to run this.</strong>{% endif %}</p>
+    {% if plan.planned_ai_calls <= plan.call_cap %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="venue" value="{{ subject.pk }}">
+      <button type="submit" name="start" value="1" class="button default">Start analysis ({{ plan.planned_ai_calls }} AI calls)</button>
+    </form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
