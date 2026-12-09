@@ -135,7 +135,7 @@ class RestaurantAndSettingsTests(TestCase):
     def test_competitive_page_links_sample_report_and_explains_no_self_serve(self):
         response = self.client.get("/app/competitive-analysis/")
         self.assertContains(response, "/tools/restaurant-competitive-analysis/")
-        self.assertContains(response, "Self-serve analysis is not open yet.")
+        self.assertContains(response, "Add Competitive Analysis to your tools to get your report.")
 
 
 class PwaTests(TestCase):

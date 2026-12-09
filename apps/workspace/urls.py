@@ -1,10 +1,14 @@
 from django.urls import path
 
-from . import delivery, links, onboarding, views
+from . import competitive, delivery, links, onboarding, views
 
 urlpatterns = [
     path("", views.overview, name="app-overview"),
-    path("competitive-analysis/", views.competitive, name="app-competitive"),
+    path("competitive-analysis/", competitive.page, name="app-competitive"),
+    path("competitive-analysis/start/", competitive.start, name="app-competitive-start"),
+    path("competitive-analysis/status/", competitive.status, name="app-competitive-status"),
+    path("competitive-analysis/add/", competitive.add, name="app-competitive-add"),
+    path("competitive-analysis/confirm/", competitive.confirm, name="app-competitive-confirm"),
     path("delivery/", delivery.delivery_page, name="app-delivery"),
     path("links/", links.links_page, name="app-links"),
     path("links/<int:pk>/", links.link_detail, name="app-link-detail"),

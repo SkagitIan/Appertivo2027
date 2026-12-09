@@ -1,0 +1,79 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block title %}Competitive Analysis | Appertivo{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}">{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 sc">
+<div class="sc-wrap cp" data-phase="{{ phase }}" data-status-url="{% url 'app-competitive-status' %}">
+
+  <header class="sc-band">
+    <div>
+      <small>Competitive analysis · {{ run.started_at|date:"F Y" }}</small>
+      <h1>Building {{ run.subject.name }}'s report</h1>
+    </div>
+    <p>You can leave this page. We'll email you when the report is ready.</p>
+  </header>
+
+  <ol class="cp-steps">
+    <li class="{% if phase == 'finding' %}is-now{% else %}is-done{% endif %}"><b>1</b><span>Find your competitors</span></li>
+    <li class="{% if phase == 'review' %}is-now{% elif phase == 'building' %}is-done{% endif %}"><b>2</b><span>You check the list</span></li>
+    <li class="{% if phase == 'building' %}is-now{% endif %}"><b>3</b><span>Collect their data</span></li>
+    <li><b>4</b><span>Your report</span></li>
+  </ol>
+
+  {% if phase == "finding" %}
+  <section class="sc-card cp-wait">
+    <div class="cp-spin" aria-hidden="true"></div>
+    <div>
+      <h2 class="sc-h2">Finding restaurants that compete with you…</h2>
+      <p class="sc-sub">We search the area and match each candidate to its Google listing. This usually takes a few minutes; the page moves on by itself.</p>
+    </div>
+  </section>
+
+  {% elif phase == "review" %}
+  <section class="sc-card">
+    <h2 class="sc-h2">Check your competitors</h2>
+    <p class="sc-sub">Untick any you don't want in your report, like restaurants you own. We'll leave them out next time too. Add any we missed. Up to {{ cap }} in total.</p>
+    <form method="post" action="{% url 'app-competitive-confirm' %}" id="cp-confirm">{% csrf_token %}
+      <ul class="cp-list">
+        {% for c in candidates %}
+        <li>
+          <label>
+            <input type="checkbox" name="keep" value="{{ c.venue.pk }}" checked>
+            <span class="cp-name">{{ c.venue.name }}{% if c.added %} <em class="sc-chip">You added</em>{% endif %}</span>
+            <span class="cp-meta">{% if c.miles is not None %}{{ c.miles }} mi away · {% endif %}{{ c.venue.address }}</span>
+            {% if c.entry.reason %}<span class="cp-why">{{ c.entry.reason }}</span>{% endif %}
+          </label>
+        </li>
+        {% empty %}
+        <li class="cp-empty">We didn't find competitors nearby. Add the restaurants you compete with below.</li>
+        {% endfor %}
+      </ul>
+    </form>
+
+    <div class="cp-add" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
+      <label for="cp-query"><strong>Add a restaurant</strong> <span class="sc-sub" id="cp-count">{{ candidates|length }} of {{ cap }}</span></label>
+      <input id="cp-query" type="text" autocomplete="off" placeholder="Search by name" {% if candidates|length >= cap %}disabled{% endif %}>
+      <ul id="cp-results" class="onb-results" hidden></ul>
+      <form method="post" action="{% url 'app-competitive-add' %}" id="cp-add-form" hidden>{% csrf_token %}<input type="hidden" name="place_id" id="cp-place"></form>
+    </div>
+
+    <div class="cp-actions"><button class="button button-green" type="submit" form="cp-confirm">Build my report</button></div>
+  </section>
+
+  {% else %}
+  <section class="sc-card">
+    <h2 class="sc-h2">Collecting data on your competitors</h2>
+    <p class="sc-sub">Reviews, websites, menus and search results for you and each competitor. Menus are read once each website is collected.</p>
+    <div class="cp-lanes" id="cp-lanes">
+      {% for l in lanes %}
+      <div class="cp-lane" data-lane="{{ l.key }}"><span>{{ l.label }}</span><div class="cp-bar"><i style="width:{{ l.pct }}%"></i></div><b>{{ l.done }} / {{ l.total }}</b></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+</main>
+<script src="{% static 'site/js/competitive_progress.js' %}" defer></script>
+{% endblock %}

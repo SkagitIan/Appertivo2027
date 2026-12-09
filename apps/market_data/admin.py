@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from .models import (
-    AcquisitionRun, AcquisitionTask, CompetitorEntry, CompetitorSet, CrawlSnapshot, ExtractedMenu, MenuAsset,
+    AcquisitionRun, AcquisitionTask, CompetitorChoice, CompetitorEntry, CompetitorSet, CrawlSnapshot, ExtractedMenu, MenuAsset,
     MenuItem, PlatformListing, Region, RegionalFinding, RegionalProfile, SearchResult, SocialProfile, Venue, VenueReview, WebPage,
 )
 from .services.runner import known_spend
@@ -19,10 +19,10 @@ class TaskInline(admin.TabularInline):
 
 @admin.register(AcquisitionRun)
 class AcquisitionRunAdmin(admin.ModelAdmin):
-    list_display = ("pk", "subject", "organization", "status", "known_cost", "started_at", "finished_at")
-    list_filter = ("status",)
+    list_display = ("pk", "subject", "organization", "kind", "owner_review", "status", "known_cost", "started_at", "finished_at")
+    list_filter = ("status", "kind", "owner_review")
     search_fields = ("subject__name", "restaurant__name")
-    readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "started_at", "finished_at", "status_link")
+    readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "kind", "owner_review", "confirmed_at", "notified_at", "started_at", "finished_at", "status_link")
     inlines = (TaskInline,)
 
     @admin.display(description="Known cost (USD)")
@@ -128,3 +128,11 @@ class RegionalProfileAdmin(admin.ModelAdmin):
     inlines = (FindingInline,)
 admin.site.register(SearchResult, list_display=("venue", "region", "engine", "query", "position", "title"), list_filter=("engine",))
 admin.site.register(Region, list_display=("city", "region", "last_fetched_at"))
+
+
+@admin.register(CompetitorChoice)
+class CompetitorChoiceAdmin(admin.ModelAdmin):
+    list_display = ("restaurant", "venue", "choice", "created_by", "updated_at")
+    list_filter = ("choice",)
+    search_fields = ("restaurant__name", "venue__name")
+    raw_id_fields = ("restaurant", "venue", "created_by")

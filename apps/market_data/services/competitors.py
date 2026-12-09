@@ -209,6 +209,38 @@ def _queue_competitor_lanes(run, venue, rank):
     add_task(run, Kind.SEARCH, venue=venue, priority=60 + rank)
 
 
+def _owner_choices(run):
+    """Place IDs the owner always leaves out, and venues they always include (in the order they added them)."""
+    from apps.market_data.models import CompetitorChoice
+
+    choices = CompetitorChoice.objects.filter(restaurant=run.restaurant).select_related("venue").order_by("created_at")
+    excluded = {c.venue.google_place_id for c in choices if c.choice == CompetitorChoice.Choice.EXCLUDE}
+    included = [c.venue for c in choices if c.choice == CompetitorChoice.Choice.INCLUDE]
+    return excluded, included
+
+
+def _accept(run, venue, rank):
+    """A competitor made the list. Owner-reviewed runs wait for confirmation before any per-competitor work."""
+    if not run.owner_review:
+        _queue_competitor_lanes(run, venue, rank)
+
+
+def review_candidates(run):
+    """The list an owner reviews: matched competitors in rank order, then their own additions, capped."""
+    excluded, included = _owner_choices(run)
+    seen, venues = {run.subject.google_place_id} | excluded, []
+    if run.competitor_set_id:
+        for entry in run.competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED).select_related("venue").order_by("rank"):
+            if entry.venue and entry.venue.google_place_id not in seen and len(venues) < _setting("MAX_COMPETITORS"):
+                seen.add(entry.venue.google_place_id)
+                venues.append((entry.venue, entry))
+    for venue in included:
+        if venue.google_place_id not in seen:
+            seen.add(venue.google_place_id)
+            venues.append((venue, None))
+    return venues[:_setting("MAX_OWNER_COMPETITORS")]
+
+
 def run_resolve(task):
     run = task.run
     competitor_set = run.competitor_set
@@ -217,15 +249,17 @@ def run_resolve(task):
     subject = run.subject
     limit = _setting("MAX_COMPETITORS")
     tally = CostTally()
+    excluded, included = _owner_choices(run)
     accepted_place_ids = set()
     accepted = 0
     try:
         for entry in competitor_set.entries.order_by("rank"):
             if entry.match_status == CompetitorEntry.MatchStatus.MATCHED and entry.venue_id:
-                if accepted < limit and entry.venue.google_place_id not in accepted_place_ids:
+                place_id = entry.venue.google_place_id
+                if accepted < limit and place_id not in accepted_place_ids and place_id not in excluded:
                     accepted += 1
-                    accepted_place_ids.add(entry.venue.google_place_id)
-                    _queue_competitor_lanes(run, entry.venue, entry.rank)
+                    accepted_place_ids.add(place_id)
+                    _accept(run, entry.venue, entry.rank)
                 continue
             if entry.match_status not in (CompetitorEntry.MatchStatus.PENDING, CompetitorEntry.MatchStatus.ERROR):
                 continue
@@ -258,9 +292,12 @@ def run_resolve(task):
                         venue.website = entry.ai_website  # cited by the discovery search; Places listed none
                         venue.save(update_fields=["website", "updated_at"])
                     entry.venue, entry.match_status = venue, CompetitorEntry.MatchStatus.MATCHED
-                    accepted += 1
-                    accepted_place_ids.add(venue.google_place_id)
-                    _queue_competitor_lanes(run, venue, entry.rank)
+                    if venue.google_place_id in excluded:
+                        entry.match_note = "Left out by the owner."
+                    else:
+                        accepted += 1
+                        accepted_place_ids.add(venue.google_place_id)
+                        _accept(run, venue, entry.rank)
             entry.save()
     finally:
         tally.apply(task)
@@ -268,9 +305,18 @@ def run_resolve(task):
     competitor_set.status, competitor_set.resolved_at = CompetitorSet.Status.RESOLVED, timezone.now()
     competitor_set.save(update_fields=["status", "resolved_at"])
     total = competitor_set.entries.count()
-    if accepted == 0:
+    added = 0
+    for venue in included:  # the owner's own additions always make the list, up to the overall cap
+        if venue.google_place_id in accepted_place_ids or accepted + added >= _setting("MAX_OWNER_COMPETITORS"):
+            continue
+        accepted_place_ids.add(venue.google_place_id)
+        added += 1
+        _accept(run, venue, 100 + added)
+    if run.owner_review:
+        return Done(Status.SUCCEEDED, f"Found {accepted + added} competitors for the owner to review.")
+    if accepted + added == 0:
         raise StopTask(f"None of the {total} candidates matched an operating Google place.")
-    return Done(Status.SUCCEEDED, f"Kept {accepted} of {total} candidates.")
+    return Done(Status.SUCCEEDED, f"Kept {accepted} of {total} candidates." + (f" Added {added} chosen by the owner." if added else ""))
 
 
 # ----- place details -----

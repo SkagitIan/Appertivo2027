@@ -21,8 +21,13 @@
       <h2>{% if jobs %}Your analyses{% else %}No analyses yet.{% endif %}</h2>
       {% if jobs %}
       <ul class="status-list">{% for job in jobs %}<li><span>{{ job.subject.name }}</span><small>{{ job.get_status_display }} · {{ job.created_at|date:"M j, Y" }}</small></li>{% endfor %}</ul>
+      {% elif purchased and runs_left %}
+      <p>We'll find your nearby competitors, let you check the list, then build your report. It runs in the background: watch it here, or leave and we'll email you when it's ready.</p>
+      <form method="post" action="{% url 'app-competitive-start' %}" style="margin-top:14px">{% csrf_token %}<button class="button button-green" type="submit">Start my competitive analysis</button></form>
+      {% elif purchased %}
+      <p>You've used this month's competitive analysis. A new one opens 30 days after the last.</p>
       {% else %}
-      <p>Self-serve analysis is not open yet. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
+      <p>Add Competitive Analysis to your tools to get your report. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
       {% endif %}
     </div>
   </section>

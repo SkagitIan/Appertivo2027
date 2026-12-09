@@ -402,7 +402,16 @@ class AcquisitionRun(models.Model):
     subject = models.ForeignKey(Venue, on_delete=models.PROTECT, related_name="subject_runs")
     competitor_set = models.ForeignKey(CompetitorSet, null=True, blank=True, on_delete=models.SET_NULL, related_name="runs")
     initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    class Kind(models.TextChoices):
+        FULL = "full", "Competitive analysis"
+        REGION = "region", "Local research only"
+
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.FULL)
+    # Owner-started runs pause after competitor resolution until the owner confirms the list.
+    owner_review = models.BooleanField(default=False)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    notified_at = models.DateTimeField(null=True, blank=True)
     force_refresh = models.BooleanField(default=False)
     blocked_reason = models.CharField(max_length=500, blank=True)
     blocked_providers = models.JSONField(default=list, blank=True)
@@ -415,6 +424,10 @@ class AcquisitionRun(models.Model):
 
     def __str__(self):
         return f"Acquisition {self.pk} for {self.subject}"
+
+    @property
+    def awaiting_review(self):
+        return self.owner_review and self.confirmed_at is None
 
 
 class AcquisitionTask(models.Model):
@@ -474,3 +487,23 @@ class AcquisitionTask(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} ({self.venue or self.region or 'run'})"
+
+
+class CompetitorChoice(models.Model):
+    """An owner's lasting choice about one competitor: always leave it out, or always include it."""
+    class Choice(models.TextChoices):
+        EXCLUDE = "exclude", "Leave out"
+        INCLUDE = "include", "Added by owner"
+
+    restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="competitor_choices")
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="owner_choices")
+    choice = models.CharField(max_length=10, choices=Choice.choices)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["restaurant", "venue"], name="one_choice_per_restaurant_venue")]
+
+    def __str__(self):
+        return f"{self.get_choice_display()}: {self.venue} for {self.restaurant}"

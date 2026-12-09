@@ -67,16 +67,28 @@ def _run_budget(budget):
         return None
 
 
-def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None):
+def active_run(restaurant):
+    return AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.FULL, status=AcquisitionRun.Status.RUNNING).first()
+
+
+def owner_runs_left(organization):
+    """Owner-started analyses still allowed in the last 30 days (staff-started runs don't count)."""
+    since = timezone.now() - timedelta(days=30)
+    used = AcquisitionRun.objects.filter(organization=organization, kind=AcquisitionRun.Kind.FULL, owner_review=True,
+                                         started_at__gte=since).count()
+    return max(0, _setting("OWNER_RUNS_PER_30_DAYS") - used)
+
+
+def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None, owner_review=False):
     """Start (or return the active) acquisition run for an owner's restaurant."""
-    active = AcquisitionRun.objects.filter(restaurant=restaurant, status=AcquisitionRun.Status.RUNNING).first()
+    active = active_run(restaurant)
     if active:
         return active
     with transaction.atomic():
         venue = ensure_subject_venue(restaurant)
         run = AcquisitionRun.objects.create(
             organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user,
-            force_refresh=force_refresh, budget_usd=_run_budget(budget_usd),
+            force_refresh=force_refresh, budget_usd=_run_budget(budget_usd), owner_review=owner_review,
         )
         add_task(run, Kind.DISCOVER, priority=5)
         add_task(run, Kind.CRAWL, venue=venue, priority=10)
@@ -89,6 +101,50 @@ def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None):
             add_task(run, Kind.REGION, region=region, priority=40)
             add_task(run, Kind.REGION_PROFILE, region=region, priority=8)
     return run
+
+
+def start_region_research(restaurant, *, user=None):
+    """Background local research for a newly onboarded restaurant: one regional profile, reused by every tool.
+    Returns the run, or None when there's nothing to do (no Google place or town yet, or research already fresh/running)."""
+    from apps.market_data.services.regional import has_fresh_profile
+
+    try:
+        venue = ensure_subject_venue(restaurant)
+    except ValueError:
+        return None
+    region = region_for(venue)
+    if region is None or has_fresh_profile(region):
+        return None
+    if AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.REGION, status=AcquisitionRun.Status.RUNNING).exists():
+        return None
+    run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user,
+                                        kind=AcquisitionRun.Kind.REGION, budget_usd=_run_budget(None))
+    add_task(run, Kind.REGION_PROFILE, region=region, priority=8)
+    return run
+
+
+def confirm_competitors(run, keep_venue_ids, *, user=None):
+    """The owner confirmed the list: remember what they left out, then start collecting data on the rest."""
+    from apps.market_data.models import CompetitorChoice
+    from apps.market_data.services.competitors import _queue_competitor_lanes, review_candidates
+
+    if not run.awaiting_review:
+        return 0
+    candidates = review_candidates(run)
+    keep = {int(pk) for pk in keep_venue_ids}
+    kept = 0
+    with transaction.atomic():
+        for rank, (venue, _) in enumerate(candidates, 1):
+            if venue.pk in keep:
+                kept += 1
+                _queue_competitor_lanes(run, venue, rank)
+            else:
+                CompetitorChoice.objects.update_or_create(restaurant=run.restaurant, venue=venue,
+                                                          defaults={"choice": CompetitorChoice.Choice.EXCLUDE, "created_by": user})
+        run.confirmed_at = timezone.now()
+        run.save(update_fields=["confirmed_at"])
+    refresh_run(run)
+    return kept
 
 
 def add_task(run, kind, *, venue=None, region=None, priority=100, delay_seconds=0):
@@ -245,7 +301,7 @@ def _handle_error(task, exc):
 
 def refresh_run(run):
     tasks = list(run.tasks.all())
-    if any(not task.is_terminal for task in tasks):
+    if any(not task.is_terminal for task in tasks) or run.awaiting_review:
         if run.status != AcquisitionRun.Status.RUNNING:
             run.status, run.finished_at = AcquisitionRun.Status.RUNNING, None
             run.save(update_fields=["status", "finished_at"])
@@ -259,7 +315,22 @@ def refresh_run(run):
     if run.status != status or not run.finished_at:
         run.status, run.finished_at = status, timezone.now()
         run.save(update_fields=["status", "finished_at"])
+    if run.owner_review and not run.notified_at:
+        _notify_owner(run)
     return run
+
+
+def _notify_owner(run):
+    """Email the owner who started the analysis that it finished. Never raises."""
+    from apps.accounts.emails import send_templated_email
+
+    run.notified_at = timezone.now()
+    run.save(update_fields=["notified_at"])
+    if run.initiated_by and run.initiated_by.email:
+        ready = run.status in (AcquisitionRun.Status.COMPLETE, AcquisitionRun.Status.PARTIAL)
+        send_templated_email(run.initiated_by.email, "Your competitive analysis is ready" if ready else "Your competitive analysis needs attention",
+                             "competitive_ready", {"ready": ready, "restaurant": run.subject.name,
+                                                   "app_url": f"{settings.SITE_URL}/app/competitive-analysis/"})
 
 
 def run_summary(run):

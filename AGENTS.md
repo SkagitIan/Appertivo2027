@@ -87,7 +87,8 @@ The platform engine is reviewed and approved. It includes: Django project config
 - Out-of-credit and missing-key errors block the run with a clear reason; transient errors retry with backoff; other failures are recorded as data gaps.
 - Each run also collects: a regional culinary profile (one OpenAI web-search call per town, `services/regional.py`, cached `MARKET_DATA_REGION_PROFILE_CACHE_DAYS`, every finding keeps sources; unsourced ones are stored as inferences), and social profile links from crawled page links and name-search results (`services/social.py`, no provider calls, presence only).
 - Menus are tagged with dining-trend tags (`services/menu_tags.py`, one call per menu, best effort) on the cheap `low_cost` route (Gemini by default; override with `MARKET_DATA_MENU_TAG_PROVIDER`/`_MODEL`). Cached menus get tagged once on the next run. Railway sets `MARKET_DATA_MENU_TAG_PROVIDER=openai` (the Gemini key returned 402). An account or billing error stops tagging for the rest of the run. The regional prompt v2 adds 10–15 sourced local interests; bumping `PROMPT_VERSION` forces one new research call per town.
-- Owners never trigger acquisition directly; it is a staff tool until budgets and pricing are configured.
+- Competitive Analysis is an approved, owner-started tool (product owner, 2026-12-09). Choosing it at checkout (mock on this dev server) lands the owner on `/app/competitive-analysis/`, which starts an `owner_review` run: discovery and resolution run, then the run waits while the owner unticks competitors (remembered as `CompetitorChoice` exclusions) or adds them with Places autocomplete (cap `MARKET_DATA_MAX_OWNER_COMPETITORS`, 15). Per-competitor collection starts only after they confirm; the page polls `/app/competitive-analysis/status/` and an email goes out when it finishes. Limit: `MARKET_DATA_OWNER_RUNS_PER_30_DAYS` (1) per organization; staff runs don't count and also honor owner choices. Lift the limit when real billing is live.
+- Local research starts at onboarding: once the restaurant's Google data is saved, a background `region` run (one regional profile, `start_region_research`) is queued, paid tool or not. The scorecard ignores `region` runs.
 
 ## Data provenance rules
 
@@ -168,4 +169,4 @@ The gate below still describes what each new tool must keep working. Do not weak
 
 schema and migrations, organization access rules, provider gateway with mocked coverage, tool permission checks, integration caching and provenance, safe document handling, admin visibility and cost/error summaries, and local setup reproducibility.
 
-Build tools one at a time, in the order the product owner names. The first approved tool is the free Delivery Menu Planner (`delivery` in `apps/workspace/tool_catalog.py`). Every other tool stays "Coming soon" until it is approved the same way.
+Build tools one at a time, in the order the product owner names. Approved so far: the free Delivery Menu Planner (`delivery` in `apps/workspace/tool_catalog.py`) and Competitive Analysis (`competitive`, owner-started with a competitor review step). Every other tool stays "Coming soon" until it is approved the same way.

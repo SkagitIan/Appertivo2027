@@ -136,6 +136,16 @@ def confirm(request):
     return JsonResponse({"ok": True, "restaurant": restaurant.name, "address": suggestion["address"]})
 
 
+def _queue_local_research(restaurant, user):
+    """Start the background regional profile every tool reuses. Best effort: never blocks onboarding."""
+    from apps.market_data.services.runner import start_region_research
+
+    try:
+        start_region_research(restaurant, user=user)
+    except Exception as error:  # logged for staff; the owner carries on
+        logger.warning("Local research not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
+
+
 @login_required
 @require_POST
 def foundation(request):
@@ -145,6 +155,7 @@ def foundation(request):
     ok, message = load_foundation(restaurant, session_token=request.session.get("places_session_token"))
     if ok:
         _clear_search_session(request)
+        _queue_local_research(restaurant, request.user)
         return JsonResponse({"ok": True, "message": message})
     return JsonResponse({"ok": False, "error": message}, status=502)
 
@@ -177,4 +188,11 @@ def tools(request):
     result = save_tool_selections(restaurant.organization, requested,
                                   prefilled_key=request.session.pop("interest_tool", None))
     messages.success(request, result.message)
+    if "competitive" in result.tool_keys:  # bought it: go straight to the page and watch it start
+        from .competitive import start_owner_analysis
+
+        _, problem = start_owner_analysis(request.user, restaurant)
+        if problem:
+            messages.info(request, problem)
+        return redirect("app-competitive")
     return redirect("app-overview")

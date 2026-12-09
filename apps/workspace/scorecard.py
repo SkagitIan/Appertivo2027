@@ -36,7 +36,8 @@ def latest_run(restaurant):
     if restaurant is None:
         return None
     done = [AcquisitionRun.Status.COMPLETE, AcquisitionRun.Status.PARTIAL]
-    return AcquisitionRun.objects.filter(restaurant=restaurant, status__in=done).select_related("subject").first()
+    return (AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.FULL, status__in=done)
+            .select_related("subject").first())
 
 
 def _price_range(places):

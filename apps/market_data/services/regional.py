@@ -122,6 +122,10 @@ def _cached_profile(region):
     return RegionalProfile.objects.filter(region=region, prompt_version=PROMPT_VERSION, expires_at__gt=timezone.now()).first()
 
 
+def has_fresh_profile(region):
+    return _cached_profile(region) is not None
+
+
 def _clear_remote(task):
     task.remote_job_id, task.remote_started_at = "", None
     task.save(update_fields=["remote_job_id", "remote_started_at", "estimated_cost_usd", "cost_unknown"])

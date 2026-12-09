@@ -218,7 +218,7 @@ class CompetitivePageTests(TestCase):
             self.assertContains(response, heading)
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68
-        self.assertNotContains(response, "Self-serve analysis is not open yet.")
+        self.assertNotContains(response, "Add Competitive Analysis to your tools to get your report.")
 
     def test_league_sort_by_column(self):
         self.client.force_login(self.user)
@@ -230,9 +230,9 @@ class CompetitivePageTests(TestCase):
         self.client.force_login(other)
         response = self.client.get("/app/competitive-analysis/")
         self.assertNotContains(response, "Max Steak House")
-        self.assertContains(response, "Self-serve analysis is not open yet.")
+        self.assertContains(response, "Add Competitive Analysis to your tools to get your report.")
 
     def test_unfinished_run_is_not_shown(self):
         AcquisitionRun.objects.update(status=AcquisitionRun.Status.RUNNING)
         self.client.force_login(self.user)
-        self.assertContains(self.client.get("/app/competitive-analysis/"), "Self-serve analysis is not open yet.")
+        self.assertContains(self.client.get("/app/competitive-analysis/"), "Add Competitive Analysis to your tools to get your report.")
