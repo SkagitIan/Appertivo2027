@@ -155,12 +155,6 @@ class FakeSerp:
 
     def search(self, query, *, engine="google", location=None, num=10):
         FakeSerp.calls.append((engine, query))
-        if query.startswith("site:tripadvisor.com"):
-            name = query.split('"')[1]
-            slug = name.replace(" ", "_")
-            rows = [{"position": 1, "title": f"{name}, Mount Vernon - Restaurant Reviews", "link": f"https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-{slug}-Mount_Vernon.html",
-                     "snippet": "", "source": "Tripadvisor", "published_text": "", "raw": {}}]
-            return rows, _log("serpapi", f"search_{engine}")
         rows = [{"position": 1, "title": f"Result for {query}", "link": "https://news.example/1", "snippet": "Snippet", "source": "News", "published_text": "2 days ago", "raw": {}}]
         return rows, _log("serpapi", f"search_{engine}")
 
@@ -203,10 +197,16 @@ def fake_search_yelp(query, **kwargs):
     return [{"name": name, "url": f"https://www.yelp.com/biz/{slug}-mount-vernon", "rating": 4.0, "review_count": 10, "ranking": "", "address": "", "raw": {}}], _log("outscraper", "yelp_search")
 
 
+def fake_search_tripadvisor(query, **kwargs):
+    name = query.replace(" Mount Vernon WA", "")
+    url = f"https://www.tripadvisor.com/Restaurant_Review-g1-d2-Reviews-{name.replace(' ', '_')}-Mount_Vernon.html"
+    return [{"name": name, "url": "", "rating": 4.5, "review_count": 120, "ranking": "#3 of 40 restaurants in Mount Vernon", "address": "", "raw": {},
+             "links": ["https://media.tacdn.com/photo.jpg", url]}], _log("outscraper", "tripadvisor_search")
+
+
 def fake_platform_reviews(platform, url, **kwargs):
     assert kwargs["limit"] == settings.MARKET_DATA["PLATFORM_REVIEW_LIMIT"]
-    business = {"name": "Listed", "url": url, "rating": 4.5, "review_count": 120, "ranking": "#3 of 40 restaurants in Mount Vernon" if platform == "tripadvisor" else "",
-                "address": "", "raw": {"name": "Listed"}}
+    business = None  # Outscraper review rows carry no business details
     records = [{"review_id": f"{url}-1", "rating": 4, "text": "Good steak", "published_at": timezone.now(), "owner_response": "", "source_url": "", "raw": {"rating": 4}}]
     return business, records, _log("outscraper", f"{platform}_reviews")
 
@@ -251,7 +251,7 @@ class PipelineTestCase(TestCase):
             "apps.market_data.services.regional.AIGateway": FakeRegionalGateway,
             "apps.market_data.services.platforms.search_yelp": fake_search_yelp,
             "apps.market_data.services.platforms.fetch_platform_reviews": fake_platform_reviews,
-            "apps.market_data.services.platforms.SerpApiService": FakeSerp,
+            "apps.market_data.services.platforms.search_tripadvisor": fake_search_tripadvisor,
         }
         targets.update(overrides)
         for target, replacement in targets.items():
@@ -312,9 +312,9 @@ class FullRunTests(PipelineTestCase):
         # Yelp (found by Outscraper search) and Tripadvisor (found by a Google search) for every kept business.
         for venue in (subject, second):
             yelp = venue.platform_listings.get(platform="yelp")
-            self.assertEqual((yelp.status, yelp.found_via, yelp.review_count), ("found", "outscraper search", 120))
+            self.assertEqual((yelp.status, yelp.found_via, yelp.review_count), ("found", "outscraper search", 10))
             tripadvisor = venue.platform_listings.get(platform="tripadvisor")
-            self.assertEqual((tripadvisor.status, tripadvisor.found_via), ("found", "serpapi search"))
+            self.assertEqual((tripadvisor.status, tripadvisor.found_via), ("found", "outscraper search"))
             self.assertEqual(tripadvisor.ranking_text, "#3 of 40 restaurants in Mount Vernon")
             self.assertEqual(VenueReview.objects.filter(venue=venue, provider__in=["yelp", "tripadvisor"]).count(), 2)
 
@@ -350,6 +350,7 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.menus.AIGateway": None,
             "apps.market_data.services.regional.AIGateway": None,
             "apps.market_data.services.platforms.search_yelp": None,
+            "apps.market_data.services.platforms.search_tripadvisor": None,
             "apps.market_data.services.platforms.fetch_platform_reviews": None,
         }):
             run = self.run_pipeline()
@@ -372,6 +373,7 @@ class FullRunTests(PipelineTestCase):
             "apps.market_data.services.reviews.fetch_venue_reviews": None,
             "apps.market_data.services.regional.AIGateway": None,
             "apps.market_data.services.platforms.search_yelp": None,
+            "apps.market_data.services.platforms.search_tripadvisor": None,
             "apps.market_data.services.platforms.fetch_platform_reviews": None,
         }):
             run = self.run_pipeline(force_refresh=True)

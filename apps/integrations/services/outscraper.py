@@ -193,7 +193,7 @@ REVIEW_KEYS = {
     "rating": ("review_rating", "rating", "stars", "review_stars"),
     "text": ("review_text", "text", "comment", "review", "content", "description"),
     "date": ("review_datetime_utc", "review_date", "date", "published_at", "published_date", "time", "review_timestamp", "created"),
-    "owner_response": ("owner_answer", "owner_response", "business_response", "response", "reply", "management_response"),
+    "owner_response": ("owner_answer", "owner_response", "owner_replies", "business_response", "response", "reply", "management_response"),
     "url": ("review_link", "review_url", "url"),
 }
 REVIEW_LIST_KEYS = ("reviews_data", "reviews", "reviews_list")
@@ -246,6 +246,8 @@ def _parse_date(value):
 
 
 def _text(value):
+    if isinstance(value, list):  # Yelp's owner_replies is a list
+        value = value[0] if value else ""
     if isinstance(value, dict):
         value = _first(value, ("text", "body", "comment", "response"))
     return str(value or "")
@@ -335,11 +337,33 @@ def search_yelp(query, *, limit, api_key=None, timeout=None):
     return results, log
 
 
+def _links_in(item):
+    for value in item.values():
+        if isinstance(value, str) and value.startswith("http"):
+            yield value
+
+
+def search_tripadvisor(query, *, limit, api_key=None, timeout=None):
+    """Search Tripadvisor restaurants (SearchType=e) through Outscraper. Returns (results, IntegrationRequest).
+
+    The documented response example is empty, so each result keeps every http link it carries and the caller picks the
+    Restaurant_Review page.
+    """
+    from apps.integrations.services.provider_errors import finish_log
+
+    params = {"query": query, "SearchType": "e", "limit": int(limit), "async": "false"}
+    payload, log, status = _platform_get("/tripadvisor-search", params, "tripadvisor_search", api_key=api_key, timeout=timeout)
+    items, _ = split_platform_payload(payload)
+    results = [{**normalize_business(item), "links": list(_links_in(item))} for item in items]
+    finish_log(log, "succeeded", response_metadata={"http_status": status, "result_count": len(results)})
+    return results, log
+
+
 def fetch_platform_reviews(platform, url, *, limit, sort=None, api_key=None, timeout=None):
     """Fetch a Yelp or Tripadvisor listing's newest reviews. Returns (business or None, review records, IntegrationRequest)."""
     from apps.integrations.services.provider_errors import finish_log
 
-    path = {"yelp": "/yelp/reviews", "tripadvisor": "/tripadvisor-reviews"}[platform]
+    path = {"yelp": "/yelp-reviews", "tripadvisor": "/tripadvisor-reviews"}[platform]
     params = {"query": url, "limit": int(limit), "async": "false"}
     if sort:
         params["sort"] = sort

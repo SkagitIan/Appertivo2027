@@ -62,9 +62,14 @@ Reference: [Outscraper Google Maps Reviews API](https://docs.outscraper.com/endp
 
 ### Outscraper Yelp and Tripadvisor
 
-- `GET /yelp-search` (`query`, `limit`), `GET /yelp/reviews` (`query` = Yelp business URL, `limit`, `sort`) and `GET /tripadvisor-reviews` (`query` = Tripadvisor restaurant URL, `limit`). Paths and parameters come from Outscraper's Python SDK (`outscraper/client.py`); the API reference at app.outscraper.com/api-docs was not reachable when this was written.
-- Not yet confirmed: the Yelp search `query` format (we send a Yelp search URL), the Yelp `sort` value for newest first (`MARKET_DATA_YELP_REVIEW_SORT`, default `date_desc`), and the response field names. The parser reads several likely keys, keeps business-level fields raw on `PlatformListing.raw`, and drops reviewer fields from stored review payloads. Tighten the parser after the first live run.
-- Outscraper has no Tripadvisor search. The listing URL comes from the venue's saved Google results, else one SerpAPI search `site:tripadvisor.com "<name>" <city> <state>`.
+Checked against Outscraper's OpenAPI spec (API docs export, December 2026). The spec's server is `https://api.outscraper.cloud`; we keep `https://api.outscraper.com`, which has served live Google reviews calls, and `OUTSCRAPER_BASE_URL` overrides it.
+
+- `GET /yelp-search`: `query` = Yelp search URL (`https://www.yelp.com/search?find_desc=<name>&find_loc=<address>`), `limit`, `async=false`. Rows carry `name`, `business_url` (with an `?osq=` suffix we strip), `rating`, `reviews` (count), `biz_id`, `price_range`.
+- `GET /yelp-reviews`: `query` = Yelp business URL or ID, `limit`, `sort` (`relevance_desc` default, `date_desc` for newest, set by `MARKET_DATA_YELP_REVIEW_SORT`), `cutoff`. Rows carry `review_id`, `review_rating`, `review_text`, `owner_replies` (list), `business_name`. The documented example has no review date.
+- `GET /tripadvisor-search`: `query` = keywords, `SearchType=e` (restaurants), `limit`. The documented response example is empty, so we keep every link in each row and take the first `Restaurant_Review-…html` link whose name matches.
+- `GET /tripadvisor-reviews`: `query` = Restaurant_Review URL, `limit`, `cutoff`, `language`. Rows carry `review_link` (used as the review ID), `review_date`, `review_rating`, `review_title`, `review_text`, `owner_response`, `author_title` (not stored).
+- Review endpoints return one row per review and no business rating or count; the listing's rating and count come from the search row when there was a search.
+- A review fetch that returns nothing still bills one review.
 - Check Yelp's and Tripadvisor's own terms on scraped content before showing it to owners.
 
 ## Firecrawl page links

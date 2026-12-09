@@ -2,9 +2,13 @@
 
 Finding the listing:
 - Yelp: a yelp.com/biz link already in the venue's saved Google results, else an Outscraper Yelp search.
-- Tripadvisor: a Restaurant_Review link already in the saved Google results, else one SerpAPI Google search
-  limited to tripadvisor.com (Outscraper has no Tripadvisor search).
+- Tripadvisor: a Restaurant_Review link already in the saved Google results, else an Outscraper Tripadvisor
+  restaurant search.
+- Either: the URL of an earlier listing for this venue, even an expired one, so a re-run never searches again.
 A listing that cannot be found is saved as not found, so the next run does not search again while it is fresh.
+If the review fetch fails after the listing was found, the URL is kept (already expired) so the next run only
+retries the reviews.
+Outscraper's review rows carry no business rating or count; those come from the search result when there was one.
 """
 import re
 from datetime import timedelta
@@ -15,8 +19,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.competitive_analysis.services.policies import require_provider_permission
-from apps.integrations.services.outscraper import fetch_platform_reviews, search_yelp
-from apps.integrations.services.serpapi import SerpApiService
+from apps.integrations.services.outscraper import fetch_platform_reviews, search_tripadvisor, search_yelp
 from apps.market_data.models import AcquisitionTask, PlatformListing, VenueReview
 from apps.market_data.services.outcomes import CostTally, Done
 
@@ -85,32 +88,50 @@ def _save_reviews(venue, platform, records):
     return created
 
 
+def _known_listing(venue, platform):
+    """(url, found_via, business) from an earlier found listing, even an expired one, or None."""
+    listing = PlatformListing.objects.filter(venue=venue, platform=platform, status=PlatformListing.Status.FOUND).exclude(url="").first()
+    if not listing:
+        return None
+    business = {"name": listing.listed_name, "rating": listing.rating, "review_count": listing.review_count, "ranking": listing.ranking_text, "raw": listing.raw}
+    return listing.url, listing.found_via, business
+
+
 def find_yelp_url(venue, tally):
+    """Return (url, found_via, note, business from the search or None)."""
     saved = _saved_link(venue, YELP_BIZ)
     if saved:
-        return saved, "saved search result", ""
+        return saved, "saved search result", "", None
     query = "https://www.yelp.com/search?" + urlencode({"find_desc": venue.name, "find_loc": venue.address or _place(venue)})
     results, log = search_yelp(query, limit=_setting("PLATFORM_REVIEW_LIMIT"))
     tally.add_log(log)
     best = max(results, key=lambda item: _name_score(item["name"], venue.name), default=None)
     if best and YELP_BIZ.match(best["url"]) and _name_score(best["name"], venue.name) >= NAME_MATCH:
-        return YELP_BIZ.match(best["url"]).group(0), "outscraper search", ""
+        return YELP_BIZ.match(best["url"]).group(0), "outscraper search", "", best
     names = ", ".join(item["name"] for item in results[:3]) or "no results"
-    return "", "outscraper search", f"No Yelp listing matched the name (closest: {names})."[:300]
+    return "", "outscraper search", f"No Yelp listing matched the name (closest: {names}).", None
+
+
+def _tripadvisor_name(result, url):
+    if result["name"]:
+        return result["name"]
+    slug = re.search(r"-Reviews-([^-]+)-", url)  # Restaurant_Review-g1-d2-Reviews-Cask_Cleaver-Mount_Vernon.html
+    return slug.group(1).replace("_", " ") if slug else ""
 
 
 def find_tripadvisor_url(venue, tally):
+    """Return (url, found_via, note, business from the search or None)."""
     saved = _saved_link(venue, TRIPADVISOR_RESTAURANT)
     if saved:
-        return saved, "saved search result", ""
-    require_provider_permission("serpapi", "allow_query")
-    results, log = SerpApiService().search(f'site:tripadvisor.com "{venue.name}" {_place(venue)}'.strip(), engine="google")
+        return saved, "saved search result", "", None
+    results, log = search_tripadvisor(f"{venue.name} {_place(venue)}".strip(), limit=_setting("PLATFORM_REVIEW_LIMIT"))
     tally.add_log(log)
-    for row in results:
-        match = TRIPADVISOR_RESTAURANT.match(row["link"] or "")
-        if match and _name_score(row["title"].split(",")[0].split(" - ")[0], venue.name) >= NAME_MATCH:
-            return match.group(0), "serpapi search", ""
-    return "", "serpapi search", "No Tripadvisor restaurant page found in Google results."
+    for result in results:
+        url = next((TRIPADVISOR_RESTAURANT.match(link).group(0) for link in [result["url"], *result["links"]] if TRIPADVISOR_RESTAURANT.match(link or "")), "")
+        if url and _name_score(_tripadvisor_name(result, url), venue.name) >= NAME_MATCH:
+            return url, "outscraper search", "", result
+    names = ", ".join(item["name"] for item in results[:3] if item["name"]) or "no restaurant results"
+    return "", "outscraper search", f"No Tripadvisor restaurant matched the name (closest: {names}).", None
 
 
 def _run_platform(task, platform, finder, sort=None):
@@ -121,20 +142,27 @@ def _run_platform(task, platform, finder, sort=None):
         return Done(Status.CACHED, f"Listing {label} on {listing.fetched_at:%b %d}; still fresh.")
     tally = CostTally()
     try:
-        url, found_via, note = finder(venue, tally)
+        known = _known_listing(venue, platform)
+        url, found_via, note, searched = (known[0], known[1], "", known[2]) if known else finder(venue, tally)
         if not url:
-            _save_listing(venue, platform, status=PlatformListing.Status.NOT_FOUND, found_via=found_via, note=note)
+            _save_listing(venue, platform, status=PlatformListing.Status.NOT_FOUND, found_via=found_via, note=note[:300])
             return Done(Status.SUCCEEDED, note)
-        business, records, log = fetch_platform_reviews(platform, url, limit=_setting("PLATFORM_REVIEW_LIMIT"), sort=sort, timeout=_setting("REVIEWS_TIMEOUT"))
+        try:
+            business, records, log = fetch_platform_reviews(platform, url, limit=_setting("PLATFORM_REVIEW_LIMIT"), sort=sort, timeout=_setting("REVIEWS_TIMEOUT"))
+        except Exception as exc:
+            kept = _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=searched,
+                                 note=f"Reviews not fetched yet: {exc}")
+            PlatformListing.objects.filter(pk=kept.pk).update(expires_at=timezone.now())  # retry the reviews next run, skip the search
+            raise
         tally.add_log(log)
     finally:
         tally.apply(task)
         task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
-    host = urlparse(url).netloc
-    _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=business,
-                  note="" if business else f"Reviews returned without business details ({host}).")
+    details = business or searched
+    _save_listing(venue, platform, status=PlatformListing.Status.FOUND, url=url, found_via=found_via, business=details,
+                  note="" if details else "No rating or review count returned.")
     created = _save_reviews(venue, platform, records)
-    return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new) from {host}.")
+    return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new) from {urlparse(url).netloc}.")
 
 
 def run_yelp(task):

@@ -1,13 +1,16 @@
 """Unit tests for social links, Yelp/Tripadvisor parsing and listing lookup, and regional findings."""
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
 from django.utils import timezone
 
+from apps.accounts.models import Organization
 from apps.integrations.services.outscraper import normalize_review, split_platform_payload
-from apps.market_data.models import SearchResult, SocialProfile, Venue, WebPage
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, PlatformListing, SearchResult, SocialProfile, Venue, VenueReview, WebPage
 from apps.market_data.services.outcomes import CostTally
-from apps.market_data.services.platforms import find_tripadvisor_url, find_yelp_url
+from apps.market_data.services.platforms import find_tripadvisor_url, find_yelp_url, run_tripadvisor, run_yelp
+from apps.restaurants.models import Restaurant
 from apps.market_data.services.regional import clean_finding
 from apps.market_data.services.social import collect_social_links, parse_profile, title_names_venue
 
@@ -56,6 +59,20 @@ class PlatformParsingTests(TestCase):
         businesses, reviews = split_platform_payload(flat)
         self.assertEqual((businesses, normalize_review(reviews[0])["rating"]), ([], 4.0))
 
+    def test_documented_yelp_and_tripadvisor_review_rows(self):
+        """Rows shaped like the examples in Outscraper's API docs (/yelp-reviews, /tripadvisor-reviews)."""
+        yelp = {"id": "x", "status": "Success", "data": [[{"query": "max-dales", "business_name": "Max Dale's", "review_rating": 4,
+                 "review_text": "Good", "review_photos": [], "review_tags": [], "owner_replies": [{"text": "Thanks!"}], "review_id": "mMzh"}]]}
+        businesses, reviews = split_platform_payload(yelp)
+        record = normalize_review(reviews[0])
+        self.assertEqual((businesses, record["review_id"], record["owner_response"]), ([], "mMzh", "Thanks!"))
+        link = "https://www.tripadvisor.com/ShowUserReviews-g1-d2-r945962867-Max_Dales.html"
+        tripadvisor = {"data": [[{"query": "q", "review_link": link, "review_date": "2024-04-09", "author_title": "BertysMum",
+                        "review_rating": 5, "review_title": "Great", "review_text": "Loved it", "owner_response": ""}]]}
+        record = normalize_review(split_platform_payload(tripadvisor)[1][0])
+        self.assertEqual((record["review_id"], record["source_url"], record["published_at"].year), (link, link, 2024))
+        self.assertNotIn("author_title", record["raw"])
+
 
 class ListingLookupTests(TestCase):
     def setUp(self):
@@ -66,16 +83,67 @@ class ListingLookupTests(TestCase):
                                          "https://www.tripadvisor.com/Restaurant_Review-g58-d1-Reviews-Cask_Cleaver-Mount_Vernon.html"], start=1):
             SearchResult.objects.create(venue=self.venue, query="q", engine="google", position=position, link=link, fetched_at=timezone.now())
         with patch("apps.market_data.services.platforms.search_yelp", side_effect=AssertionError), \
-                patch("apps.market_data.services.platforms.SerpApiService", side_effect=AssertionError):
+                patch("apps.market_data.services.platforms.search_tripadvisor", side_effect=AssertionError):
             self.assertEqual(find_yelp_url(self.venue, CostTally())[0], "https://www.yelp.com/biz/cask-and-cleaver-mount-vernon")
             self.assertTrue(find_tripadvisor_url(self.venue, CostTally())[0].endswith("Cask_Cleaver-Mount_Vernon.html"))
 
     def test_a_yelp_result_with_a_different_name_is_not_taken(self):
         other = [{"name": "Totally Different Diner", "url": "https://www.yelp.com/biz/diner", "rating": None, "review_count": None, "ranking": "", "address": "", "raw": {}}]
         with patch("apps.market_data.services.platforms.search_yelp", return_value=(other, None)):
-            url, via, note = find_yelp_url(self.venue, CostTally())
+            url, via, note, business = find_yelp_url(self.venue, CostTally())
         self.assertEqual(url, "")
         self.assertIn("Totally Different Diner", note)
+
+    def test_tripadvisor_search_takes_the_restaurant_review_link_whose_name_matches(self):
+        page = "https://www.tripadvisor.com/Restaurant_Review-g58-d9-Reviews-Cask_Cleaver_Steakhouse-Mount_Vernon_Washington.html"
+        results = [{"name": "", "url": "", "rating": 4.5, "review_count": 88, "ranking": "", "address": "", "raw": {},
+                    "links": ["https://media.tacdn.com/x.jpg", page + "?ref=1"]}]
+        with patch("apps.market_data.services.platforms.search_tripadvisor", return_value=(results, None)) as search:
+            url, via, note, business = find_tripadvisor_url(self.venue, CostTally())
+        self.assertEqual((url, via, business["review_count"]), (page, "outscraper search", 88))
+        self.assertEqual(search.call_args.args[0], "Cask & Cleaver Steakhouse Mount Vernon WA")
+
+
+class PlatformRunTests(TestCase):
+    """Re-runs spend nothing on a listing already found; a failed review fetch keeps the URL."""
+
+    def setUp(self):
+        self.venue = Venue.objects.create(google_place_id="p3", name="Max Dale's", city="Mount Vernon", region="WA")
+        organization = Organization.objects.create(name="Group", slug="group")
+        restaurant = Restaurant.objects.create(organization=organization, name="Max Dale's")
+        self.make_run = lambda: AcquisitionRun.objects.create(organization=organization, restaurant=restaurant, subject=self.venue)
+        policy = patch("apps.market_data.services.platforms.require_provider_permission", return_value=SimpleNamespace(retention_days=30))
+        policy.start()
+        self.addCleanup(policy.stop)
+
+    def task(self, kind):
+        return AcquisitionTask.objects.create(run=self.make_run(), kind=kind, venue=self.venue)  # one task per kind and venue per run
+
+    def test_failed_review_fetch_keeps_the_url_so_the_next_run_skips_the_search(self):
+        found = ([{"name": "Max Dale's", "url": "https://www.yelp.com/biz/max-dales-mount-vernon?osq=x", "rating": 4.2, "review_count": 300,
+                   "ranking": "", "address": "", "raw": {}}], None)
+        with patch("apps.market_data.services.platforms.search_yelp", return_value=found), \
+                patch("apps.market_data.services.platforms.fetch_platform_reviews", side_effect=RuntimeError("timed out")):
+            with self.assertRaises(RuntimeError):
+                run_yelp(self.task(AcquisitionTask.Kind.YELP))
+        listing = PlatformListing.objects.get(venue=self.venue, platform="yelp")
+        self.assertEqual((listing.url, float(listing.rating)), ("https://www.yelp.com/biz/max-dales-mount-vernon", 4.2))
+        review = {"review_id": "r1", "rating": 5, "text": "Great", "published_at": None, "owner_response": "", "source_url": "", "raw": {}}
+        with patch("apps.market_data.services.platforms.search_yelp", side_effect=AssertionError("searched again")), \
+                patch("apps.market_data.services.platforms.fetch_platform_reviews", return_value=(None, [review], None)):
+            outcome = run_yelp(self.task(AcquisitionTask.Kind.YELP))
+        self.assertEqual(outcome.status, "succeeded")
+        listing.refresh_from_db()
+        self.assertEqual((listing.review_count, listing.found_via), (300, "outscraper search"))
+        self.assertEqual(VenueReview.objects.filter(venue=self.venue, provider="yelp").count(), 1)
+        with patch("apps.market_data.services.platforms.fetch_platform_reviews", side_effect=AssertionError("fetched again")):
+            self.assertEqual(run_yelp(self.task(AcquisitionTask.Kind.YELP)).status, "cached")
+
+    def test_not_found_is_remembered(self):
+        with patch("apps.market_data.services.platforms.search_tripadvisor", return_value=([], None)):
+            run_tripadvisor(self.task(AcquisitionTask.Kind.TRIPADVISOR))
+        with patch("apps.market_data.services.platforms.search_tripadvisor", side_effect=AssertionError("searched again")):
+            self.assertEqual(run_tripadvisor(self.task(AcquisitionTask.Kind.TRIPADVISOR)).status, "cached")
 
 
 class RegionalFindingTests(TestCase):
