@@ -120,6 +120,47 @@ class OwnerPageTests(OwnerReviewTests):
         self.assertEqual(run.status, AcquisitionRun.Status.COMPLETE)
         self.assertNotContains(self.client.get("/app/competitive-analysis/"), "Check your competitors")
 
+    def test_confirm_ignores_bad_ids_and_runs_only_once(self):
+        self.buy()
+        with self.patches():
+            self.client.post("/app/competitive-analysis/start/")
+            dispatch.drain_inline()
+            run = AcquisitionRun.objects.get()
+            first = review_candidates(run)[0][0]
+            response = self.client.post("/app/competitive-analysis/confirm/", {"keep": ["abc", "", str(first.pk), "999999"]})
+            self.assertEqual(response.status_code, 302)
+            run.refresh_from_db()
+            self.assertIsNotNone(run.confirmed_at)
+            lanes = run.tasks.count()
+            # A second confirm after review is over is refused and adds nothing.
+            self.assertEqual(self.client.post("/app/competitive-analysis/confirm/", {"keep": [str(first.pk)]}).status_code, 404)
+            self.assertEqual(run.tasks.count(), lanes)
+        self.assertTrue(CompetitorChoice.objects.filter(restaurant=self.restaurant, choice=CompetitorChoice.Choice.EXCLUDE).exists())
+        self.assertFalse(CompetitorChoice.objects.filter(restaurant=self.restaurant, venue=first).exists())
+
+    def test_add_and_confirm_need_a_run_in_review(self):
+        self.assertEqual(self.client.post("/app/competitive-analysis/add/", {"place_id": "place-shown-12345"}).status_code, 404)
+        self.assertEqual(self.client.post("/app/competitive-analysis/confirm/", {"keep": ["1"]}).status_code, 404)
+        self.assertEqual(self.client.get("/app/competitive-analysis/status/").json()["phase"], "done")
+
+    def test_overview_says_in_progress_while_the_owner_run_is_open(self):
+        self.buy()
+        with self.patches():
+            self.client.post("/app/competitive-analysis/start/")
+            dispatch.drain_inline()
+        overview = self.client.get("/app/")
+        self.assertContains(overview, "In progress")
+        self.assertContains(overview, "Watch progress")
+
+    def test_signed_out_visitors_are_sent_to_login(self):
+        self.client.logout()
+        for url in ("/app/competitive-analysis/", "/app/competitive-analysis/status/"):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("login", response["Location"])
+        self.assertEqual(self.client.post("/app/competitive-analysis/start/").status_code, 302)
+        self.assertFalse(AcquisitionRun.objects.exists())
+
     def test_buying_at_onboarding_lands_on_the_page_with_the_run_started(self):
         with self.patches():
             response = self.client.post("/app/onboarding/tools/", {"tools": ["competitive"]})

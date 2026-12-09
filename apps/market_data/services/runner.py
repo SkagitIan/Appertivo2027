@@ -131,7 +131,7 @@ def confirm_competitors(run, keep_venue_ids, *, user=None):
     if not run.awaiting_review:
         return 0
     candidates = review_candidates(run)
-    keep = {int(pk) for pk in keep_venue_ids}
+    keep = {int(pk) for pk in keep_venue_ids if str(pk).isdigit()}
     kept = 0
     with transaction.atomic():
         for rank, (venue, _) in enumerate(candidates, 1):
