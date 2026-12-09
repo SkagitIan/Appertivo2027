@@ -225,28 +225,12 @@ class OnboardingTests(TestCase):
         self.assertEqual(data["results"], [{"place_id": PLACE_ID, "name": "Casa Maria", "address": "12 Main St, Mount Vernon, WA"}])
         self.assertEqual(data["attribution"], "Google Maps")
 
-    @override_settings(ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION=1)
-    def test_autocomplete_is_capped_per_session(self):
-        self.search()
-        response, post = self.search()
-        self.assertEqual(response.status_code, 429)
-        post.assert_not_called()
-
     def test_provider_failure_gives_generic_error(self):
         import requests
         with mock.patch("apps.integrations.services.places.requests.post", side_effect=requests.ConnectionError("secret detail")):
             response = self.client.get("/app/onboarding/places/autocomplete/?q=casa")
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("secret", response.content.decode())
-
-    @override_settings(APPERTIVO_INTERNAL_TOOL_MODE=False, PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD="")
-    def test_missing_cost_estimate_is_logged_with_reason(self):
-        with mock.patch("apps.integrations.services.places.requests.post") as post, \
-                self.assertLogs("apps.workspace.onboarding", level="WARNING") as logs:
-            response = self.client.get("/app/onboarding/places/autocomplete/?q=casa")
-        self.assertEqual(response.status_code, 503)
-        post.assert_not_called()
-        self.assertIn("cost estimate", logs.output[0])
 
     def test_confirm_only_accepts_places_that_were_suggested(self):
         response = self.client.post("/app/onboarding/places/confirm/", json.dumps({"place_id": "ChIJnotsuggested1"}), content_type="application/json")

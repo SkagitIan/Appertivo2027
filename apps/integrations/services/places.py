@@ -131,11 +131,6 @@ class GooglePlacesService:
         query = query.strip()
         if len(query) < 3:
             return []
-        from datetime import datetime, time
-        since = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
-        daily_count = IntegrationRequest.objects.filter(provider="google_places", operation="autocomplete", started_at__gte=since).count()
-        if daily_count >= settings.PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY:
-            raise IntegrationNotConfigured("Daily Google Places autocomplete request limit reached.")
         request_id = str(uuid.uuid4())
         rule = EnrichmentRule.objects.filter(provider="google_places", operation="autocomplete").first()
         if rule and not rule.enabled:
@@ -145,8 +140,6 @@ class GooglePlacesService:
             cost = rule.estimated_cost_usd if rule else (Decimal(settings.PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD) if settings.PLACES_AUTOCOMPLETE_ESTIMATED_COST_USD else None)
         except InvalidOperation:
             cost = None
-        if cost is None and not settings.APPERTIVO_INTERNAL_TOOL_MODE:
-            raise IntegrationNotConfigured("Configure an autocomplete cost estimate before searching Google Places.")
         log = IntegrationRequest.objects.create(provider="google_places", operation="autocomplete", request_id=request_id, fields_requested=fields.split(","), request_metadata={"query_length": len(query)}, estimated_cost_usd=cost)
         # Keep the first-pass selector request identical to Google's minimal
         # working request. Candidate filtering happens after selection.

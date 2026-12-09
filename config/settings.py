@@ -135,7 +135,6 @@ PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,
 # lookups of the same place_id never trigger another paid call. Cache expiry is capped at retention expiry.
 PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", str(30 * 24 * 3600)))
 # Autocomplete requests allowed per onboarding session (bounds cost from one visitor).
-ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION = int(os.getenv("ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION", "25"))
 PLACES_ESTIMATED_COST_USD = os.getenv("PLACES_ESTIMATED_COST_USD", "")
 PLACES_DETAILS_ESTIMATED_COST_USD = os.getenv("PLACES_DETAILS_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
 PLACES_TEXT_SEARCH_ESTIMATED_COST_USD = os.getenv("PLACES_TEXT_SEARCH_ESTIMATED_COST_USD", PLACES_ESTIMATED_COST_USD)
@@ -154,7 +153,6 @@ RESEARCH_MAX_DISCOVERY_DISTANCE_METERS = int(os.getenv("RESEARCH_MAX_DISCOVERY_D
 RESEARCH_MAX_REVIEWS = int(os.getenv("RESEARCH_MAX_REVIEWS", "100"))
 RESEARCH_MAX_RETRIES = int(os.getenv("RESEARCH_MAX_RETRIES", "2"))
 RESEARCH_MAX_WEB_RESEARCH_OPERATIONS = int(os.getenv("RESEARCH_MAX_WEB_RESEARCH_OPERATIONS", "9"))
-PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY = int(os.getenv("PLACES_MAX_AUTOCOMPLETE_REQUESTS_PER_DAY", "30"))
 
 # Market data acquisition pipeline (apps/market_data). All limits and windows are configurable.
 def _env_decimal_text(name):

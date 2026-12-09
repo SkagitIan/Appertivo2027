@@ -32,7 +32,6 @@ logger = logging.getLogger(__name__)
 PLACE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{10,255}$")
 MAX_REMEMBERED_SUGGESTIONS = 60
 SEARCH_UNAVAILABLE = "Search isn't available right now. You can enter your restaurant manually."
-SEARCH_LIMIT = "You've reached the search limit for now. Please enter your restaurant manually."
 
 
 def _session_token(request):
@@ -40,7 +39,7 @@ def _session_token(request):
 
 
 def _clear_search_session(request):
-    for key in ("places_session_token", "places_suggestions", "places_ac_count"):
+    for key in ("places_session_token", "places_suggestions"):
         request.session.pop(key, None)
 
 
@@ -84,10 +83,6 @@ def autocomplete(request):
     attribution = places_attribution()
     if len(query) < 3:
         return JsonResponse({"results": [], "attribution": attribution})
-    count = request.session.get("places_ac_count", 0)
-    if count >= settings.ONBOARDING_MAX_AUTOCOMPLETE_PER_SESSION:
-        return JsonResponse({"error": SEARCH_LIMIT}, status=429)
-    request.session["places_ac_count"] = count + 1
     try:
         suggestions = GooglePlacesService().autocomplete(query, session_token=_session_token(request))
     except (IntegrationNotConfigured, DataPolicyBlocked, requests.RequestException, ValueError) as error:
