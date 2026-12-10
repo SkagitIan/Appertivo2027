@@ -93,7 +93,7 @@ class AIGateway:
                 record.status = AIRequest.Status.SUCCEEDED
                 record.input_tokens, record.output_tokens = input_tokens, output_tokens
                 record.total_tokens = (input_tokens or 0) + (output_tokens or 0) if input_tokens is not None or output_tokens is not None else None
-                record.estimated_cost_usd = self._estimate_cost(provider, input_tokens, output_tokens, db_config, tool_calls=metadata.get("web_search_calls", 0))
+                record.estimated_cost_usd = self._estimate_cost(provider, input_tokens, output_tokens, db_config, tool_calls=metadata.get("web_search_calls", 0), model=model)
                 record.duration_ms = int((time.monotonic() - started) * 1000)
                 record.completed_at = timezone.now()
                 record.save()
@@ -168,8 +168,10 @@ class AIGateway:
             return exc.response.status_code in {408, 409, 429} or exc.response.status_code >= 500
         return False
 
-    def _estimate_cost(self, provider, input_tokens, output_tokens, db_config, tool_calls=0):
-        prices = db_config.pricing_per_million_tokens if db_config and db_config.pricing_per_million_tokens else settings.AI_COST_PER_MILLION_TOKENS.get(provider, {})
+    def _estimate_cost(self, provider, input_tokens, output_tokens, db_config, tool_calls=0, model=None):
+        prices = settings.AI_COST_PER_MILLION_TOKENS_BY_MODEL.get(model)  # a rate for this exact model is the most specific
+        if not prices:
+            prices = db_config.pricing_per_million_tokens if db_config and db_config.pricing_per_million_tokens else settings.AI_COST_PER_MILLION_TOKENS.get(provider, {})
         try:
             in_rate, out_rate = Decimal(str(prices.get("input", ""))), Decimal(str(prices.get("output", "")))
             if input_tokens is None or output_tokens is None:
@@ -277,7 +279,7 @@ class AIGateway:
         input_tokens, output_tokens, text, output, provider_id, metadata = self._parse_openai(data, response_schema)
         record.input_tokens, record.output_tokens = input_tokens, output_tokens
         record.total_tokens = (input_tokens or 0) + (output_tokens or 0) if input_tokens is not None or output_tokens is not None else None
-        record.estimated_cost_usd = self._estimate_cost(record.provider, input_tokens, output_tokens, db_config, tool_calls=metadata.get("web_search_calls", 0))
+        record.estimated_cost_usd = self._estimate_cost(record.provider, input_tokens, output_tokens, db_config, tool_calls=metadata.get("web_search_calls", 0), model=record.model)
         record.duration_ms = int((timezone.now() - record.created_at).total_seconds() * 1000)
         record.completed_at = timezone.now()
         if status != "completed":

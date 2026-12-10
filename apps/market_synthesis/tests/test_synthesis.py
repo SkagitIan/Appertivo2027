@@ -147,3 +147,38 @@ class CommandTests(World):
         gw.assert_not_called()
         self.assertIn("planned AI calls: 1", out.getvalue())
         self.assertEqual(SynthesisRun.objects.count(), 0)
+
+
+class CategoryTests(World):
+    def setUp(self):
+        super().setUp()
+        self.pack = build_pack(self.subject, [self.rival])
+        self.rid = next(k for k, v in self.pack["index"].items() if k.startswith("R") and v["venue"] == self.subject.pk)
+
+    def out(self, **cat):
+        base = {"category": "Service", "verdict": "mixed", "summary": "Mixed.", "good": [{"point": "Friendly staff.", "evidence_ids": [self.rid]}], "bad": [], "versus_competitors": [], "evidence_is_thin": True}
+        return {"category_reports": [{**base, **cat}]}
+
+    def test_valid_points_are_kept_and_bad_ones_dropped_with_reason(self):
+        from apps.market_synthesis.services.validate import validate_categories
+        cats, dropped = validate_categories(self.out(bad=[{"point": "Waits of 90 minutes.", "evidence_ids": [self.rid]}, {"point": "No cite.", "evidence_ids": ["R999999"]}]), self.pack)
+        self.assertEqual([p["point"] for p in cats[0]["good"]], ["Friendly staff."])
+        self.assertEqual(cats[0]["bad"], [])
+        self.assertEqual(len(dropped), 2)  # the invented 90 and the unknown id
+        self.assertIn("Service / bad", dropped[0]["reason"])
+
+    def test_summary_with_unsupported_number_is_blanked(self):
+        from apps.market_synthesis.services.validate import validate_categories
+        cats, dropped = validate_categories(self.out(summary="Scores 87% overall."), self.pack)
+        self.assertEqual(cats[0]["summary"], "")
+        self.assertIn("summary", dropped[0]["reason"])
+
+    def test_category_without_any_valid_point_is_not_shown_unless_not_enough_data(self):
+        from apps.market_synthesis.services.validate import validate_categories
+        self.assertEqual(validate_categories(self.out(good=[]), self.pack)[0], [])
+        self.assertEqual(len(validate_categories(self.out(good=[], verdict="not_enough_data"), self.pack)[0]), 1)
+
+    def test_runner_saves_categories(self):
+        run = runner.create_run(self.subject, [self.rival])
+        runner.run_synthesis(run, caller=lambda prompt, r: (self.out() | {"findings": [], "numbers_needed": [], "data_gaps": []}, {}))
+        self.assertEqual(run.categories[0]["category"], "Service")

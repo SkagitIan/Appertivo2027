@@ -30,3 +30,13 @@ class GatewayHttpTests(SimpleTestCase):
         result = AIGateway()._call("gemini", "configured-model", {"api_key": "test", "base_url": "https://gemini.example/v1beta", "timeout": 10}, "prompt", "system", schema, 100)
         self.assertEqual(result[:5], (8, 3, '{"ok": true}', {"ok": True}, "gemini-response"))
         self.assertIn("systemInstruction", post.call_args.kwargs["json"])
+
+
+class ModelPricingTests(SimpleTestCase):
+    def test_model_specific_rate_is_used_for_cost(self):
+        from decimal import Decimal
+        from apps.ai_engine.services.gateway import AIGateway
+
+        cost = AIGateway()._estimate_cost("openai", 1_000_000, 1_000_000, None, model="gpt-6-luna")
+        self.assertEqual(cost, Decimal("0.6"))  # $0.10 in + $0.50 out per million tokens
+        self.assertIsNone(AIGateway()._estimate_cost("openai", 1000, 1000, None, model="some-other-model"))

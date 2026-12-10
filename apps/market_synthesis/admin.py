@@ -11,9 +11,9 @@ class SynthesisRunAdmin(admin.ModelAdmin):
     list_display = ("subject", "status", "model", "estimated_input_tokens", "ai_calls", "kept", "dropped_count", "created_at")
     list_filter = ("status",)
     readonly_fields = ("id", "subject", "status", "provider", "model", "prompt_version", "pack_hash", "pack_sections", "estimated_input_tokens", "ai_calls", "cached_from", "usage",
-                       "notes", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
+                       "notes", "category_view", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
     fields = readonly_fields
-    exclude = ("raw_output", "pack_text", "findings", "dropped")
+    exclude = ("raw_output", "pack_text", "findings", "dropped", "categories")
 
     def has_add_permission(self, request):
         return False
@@ -26,7 +26,16 @@ class SynthesisRunAdmin(admin.ModelAdmin):
     def dropped_count(self, obj):
         return len(obj.dropped)
 
-    @admin.display(description="Findings (checked against the pack)")
+    @admin.display(description="By category (checked against the pack)")
+    def category_view(self, obj):
+        def points(items):
+            return format_html_join("", "<li>{} <small>[{}]</small></li>", ((p["point"], ", ".join(p["evidence_ids"])) for p in items)) if items else format_html("<li><i>none</i></li>")
+
+        return format_html_join("", "<div style='margin:0 0 18px'><b style='font-size:1.05em'>{}</b> &nbsp;<small>{}{}</small><br>{}<br><b>Good</b><ul>{}</ul><b>Bad</b><ul>{}</ul><b>Versus competitors</b><ul>{}</ul></div>",
+            ((c["category"], str(c["verdict"]).replace("_", " "), " · thin evidence" if c.get("evidence_is_thin") else "", c["summary"], points(c["good"]), points(c["bad"]), points(c["versus_competitors"]))
+             for c in obj.categories)) or "-"
+
+    @admin.display(description="Priority findings (checked against the pack)")
     def result(self, obj):
         return format_html_join("", "<div style='margin:0 0 14px'><b>{}</b><br>{}<br><i>Why it matters:</i> {}<br><i>Test (hypothesis):</i> {}<br><small>Evidence: {} · Confidence: {} ({})<br>Numbers: {}</small></div>",
             ((f["title"], f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],

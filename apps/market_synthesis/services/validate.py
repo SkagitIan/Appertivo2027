@@ -15,6 +15,51 @@ def _close(value, allowed):
     return any(abs(value - a) <= max(0.051, a * 0.001) for a in allowed)
 
 
+def _problems(text, ids, pack, section_numbers):
+    """Reasons a piece of text is not backed by its cited rows; [] when it is."""
+    index, reasons = pack["index"], []
+    if not ids:
+        reasons.append("no evidence id exists in the pack")
+    if UNSUPPORTED_WORDS.search(text):
+        reasons.append("claims sales, revenue, profit or a guarantee")
+    cited_numbers = set().union(*(index[i]["numbers"] for i in ids)) if ids else set()
+    cited_venues = {index[i]["venue"] for i in ids if index[i]["venue"] is not None}
+    allowed = section_numbers | cited_numbers | {float(c) for c in range(0, len(ids) + len(cited_venues) + 1)}  # counts: "6 of the cited reviews"
+    stray = sorted(n for n in _floats(text) if not _close(n, allowed))
+    if stray:
+        reasons.append(f"numbers not in the pack or the cited rows: {stray}")
+    return reasons, allowed
+
+
+def _known(ids, pack):
+    return [i for i in dict.fromkeys(str(x).strip() for x in ids or []) if i in pack["index"]]
+
+
+def validate_categories(output, pack):
+    """Return (categories, dropped): every point must cite ids from the pack and use only supported numbers."""
+    section_numbers, kept, dropped = _floats(pack["numbers_text"]), [], []
+    for cat in output.get("category_reports") or []:
+        out = {k: cat.get(k) for k in ("category", "verdict", "summary", "evidence_is_thin")}
+        for group in ("good", "bad", "versus_competitors"):
+            out[group] = []
+            for item in cat.get(group) or []:
+                ids = _known(item.get("evidence_ids"), pack)
+                reasons, _ = _problems(str(item.get("point", "")), ids, pack, section_numbers)
+                if reasons:
+                    dropped.append({"reason": f"[{cat.get('category')} / {group}] " + "; ".join(reasons), "finding": {"title": str(item.get("point", ""))[:120]}})
+                else:
+                    out[group].append({"point": item["point"], "evidence_ids": ids})
+        # The summary has no ids of its own: it may only use numbers the pack or the kept points support.
+        pool = {i for g in ("good", "bad", "versus_competitors") for p in out[g] for i in p["evidence_ids"]}
+        reasons, _ = _problems(str(out["summary"]), sorted(pool), pack, section_numbers) if pool else ([], None)
+        if reasons:
+            dropped.append({"reason": f"[{cat.get('category')} / summary] " + "; ".join(reasons), "finding": {"title": str(out["summary"])[:120]}})
+            out["summary"] = ""
+        if any(out[g] for g in ("good", "bad", "versus_competitors")) or out["verdict"] == "not_enough_data":
+            kept.append(out)
+    return kept, dropped
+
+
 def validate_findings(output, pack):
     """Return (findings, dropped). Each kept finding has only ids from the pack and only numbers the pack supports."""
     index, section_numbers = pack["index"], _floats(pack["numbers_text"])

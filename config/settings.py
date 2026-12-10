@@ -122,6 +122,8 @@ AI_COST_PER_MILLION_TOKENS = {
     "openai": {"input": os.getenv("OPENAI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("OPENAI_OUTPUT_COST_PER_MILLION", "")},
     "gemini": {"input": os.getenv("GEMINI_INPUT_COST_PER_MILLION", ""), "output": os.getenv("GEMINI_OUTPUT_COST_PER_MILLION", "")},
 }
+# Rates for a specific model win over the provider-level rates above. gpt-6-luna: $0.10 input / $0.50 output per million tokens (product owner, 2026-12-10).
+AI_COST_PER_MILLION_TOKENS_BY_MODEL = {"gpt-6-luna": {"input": "0.1", "output": "0.5"}}
 # OpenAI web search tool calls carry a per-call fee on top of tokens. Blank means "unknown".
 OPENAI_WEB_SEARCH_COST_PER_CALL_USD = os.getenv("OPENAI_WEB_SEARCH_COST_PER_CALL_USD", "")
 PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
