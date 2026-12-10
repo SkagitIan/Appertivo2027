@@ -5,7 +5,7 @@
   python scripts/ops.py synthesis <id>
   python scripts/ops.py sql "select status, count(*) from market_data_acquisitiontask group by 1"
 
-Presets: runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>. Credentials are read from the environment
+Presets: runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain). Credentials are read from the environment
 (or ~/.ops_env as KEY=VALUE lines) and never printed."""
 import json
 import os
@@ -28,7 +28,9 @@ def main(argv):
     load_env()
     if not argv:
         sys.exit(__doc__)
-    if argv[0] == "sql":
+    if argv[0] == "resume":
+        body = {"action": "resume_report_chain", "run_id": argv[1]}
+    elif argv[0] == "sql":
         body = {"sql": argv[1]}
     else:
         body = {"preset": argv[0], "args": {PRESET_ARG[argv[0]]: argv[1]} if argv[0] in PRESET_ARG else {}}

@@ -38,3 +38,7 @@ class EndpointTests(TestCase):
         self.assertEqual(self.post({"preset": "syntheses"}).json()["result"], [])
         self.assertEqual(self.post({"preset": "ai_calls"}).json()["result"], [])
         self.assertEqual(self.post({"sql": "drop table x"}).status_code, 400)
+
+    @override_settings(OPS_TOKEN="secret")
+    def test_resume_rejects_unknown_run(self):
+        self.assertEqual(self.post({"action": "resume_report_chain", "run_id": 99999}).status_code, 400)

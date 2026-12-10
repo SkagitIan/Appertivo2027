@@ -7,7 +7,21 @@ from django.http import Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from apps.market_data.models import AcquisitionRun
+from apps.market_data.services.runner import queue_report_chain
+
 from . import guard, presets
+
+INTERRUPTED = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
+
+
+def resume_report_chain(run_id):
+    """The only write the console allows: re-queue an interrupted owner run's chain (same as the admin action; the chain keeps its caps)."""
+    run = AcquisitionRun.objects.get(pk=run_id, owner_review=True)
+    if run.report_stage not in INTERRUPTED:
+        return {"queued": False, "reason": f"stage is '{run.report_stage}', not interrupted"}
+    queue_report_chain(run)
+    return {"queued": True, "run": run.pk, "stage": run.report_stage}
 
 
 @csrf_exempt
@@ -21,6 +35,8 @@ def query(request):
         raise Http404
     try:
         body = json.loads(request.body or b"{}")
+        if body.get("action") == "resume_report_chain":
+            return JsonResponse({"result": resume_report_chain(body.get("run_id"))})
         if "preset" in body:
             fn = presets.PRESETS.get(body["preset"])
             if fn is None:
