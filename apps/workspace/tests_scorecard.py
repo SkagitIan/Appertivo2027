@@ -67,6 +67,9 @@ class BuildTests(TestCase):
         self.assertEqual(scorecard._board_conclusion(board),
                          "Your steaks are priced under rivals (typically 18% less), but cheesecake sits 30%+ above.")
         self.assertEqual(scorecard._board_conclusion([row("Soup", "Starters", 0.02)]), "Your prices sit in line with rivals across the menu.")
+        # Dishes in different courses, mostly cheaper than rivals: say so instead of "in line"
+        spread = [row("Burger", "Mains", -0.24), row("Wings", "Apps", -0.3), row("Rings", "Sides", -0.2)]
+        self.assertIn("typically 24% cheaper", scorecard._board_conclusion(spread))
 
     def test_review_figures_window_cap_and_momentum(self):
         reviews = [(5, 1, "great server", True), (4, 10, "", True), (5, 20, "", False), (1, 200, "old", False)]
@@ -276,3 +279,13 @@ class CompetitivePageTests(TestCase):
         overview = self.client.get("/app/")
         self.assertNotContains(overview, "New report")
         self.assertContains(overview, "Open your report")
+
+
+class SmallSampleTests(TestCase):
+    def test_talk_headline_refuses_to_compare_topics_on_too_few_reviews(self):
+        mine = [{"text": "great cocktails", "rating": 5}, {"text": "good drinks", "rating": 4}]
+        theirs = [{"text": "friendly server", "rating": 5} for _ in range(10)]
+        talk = scorecard._talk({"window_reviews": mine}, [{"window_reviews": theirs}])
+        self.assertIn("only 2 reviews", talk["punch"])
+        self.assertIn("too few to compare", talk["punch"])
+        self.assertIn("service", talk["punch"])

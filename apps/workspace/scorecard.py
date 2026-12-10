@@ -458,6 +458,10 @@ def _board_conclusion(board):
         floor = min(round(r["gap_value"] * 100) for r in marked_up) // 10 * 10
         parts.append(f"{join([r['label'].lower() for r in marked_up])} {'sits' if len(marked_up) == 1 else 'sit'} {floor}%+ above")
     if not parts:
+        gaps = [row["gap_value"] for row in board]
+        middle = median(gaps)
+        if abs(middle) > 0.1:
+            return f"Across the {len(gaps)} dishes you share with rivals, you're typically {round(abs(middle) * 100)}% {'cheaper' if middle < 0 else 'pricier'}."
         return "Your prices sit in line with rivals across the menu."
     sentence = parts[0] + ("" if len(parts) == 1 else ", but " + " and ".join(parts[1:]) if parts[0].startswith("Your") else "; ".join(parts[1:]))
     return sentence[0].upper() + sentence[1:] + "."
@@ -475,6 +479,9 @@ THEMES = [
     ("Waits", r"\bwait(ed|ing)?\b|\bslow\b|took forever|reservation|\bbusy\b"),
     ("Occasions", r"birthday|anniversary|celebrat|date night|graduation|special occasion"),
 ]
+
+
+MIN_REVIEWS_TO_COMPARE = 5  # fewer recent reviews than this is an anecdote, not a comparison
 
 
 def _talk(me, rivals):
@@ -497,7 +504,11 @@ def _talk(me, rivals):
                      + " · rivals " + (f"{sum(ts) / len(ts):.1f}★" if ts else "—"),
         })
     widest = max(rows, key=lambda r: abs(r["diff"]))
-    if widest["diff"] > 0:
+    if len(mine) < MIN_REVIEWS_TO_COMPARE:
+        top = max(rows, key=lambda r: r["them_share"])
+        punch = (f"You have only {len(mine)} review{'s' if len(mine) != 1 else ''} from the last 90 days, too few to compare topics. "
+                 f"Rivals' guests mention {top['theme'].lower()} most ({top['them']}).")
+    elif widest["diff"] > 0:
         punch = f"Rivals' guests bring up {widest['theme'].lower()} more often than yours."
     else:
         punch = f"Your guests bring up {widest['theme'].lower()} more often than rivals' guests do."

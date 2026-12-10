@@ -19,10 +19,10 @@ class TaskInline(admin.TabularInline):
 
 @admin.register(AcquisitionRun)
 class AcquisitionRunAdmin(admin.ModelAdmin):
-    list_display = ("pk", "subject", "organization", "kind", "owner_review", "status", "known_cost", "started_at", "finished_at")
+    list_display = ("pk", "subject", "organization", "kind", "owner_review", "status", "report_stage", "known_cost", "started_at", "finished_at")
     list_filter = ("status", "kind", "owner_review")
     search_fields = ("subject__name", "restaurant__name")
-    readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "kind", "owner_review", "confirmed_at", "notified_at", "started_at", "finished_at", "status_link")
+    readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "kind", "owner_review", "confirmed_at", "notified_at", "list_ready_notified_at", "list_reminded_at", "report_stage", "report_note", "started_at", "finished_at", "status_link")
     inlines = (TaskInline,)
 
     @admin.display(description="Known cost (USD)")
