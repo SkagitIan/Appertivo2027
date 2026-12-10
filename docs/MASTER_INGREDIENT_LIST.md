@@ -42,8 +42,8 @@ Same as review analysis: a per-run AI call cap checked before calls, a dry run, 
 
 ## Build order
 1. Models, seed vocabulary, alias matcher, `analyze_menus` (done).
-2. AI resolution call for the unresolved remainder, cap, dry run.
-3. Per-venue and market numbers, including price.
-4. `dish_ingredients` read function and an ingredient section in review analysis.
-5. Regional layer.
+2. AI resolution call for the unresolved remainder, cap, dry run (done).
+3. Per-venue and market numbers, including price (done).
+4. `dish_ingredients` read function and an ingredient section in review analysis (done).
+5. Regional layer (done; local interests vs. reviews is not built).
 6. Staff admin page.

@@ -8,6 +8,7 @@ import json
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.market_data.models import CompetitorSet, Venue
+from apps.menu_analysis.services.regional import regional_numbers
 from apps.menu_analysis.services.numbers import market_numbers, venue_numbers
 
 
@@ -36,4 +37,5 @@ class Command(BaseCommand):
         else:
             rivals = list(Venue.objects.filter(google_place_id__in=competitor)) if competitor else self.set_competitors(subject)
             result = market_numbers(subject, rivals)
+            result["regional"] = regional_numbers(subject, rivals)
         self.stdout.write(json.dumps(result, indent=2, default=str))

@@ -80,6 +80,20 @@ def _note(run, text):
     run.notes = (run.notes or []) + [text[:NOTE_LIMIT]]
 
 
+def _add_ingredient_section(run):
+    """Code-only ingredient view; a failure here is a note, never a failed run."""
+    from apps.review_analysis.services.ingredients import build_ingredient_section
+
+    report = MarketReport.objects.filter(run=run).first()
+    if report is None:
+        return
+    try:
+        report.ingredient_section = build_ingredient_section(run)
+        report.save(update_fields=["ingredient_section", "updated_at"])
+    except Exception as exc:
+        _note(run, f"Ingredient section failed ({type(exc).__name__}: {exc})")
+
+
 def run_review_analysis(run, *, extractor=None, market_extractor=None):
     """Execute the analysis. Failures in one venue or in the comparison are recorded as notes, not raised."""
     plan = plan_run(run)
@@ -110,6 +124,7 @@ def run_review_analysis(run, *, extractor=None, market_extractor=None):
         _note(run, f"Market comparison not built: {exc}")
     except Exception as exc:
         _note(run, f"Market comparison failed ({type(exc).__name__}: {exc})")
+    _add_ingredient_section(run)
     analyzed_subject = ReviewExtraction.objects.filter(run=run, review__venue=run.subject).exists()
     has_report = MarketReport.objects.filter(run=run).exists()
     if not analyzed_subject and not has_report:

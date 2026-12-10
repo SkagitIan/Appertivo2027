@@ -1,0 +1,43 @@
+"""The small public surface other apps use to read menu analysis. Nothing else here is imported across apps."""
+from apps.menu_analysis.models import DishIngredient, Ingredient
+from apps.menu_analysis.services import resolve
+from apps.menu_analysis.services.matcher import find_matches, normalize
+
+
+def _rolled_up(ingredient, by_pk):
+    names = []
+    while ingredient is not None:
+        names.append(ingredient.name)
+        ingredient = by_pk.get(ingredient.parent_id)
+    return names
+
+
+def dish_ingredients(venue):
+    """{normalized dish name: sorted ingredient names} for the venue's newest menu.
+
+    Parents are included (dungeness crab also gives crab). Inferred links (model guesses) are left out.
+    """
+    menu = resolve.latest_venue_menu(venue)
+    if menu is None:
+        return {}
+    by_pk = {i.pk: i for i in Ingredient.objects.all()}
+    out = {}
+    links = DishIngredient.objects.filter(venue_item__menu=menu).exclude(provenance="inferred").select_related("venue_item")
+    for link in links:
+        names = out.setdefault(normalize(link.venue_item.name), set())
+        names.update(_rolled_up(by_pk[link.ingredient_id], by_pk))
+    return {key: sorted(value) for key, value in out.items()}
+
+
+def ingredient_finder():
+    """Return a function text -> sorted ingredient names (parents included), for dish or request wording."""
+    vocab = resolve.load_lookup()
+    by_pk = {i.pk: i for i in Ingredient.objects.all()}
+
+    def find(text):
+        names = set()
+        for ingredient in find_matches(text, vocab.lookup):
+            names.update(_rolled_up(ingredient, by_pk))
+        return sorted(names)
+
+    return find
