@@ -239,5 +239,42 @@ def get_request_result(request_id, *, api_key=None, timeout=None):
     if status == "pending":
         return None
     if status == "failure":
+        from apps.integrations.services.provider_errors import update_log
+
+        update_log("outscraper", "reviews", "outscraper_request_id", str(request_id), "failed", error="Outscraper finished the request with failure.")
         raise ProviderError("outscraper request finished with failure.", provider="outscraper", retryable=True)
+    _record_result(request_id, payload)
     return payload
+
+
+def slim_reviews_payload(payload):
+    """What we keep of a finished reviews response: place facts and each review's text, rating, date and owner reply. No author names, links or photos."""
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    groups = []
+    for group in (data if isinstance(data, list) else [data]):
+        if isinstance(group, list):
+            group = {"reviews_data": group}
+        if not isinstance(group, dict):
+            continue
+        reviews = group.get("reviews_data") or []
+        groups.append({
+            "place": {k: group.get(k) for k in ("name", "google_id", "rating", "reviews", "business_status", "type") if k in group},
+            "reviews": [{k: r.get(k) for k in ("review_id", "review_datetime_utc", "review_rating", "review_text", "review_likes", "owner_answer", "owner_answer_timestamp_datetime_utc") if k in r}
+                        for r in reviews[:500] if isinstance(r, dict)],
+        })
+    return {"groups": groups}
+
+
+def _record_result(request_id, payload):
+    from apps.integrations.services.provider_errors import update_log
+
+    try:
+        slim = slim_reviews_payload(payload)
+        reviews = [r for g in slim["groups"] for r in g["reviews"]]
+        dates = sorted(str(r.get("review_datetime_utc") or "") for r in reviews)
+        summary = {"returned": len(reviews), "with_text": sum(1 for r in reviews if str(r.get("review_text") or "").strip()),
+                   "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None,
+                   "place_reported_total": next((g["place"].get("reviews") for g in slim["groups"] if g["place"].get("reviews") is not None), None)}
+        update_log("outscraper", "reviews", "outscraper_request_id", str(request_id), "succeeded", response_metadata=summary, raw=slim)
+    except Exception:
+        pass

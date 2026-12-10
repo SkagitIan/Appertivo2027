@@ -133,6 +133,12 @@ class FirecrawlService:
             pages.extend(last_batch)
             next_url = batch.get("next")
         result["pages"] = pages
+        from apps.integrations.services.provider_errors import update_log
+
+        update_log(PROVIDER, "crawl_start", "job_id", job_id, "succeeded" if status == "completed" else status or "finished",
+                   response_metadata={"crawl_status": status, "total": result["total"], "completed": result["completed"], "credits_used": result["credits_used"], "pages": len(pages)},
+                   raw={"pages": [{"url": (pg.get("metadata") or {}).get("sourceURL") or (pg.get("metadata") or {}).get("url"), "status": (pg.get("metadata") or {}).get("statusCode"),
+                                   "chars": len(str(pg.get("markdown") or ""))} for pg in pages[:200] if isinstance(pg, dict)]})
         return result
 
     def get_errors(self, job_id):

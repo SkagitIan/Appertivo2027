@@ -56,4 +56,42 @@ def venue(place_id, **_):
             "newest": _time(reviews.order_by("-published_at").values_list("published_at", flat=True).first())}
 
 
-PRESETS = {"runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+def api_calls(limit=20, provider="", problems=False, **_):
+    """Recent provider requests (Outscraper, Firecrawl, SerpAPI, Places): status, cost, a summary of what came back, and whether the raw response was kept."""
+    from apps.integrations.models import IntegrationRequest
+
+    qs = IntegrationRequest.objects.order_by("-id")
+    if provider:
+        qs = qs.filter(provider=provider)
+    if problems:
+        qs = qs.exclude(status__in=["succeeded", "cached"])
+    return [{"id": r.pk, "at": _time(r.started_at), "provider": r.provider, "operation": r.operation, "status": r.status,
+             "cost": str(r.estimated_cost_usd) if r.estimated_cost_usd is not None else None, "summary": r.response_metadata,
+             "error": (r.error_message or "")[:300], "raw_kept": len(str(r.raw_response or "")) > 2, "request": r.request_metadata}
+            for r in qs[: int(limit)]]
+
+
+def api_response(request_pk, max_chars=15000, **_):
+    """The stored raw response of one provider request (bounded)."""
+    from apps.integrations.models import IntegrationRequest
+
+    r = IntegrationRequest.objects.get(pk=request_pk)
+    import json
+
+    text = json.dumps(r.raw_response, default=str)
+    return {"id": r.pk, "provider": r.provider, "operation": r.operation, "status": r.status, "summary": r.response_metadata,
+            "chars": len(text), "raw": json.loads(text) if len(text) <= int(max_chars) else text[: int(max_chars)] + "...[cut]"}
+
+
+def ai_response(request_pk, max_chars=15000, **_):
+    """One AI request with its stored response (structured output or text) and any error."""
+    a = AIRequest.objects.get(pk=request_pk)
+    resp = getattr(a, "response", None)
+    import json
+
+    out = json.dumps(resp.structured_output, default=str) if resp and resp.structured_output is not None else (resp.text if resp else "")
+    return {"id": a.pk, "provider": a.provider, "model": a.model, "category": a.task_category, "status": a.status, "tokens": a.total_tokens,
+            "error": a.error_message[:1000], "input_summary": a.input_summary, "output": out[: int(max_chars)], "output_chars": len(out)}
+
+
+PRESETS = {"api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}

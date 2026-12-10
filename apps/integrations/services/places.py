@@ -333,7 +333,11 @@ def search_text_near(query, *, latitude=None, longitude=None, radius_meters=3000
         if response.status_code >= 400:
             raise _places_error(response, "text search")
         places = response.json().get("places", [])
-        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "result_count": len(places)})
+        from apps.integrations.services.provider_errors import bounded_raw, keep_until
+
+        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "result_count": len(places)}, raw=bounded_raw({"places": places}))
+        log.retention_expires_at = keep_until()
+        log.save(update_fields=["retention_expires_at"])
         return places, log
     except Exception as exc:
         error = error_from_exception("google_places", exc, "text search")

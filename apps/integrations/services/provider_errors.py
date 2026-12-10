@@ -101,3 +101,43 @@ def finish_log(log, status, *, response_metadata=None, raw=None, error=None, est
     log.completed_at = timezone.now()
     log.save()
     return log
+
+
+def bounded_raw(payload):
+    """A payload that is safe to keep on an IntegrationRequest: unchanged when small, otherwise a marker with its size and a head.
+    Off entirely when PROVIDER_RAW_STORE is false."""
+    from django.conf import settings
+
+    if not getattr(settings, "PROVIDER_RAW_STORE", True) or payload is None:
+        return {}
+    text = json.dumps(payload, ensure_ascii=False, default=str)
+    limit = getattr(settings, "PROVIDER_RAW_MAX_BYTES", 300_000)
+    if len(text) <= limit:
+        return payload
+    return {"truncated": True, "bytes": len(text), "head": text[: min(limit, 20_000)]}
+
+
+def keep_until():
+    """Retention for stored provider responses (purged by purge_expired_intelligence)."""
+    from datetime import timedelta
+
+    from django.conf import settings
+
+    return timezone.now() + timedelta(days=getattr(settings, "PROVIDER_RAW_RETENTION_DAYS", 30))
+
+
+def update_log(provider, operation, key, value, status, *, response_metadata=None, raw=None, error=None):
+    """Finish a request that was left 'started' (async providers): find it by a response_metadata field. Best effort; never raises."""
+    from apps.integrations.models import IntegrationRequest
+
+    try:
+        log = IntegrationRequest.objects.filter(provider=provider, operation=operation, **{f"response_metadata__{key}": value}).order_by("-id").first()
+        if log is None:
+            return None
+        merged = {**(log.response_metadata or {}), **(response_metadata or {})}
+        finish_log(log, status, response_metadata=merged, raw=bounded_raw(raw) if raw is not None else None, error=error)
+        log.retention_expires_at = keep_until()
+        log.save(update_fields=["retention_expires_at"])
+        return log
+    except Exception:  # logging must never break a collection step
+        return None

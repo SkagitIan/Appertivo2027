@@ -184,6 +184,11 @@ MARKET_SYNTHESIS = {
 # After an owner's competitor data is collected, one background job matches menus, runs review analysis and the
 # full-context synthesis (the "What stood out" cards), then emails the owner. Each step keeps its own cap; this
 # adds one ceiling on planned AI calls across the whole chain. Set REPORT_CHAIN_ENABLED=false to turn it off.
+# Stored provider responses (IntegrationRequest.raw_response): on by default, bounded in size, kept PROVIDER_RAW_RETENTION_DAYS.
+PROVIDER_RAW_STORE = os.environ.get("PROVIDER_RAW_STORE", "true").lower() == "true"
+PROVIDER_RAW_MAX_BYTES = int(os.environ.get("PROVIDER_RAW_MAX_BYTES", "300000"))
+PROVIDER_RAW_RETENTION_DAYS = int(os.environ.get("PROVIDER_RAW_RETENTION_DAYS", "30"))
+
 # Bearer token for the read-only /ops/query/ endpoint (staff tooling). Blank turns the endpoint off (404).
 OPS_TOKEN = os.environ.get("OPS_TOKEN", "")
 

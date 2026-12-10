@@ -42,3 +42,12 @@ class EndpointTests(TestCase):
     @override_settings(OPS_TOKEN="secret")
     def test_resume_rejects_unknown_run(self):
         self.assertEqual(self.post({"action": "resume_report_chain", "run_id": 99999}).status_code, 400)
+
+    @override_settings(OPS_TOKEN="secret")
+    def test_api_call_presets_read_stored_responses(self):
+        from apps.integrations.models import IntegrationRequest
+
+        r = IntegrationRequest.objects.create(provider="outscraper", operation="reviews", request_id="x1", status="succeeded", raw_response={"groups": []}, response_metadata={"returned": 0})
+        rows = self.post({"preset": "api_calls", "args": {"provider": "outscraper"}}).json()["result"]
+        self.assertEqual((rows[0]["id"], rows[0]["raw_kept"]), (r.pk, True))
+        self.assertEqual(self.post({"preset": "api_response", "args": {"request_pk": r.pk}}).json()["result"]["raw"], {"groups": []})

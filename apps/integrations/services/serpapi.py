@@ -4,7 +4,7 @@ from django.conf import settings
 
 from apps.integrations.services.places import IntegrationNotConfigured
 from apps.integrations.services.provider_errors import (
-    ProviderError, configured_cost, error_from_exception, error_from_response, finish_log, start_log,
+    ProviderError, bounded_raw, configured_cost, error_from_exception, error_from_response, finish_log, keep_until, start_log,
 )
 
 PROVIDER = "serpapi"
@@ -75,7 +75,9 @@ class SerpApiService:
                     blocking = "run out of searches" in message.lower() or "invalid api key" in message.lower()
                     raise ProviderError(f"serpapi search failed: {message[:300]}", provider=PROVIDER, blocking=blocking)
             results = normalize_results(engine, payload)
-            finish_log(log, "succeeded", response_metadata={"result_count": len(results), "http_status": response.status_code})
+            finish_log(log, "succeeded", response_metadata={"result_count": len(results), "http_status": response.status_code}, raw=bounded_raw(payload))
+            log.retention_expires_at = keep_until()
+            log.save(update_fields=["retention_expires_at"])
             return results, log
         except Exception as exc:
             error = error_from_exception(PROVIDER, exc, "search")
