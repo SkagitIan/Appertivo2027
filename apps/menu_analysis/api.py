@@ -41,3 +41,27 @@ def ingredient_finder():
         return sorted(names)
 
     return find
+
+
+def menu_ingredient_names(venue):
+    """Set of ingredient names (parents included) on the venue's newest menu, or None when it has no menu."""
+    menu = resolve.latest_venue_menu(venue)
+    if menu is None:
+        return None
+    return {name for names in dish_ingredients(venue).values() for name in names}
+
+
+def local_term_groups(venue):
+    """The town's local ingredients, favorites and interests: [{title, section, basis, terms, months}]."""
+    from apps.menu_analysis.services.regional import local_terms
+
+    return local_terms(venue)
+
+
+def text_matches_terms(text, terms):
+    """True when any of the terms appears in the text as whole words (plurals folded)."""
+    from apps.menu_analysis.services.matcher import tokens
+    from apps.menu_analysis.services.regional import _has_phrase
+
+    words = tokens(text)
+    return any(_has_phrase(words, tokens(term)) for term in terms)

@@ -45,5 +45,5 @@ Same as review analysis: a per-run AI call cap checked before calls, a dry run, 
 2. AI resolution call for the unresolved remainder, cap, dry run (done).
 3. Per-venue and market numbers, including price (done).
 4. `dish_ingredients` read function and an ingredient section in review analysis (done).
-5. Regional layer (done; local interests vs. reviews is not built).
-6. Staff admin page.
+5. Regional layer (done, including local interests vs. reviews and requested ingredients no competitor lists).
+6. Staff admin page (done).

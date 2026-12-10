@@ -9,7 +9,7 @@ from statistics import median
 
 from django.conf import settings
 
-from apps.menu_analysis.api import dish_ingredients, ingredient_finder
+from apps.menu_analysis.api import dish_ingredients, ingredient_finder, local_term_groups, menu_ingredient_names, text_matches_terms
 from apps.menu_analysis.services.matcher import normalize
 from apps.review_analysis.models import VenueReviewSummary
 
@@ -80,4 +80,63 @@ def build_ingredient_section(run):
             "review_ids_by_restaurant": {s.venue.name: sorted(per_venue[s.venue_id][0][name]) for s in summaries if name in per_venue[s.venue_id][0]},
         })
     rows.sort(key=lambda r: (-r["competitors_with"], -r["distinct_reviews"], r["ingredient"]))
-    return {"dish_to_ingredient_linking": linking, "ingredients": rows[:MAX_ROWS]}
+    rows = rows[:MAX_ROWS]
+    return {"dish_to_ingredient_linking": linking, "ingredients": rows,
+            "requested_ingredients": _requested_ingredients(subject, rivals, find),
+            "local_interests": _local_interests(subject, rivals)}
+
+
+def _median_rate(values):
+    return round(median(values), 4) if values else None
+
+
+def _requested_ingredients(subject, rivals, find):
+    """Ingredients guests ask for, and whether the subject and its competitors list them on their menus."""
+    summaries = [s for s in [subject, *rivals] if s]
+    asked = defaultdict(lambda: defaultdict(set))  # ingredient -> venue name -> review ids
+    for summary in summaries:
+        for request in summary.payload.get("explicit_requests", []):
+            for ingredient in find(request.get("request") or ""):
+                asked[ingredient][summary.venue.name].update(str(r) for r in request.get("review_ids", []))
+    menus = {s.venue.name: menu_ingredient_names(s.venue) for s in summaries}
+    rivals_with_menu = [s.venue.name for s in rivals if menus[s.venue.name] is not None]
+    rows = []
+    for ingredient, by_venue in asked.items():
+        listing = [name for name in rivals_with_menu if ingredient in menus[name]]
+        subject_menu = menus.get(subject.venue.name) if subject else None
+        rows.append({
+            "ingredient": ingredient, "requesting_restaurants": sorted(by_venue), "distinct_reviews": sum(len(v) for v in by_venue.values()),
+            "subject_lists_it": None if subject_menu is None else ingredient in subject_menu,
+            "competitors_listing_it": len(listing), "competitors_with_menu": len(rivals_with_menu),
+            "not_listed_by_any_competitor": bool(rivals_with_menu) and not listing,
+            "review_ids_by_restaurant": {name: sorted(ids) for name, ids in by_venue.items()}})
+    return sorted(rows, key=lambda r: (-r["distinct_reviews"], r["ingredient"]))[:MAX_ROWS]
+
+
+def _local_interests(subject, rivals):
+    """How many guests' dish or request mentions touch each local term group (sourced or inferred, labeled)."""
+    if subject is None:
+        return []
+    out = []
+    for group in local_term_groups(subject.venue):
+        def ids_for(summary):
+            found = set()
+            for finding in summary.payload.get("dish_findings", []):
+                if text_matches_terms(finding.get("dish") or "", group["terms"]):
+                    found.update(str(r) for r in finding.get("review_ids", []))
+            for request in summary.payload.get("explicit_requests", []):
+                if text_matches_terms(request.get("request") or "", group["terms"]):
+                    found.update(str(r) for r in request.get("review_ids", []))
+            return found
+        subject_ids = ids_for(subject)
+        rival_ids = {s.venue.name: ids_for(s) for s in rivals}
+        rates = [len(rival_ids[s.venue.name]) / s.reviews_analyzed if s.reviews_analyzed else 0.0 for s in rivals]
+        if not subject_ids and not any(rival_ids.values()):
+            continue
+        sub_rate = len(subject_ids) / subject.reviews_analyzed if subject.reviews_analyzed else 0.0
+        out.append({"title": group["title"], "basis": group["basis"], "terms": group["terms"],
+                    "subject_distinct_reviews": len(subject_ids), "subject_rate": round(sub_rate, 4),
+                    "competitors_with": sum(1 for v in rival_ids.values() if v), "competitors_compared": len(rivals),
+                    "competitor_median_rate": _median_rate(rates),
+                    "review_ids_by_restaurant": {name: sorted(ids) for name, ids in {subject.venue.name: subject_ids, **rival_ids}.items() if ids}})
+    return sorted(out, key=lambda r: (-r["subject_distinct_reviews"], r["title"]))

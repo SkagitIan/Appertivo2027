@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:menu_analysis_ingredient_changelist' %}">Ingredients</a> &rsaquo; Menu analysis</div>{% endblock %}
+{% block content %}
+<form method="get" style="margin-bottom:1rem">
+  <label for="venue">Venue</label>
+  <select name="venue" id="venue" onchange="this.form.submit()">
+    <option value="">Choose a venue with a menu…</option>
+    {% for v in venues %}<option value="{{ v.pk }}" {% if venue and venue.pk == v.pk %}selected{% endif %}>{{ v.name }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit">Show</button></noscript>
+</form>
+{% if venue %}
+  {% if not menu %}
+    <p>{{ venue.name }} has no complete or partial extracted menu.</p>
+  {% else %}
+  <h2>{{ venue.name }}: menu from {{ menu.extracted_at|date:"Y-m-d" }}</h2>
+  <p>{{ item_count }} items. Matched {{ statuses.matched|default:0 }}, partial {{ statuses.partial|default:0 }}, unresolved {{ statuses.unresolved|default:0 }}. {{ ai_links }} ingredient link{{ ai_links|pluralize }} added by the AI.</p>
+  <form method="post" style="margin-bottom:1rem">{% csrf_token %}
+    <input type="hidden" name="venue" value="{{ venue.pk }}">
+    <button name="action" value="match" class="button">Run code matching (free)</button>
+    <button name="action" value="ai" class="button" {% if not ai_plan.items_needing_ai %}disabled{% endif %}>Queue AI pass ({{ ai_plan.planned_ai_calls }} call{{ ai_plan.planned_ai_calls|pluralize }} for {{ ai_plan.items_needing_ai }} item{{ ai_plan.items_needing_ai|pluralize }}; limit {{ ai_plan.call_cap }})</button>
+  </form>
+  <p class="help">Code matching costs nothing. The AI pass is paid, runs as a background job, and never re-sends an item whose text is unchanged. AI calls are logged under AI requests.</p>
+
+  {% if unresolved %}
+  <h3>Items not fully matched</h3>
+  <table><thead><tr><th>Item</th><th>Status</th><th>Unmatched terms</th><th>AI checked</th></tr></thead><tbody>
+  {% for row in unresolved %}<tr><td>{{ row.item }}</td><td>{{ row.status }}</td><td>{{ row.terms|join:", " }}</td><td>{{ row.ai_checked|yesno:"yes,no" }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+
+  <h3>This menu</h3>
+  <p>Priced items: {{ own.priced_items }} of {{ own.items }}{% if own.median_price %}; median price {{ own.median_price|floatformat:2 }}{% endif %}. Missing prices are unknown, not zero.</p>
+  <table><thead><tr><th>Ingredient</th><th>Dishes</th><th>Share</th><th>Median price</th><th>Premium vs. without</th></tr></thead><tbody>
+  {% for name, row in top_ingredients %}<tr><td>{{ name }}</td><td>{{ row.items }}</td><td>{{ row.share }}</td><td>{{ row.median_price|default_if_none:"unknown"|floatformat:2 }}</td><td>{{ row.premium_vs_without|default_if_none:"-" }}</td></tr>{% endfor %}
+  </tbody></table>
+  <table style="margin-top:1rem"><thead><tr><th>Category</th><th>Dishes</th><th>Share</th><th>Median price</th></tr></thead><tbody>
+  {% for name, row in categories %}<tr><td>{{ name }}</td><td>{{ row.items }}</td><td>{{ row.share }}</td><td>{{ row.median_price|default_if_none:"unknown"|floatformat:2 }}</td></tr>{% endfor %}
+  </tbody></table>
+
+  <h3>Versus {{ competitor_count }} competitor{{ competitor_count|pluralize }}</h3>
+  {% if market %}
+  <p>Competitors with a menu: {{ market.competitors_with_menu }}.{% if market.competitors_without_menu %} Without a menu (left out): {{ market.competitors_without_menu|join:", " }}.{% endif %} Overall median price: you {{ market.overall_price.subject_median|default:"unknown" }}, competitors {{ market.overall_price.competitor_median|default:"unknown" }}.</p>
+  <table><thead><tr><th>Ingredient</th><th>Pattern</th><th>Competitors using</th><th>Your share</th><th>Competitor median</th><th>Position</th><th>Your price</th><th>Competitor price</th><th>Price position</th></tr></thead><tbody>
+  {% for r in market_ingredients %}<tr><td>{{ r.name }}</td><td>{{ r.pattern }}</td><td>{{ r.competitors_with }}/{{ r.competitors_compared }}</td><td>{{ r.subject_share }}</td><td>{{ r.competitor_median_share }}</td><td>{{ r.subject_position }}</td><td>{{ r.subject_median_price|default:"unknown" }}</td><td>{{ r.competitor_median_price|default:"unknown" }}</td><td>{{ r.price_position }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p>No competitor set for this venue.</p>{% endif %}
+
+  <h3>Regional fit</h3>
+  {% if regional.available %}
+  <p>Local share of dishes: you {{ regional.identity.subject_local_share|default_if_none:"unknown" }}, competitor median {{ regional.identity.competitor_median_local_share|default_if_none:"unknown" }} ({{ regional.identity.subject_position }}).{% if regional.identity.partly_inferred %} Partly inferred: some local terms are model inferences; sourced-only share is {{ regional.identity.subject_local_share_sourced_only|default_if_none:"unknown" }} vs. {{ regional.identity.competitor_median_sourced_only|default_if_none:"unknown" }}.{% endif %}</p>
+  <table><thead><tr><th>Local item</th><th>Basis</th><th>Your dishes</th><th>Competitors using</th><th>Gap</th><th>In season now</th><th>Season note</th></tr></thead><tbody>
+  {% for r in regional.local_terms %}<tr><td>{{ r.title }}</td><td>{{ r.basis }}</td><td>{{ r.subject_items|default_if_none:"-" }}</td><td>{{ r.competitors_using }}/{{ r.competitors_compared }}</td><td>{{ r.gap }}</td><td>{{ r.in_season_now|default_if_none:"-" }}</td><td>{{ r.seasonal_note|default:"" }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p>{{ regional.reason }}</p>{% endif %}
+  {% endif %}
+{% else %}
+  <p>Choose a venue to see its menu coverage, ingredient and price numbers, and regional fit.</p>
+{% endif %}
+{% endblock %}
