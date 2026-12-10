@@ -21,6 +21,6 @@ def build_export(run):
         "venue_summaries": [{"venue_id": s.venue_id, "venue": s.venue.name, "role": s.role, "reviews_analyzed": s.reviews_analyzed, "summary": s.payload} for s in summaries],
         "market_report": None if report is None else {
             "rejected_findings": report.rejected_findings, "adjusted_findings": report.adjusted_findings,
-            "facts": report.facts, "ingredient_section": report.ingredient_section, "report": report.payload,
+            "facts": report.facts, "ingredient_section": report.ingredient_section, "menu_context": report.menu_context, "report": report.payload,
         },
     }

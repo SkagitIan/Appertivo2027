@@ -76,13 +76,17 @@ class ReviewAnalysisRunAdmin(admin.ModelAdmin):
             return "No market report yet."
         items = report.payload.get("market_findings", [])
         ideas = report.payload.get("subject_opportunities", [])
-        if not items and not ideas:
+        menu = report.payload.get("menu_findings", [])
+        if not items and not ideas and not menu:
             return "The report has no findings."
-        findings = format_html("<ul>{}</ul>", format_html_join("", "<li>[{}] {}</li>", ((i["pattern"], i["finding"]) for i in items)))
-        if not ideas:
-            return findings
-        return format_html("{}<strong>Opportunities (hypotheses to test)</strong><ul>{}</ul>", findings,
-                           format_html_join("", "<li>[{}, {}] {}</li>", ((i["pattern"], i["interpretation"], i["opportunity"]) for i in ideas)))
+        out = format_html("<ul>{}</ul>", format_html_join("", "<li>[{}] {}</li>", ((i["pattern"], i["finding"]) for i in items)))
+        if ideas:
+            out = format_html("{}<strong>Opportunities (hypotheses to test)</strong><ul>{}</ul>", out,
+                              format_html_join("", "<li>[{}, {}] {}</li>", ((i["pattern"], i["interpretation"], i["opportunity"]) for i in ideas)))
+        if menu:
+            out = format_html("{}<strong>Menu, price and local findings</strong><ul>{}</ul>", out,
+                              format_html_join("", "<li>[{}, {}{}] {}</li>", ((i["kind"], i["interpretation"], ", partly inferred" if i["partly_inferred"] else "", i["finding"]) for i in menu)))
+        return out
 
     def add_view(self, request, form_url="", extra_context=None):
         """Staff page: preview what an analysis would cost (no AI calls), then queue it."""

@@ -14,6 +14,7 @@ from django.conf import settings
 from apps.review_analysis.models import MarketReport, VenueReviewSummary
 from apps.review_analysis.prompts import PROMPT_VERSIONS, REVIEW_MARKET_SYSTEM
 from apps.review_analysis.services.budget import reserve_ai_call
+from apps.review_analysis.services.menu_facts import KINDS as MENU_KINDS, build_menu_facts, validate_menu_findings
 
 SCHEMA_VERSION = "1.0"
 PROMPT_VERSION = PROMPT_VERSIONS["review_market"]
@@ -56,8 +57,13 @@ MARKET_SCHEMA = {
             },
             "required": ["fact_id", "opportunity", "basis", "supporting_restaurants", "subject_evidence_review_ids", "competitor_evidence_review_ids", "interpretation"],
         }},
+        "menu_findings": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "properties": {"fact_id": {"type": "string"}, "topic": {"type": "string"}, "finding": {"type": "string"}, "interpretation": {"type": "string", "enum": INTERPRETATIONS}},
+            "required": ["fact_id", "topic", "finding", "interpretation"],
+        }},
     },
-    "required": ["market_findings", "subject_opportunities"],
+    "required": ["market_findings", "subject_opportunities", "menu_findings"],
 }
 
 
@@ -176,7 +182,7 @@ def compute_market_facts(run):
     return facts, coverage
 
 
-def _prompt(run, facts, coverage):
+def _prompt(run, facts, coverage, menu_facts=()):
     compact = []
     for fact in facts:
         item = {k: fact[k] for k in ("fact_id", "kind", "label", "topic", "stance", "pattern", "competitors_compared", "competitors_supporting",
@@ -187,7 +193,8 @@ def _prompt(run, facts, coverage):
         item["subject_review_ids"] = fact["subject_review_ids"][:PROMPT_ROWS_PER_RESTAURANT]
         compact.append(item)
     restaurants = {rid: {k: info[k] for k in ("name", "role", "reviews_analyzed", "sampled_or_capped")} for rid, info in coverage.items()}
-    return json.dumps({"subject_id": str(run.subject_id), "schema_version": SCHEMA_VERSION, "restaurants": restaurants, "facts": compact}, ensure_ascii=False)
+    return json.dumps({"subject_id": str(run.subject_id), "schema_version": SCHEMA_VERSION, "restaurants": restaurants, "facts": compact,
+                       "menu_facts": [{k: f[k] for k in ("fact_id", "kind", "label", "numbers", "partly_inferred")} for f in menu_facts]}, ensure_ascii=False)
 
 
 def _gateway_call(run):
@@ -264,18 +271,36 @@ def validate_market_output(output, facts):
     return findings, opportunities, rejected, adjusted
 
 
+def _menu_context(run):
+    """Menu, price and local numbers plus the facts drawn from them. A failure here never blocks the review comparison."""
+    from apps.menu_analysis.api import menu_market_numbers, regional_fit
+
+    try:
+        competitors = list(run.competitors.all())
+        market, regional = menu_market_numbers(run.subject, competitors), regional_fit(run.subject, competitors)
+        return {"market": market, "regional": regional, "facts": build_menu_facts(market, regional)}
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"[:300], "facts": []}
+
+
 def build_market_report(run, *, extractor=None):
     """Compute facts, ask the model to interpret them, validate, and save the report."""
     facts, coverage = compute_market_facts(run)
-    findings, opportunities, rejected, adjusted = [], [], 0, 0
-    if facts:
+    context = _menu_context(run)
+    menu_facts = context["facts"]
+    findings, opportunities, rejected, adjusted, menu_findings = [], [], 0, 0, []
+    if facts or menu_facts:
         call = extractor or _gateway_call(run)
-        findings, opportunities, rejected, adjusted = validate_market_output(call(_prompt(run, facts, coverage)), facts)
+        output = call(_prompt(run, facts, coverage, menu_facts))
+        if facts:
+            findings, opportunities, rejected, adjusted = validate_market_output(output, facts)
+        menu_findings, menu_rejected = validate_menu_findings(output.get("menu_findings") if isinstance(output, dict) else None, menu_facts)
+        rejected += menu_rejected
     payload = {
         "schema_version": SCHEMA_VERSION, "subject_id": str(run.subject_id), "prompt_version": PROMPT_VERSION,
         "competitor_count": len(coverage) - 1, "coverage": coverage,
-        "market_findings": findings, "subject_opportunities": opportunities,
+        "market_findings": findings, "subject_opportunities": opportunities, "menu_findings": menu_findings,
     }
     report, _ = MarketReport.objects.update_or_create(
-        run=run, defaults={"facts": facts, "payload": payload, "rejected_findings": rejected, "adjusted_findings": adjusted})
+        run=run, defaults={"facts": facts, "menu_context": context, "payload": payload, "rejected_findings": rejected, "adjusted_findings": adjusted})
     return report

@@ -14,6 +14,8 @@ from apps.menu_analysis.services.matcher import normalize
 from apps.review_analysis.models import VenueReviewSummary
 
 MAX_ROWS = 40
+# Words too broad to act on ("sauce", "meat", "fish"): kept out of the ranked list, still counted in the totals.
+GENERIC_INGREDIENTS = {"sauce", "meat", "fish", "seafood", "dressing", "oil", "vegetable", "spice", "herb", "topping"}
 
 
 def _pattern(supporting):
@@ -79,7 +81,11 @@ def build_ingredient_section(run):
                                  "above_competitor_median" if sub_rate > med else "below_competitor_median" if sub_rate < med else "in_line_with_competitor_median"),
             "review_ids_by_restaurant": {s.venue.name: sorted(per_venue[s.venue_id][0][name]) for s in summaries if name in per_venue[s.venue_id][0]},
         })
-    rows.sort(key=lambda r: (-r["competitors_with"], -r["distinct_reviews"], r["ingredient"]))
+    for row in rows:
+        row["rate_difference"] = None if row["subject_rate"] is None or row["competitor_median_rate"] is None else round(row["subject_rate"] - row["competitor_median_rate"], 4)
+        row["generic"] = row["ingredient"] in GENERIC_INGREDIENTS
+    # Most different from the market first (by size of the gap, then evidence); generic words last.
+    rows.sort(key=lambda r: (r["generic"], -abs(r["rate_difference"] or 0), -r["distinct_reviews"], r["ingredient"]))
     rows = rows[:MAX_ROWS]
     return {"dish_to_ingredient_linking": linking, "ingredients": rows,
             "requested_ingredients": _requested_ingredients(subject, rivals, find),

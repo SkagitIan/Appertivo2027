@@ -93,3 +93,18 @@ class RequestsAndLocalInterestTests(Fixture):
         self.assertEqual((row["competitors_with"], row["competitors_compared"]), (3, 3))
         self.assertEqual(row["competitor_median_rate"], 0.2)
         self.assertEqual(row["basis"], "sourced")
+
+
+class RankingTests(Fixture):
+    __test__ = True
+
+    def test_ranked_by_difference_with_generic_words_last(self):
+        Ingredient.objects.create(name="sauce", category="sauce")
+        for summary in VenueReviewSummary.objects.filter(run=self.run):
+            summary.payload["dish_findings"].append(dish("house sauce", ["z1", "z2", "z3"]))
+            summary.save()
+        rows = build_ingredient_section(self.run)["ingredients"]
+        self.assertTrue(rows[-1]["generic"] and rows[-1]["ingredient"] == "sauce")
+        self.assertIn("rate_difference", rows[0])
+        diffs = [abs(r["rate_difference"] or 0) for r in rows if not r["generic"]]
+        self.assertEqual(diffs, sorted(diffs, reverse=True))

@@ -65,3 +65,17 @@ def text_matches_terms(text, terms):
 
     words = tokens(text)
     return any(_has_phrase(words, tokens(term)) for term in terms)
+
+
+def menu_market_numbers(subject, competitors):
+    """Ingredient, category, protein, allergen and price comparison of the subject's menu with its competitors' (free, JSON-safe)."""
+    from apps.menu_analysis.services.numbers import market_numbers
+
+    return market_numbers(subject, list(competitors))
+
+
+def regional_fit(subject, competitors):
+    """Local identity, local gaps, seasonality and style fit against the regional profile (free, JSON-safe)."""
+    from apps.menu_analysis.services.regional import regional_numbers
+
+    return regional_numbers(subject, list(competitors))

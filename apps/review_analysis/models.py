@@ -134,6 +134,7 @@ class MarketReport(models.Model):
     run = models.OneToOneField(ReviewAnalysisRun, on_delete=models.CASCADE, related_name="market_report")
     facts = models.JSONField(default=list)
     payload = models.JSONField(default=dict)
+    menu_context = models.JSONField(default=dict, blank=True)  # menu/price/regional numbers and the facts given to the model
     ingredient_section = models.JSONField(default=dict, blank=True)  # code-only ingredient view (services/ingredients.py)
     rejected_findings = models.PositiveIntegerField(default=0)
     adjusted_findings = models.PositiveIntegerField(default=0)
