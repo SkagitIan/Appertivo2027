@@ -14,6 +14,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.market_data.models import AcquisitionRun, ExtractedMenu, Region, RegionalProfile, Venue
+from apps.market_data.services.usable import with_text_reviews
 from apps.market_data.services.menu_tags import TAGS
 
 ORANGE, OTEXT, GREEN, GREY = "#ff5b35", "#c2410c", "#3f8f35", "#596166"
@@ -155,7 +156,7 @@ def gather(run):
     competitor_ids = (
         run.tasks.exclude(venue=None).exclude(venue_id=run.subject_id).values_list("venue_id", flat=True).distinct()
     )
-    competitors = Venue.objects.filter(pk__in=list(competitor_ids)).order_by("name")
+    competitors = with_text_reviews(Venue.objects.filter(pk__in=list(competitor_ids)).order_by("name"))
     as_of = timezone.localtime(run.finished_at or run.started_at)
     return {
         "as_of": as_of,

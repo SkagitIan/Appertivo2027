@@ -152,7 +152,13 @@ def _run_steps(run):
     used = 0
 
     topup_reviews(run, subject)
-    topup_competitors(run, competitors)
+    everyone = review_runner.competitors_for_restaurant(restaurant, usable_only=False)
+    topup_competitors(run, everyone)
+    competitors = review_runner.competitors_for_restaurant(restaurant)  # after the top-up: drops venues with no review text at all
+    venues = [subject, *competitors]
+    if len(competitors) < len(everyone):
+        kept = {v.pk for v in competitors}
+        _stage(run, "topup", "Left out (no reviews with text): " + ", ".join(v.name for v in everyone if v.pk not in kept))
 
     _stage(run, "matching")
     match_menus(venues)

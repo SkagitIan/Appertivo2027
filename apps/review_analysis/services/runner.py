@@ -32,7 +32,7 @@ def competitors_from_latest_set(subject):
     return venues
 
 
-def competitors_for_restaurant(restaurant):
+def competitors_for_restaurant(restaurant, usable_only=True):
     """The owner's competitor list: the latest matched set, minus venues the owner left out, plus ones they added."""
     from apps.market_data.models import CompetitorChoice
 
@@ -45,7 +45,9 @@ def competitors_for_restaurant(restaurant):
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue"):
         if choice.venue_id not in have and choice.venue_id != subject.pk:
             venues.append(choice.venue)
-    return venues
+    from apps.market_data.services.usable import with_text_reviews
+
+    return with_text_reviews(venues) if usable_only else venues
 
 
 def create_run(subject, competitors, *, organization=None, user=None, provider=""):
