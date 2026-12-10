@@ -1,0 +1,33 @@
+"""Token-protected, read-only JSON endpoint for staff tooling (status checks, prompt tuning). Off unless OPS_TOKEN is set."""
+import hmac
+import json
+
+from django.conf import settings
+from django.http import Http404, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from . import guard, presets
+
+
+@csrf_exempt
+@require_POST
+def query(request):
+    token = getattr(settings, "OPS_TOKEN", "")
+    if not token:
+        raise Http404
+    given = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(given.encode(), token.encode()):
+        raise Http404
+    try:
+        body = json.loads(request.body or b"{}")
+        if "preset" in body:
+            fn = presets.PRESETS.get(body["preset"])
+            if fn is None:
+                return JsonResponse({"error": "unknown preset", "presets": sorted(presets.PRESETS)}, status=400)
+            return JsonResponse({"result": fn(**(body.get("args") or {}))}, json_dumps_params={"default": str})
+        return JsonResponse(guard.run_select(body.get("sql"), body.get("limit")), json_dumps_params={"default": str})
+    except guard.Rejected as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    except Exception as exc:  # report DB and lookup errors to the caller, never a stack trace
+        return JsonResponse({"error": f"{type(exc).__name__}: {str(exc)[:400]}"}, status=400)

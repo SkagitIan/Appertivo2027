@@ -27,5 +27,6 @@ urlpatterns = [
     path("sw.js", pwa.service_worker, name="pwa-service-worker"),
     path("offline/", pwa.offline, name="pwa-offline"),
     path("events/track/", track_event, name="track-event"),
+    path("ops/", include("apps.ops_console.urls")),
     path("admin/", admin.site.urls),
 ]

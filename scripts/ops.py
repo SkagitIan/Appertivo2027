@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Query the deployed app's read-only ops endpoint.
+
+  OPS_URL=https://<host> OPS_TOKEN=... python scripts/ops.py runs
+  python scripts/ops.py synthesis <id>
+  python scripts/ops.py sql "select status, count(*) from market_data_acquisitiontask group by 1"
+
+Presets: runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>. Credentials are read from the environment
+(or ~/.ops_env as KEY=VALUE lines) and never printed."""
+import json
+import os
+import sys
+import urllib.request
+
+PRESET_ARG = {"run": "run_id", "synthesis": "synthesis_id", "venue": "place_id"}
+
+
+def load_env():
+    path = os.path.expanduser("~/.ops_env")
+    if os.path.exists(path):
+        for line in open(path):
+            if "=" in line:
+                key, value = line.strip().split("=", 1)
+                os.environ.setdefault(key, value)
+
+
+def main(argv):
+    load_env()
+    if not argv:
+        sys.exit(__doc__)
+    if argv[0] == "sql":
+        body = {"sql": argv[1]}
+    else:
+        body = {"preset": argv[0], "args": {PRESET_ARG[argv[0]]: argv[1]} if argv[0] in PRESET_ARG else {}}
+    request = urllib.request.Request(os.environ["OPS_URL"].rstrip("/") + "/ops/query/", json.dumps(body).encode(),
+                                     {"Authorization": "Bearer " + os.environ["OPS_TOKEN"], "Content-Type": "application/json"})
+    try:
+        print(json.dumps(json.load(urllib.request.urlopen(request, timeout=30)), indent=1))
+    except urllib.error.HTTPError as exc:
+        print(exc.code, exc.read().decode()[:500])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

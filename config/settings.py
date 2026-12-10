@@ -35,7 +35,7 @@ INSTALLED_APPS = [
     "apps.context_tools.apps.ContextToolsConfig", "apps.activity.apps.ActivityConfig",
     "apps.documents.apps.DocumentsConfig", "apps.admin_dashboard.apps.AdminDashboardConfig",
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
-    "apps.workspace.apps.WorkspaceConfig",
+    "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
     "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig",
@@ -184,6 +184,9 @@ MARKET_SYNTHESIS = {
 # After an owner's competitor data is collected, one background job matches menus, runs review analysis and the
 # full-context synthesis (the "What stood out" cards), then emails the owner. Each step keeps its own cap; this
 # adds one ceiling on planned AI calls across the whole chain. Set REPORT_CHAIN_ENABLED=false to turn it off.
+# Bearer token for the read-only /ops/query/ endpoint (staff tooling). Blank turns the endpoint off (404).
+OPS_TOKEN = os.environ.get("OPS_TOKEN", "")
+
 REPORT_CHAIN = {
     "ENABLED": os.getenv("REPORT_CHAIN_ENABLED", "true").lower() == "true",
     "MAX_TOTAL_AI_CALLS": int(os.getenv("REPORT_CHAIN_MAX_AI_CALLS", "100")),
