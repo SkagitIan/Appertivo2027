@@ -67,6 +67,9 @@ def validate_categories(output, pack):
     return kept, dropped
 
 
+MIN_REVIEWS_FOR_CONFIDENCE = 3  # a finding that cites reviews needs at least this many to be rated above low
+
+
 def validate_findings(output, pack):
     """Return (findings, dropped). Each kept finding has only ids from the pack and only numbers the pack supports."""
     index, section_numbers = pack["index"], _floats(pack["numbers_text"])
@@ -96,7 +99,15 @@ def validate_findings(output, pack):
                 used.append(entry)
             else:
                 reasons.append(f"numbers_used {entry.get('label')!r}={entry.get('value')!r} is not in the pack")
-        (dropped if reasons else kept).append({"reason": "; ".join(reasons), "finding": raw} if reasons else {**raw, "evidence_ids": ids, "numbers_used": used})
+        if reasons:
+            dropped.append({"reason": "; ".join(reasons), "finding": raw})
+            continue
+        finding = {**raw, "evidence_ids": ids, "numbers_used": used}
+        reviews = sum(1 for i in ids if i.startswith("R"))
+        if 0 < reviews < MIN_REVIEWS_FOR_CONFIDENCE and finding.get("confidence_level") != "low":
+            # One or two reviews are anecdotes: the model's own confidence is overruled in code
+            finding.update(confidence_level="low", confidence_reason=f"Capped to low: only {reviews} review(s) cited. {finding.get('confidence_reason', '')}".strip(), confidence_capped=True)
+        kept.append(finding)
     return kept, dropped
 
 

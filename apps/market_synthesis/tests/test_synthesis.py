@@ -339,3 +339,18 @@ class OutputLimitTests(World):
         other = runner.create_run(self.subject, [self.rival], provider="gemini", model="g")
         with self.settings(MARKET_SYNTHESIS={**settings.MARKET_SYNTHESIS, "PROVIDER": "openai", "MAX_OUTPUT_TOKENS": 16000, "COMPARE_MAX_OUTPUT_TOKENS": 48000}):
             self.assertEqual((runner.max_output_tokens(main), runner.max_output_tokens(other)), (16000, 48000))
+
+
+class ConfidenceCapTests(World):
+    def test_findings_resting_on_one_review_cannot_be_rated_high(self):
+        pack = build_pack(self.subject, [self.rival])
+        review = next(k for k in pack["index"] if k.startswith("R"))
+        item = next(k for k in pack["index"] if k.startswith("I"))
+        f = {"title": "T", "lens": "other", "what_the_data_shows": "One guest mentions it.", "evidence_ids": [review, item], "numbers_used": [], "why_it_matters": "x",
+             "suggested_test": "y", "question_for_owner": "", "confidence_level": "high", "confidence_reason": "Strong."}
+        kept, _ = validate_findings({"findings": [f]}, pack)
+        self.assertEqual(kept[0]["confidence_level"], "low")
+        self.assertTrue(kept[0]["confidence_capped"])
+        numbers_only = {**f, "evidence_ids": [item, next(k for k in pack["index"] if k.startswith("N"))]}
+        kept, _ = validate_findings({"findings": [numbers_only]}, pack)
+        self.assertEqual(kept[0]["confidence_level"], "high")
