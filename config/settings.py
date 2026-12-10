@@ -252,6 +252,9 @@ MARKET_DATA = {
     "REGION_PROFILE_SEARCH_CONTEXT": os.getenv("MARKET_DATA_REGION_PROFILE_SEARCH_CONTEXT", "medium"),
     "REGION_PROFILE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_REGION_PROFILE_MAX_OUTPUT_TOKENS", "16000")),
     # Async Outscraper requests (Google reviews): requests in flight across runs, polling, and how long to wait.
+    # One-venue review backfill (staff): window and a hard cap on reviews requested per backfill.
+    "BACKFILL_DAYS": int(os.getenv("MARKET_DATA_BACKFILL_DAYS", "120")),
+    "BACKFILL_MAX_REVIEWS": int(os.getenv("MARKET_DATA_BACKFILL_MAX_REVIEWS", "200")),
     "OUTSCRAPER_MAX_ACTIVE": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_ACTIVE", "3")),
     "OUTSCRAPER_POLL_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_POLL_SECONDS", "45")),
     "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),

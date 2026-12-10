@@ -49,6 +49,13 @@ def run_reviews(task):
 def _store_reviews(venue, payload):
     start, end, incremental = review_window(venue) or review_window(venue, force=True)  # same window the request used
     records = parse_venue_reviews(payload, start_date=start, end_date=end, ignore_empty=settings.MARKET_DATA["REVIEW_IGNORE_EMPTY"])
+    created = store_records(venue, records)
+    scope = "since last pull" if incremental else f"last {settings.MARKET_DATA['REVIEW_WINDOW_DAYS']} days"
+    return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new), {scope}.")
+
+
+def store_records(venue, records):
+    """Save parsed review records for the venue (update or create); returns how many were new. Marks the venue's reviews as fetched now."""
     policy = require_provider_permission("outscraper", "allow_store_content")
     expires = timezone.now() + timedelta(days=policy.retention_days) if getattr(policy, "retention_days", None) else None
     created = 0
@@ -64,5 +71,4 @@ def _store_reviews(venue, payload):
         created += was_created
     venue.reviews_fetched_at = timezone.now()
     venue.save(update_fields=["reviews_fetched_at", "updated_at"])
-    scope = "since last pull" if incremental else f"last {settings.MARKET_DATA['REVIEW_WINDOW_DAYS']} days"
-    return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new), {scope}.")
+    return created

@@ -109,3 +109,16 @@ class FullContextButtonTests(TestCase):
                 self.client.post(reverse("app-staff-action", args=["synthesis-compare"]))
         self.assertEqual(create.call_args.kwargs["provider"], "gemini")
         start.assert_called_once()
+
+    def test_backfill_button_queues_one_job_and_owners_cannot_reach_it(self):
+        user, *_ = make_world(staff=True)
+        self.client.force_login(user)
+        subject = type("V", (), {"pk": 7, "name": "Max", "google_place_id": "p"})()
+        plan = {"blocked": False, "start": "2026-08-12", "end": "2026-12-10", "review_cap": 200, "stored_in_window": 17}
+        with patch("apps.workspace.staff_tools._need_venue", return_value=(object(), subject, [])), patch("apps.workspace.staff_tools.review_backfill.plan", return_value=plan), \
+                patch("apps.market_data.tasks.backfill_reviews") as job, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("app-staff-action", args=["backfill-reviews"]))
+        job.defer.assert_called_once_with(venue_id=7)
+        owner, *_ = make_world(staff=False)
+        self.client.force_login(owner)
+        self.assertEqual(self.client.post(reverse("app-staff-action", args=["backfill-reviews"])).status_code, 404)

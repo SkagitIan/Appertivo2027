@@ -11,6 +11,9 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from django.db import transaction
+
+from apps.market_data.services import backfill as review_backfill
 from apps.market_data.services.runner import start_run
 from apps.menu_analysis.services import ai_resolve, dispatch as menu_dispatch, resolve
 from apps.market_synthesis.services import dispatch as synthesis_dispatch, runner as synthesis_runner
@@ -138,7 +141,21 @@ def action(request, name):
         _show_preview(request, "Preview: no calls were made", [
             f"{len(competitors)} competitors.",
             f"Menu AI pass: {calls} call(s) for {len(needing)} menu(s), limit {settings.MENU_ANALYSIS_MAX_AI_CALLS}.",
-            f"Review analysis: {plan['planned_ai_calls']} call(s), limit {plan['call_cap']}." if plan else "Review analysis: no competitors yet."])
+            f"Review analysis: {plan['planned_ai_calls']} call(s), limit {plan['call_cap']}." if plan else "Review analysis: no competitors yet.",
+            "Review backfill: 1 paid request for reviews with text from " + f"{review_backfill.plan(subject)['start']}, cap {review_backfill.plan(subject)['review_cap']} reviews ({review_backfill.plan(subject)['stored_in_window']} stored in that window)."])
+    elif name == "backfill-reviews":
+        info = review_backfill.plan(subject)
+        if info["blocked"]:
+            messages.error(request, "Review backfill not started: a request for this restaurant was sent in the last 15 minutes.")
+        else:
+            def defer():
+                from apps.market_data.tasks import backfill_reviews
+
+                backfill_reviews.defer(venue_id=subject.pk)
+
+            transaction.on_commit(defer)
+            messages.success(request, f"Review backfill queued: 1 paid Outscraper request for reviews with text from {info['start']} to {info['end']}, capped at {info['review_cap']} reviews "
+                                      f"({info['stored_in_window']} already stored in that window). It takes a few minutes; reload the Full-context preview afterwards to see the new counts.")
     elif name == "match":
         done, matched, left = match_menus(venues)
         messages.success(request, f"Menus matched (free): {done} menu(s), {matched} dishes fully matched, {left} still need work.")

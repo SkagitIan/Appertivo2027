@@ -12,3 +12,15 @@ def execute_acquisition_task(task_id):
         execute_task(task_id)
     finally:
         close_old_connections()
+
+
+@app.task(name="market_data.backfill_reviews")
+def backfill_reviews(venue_id, days=None, limit=None):
+    from apps.market_data.models import Venue
+    from apps.market_data.services.backfill import run_backfill
+
+    close_old_connections()
+    try:
+        run_backfill(Venue.objects.get(pk=venue_id), days, limit)
+    finally:
+        close_old_connections()
