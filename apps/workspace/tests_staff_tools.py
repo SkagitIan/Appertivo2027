@@ -96,3 +96,16 @@ class FullContextButtonTests(TestCase):
         owner, *_ = make_world(staff=False)
         self.client.force_login(owner)
         self.assertEqual(self.client.post(reverse("app-staff-action", args=["synthesis"])).status_code, 404)
+
+
+    def test_compare_button_queues_the_comparison_provider(self):
+        user, *_ = make_world(staff=True)
+        self.client.force_login(user)
+        with patch("apps.workspace.staff_tools.synthesis_dispatch.start") as start, patch("apps.workspace.staff_tools._need_venue") as need:
+            subject = type("V", (), {"pk": 1})()
+            need.return_value = (type("R", (), {"organization": None})(), subject, [object()])
+            with patch("apps.workspace.staff_tools.synthesis_runner.plan", return_value={"within_cap": True, "planned_ai_calls": 1, "approx_input_tokens": 10, "provider": "gemini"}), \
+                    patch("apps.workspace.staff_tools.synthesis_runner.create_run") as create:
+                self.client.post(reverse("app-staff-action", args=["synthesis-compare"]))
+        self.assertEqual(create.call_args.kwargs["provider"], "gemini")
+        start.assert_called_once()

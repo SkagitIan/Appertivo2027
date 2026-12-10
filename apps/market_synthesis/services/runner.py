@@ -21,18 +21,25 @@ def estimate(pack):
     return approx_tokens(pack["text"]) + approx_tokens(SYSTEM)
 
 
-def plan(subject, competitors):
+def plan(subject, competitors, *, provider=None, model=None):
     """Free preview: section sizes, token estimate against the cap, and whether an identical pack was already analyzed."""
     pack = build_pack(subject, competitors)
     tokens = estimate(pack)
-    cached = SynthesisRun.objects.filter(pack_hash=pack["hash"], prompt_version=PROMPT_VERSION, status=SynthesisRun.Status.COMPLETE).order_by("-created_at").first()
+    provider, model = provider or config()["PROVIDER"], model if model is not None else config()["MODEL"]
+    cached = SynthesisRun.objects.filter(pack_hash=pack["hash"], prompt_version=PROMPT_VERSION, provider=provider, model=model, status=SynthesisRun.Status.COMPLETE).order_by("-created_at").first()
     return {"sections": pack["sections"], "approx_input_tokens": tokens, "token_cap": config()["MAX_INPUT_TOKENS"], "within_cap": tokens <= config()["MAX_INPUT_TOKENS"],
-            "planned_ai_calls": 0 if cached else 1, "already_analyzed": cached is not None, "provider": config()["PROVIDER"], "model": config()["MODEL"] or "(provider default)",
+            "planned_ai_calls": 0 if cached else 1, "already_analyzed": cached is not None, "provider": provider, "model": model or "(provider default)",
             "pack_hash": pack["hash"]}
 
 
-def create_run(subject, competitors, *, organization=None, user=None):
-    run = SynthesisRun.objects.create(subject=subject, organization=organization, initiated_by=user, provider=config()["PROVIDER"], model=config()["MODEL"], prompt_version=PROMPT_VERSION)
+def compare_settings():
+    """The second model used for side-by-side tests: (provider, model)."""
+    return config()["COMPARE_PROVIDER"], config()["COMPARE_MODEL"]
+
+
+def create_run(subject, competitors, *, organization=None, user=None, provider=None, model=None):
+    provider, model = provider or config()["PROVIDER"], model if model is not None else config()["MODEL"]
+    run = SynthesisRun.objects.create(subject=subject, organization=organization, initiated_by=user, provider=provider, model=model, prompt_version=PROMPT_VERSION)
     run.competitors.set([v for v in competitors if v.pk != subject.pk])
     return run
 
@@ -59,7 +66,7 @@ def run_synthesis(run, *, caller=None):
     run.save()
     if run.estimated_input_tokens > config()["MAX_INPUT_TOKENS"]:
         raise SynthesisBlocked(f"The pack is about {run.estimated_input_tokens} tokens; the limit is {config()['MAX_INPUT_TOKENS']} (MARKET_SYNTHESIS_MAX_INPUT_TOKENS).")
-    earlier = SynthesisRun.objects.filter(pack_hash=run.pack_hash, prompt_version=run.prompt_version, status=SynthesisRun.Status.COMPLETE).exclude(pk=run.pk).order_by("-created_at").first()
+    earlier = SynthesisRun.objects.filter(pack_hash=run.pack_hash, prompt_version=run.prompt_version, provider=run.provider, model=run.model, status=SynthesisRun.Status.COMPLETE).exclude(pk=run.pk).order_by("-created_at").first()
     if earlier is not None:
         run.raw_output, run.cached_from = earlier.raw_output, earlier
         _note(run, "Identical pack already analyzed: reused that result, no AI call.")
@@ -78,7 +85,7 @@ def run_synthesis(run, *, caller=None):
 def _gateway_call(prompt, run):
     cfg = config()
     result = AIGateway().generate(
-        prompt, task_category="structured", system_instruction=SYSTEM, response_schema=SCHEMA, provider=cfg["PROVIDER"], model=cfg["MODEL"] or None,
+        prompt, task_category="structured", system_instruction=SYSTEM, response_schema=SCHEMA, provider=run.provider, model=run.model or None,
         organization=run.organization, user=run.initiated_by, max_output_tokens=cfg["MAX_OUTPUT_TOKENS"], timeout=cfg["TIMEOUT"])
     output = result.get("structured_output")
     if not isinstance(output, dict):

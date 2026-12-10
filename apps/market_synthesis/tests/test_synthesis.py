@@ -290,3 +290,30 @@ class StricterCheckTests(World):
     def test_ids_repeated_inside_text_are_removed(self):
         kept, _ = validate_findings({"findings": [self.f("One guest mentions the burger. [R12, I34]", [self.review, self.item])]}, self.pack)
         self.assertEqual(kept[0]["what_the_data_shows"], "One guest mentions the burger.")
+
+
+class CompareModelTests(World):
+    def test_other_model_is_not_served_from_the_first_models_result(self):
+        out = {"findings": [], "workings": [], "category_reports": [], "numbers_needed": [], "data_gaps": []}
+        first = runner.create_run(self.subject, [self.rival], provider="openai", model="m1")
+        runner.run_synthesis(first, caller=lambda prompt, r: (out, {}))
+        second = runner.create_run(self.subject, [self.rival], provider="gemini", model="g1")
+        calls = []
+        runner.run_synthesis(second, caller=lambda prompt, r: (calls.append(r.provider) or out, {}))
+        self.assertEqual(calls, ["gemini"])
+        self.assertIsNone(second.cached_from)
+        same = runner.create_run(self.subject, [self.rival], provider="gemini", model="g1")
+        runner.run_synthesis(same, caller=lambda prompt, r: self.fail("identical pack on the same model must not be re-sent"))
+        self.assertEqual(same.cached_from, second)
+
+    def test_gateway_gets_the_runs_provider_and_model(self):
+        run = runner.create_run(self.subject, [self.rival], provider="gemini", model="g1")
+        with mock.patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            gw.return_value.generate.return_value = {"structured_output": {"findings": []}, "usage": {}}
+            runner._gateway_call("pack", run)
+        kwargs = gw.return_value.generate.call_args.kwargs
+        self.assertEqual((kwargs["provider"], kwargs["model"]), ("gemini", "g1"))
+
+    def test_prompt_speaks_to_the_owner(self):
+        from apps.market_synthesis.prompts import SYSTEM
+        self.assertIn("I never saw that", SYSTEM)

@@ -146,20 +146,23 @@ def action(request, name):
         _queue_menu_ai(request, venues)
     elif name == "synthesis-preview":
         info = synthesis_runner.plan(subject, competitors)
+        other = synthesis_runner.plan(subject, competitors, provider=synthesis_runner.compare_settings()[0], model=synthesis_runner.compare_settings()[1])
         _show_preview(request, "Full-context pack: no calls were made", [
             f"About {info['approx_input_tokens']:,} tokens (limit {info['token_cap']:,}); estimate only, the real count is saved after a call.",
             *[f"{n.split(' ', 1)[1].capitalize()}: {v['rows']:,} rows, about {v['approx_tokens']:,} tokens" for n, v in info["sections"].items()],
             f"Planned AI calls: {info['planned_ai_calls']}" + (" (identical pack already analyzed)" if info["already_analyzed"] else ""),
-            f"Model: {info['model']}"])
-    elif name == "synthesis":
-        info = synthesis_runner.plan(subject, competitors)
+            f"Main model: {info['provider']} / {info['model']}",
+            f"Comparison model: {other['provider']} / {other['model']}" + (" (identical pack already analyzed)" if other["already_analyzed"] else "")])
+    elif name in ("synthesis", "synthesis-compare"):
+        provider, model = synthesis_runner.compare_settings() if name == "synthesis-compare" else (None, None)
+        info = synthesis_runner.plan(subject, competitors, provider=provider, model=model)
         if not competitors:
             messages.error(request, "Full-context run not started: no competitors yet.")
         elif not info["within_cap"]:
             messages.error(request, f"Full-context run not started: about {info['approx_input_tokens']:,} tokens; the limit is {info['token_cap']:,}.")
         else:
-            synthesis_dispatch.start(synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=request.user))
-            messages.success(request, f"Full-context run queued: {info['planned_ai_calls']} AI call, about {info['approx_input_tokens']:,} tokens. Results appear in Django admin under Market synthesis.")
+            synthesis_dispatch.start(synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=request.user, provider=provider, model=model))
+            messages.success(request, f"Full-context run queued on {info['provider']}: {info['planned_ai_calls']} AI call, about {info['approx_input_tokens']:,} tokens. Results appear in Django admin under Market synthesis.")
     elif name == "reviews":
         _queue_review_analysis(request, request.user, restaurant, subject, competitors)
     elif name == "all":
