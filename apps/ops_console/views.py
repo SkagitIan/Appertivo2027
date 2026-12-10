@@ -12,6 +12,23 @@ from apps.market_data.services.runner import queue_report_chain
 
 from . import guard, presets
 
+def synthesize(run_id):
+    """Re-run the open-prompt standout findings for an owner run: one capped AI call, refused over the input cap or when this exact pack and prompt were already analyzed."""
+    from apps.market_synthesis.services import dispatch, runner
+    from apps.review_analysis.services import runner as review_runner
+
+    run = AcquisitionRun.objects.select_related("subject", "restaurant").get(pk=run_id, owner_review=True)
+    competitors = review_runner.competitors_for_restaurant(run.restaurant)
+    info = runner.plan(run.subject, competitors, open_prompt=True)
+    if not info["within_cap"]:
+        return {"queued": False, "reason": "data pack is over the input limit"}
+    if info["already_analyzed"]:
+        return {"queued": False, "reason": "identical pack already analyzed with this prompt"}
+    synthesis = runner.create_run(run.subject, competitors, organization=run.restaurant.organization, open_prompt=True)
+    dispatch.start(synthesis)
+    return {"queued": True, "synthesis": str(synthesis.pk), "ai_calls": info["planned_ai_calls"], "approx_input_tokens": info["approx_input_tokens"]}
+
+
 INTERRUPTED = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
 
 
@@ -37,6 +54,8 @@ def query(request):
         body = json.loads(request.body or b"{}")
         if body.get("action") == "resume_report_chain":
             return JsonResponse({"result": resume_report_chain(body.get("run_id"))})
+        if body.get("action") == "synthesize":
+            return JsonResponse({"result": synthesize(body.get("run_id"))})
         if "preset" in body:
             fn = presets.PRESETS.get(body["preset"])
             if fn is None:

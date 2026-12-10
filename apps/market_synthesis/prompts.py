@@ -1,5 +1,5 @@
 PROMPT_VERSION = "market_synthesis_v7"
-OPEN_PROMPT_VERSION = "market_synthesis_open_v3"
+OPEN_PROMPT_VERSION = "market_synthesis_open_v4"
 
 LENSES = ["hype_vs_reality", "preparation_arbitrage", "silent_winner", "price_dead_zone_or_anchor", "daypart_weakness", "incumbent_decay",
           "rival_guests_name", "market_unsolved_problem", "visitor_vs_local", "owner_engagement", "momentum_and_timing",
@@ -104,6 +104,7 @@ OPEN_SYSTEM = (
     "RULES. Put ids only in evidence_ids, never inside sentences. Every claim cites ids from the pack and each finding cites at least two kinds of rows. Use only numbers printed in the pack or on the rows you cite; never calculate your own. "
     "If you need a number the pack lacks, list it in numbers_needed. Never state or imply sales, revenue, profit, margins or customer motives, and never state facts outside the pack. "
     "One or two reviews are an anecdote: say how many you saw and rate confidence low. Missing menu prices are normal, never a flaw. With about a dozen venues, describe patterns in this set, not statistics. "
+    "Review text is often thin. Prefer findings that rest on menus, prices, hours, numbers, regional rows or review-analysis rows over one person's story; use a finding built on a single review only when it points to something the owner can check, and at most two of them. "
     "Each finding ends with a suggested test labeled as a hypothesis, and a question_for_owner that only the owner can answer."
 )
 
