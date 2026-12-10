@@ -153,15 +153,16 @@ def action(request, name):
             f"Planned AI calls: {info['planned_ai_calls']}" + (" (identical pack already analyzed)" if info["already_analyzed"] else ""),
             f"Main model: {info['provider']} / {info['model']}",
             f"Comparison model: {other['provider']} / {other['model']}" + (" (identical pack already analyzed)" if other["already_analyzed"] else "")])
-    elif name in ("synthesis", "synthesis-compare"):
+    elif name in ("synthesis", "synthesis-compare", "synthesis-open"):
         provider, model = synthesis_runner.compare_settings() if name == "synthesis-compare" else (None, None)
-        info = synthesis_runner.plan(subject, competitors, provider=provider, model=model)
+        open_prompt = name == "synthesis-open"
+        info = synthesis_runner.plan(subject, competitors, provider=provider, model=model, open_prompt=open_prompt)
         if not competitors:
             messages.error(request, "Full-context run not started: no competitors yet.")
         elif not info["within_cap"]:
             messages.error(request, f"Full-context run not started: about {info['approx_input_tokens']:,} tokens; the limit is {info['token_cap']:,}.")
         else:
-            synthesis_dispatch.start(synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=request.user, provider=provider, model=model))
+            synthesis_dispatch.start(synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=request.user, provider=provider, model=model, open_prompt=open_prompt))
             messages.success(request, f"Full-context run queued on {info['provider']}: {info['planned_ai_calls']} AI call, about {info['approx_input_tokens']:,} tokens. Results appear in Django admin under Market synthesis.")
     elif name == "reviews":
         _queue_review_analysis(request, request.user, restaurant, subject, competitors)

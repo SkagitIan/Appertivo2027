@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.market_data.models import VenueReview
-from apps.market_synthesis.services import signals
+from apps.market_synthesis.services import insights, signals
 from apps.menu_analysis import api as menu_api
 
 NUMBER = re.compile(r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?:(?=\W|$)|(?=(?:oz|lbs?|pcs?|ml|g)\b))")  # "14oz" counts; the 13 in "13moons" does not
@@ -226,14 +226,16 @@ def build_pack(subject, competitors):
     numbers, number_ids = _numbers(subject, competitors, reviews_data)
     mentions, mention_ids = _dish_mentions(items_by_venue, reviews_data)
     named, named_ids = _named_venues(venues, reviews_data)
+    timeline, timeline_ids = insights.timeline(venues, venue_label_by_id, row_numbers)
+    read, read_ids = insights.read_reviews(subject, competitors, venue_label_by_id, _clean, row_numbers)
     limits = ("Data limits: venues listed as NO MENU FOUND have no menu to compare; menu prices are often not published (normal, especially for finer dining); "
-              f"{with_menu} of {len(venues)} venues have a menu; review text is as stored and may be a partial set for busy venues; keyword, dish-mention and venue-name matches are rough code matches; "
+              f"{with_menu} of {len(venues)} venues have a menu; review text is as stored and may be a partial set for busy venues; keyword, dish-mention and venue-name matches are rough code matches; the timeline counts reviews we hold, not true review volume; the review-analysis tables exist only if that analysis was run; "
               "with about a dozen venues, patterns are descriptive of this set, not statistics.")
     parts = {"1 venues": overview, "2 menus": menus, "3 reviews": reviews, "4 regional profile": regional, "5 numbers": numbers,
-             "6 dish mentions": mentions, "7 venues named by guests": named, "8 data limits": limits}
+             "6 dish mentions": mentions, "7 venues named by guests": named, "8 review timeline": timeline, "9 what the review analysis read": read, "10 data limits": limits}
     text = "\n\n".join(f"=== {name.upper()} ===\n{body}" for name, body in parts.items())
     index = {venue_label(v): {"venue": v.pk, "numbers": venue_numbers[v.pk]} for v in venues}
-    for extra in (menu_ids, review_ids, number_ids, regional_ids, mention_ids, named_ids):
+    for extra in (menu_ids, review_ids, number_ids, regional_ids, mention_ids, named_ids, timeline_ids, read_ids):
         index.update(extra)
     sections = {name: {"chars": len(body), "approx_tokens": approx_tokens(body), "rows": body.count("\n")} for name, body in parts.items()}
     return {"text": text, "sections": sections, "index": index, "numbers_text": numbers,

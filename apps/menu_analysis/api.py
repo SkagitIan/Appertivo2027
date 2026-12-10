@@ -124,3 +124,8 @@ def dish_mentions(dishes, reviews):
     from apps.menu_analysis.services.mentions import dish_mentions as find
 
     return find(dishes, reviews)
+
+
+def normalize_name(text):
+    """The form dish names are keyed by in `dish_ingredients`."""
+    return normalize(text)

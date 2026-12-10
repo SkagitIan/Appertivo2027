@@ -60,7 +60,7 @@ class SynthesisRunAdmin(admin.ModelAdmin):
     @admin.display(description="Priority findings (checked against the pack)")
     def result(self, obj):
         return format_html_join("", "<div style='margin:0 0 14px'><b>{}</b><br>{}<br><i>Why it matters:</i> {}<br><i>Test (hypothesis):</i> {}<br><i>Question for the owner:</i> {}<br><small>Evidence: {} · Confidence: {} ({})<br>Numbers: {}</small></div>",
-            ((f"[{f.get('lens', 'other').replace('_', ' ')}] {f['title']}", f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], f.get("question_for_owner") or "-", ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],
+            ((f"[{f.get('lens', 'open prompt').replace('_', ' ')}]{(' surprise ' + str(f['surprise_score']) + '/5, owner already knows: ' + f.get('owner_already_knows', '?') + '. ' + f.get('why_surprising', '')) if f.get('surprise_score') else ''} {f['title']}", f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], f.get("question_for_owner") or "-", ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],
               "; ".join(f"{n['label']}={n['value']}" for n in f["numbers_used"]) or "-") for f in obj.findings)) or "-"
 
     @admin.display(description="Dropped by the checks (and why)")

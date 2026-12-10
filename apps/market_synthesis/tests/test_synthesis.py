@@ -37,7 +37,7 @@ class PackTests(World):
     def test_pack_has_every_section_ids_includes_drinks_and_leaves_empty_reviews_out(self):
         pack = build_pack(self.subject, [self.rival, self.nomenu])
         text = pack["text"]
-        for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DISH MENTIONS", "7 VENUES NAMED BY GUESTS", "8 DATA LIMITS"):
+        for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DISH MENTIONS", "7 VENUES NAMED BY GUESTS", "8 REVIEW TIMELINE", "9 WHAT THE REVIEW ANALYSIS READ", "10 DATA LIMITS"):
             self.assertIn(section, text)
         self.assertIn("Ribeye", text)
         self.assertIn("[drink] Cocktails | Old Fashioned", text)  # drinks are in, marked
@@ -354,3 +354,76 @@ class ConfidenceCapTests(World):
         numbers_only = {**f, "evidence_ids": [item, next(k for k in pack["index"] if k.startswith("N"))]}
         kept, _ = validate_findings({"findings": [numbers_only]}, pack)
         self.assertEqual(kept[0]["confidence_level"], "high")
+
+
+class InsightTests(World):
+    def make_signals(self):
+        from datetime import datetime, timezone as tz
+
+        from apps.review_analysis.models import ReviewAnalysisRun, ReviewSignal
+
+        run = ReviewAnalysisRun.objects.create(subject=self.subject)
+        for i, review in enumerate(VenueReview.objects.all().order_by("pk")):
+            review.published_at = datetime(2026, 11 - i % 3, 5, tzinfo=tz.utc)
+            review.save()
+        rival_review = VenueReview.objects.get(venue=self.rival)
+        for item in ({"topic": "dish", "target": "Burger", "normalized_target": "Burger", "sentiment": "positive", "stance": "praise"},
+                     {"topic": "food_quality", "target": "", "sentiment": "positive", "stance": "praise"},
+                     {"topic": "request", "target": "brunch", "sentiment": "neutral", "stance": "request"}):
+            ReviewSignal.objects.create(run=run, review=rival_review, evidence="q", occasion="family", **{"normalized_target": "", **item})
+        return rival_review
+
+    def test_timeline_rows_exist_even_without_any_review_analysis(self):
+        pack = build_pack(self.subject, [self.rival])
+        self.assertIn("Review timeline", pack["text"])
+        self.assertIn("no dated reviews stored", pack["text"])
+        self.assertIn("Review analysis tables: none", pack["text"])
+
+    def test_review_analysis_tables_are_added_when_the_analysis_exists(self):
+        review = self.make_signals()
+        pack = build_pack(self.subject, [self.rival])
+        text = pack["text"]
+        self.assertRegex(text, r"T1 \| V\d+ \| 1 \| 2026-")  # the subject holds one review with text, now dated
+        self.assertIn("MARKET (all venues)", text)
+        self.assertIn("topic mix", text)
+        self.assertIn("food_quality 1", text)
+        self.assertRegex(text, r"A\d+ \| V\d+ \| Burger \| 1 \| 0 \| yes \| R%d" % review.pk)
+        self.assertIn("brunch", text)
+        self.assertIn("family 1", text)
+        self.assertTrue(any(k.startswith("A") for k in pack["index"]) and any(k.startswith("T") for k in pack["index"]))
+
+    def test_findings_can_cite_the_new_rows(self):
+        self.make_signals()
+        pack = build_pack(self.subject, [self.rival])
+        a_row = next(k for k in pack["index"] if k.startswith("A"))
+        review = next(k for k, v in pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+        f = {"title": "T", "lens": "other", "what_the_data_shows": "Guests ask for something.", "evidence_ids": [a_row, review], "numbers_used": [], "why_it_matters": "x",
+             "suggested_test": "y", "question_for_owner": "", "confidence_level": "low", "confidence_reason": "r"}
+        kept, dropped = validate_findings({"findings": [f]}, pack)
+        self.assertEqual((len(kept), len(dropped)), (1, 0))
+
+
+class OpenPromptTests(World):
+    def test_open_run_uses_its_own_prompt_schema_and_cache_and_sorts_by_surprise(self):
+        from apps.market_synthesis.prompts import OPEN_PROMPT_VERSION, OPEN_SCHEMA, PROMPT_VERSION
+
+        pack = build_pack(self.subject, [self.rival])
+        review = next(k for k, v in pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+        item = next(k for k in pack["index"] if k.startswith("I"))
+
+        def finding(title, score):
+            return {"title": title, "what_the_data_shows": "Two guests mention it.", "evidence_ids": [review, item], "numbers_used": [], "why_it_matters": "x", "suggested_test": "y",
+                    "question_for_owner": "", "confidence_level": "low", "confidence_reason": "r", "surprise_score": score, "owner_already_knows": "unlikely", "why_surprising": "w"}
+
+        out = {"findings": [finding("meh", 2), finding("wow", 5)], "numbers_needed": [], "data_gaps": []}
+        normal = runner.create_run(self.subject, [self.rival])
+        runner.run_synthesis(normal, caller=lambda prompt, r: ({"findings": [], "workings": [], "category_reports": [], "numbers_needed": [], "data_gaps": []}, {}))
+        run = runner.create_run(self.subject, [self.rival], open_prompt=True)
+        self.assertEqual((normal.prompt_version, run.prompt_version), (PROMPT_VERSION, OPEN_PROMPT_VERSION))
+        runner.run_synthesis(run, caller=lambda prompt, r: (out, {}))  # not served from the normal run's result
+        self.assertEqual([f["title"] for f in run.findings], ["wow", "meh"])
+        self.assertIsNone(run.cached_from)
+        with mock.patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            gw.return_value.generate.return_value = {"structured_output": out, "usage": {}}
+            runner._gateway_call("pack", run)
+        self.assertEqual(gw.return_value.generate.call_args.kwargs["response_schema"], OPEN_SCHEMA)
