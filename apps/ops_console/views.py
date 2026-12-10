@@ -12,6 +12,29 @@ from apps.market_data.services.runner import queue_report_chain
 
 from . import guard, presets
 
+def outscraper_summary(request_id):
+    """Re-read a finished Outscraper request (no new charge) and summarise what came back: counts, text vs empty, dates, shape."""
+    from collections import Counter
+
+    from apps.integrations.services.outscraper import get_request_result
+
+    payload = get_request_result(str(request_id))
+    data = payload.get("data") if isinstance(payload, dict) else payload
+    groups = data if isinstance(data, list) else [data]
+    out = []
+    for group in groups:
+        if isinstance(group, list):  # Outscraper nests one list per query
+            group = {"reviews_data": group}
+        reviews = (group or {}).get("reviews_data") or (group or {}).get("reviews") or []
+        dates = sorted(str(r.get("review_datetime_utc") or r.get("review_timestamp") or "") for r in reviews if isinstance(r, dict))
+        out.append({"group_keys": sorted((group or {}).keys())[:25], "reviews_total_field": (group or {}).get("reviews"), "returned": len(reviews),
+                    "with_text": sum(1 for r in reviews if isinstance(r, dict) and str(r.get("review_text") or "").strip()),
+                    "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None,
+                    "review_keys": sorted(reviews[0].keys())[:30] if reviews and isinstance(reviews[0], dict) else [],
+                    "ratings": dict(Counter(str(r.get("review_rating")) for r in reviews if isinstance(r, dict)))})
+    return {"status": payload.get("status") if isinstance(payload, dict) else None, "groups": out}
+
+
 def synthesize(run_id):
     """Re-run the open-prompt standout findings for an owner run: one capped AI call, refused over the input cap or when this exact pack and prompt were already analyzed."""
     from apps.market_synthesis.services import dispatch, runner
@@ -54,6 +77,8 @@ def query(request):
         body = json.loads(request.body or b"{}")
         if body.get("action") == "resume_report_chain":
             return JsonResponse({"result": resume_report_chain(body.get("run_id"))})
+        if body.get("action") == "outscraper_summary":
+            return JsonResponse({"result": outscraper_summary(body.get("request_id"))})
         if body.get("action") == "synthesize":
             return JsonResponse({"result": synthesize(body.get("run_id"))})
         if "preset" in body:
