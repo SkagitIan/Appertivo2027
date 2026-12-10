@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from apps.market_data.services.runner import start_run
 from apps.menu_analysis.services import ai_resolve, dispatch as menu_dispatch, resolve
+from apps.market_synthesis.services import dispatch as synthesis_dispatch, runner as synthesis_runner
 from apps.review_analysis.models import ReviewAnalysisRun
 from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
 
@@ -136,6 +137,20 @@ def action(request, name):
         messages.success(request, f"Menus matched (free): {done} menu(s), {matched} dishes fully matched, {left} still need work.")
     elif name == "menu-ai":
         _queue_menu_ai(request, venues)
+    elif name == "synthesis-preview":
+        info = synthesis_runner.plan(subject, competitors)
+        total = ", ".join(f"{n.split(' ', 1)[1]} ~{v['approx_tokens']:,}" for n, v in info["sections"].items())
+        messages.info(request, f"Full-context pack: about {info['approx_input_tokens']:,} tokens (limit {info['token_cap']:,}); {total}. Planned AI calls: {info['planned_ai_calls']}"
+                      + (" (identical pack already analyzed)" if info["already_analyzed"] else "") + f". Model: {info['model']}. Estimates only; the pack itself is on the run page.")
+    elif name == "synthesis":
+        info = synthesis_runner.plan(subject, competitors)
+        if not competitors:
+            messages.error(request, "Full-context run not started: no competitors yet.")
+        elif not info["within_cap"]:
+            messages.error(request, f"Full-context run not started: about {info['approx_input_tokens']:,} tokens; the limit is {info['token_cap']:,}.")
+        else:
+            synthesis_dispatch.start(synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=request.user))
+            messages.success(request, f"Full-context run queued: {info['planned_ai_calls']} AI call, about {info['approx_input_tokens']:,} tokens. Results appear in Django admin under Market synthesis.")
     elif name == "reviews":
         _queue_review_analysis(request, request.user, restaurant, subject, competitors)
     elif name == "all":

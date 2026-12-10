@@ -1,0 +1,83 @@
+"""Plan (free) and run (one paid call) a full-context synthesis. Cap checked before the call; identical packs are never re-sent."""
+from django.conf import settings
+from django.utils import timezone
+
+from apps.ai_engine.services.gateway import AIGateway
+from apps.market_synthesis.models import SynthesisRun
+from apps.market_synthesis.prompts import PROMPT_VERSION, SCHEMA, SYSTEM
+from apps.market_synthesis.services.pack import approx_tokens, build_pack
+from apps.market_synthesis.services.validate import validate_findings
+
+
+class SynthesisBlocked(RuntimeError):
+    pass
+
+
+def config():
+    return settings.MARKET_SYNTHESIS
+
+
+def estimate(pack):
+    return approx_tokens(pack["text"]) + approx_tokens(SYSTEM)
+
+
+def plan(subject, competitors):
+    """Free preview: section sizes, token estimate against the cap, and whether an identical pack was already analyzed."""
+    pack = build_pack(subject, competitors)
+    tokens = estimate(pack)
+    cached = SynthesisRun.objects.filter(pack_hash=pack["hash"], prompt_version=PROMPT_VERSION, status=SynthesisRun.Status.COMPLETE).order_by("-created_at").first()
+    return {"sections": pack["sections"], "approx_input_tokens": tokens, "token_cap": config()["MAX_INPUT_TOKENS"], "within_cap": tokens <= config()["MAX_INPUT_TOKENS"],
+            "planned_ai_calls": 0 if cached else 1, "already_analyzed": cached is not None, "provider": config()["PROVIDER"], "model": config()["MODEL"] or "(provider default)",
+            "pack_hash": pack["hash"]}
+
+
+def create_run(subject, competitors, *, organization=None, user=None):
+    run = SynthesisRun.objects.create(subject=subject, organization=organization, initiated_by=user, provider=config()["PROVIDER"], model=config()["MODEL"], prompt_version=PROMPT_VERSION)
+    run.competitors.set([v for v in competitors if v.pk != subject.pk])
+    return run
+
+
+def _note(run, message):
+    run.notes = [*run.notes, message]
+
+
+def _apply(run, output, pack):
+    findings, dropped = validate_findings(output, pack)
+    run.findings, run.dropped = findings, dropped
+    run.numbers_needed, run.data_gaps = output.get("numbers_needed") or [], output.get("data_gaps") or []
+
+
+def run_synthesis(run, *, caller=None):
+    """Build the pack, check the cap, reuse an identical earlier result or make exactly one call, validate, save."""
+    run.status, run.started_at = SynthesisRun.Status.RUNNING, timezone.now()
+    run.save()
+    pack = build_pack(run.subject, list(run.competitors.all()))
+    run.pack_text, run.pack_sections, run.pack_hash = pack["text"], pack["sections"], pack["hash"]
+    run.estimated_input_tokens = estimate(pack)
+    run.save()
+    if run.estimated_input_tokens > config()["MAX_INPUT_TOKENS"]:
+        raise SynthesisBlocked(f"The pack is about {run.estimated_input_tokens} tokens; the limit is {config()['MAX_INPUT_TOKENS']} (MARKET_SYNTHESIS_MAX_INPUT_TOKENS).")
+    earlier = SynthesisRun.objects.filter(pack_hash=run.pack_hash, prompt_version=run.prompt_version, status=SynthesisRun.Status.COMPLETE).exclude(pk=run.pk).order_by("-created_at").first()
+    if earlier is not None:
+        run.raw_output, run.cached_from = earlier.raw_output, earlier
+        _note(run, "Identical pack already analyzed: reused that result, no AI call.")
+    else:
+        run.ai_calls = 1  # counted before the call, so a failure still shows the attempt
+        run.save()
+        call = caller or _gateway_call
+        run.raw_output, run.usage = call(pack["text"], run)
+    _apply(run, run.raw_output or {}, pack)
+    run.status, run.finished_at = SynthesisRun.Status.COMPLETE, timezone.now()
+    run.save()
+    return run
+
+
+def _gateway_call(prompt, run):
+    cfg = config()
+    result = AIGateway().generate(
+        prompt, task_category="structured", system_instruction=SYSTEM, response_schema=SCHEMA, provider=cfg["PROVIDER"], model=cfg["MODEL"] or None,
+        organization=run.organization, user=run.initiated_by, max_output_tokens=cfg["MAX_OUTPUT_TOKENS"], timeout=cfg["TIMEOUT"])
+    output = result.get("structured_output")
+    if not isinstance(output, dict):
+        raise SynthesisBlocked("The provider returned no valid JSON (the response may have been cut off).")
+    return output, {**(result.get("usage") or {}), "model": result.get("model"), "estimated_cost_usd": result.get("estimated_cost_usd"), "request_id": result.get("request_id")}

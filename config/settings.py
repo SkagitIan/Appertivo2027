@@ -37,7 +37,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig",
     "procrastinate.contrib.django",
 ]
@@ -165,6 +165,17 @@ MENU_ANALYSIS_BATCH_SIZE = int(os.getenv("MENU_ANALYSIS_BATCH_SIZE", "40"))
 MENU_ANALYSIS_MAX_OUTPUT_TOKENS = int(os.getenv("MENU_ANALYSIS_MAX_OUTPUT_TOKENS", "16000"))
 MENU_ANALYSIS_DISPATCH = os.getenv("MENU_ANALYSIS_DISPATCH", "queue")
 MENU_ANALYSIS_PROVIDER = os.getenv("MENU_ANALYSIS_PROVIDER", "openai")
+# Full-context market synthesis (experiment): the whole market's data in one capped call. Blank model = the provider's configured default.
+MARKET_SYNTHESIS = {
+    "PROVIDER": os.getenv("MARKET_SYNTHESIS_PROVIDER", "openai"),
+    "MODEL": os.getenv("MARKET_SYNTHESIS_MODEL", ""),
+    "MAX_INPUT_TOKENS": int(os.getenv("MARKET_SYNTHESIS_MAX_INPUT_TOKENS", "250000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_SYNTHESIS_MAX_OUTPUT_TOKENS", "16000")),
+    "TIMEOUT": int(os.getenv("MARKET_SYNTHESIS_TIMEOUT", "900")),
+    "REVIEW_MAX_CHARS": int(os.getenv("MARKET_SYNTHESIS_REVIEW_MAX_CHARS", "1500")),
+    "MAX_INGREDIENT_ROWS": int(os.getenv("MARKET_SYNTHESIS_MAX_INGREDIENT_ROWS", "60")),
+    "DISPATCH": os.getenv("MARKET_SYNTHESIS_DISPATCH", "queue"),  # "inline" only in tests
+}
 REVIEW_ANALYSIS_DISPATCH = os.getenv("REVIEW_ANALYSIS_DISPATCH", "queue")  # "inline" runs in the request (tests only)
 RESEARCH_MAX_CANDIDATES = int(os.getenv("RESEARCH_MAX_CANDIDATES", "30"))
 RESEARCH_MAX_COMPETITORS = int(os.getenv("RESEARCH_MAX_COMPETITORS", "8"))

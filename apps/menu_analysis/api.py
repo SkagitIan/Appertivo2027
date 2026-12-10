@@ -79,3 +79,25 @@ def regional_fit(subject, competitors):
     from apps.menu_analysis.services.regional import regional_numbers
 
     return regional_numbers(subject, list(competitors))
+
+
+def food_items(venue):
+    """The venue's newest menu without drinks: [{id, section, name, description, price, ingredients}], or None with no menu."""
+    from apps.menu_analysis.models import DishIngredient
+    from apps.menu_analysis.services.numbers import is_beverage
+
+    menu = resolve.latest_venue_menu(venue)
+    if menu is None:
+        return None
+    names = {}
+    for link in DishIngredient.objects.filter(venue_item__menu=menu).exclude(provenance="inferred").select_related("ingredient"):
+        names.setdefault(link.venue_item_id, []).append(link.ingredient)
+    out = []
+    for item in menu.items.all().order_by("category", "pk"):
+        ingredients = names.get(item.pk, [])
+        if is_beverage(item, {i.category for i in ingredients}):
+            continue
+        price = item.price_min if item.price_min is not None else item.price_max
+        out.append({"id": item.pk, "section": item.category, "name": item.name, "description": item.description,
+                    "price": None if price is None else f"{price:.2f}", "ingredients": sorted({i.name for i in ingredients})})
+    return out

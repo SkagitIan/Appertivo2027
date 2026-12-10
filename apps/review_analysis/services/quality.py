@@ -6,12 +6,13 @@ Run on saved exports with `python manage.py check_export <file...>`; the test su
 """
 import re
 
+from apps.ai_engine.services.guards import UNSUPPORTED_WORDS
+
 MIN_GAP_MEDIAN_SHARE = 0.03
 MIN_PRICED_VENUES = 3
 MIN_REVIEWS_PER_VENUE = 5
 RAW_RATIO = re.compile(r"(?<![\d.])0\.\d{3,}(?!\d)")
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?")
-UNSUPPORTED_WORDS = re.compile(r"\b(revenue|sales|profit|guarantee[sd]?|will increase|will boost|proven)\b", re.I)
 POSITIONS = {"above_competitor_median", "below_competitor_median", "in_line_with_competitor_median"}
 
 

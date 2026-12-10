@@ -1,0 +1,50 @@
+from django.contrib import admin
+from django.http import HttpResponse
+from django.urls import path
+from django.utils.html import format_html, format_html_join
+
+from .models import SynthesisRun
+
+
+@admin.register(SynthesisRun)
+class SynthesisRunAdmin(admin.ModelAdmin):
+    list_display = ("subject", "status", "model", "estimated_input_tokens", "ai_calls", "kept", "dropped_count", "created_at")
+    list_filter = ("status",)
+    readonly_fields = ("id", "subject", "status", "provider", "model", "prompt_version", "pack_hash", "pack_sections", "estimated_input_tokens", "ai_calls", "cached_from", "usage",
+                       "notes", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
+    fields = readonly_fields
+    exclude = ("raw_output", "pack_text", "findings", "dropped")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Kept")
+    def kept(self, obj):
+        return len(obj.findings)
+
+    @admin.display(description="Dropped")
+    def dropped_count(self, obj):
+        return len(obj.dropped)
+
+    @admin.display(description="Findings (checked against the pack)")
+    def result(self, obj):
+        return format_html_join("", "<div style='margin:0 0 14px'><b>{}</b><br>{}<br><i>Why it matters:</i> {}<br><i>Test (hypothesis):</i> {}<br><small>Evidence: {} · Confidence: {} ({})<br>Numbers: {}</small></div>",
+            ((f["title"], f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],
+              "; ".join(f"{n['label']}={n['value']}" for n in f["numbers_used"]) or "-") for f in obj.findings)) or "-"
+
+    @admin.display(description="Dropped by the checks (and why)")
+    def dropped_view(self, obj):
+        return format_html_join("", "<div style='margin:0 0 10px'><b>{}</b><br><small>{}</small></div>", ((d["finding"].get("title", ""), d["reason"]) for d in obj.dropped)) or "-"
+
+    @admin.display(description="Pack")
+    def pack_link(self, obj):
+        return format_html('<a href="{}">Download the exact text sent to the model</a>', f"pack/{obj.pk}/") if obj.pack_text else "-"
+
+    def get_urls(self):
+        return [path("pack/<uuid:pk>/", self.admin_site.admin_view(self.pack_view), name="market_synthesis_pack"), *super().get_urls()]
+
+    def pack_view(self, request, pk):
+        run = self.get_object(request, str(pk))
+        response = HttpResponse(run.pack_text if run else "", content_type="text/plain; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="market-pack-{pk}.txt"'
+        return response

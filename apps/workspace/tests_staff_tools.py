@@ -83,3 +83,16 @@ class StaffBarTests(TestCase):
         CompetitorChoice.objects.create(restaurant=restaurant, venue=extra, choice="include")
         names = {v.name for v in competitors_for_restaurant(restaurant)}
         self.assertEqual(names, {"Rival 1", "Rival 2", "Added"})
+
+
+class FullContextButtonTests(TestCase):
+    def test_preview_makes_no_call_and_owners_cannot_reach_it(self):
+        user, *_ = make_world(staff=True)
+        self.client.force_login(user)
+        with patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            response = self.client.post(reverse("app-staff-action", args=["synthesis-preview"]), follow=True)
+        gw.assert_not_called()
+        self.assertContains(response, "Full-context pack")
+        owner, *_ = make_world(staff=False)
+        self.client.force_login(owner)
+        self.assertEqual(self.client.post(reverse("app-staff-action", args=["synthesis"])).status_code, 404)

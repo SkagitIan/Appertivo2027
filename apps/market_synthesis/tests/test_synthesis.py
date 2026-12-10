@@ -1,0 +1,149 @@
+import io
+from decimal import Decimal
+from unittest import mock
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+
+from apps.market_data.models import ExtractedMenu, MenuItem, Venue, VenueReview
+from apps.market_synthesis.models import SynthesisRun
+from apps.market_synthesis.services import dispatch, runner
+from apps.market_synthesis.services.pack import build_pack
+from apps.market_synthesis.services.validate import validate_findings
+from apps.menu_analysis.models import Ingredient
+
+
+def venue(place, rows=(), reviews=()):
+    v = Venue.objects.create(google_place_id=place, name=place.upper(), places_normalized={"rating": 4.5, "user_rating_count": 100, "price_level": "PRICE_LEVEL_MODERATE"})
+    if rows:
+        menu = ExtractedMenu.objects.create(venue=v, input_hash=place, status="complete")
+        for section, name, desc, price in rows:
+            MenuItem.objects.create(menu=menu, name=name, category=section, description=desc, price_min=price)
+    for i, text in enumerate(reviews):
+        VenueReview.objects.create(venue=v, provider="outscraper", external_id=f"{place}{i}", rating=4, text=text)
+    return v
+
+
+class World(TestCase):
+    def setUp(self):
+        Ingredient.objects.create(name="beef", category="protein")
+        self.subject = venue("subj", [("Entrees", "Ribeye", "beef", Decimal("40")), ("Cocktails", "Old Fashioned", "bourbon", Decimal("12"))], ["Great steak", ""])
+        self.rival = venue("riv", [("Entrees", "Burger", "beef patty", None)], ["Loved the burger and the 3 sauces"])
+        self.nomenu = venue("none")
+
+
+class PackTests(World):
+    def test_pack_has_every_section_ids_and_leaves_drinks_and_empty_reviews_out(self):
+        pack = build_pack(self.subject, [self.rival, self.nomenu])
+        text = pack["text"]
+        for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DATA LIMITS"):
+            self.assertIn(section, text)
+        self.assertIn("Ribeye", text)
+        self.assertNotIn("Old Fashioned", text)  # drinks are dropped
+        self.assertIn("NO MENU FOUND", text)
+        self.assertIn("no price", text)  # a missing price is stated, not zero
+        self.assertIn("Great steak", text)
+        self.assertEqual(sum(1 for k in pack["index"] if k.startswith("R")), 2)  # the empty-text review is not in the pack
+        self.assertTrue(pack["hash"])
+
+    def test_pack_is_deterministic(self):
+        self.assertEqual(build_pack(self.subject, [self.rival])["hash"], build_pack(self.subject, [self.rival])["hash"])
+
+
+class ValidateTests(World):
+    def setUp(self):
+        super().setUp()
+        self.pack = build_pack(self.subject, [self.rival])
+        self.review = next(k for k, v in self.pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+
+    def finding(self, **kw):
+        base = {"title": "T", "what_the_data_shows": "A guest in one cited review mentions the burger.", "evidence_ids": [self.review], "numbers_used": [],
+                "why_it_matters": "x", "suggested_test": "y", "confidence_level": "low", "confidence_reason": "one review"}
+        return {**base, **kw}
+
+    def check(self, **kw):
+        return validate_findings({"findings": [self.finding(**kw)]}, self.pack)
+
+    def test_valid_finding_is_kept(self):
+        kept, dropped = self.check()
+        self.assertEqual((len(kept), len(dropped)), (1, 0))
+
+    def test_unknown_ids_are_removed_and_a_finding_with_none_left_is_dropped(self):
+        kept, _ = self.check(evidence_ids=[self.review, "R999999"])
+        self.assertEqual(kept[0]["evidence_ids"], [self.review])
+        kept, dropped = self.check(evidence_ids=["R999999"])
+        self.assertEqual((kept, len(dropped)), ([], 1))
+
+    def test_invented_number_is_dropped_but_counts_and_cited_values_are_allowed(self):
+        _, dropped = self.check(what_the_data_shows="Prices run 47% higher.")
+        self.assertIn("not in the pack", dropped[0]["reason"])
+        kept, _ = self.check(what_the_data_shows="1 cited review gives 4 stars.")
+        self.assertEqual(len(kept), 1)
+
+    def test_numbers_used_must_come_from_the_pack(self):
+        kept, dropped = self.check(numbers_used=[{"label": "made up", "value": "73"}])
+        self.assertEqual(kept, [])
+        self.assertIn("numbers_used", dropped[0]["reason"])
+
+    def test_revenue_claim_is_dropped(self):
+        _, dropped = self.check(why_it_matters="This will lift revenue.")
+        self.assertIn("revenue", dropped[0]["reason"])
+
+
+OUTPUT = {"findings": [], "numbers_needed": ["share of reviews mentioning wait"], "data_gaps": ["no menu for NONE"]}
+
+
+class RunnerTests(World):
+    def run_it(self, caller, **settings_kw):
+        run = runner.create_run(self.subject, [self.rival])
+        return runner.run_synthesis(run, caller=caller)
+
+    def test_plan_makes_no_call_and_reports_sizes_and_cap(self):
+        with mock.patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            info = runner.plan(self.subject, [self.rival])
+        gw.assert_not_called()
+        self.assertEqual(info["planned_ai_calls"], 1)
+        self.assertIn("3 reviews", info["sections"])
+        self.assertTrue(info["within_cap"])
+
+    def test_one_call_is_made_and_saved(self):
+        caller = mock.Mock(return_value=(OUTPUT, {"input_tokens": 10}))
+        run = self.run_it(caller)
+        self.assertEqual(caller.call_count, 1)
+        self.assertEqual((run.status, run.ai_calls, run.numbers_needed, run.data_gaps), ("complete", 1, OUTPUT["numbers_needed"], OUTPUT["data_gaps"]))
+        self.assertIn("Ribeye", run.pack_text)
+
+    def test_identical_pack_is_never_sent_twice(self):
+        self.run_it(mock.Mock(return_value=(OUTPUT, {})))
+        second = mock.Mock()
+        run = self.run_it(second)
+        second.assert_not_called()
+        self.assertEqual((run.ai_calls, run.status), (0, "complete"))
+        self.assertIsNotNone(run.cached_from)
+        self.assertFalse(runner.plan(self.subject, [self.rival])["planned_ai_calls"])
+
+    @override_settings(MARKET_SYNTHESIS={**__import__("django.conf").conf.settings.MARKET_SYNTHESIS, "MAX_INPUT_TOKENS": 10})
+    def test_pack_over_the_cap_blocks_the_call(self):
+        caller = mock.Mock()
+        with self.assertRaises(runner.SynthesisBlocked):
+            self.run_it(caller)
+        caller.assert_not_called()
+
+    @override_settings(MARKET_SYNTHESIS={**__import__("django.conf").conf.settings.MARKET_SYNTHESIS, "DISPATCH": "inline"})
+    def test_failure_is_recorded_on_the_run(self):
+        run = runner.create_run(self.subject, [self.rival])
+        with mock.patch("apps.market_synthesis.services.runner._gateway_call", side_effect=RuntimeError("boom")):
+            dispatch.start(run)
+        run.refresh_from_db()
+        self.assertEqual(run.status, "failed")
+        self.assertIn("boom", run.notes[0])
+
+
+class CommandTests(World):
+    def test_default_is_a_dry_run(self):
+        out = io.StringIO()
+        with mock.patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            call_command("synthesize_market", "--venue", "subj", "--competitor", "riv", stdout=out)
+        gw.assert_not_called()
+        self.assertIn("planned AI calls: 1", out.getvalue())
+        self.assertEqual(SynthesisRun.objects.count(), 0)
