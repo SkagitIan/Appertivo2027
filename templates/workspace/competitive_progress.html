@@ -71,6 +71,10 @@
       {% endfor %}
     </div>
   </section>
+  <section class="sc-card">
+    <h2 class="sc-h2">Found so far</h2>
+    <ul class="sc-tips" id="cp-facts">{% for f in facts %}<li>{{ f }}</li>{% empty %}<li>Results appear here as each restaurant's data comes in.</li>{% endfor %}</ul>
+  </section>
   {% endif %}
 
 </div>

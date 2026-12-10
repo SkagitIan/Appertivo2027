@@ -14,7 +14,7 @@ Working backwards from the report page. **Built** = in the code today. **Propose
 | 6 | What guests talk about | Reviews with text | none |
 | 7 | Recommended actions | Sections 2-6 | none |
 
-Sections 2-7 are free to render once the data exists. Section 1 is the only one that needs a new paid step, and **today nothing starts it for owners** (staff start it from the staff bar). Until the chain below is wired, owners see "No standout findings yet".
+Sections 2-7 are free to render once the data exists. Section 1 is the only one that needs a new paid step; the chain below starts it automatically for owner-started runs (staff can still run each step from the staff bar). If the chain is off or a step is skipped, the owner sees "No standout findings yet" and the reason is on the run (`report_note`).
 
 ## 2. What has to exist, in order
 
@@ -33,25 +33,24 @@ Each stage lists what it feeds and what it costs.
 | I. Synthesis | One call on the data pack | the wow cards | AI, capped, identical packs never re-sent |
 | J. Ready | Report page + email | | free |
 
-A to F run today as a Procrastinate run (`market_data`). G, H, I are separate staff actions today.
+A to F run as a Procrastinate run (`market_data`). G, H, I run as one follow-on job (`workspace.build_report`, `apps/workspace/report_chain.py`) queued when F finishes. Dry run: `python manage.py build_report --restaurant <id>` (add `--run` to spend). Switch off with `REPORT_CHAIN_ENABLED=false`; ceiling `REPORT_CHAIN_MAX_AI_CALLS` (default 100) on top of each step's own cap.
 
 ## 3. Timeline for the owner
 
-**T0, payment (mock today).** Lands on `/app/competitive-analysis/` with a start button. Better: starting is automatic on payment, since the owner just bought it.
+**T0, payment (mock today).** Choosing the tool starts the run automatically and lands the owner on the progress page (built).
 
 **Already known before they pay (built):** A and B ran at onboarding. So at T0 we can show, immediately, their own Google rating, review count, hours, and the local research summary for their town.
 
 **First reveal (built, but flat):** after C+D the run pauses and asks the owner to check the competitor list. This is the first moment of value and also the biggest drop-off risk, because the run waits on them.
-- Proposed: send an email the moment the list is ready ("We found 12 restaurants you compete with. Check the list, it takes a minute"). **Not built today.**
-- Proposed: a reminder after 24 hours if unconfirmed. **Not built.**
+- Email the moment the list is ready, and one reminder after `MARKET_DATA_LIST_REMINDER_HOURS` (24) if it is still unchecked. **Built.**
 
 **While collecting (F):** the progress page already polls `/app/competitive-analysis/status/` and shows lanes per venue. Make it interesting by revealing facts as they land, from stored rows only:
 - "Cask & Cleaver: 246 Google reviews, 48 menu items found"
 - "Your menu: 52 dishes; 14 have no price"
 - "3 competitors have no website menu" (an honest gap, not a flaw)
-- Proposed: show these as a feed instead of only lane statuses.
+- **Built:** a "Found so far" feed on the progress page, using the plain-English result line each finished task already stores (reviews, menus, local research).
 
-**Then G, H, I run on their own (proposed).** On F finishing, the run queues: match menus, review analysis, synthesis, each within its existing cap, in that order. Synthesis needs the review analysis output (`A` rows), so the order matters.
+**Then G, H, I run on their own (built).** On F finishing, one job runs: match menus, menu AI pass, review analysis, synthesis, each within its cap, in that order (synthesis reads the review analysis output). While it runs the report shows "We're writing your standout findings now". If a step crashes, the owner still gets the report and the email, and the run keeps a note.
 
 **Ready.** Email "Your competitive analysis is ready" (built). Overview card says "New report" until opened (built).
 
@@ -60,8 +59,8 @@ A to F run today as a Procrastinate run (`market_data`). G, H, I are separate st
 | When | Channel | Status |
 |---|---|---|
 | Welcome on signup | email | built |
-| Competitor list ready to check | email | **proposed** |
-| Reminder: list not confirmed after 24h | email | **proposed** |
+| Competitor list ready to check | email | built |
+| Reminder: list not confirmed after 24h | email | built |
 | Report ready (or needs attention) | email | built |
 | Run blocked (out of credit, missing key) | staff only, in admin | built in admin; staff alert **proposed** |
 | Push notifications | PWA push | not built, not claimed |
@@ -71,18 +70,16 @@ A to F run today as a Procrastinate run (`market_data`). G, H, I are separate st
 - Owner runs: `MARKET_DATA_OWNER_RUNS_PER_30_DAYS` (1) per organization; per-run budget cap checked before each paid call.
 - Review analysis: `REVIEW_ANALYSIS_MAX_AI_CALLS`. Menu AI: `MENU_ANALYSIS_MAX_AI_CALLS`. Synthesis: `MARKET_SYNTHESIS_*` input and output caps.
 - The synthesis pack was about 86k tokens before compaction; the preview shows the current size.
-- Proposed: one per-organization ceiling over the whole chain (acquisition + analysis + synthesis), with a dry-run total shown to staff before enabling the automatic chain.
+- Built: one ceiling over the analysis chain's planned AI calls (`REPORT_CHAIN_MAX_AI_CALLS`) and a dry run (`build_report`). Not covered by the ceiling: acquisition spend (it has its own per-run budget).
 
 ## 6. Known weak points
 
 - Wow cards depend on data volume. A venue with about 17 text reviews gives thin findings; run the review backfill first. Cards cap confidence at low when they rest on one or two reviews.
-- Before the chain is wired, a paid owner gets sections 2-7 but not section 1.
 - Nothing yet re-runs monthly; the page says next month's report would show changes, which is not built.
 
-## 7. Build order I would take
+## 7. What is left
 
-1. Auto-chain G, H, I after F, behind one staff-visible switch, with a dry-run total.
-2. "List ready" email and 24h reminder.
-3. Live fact feed on the progress page.
-4. Start automatically on payment.
-5. Monthly refresh and change arrows (only once billing is real).
+- Monthly refresh and change arrows, only once billing is real (the page text about next month's report describes something not built).
+- Push notifications.
+- A staff alert when a run is blocked.
+- Measuring real stage durations, then telling the owner how long to expect.

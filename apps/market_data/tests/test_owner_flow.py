@@ -46,9 +46,8 @@ class OwnerReviewTests(PipelineTestCase):
         self.assertEqual(competitor_ids(run), {"place-rival"})
         self.assertTrue(CompetitorChoice.objects.filter(restaurant=self.restaurant, venue__google_place_id="place-second",
                                                         choice=CompetitorChoice.Choice.EXCLUDE).exists())
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual([m.subject for m in mail.outbox], ["Check your competitor list", "Your competitive analysis is ready"])
         self.assertEqual(mail.outbox[0].to, ["owner@example.com"])
-        self.assertIn("ready", mail.outbox[0].subject)
 
     def test_later_runs_leave_out_removed_competitors_and_include_owner_additions(self):
         added = Venue.objects.create(google_place_id="place-added", name="Owner's Pick")

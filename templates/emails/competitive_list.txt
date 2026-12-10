@@ -1,0 +1,7 @@
+{% autoescape off %}Hi,
+
+{% if reminder %}Your competitor list for {{ restaurant }} is still waiting for you. Your report starts building as soon as you confirm it.{% else %}We found the restaurants that compete with {{ restaurant }}. Check the list before we collect their data: untick any that don't belong and add any we missed. It takes about a minute.{% endif %}
+{{ app_url }}
+
+- Appertivo
+{% endautoescape %}

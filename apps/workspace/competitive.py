@@ -19,6 +19,7 @@ from apps.market_synthesis.api import wow_moments
 
 from .access import owner_app
 from .onboarding import PLACE_ID_PATTERN
+from .report_chain import ACTIVE_STAGES
 from .scorecard import scorecard_for
 from .services import primary_restaurant, recent_research_jobs, tool_statuses
 from .views import _context
@@ -71,8 +72,18 @@ def _lanes(run):
     return rows
 
 
+FACT_KINDS = (Kind.REVIEWS, Kind.MENU, Kind.REGION_PROFILE)
+
+
+def _facts(run, limit=8):
+    """What has been found so far, newest first: the plain-English result line of each finished collection task. Stored data only."""
+    tasks = (run.tasks.filter(kind__in=FACT_KINDS, status__in=[AcquisitionTask.Status.SUCCEEDED, AcquisitionTask.Status.CACHED])
+             .exclude(detail="").select_related("venue", "region").order_by("-finished_at")[:limit])
+    return [f"{task.venue.name if task.venue else 'Your town'}: {task.detail}" for task in tasks]
+
+
 def _status(run):
-    return {"phase": _phase(run), "lanes": _lanes(run), "status": run.status}
+    return {"phase": _phase(run), "lanes": _lanes(run), "status": run.status, "facts": _facts(run)}
 
 
 @owner_app
@@ -81,7 +92,7 @@ def page(request):
     run = active_run(restaurant) if restaurant else None
     if run and run.owner_review:
         phase = _phase(run)
-        extra = {"run": run, "phase": phase, "lanes": _lanes(run), "cap": settings.MARKET_DATA["MAX_OWNER_COMPETITORS"]}
+        extra = {"run": run, "phase": phase, "lanes": _lanes(run), "facts": _facts(run), "cap": settings.MARKET_DATA["MAX_OWNER_COMPETITORS"]}
         if phase == "review":
             extra["candidates"] = [{"venue": venue, "entry": entry, "added": entry is None,
                                     "miles": round(entry.distance_meters / 1609.34, 1) if entry and entry.distance_meters else None}
@@ -92,7 +103,7 @@ def page(request):
         AcquisitionRun.objects.filter(pk=card["run"].pk).update(owner_viewed_at=timezone.now())
     purchased = has_purchased(restaurant)
     return render(request, "workspace/competitive.html", _context(
-        request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], jobs=[] if card else list(recent_research_jobs(request.user, 10)),
+        request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], writing=bool(card) and card["run"].report_stage in ACTIVE_STAGES, jobs=[] if card else list(recent_research_jobs(request.user, 10)),
         purchased=purchased, runs_left=owner_runs_left(restaurant.organization) if restaurant else 0))
 
 

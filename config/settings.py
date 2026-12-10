@@ -181,6 +181,13 @@ MARKET_SYNTHESIS = {
     "MAX_INGREDIENT_ROWS": int(os.getenv("MARKET_SYNTHESIS_MAX_INGREDIENT_ROWS", "60")),
     "DISPATCH": os.getenv("MARKET_SYNTHESIS_DISPATCH", "queue"),  # "inline" only in tests
 }
+# After an owner's competitor data is collected, one background job matches menus, runs review analysis and the
+# full-context synthesis (the "What stood out" cards), then emails the owner. Each step keeps its own cap; this
+# adds one ceiling on planned AI calls across the whole chain. Set REPORT_CHAIN_ENABLED=false to turn it off.
+REPORT_CHAIN = {
+    "ENABLED": os.getenv("REPORT_CHAIN_ENABLED", "true").lower() == "true",
+    "MAX_TOTAL_AI_CALLS": int(os.getenv("REPORT_CHAIN_MAX_AI_CALLS", "100")),
+}
 REVIEW_ANALYSIS_DISPATCH = os.getenv("REVIEW_ANALYSIS_DISPATCH", "queue")  # "inline" runs in the request (tests only)
 RESEARCH_MAX_CANDIDATES = int(os.getenv("RESEARCH_MAX_CANDIDATES", "30"))
 RESEARCH_MAX_COMPETITORS = int(os.getenv("RESEARCH_MAX_COMPETITORS", "8"))
@@ -260,6 +267,7 @@ MARKET_DATA = {
     "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
+    "LIST_REMINDER_HOURS": int(os.getenv("MARKET_DATA_LIST_REMINDER_HOURS", "24")),
 }
 
 # Public base URL, used in emails, canonical links, and the sitemap. No trailing slash.

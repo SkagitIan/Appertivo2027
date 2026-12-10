@@ -313,6 +313,9 @@ def run_resolve(task):
         added += 1
         _accept(run, venue, 100 + added)
     if run.owner_review:
+        from apps.market_data.services.runner import notify_list_ready
+
+        notify_list_ready(run)
         return Done(Status.SUCCEEDED, f"Found {accepted + added} competitors for the owner to review.")
     if accepted + added == 0:
         raise StopTask(f"None of the {total} candidates matched an operating Google place.")

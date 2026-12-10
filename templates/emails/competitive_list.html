@@ -1,0 +1,10 @@
+{% extends "emails/_base.html" %}
+{% block body %}
+<p>Hi,</p>
+{% if reminder %}
+<p>Your competitor list for {{ restaurant }} is still waiting for you. Your report starts building as soon as you confirm it.</p>
+{% else %}
+<p>We found the restaurants that compete with {{ restaurant }}. Check the list before we collect their data: untick any that don't belong and add any we missed. It takes about a minute.</p>
+{% endif %}
+<p><a href="{{ app_url }}" style="display:inline-block;background:#2f9e6b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Check my list</a></p>
+{% endblock %}

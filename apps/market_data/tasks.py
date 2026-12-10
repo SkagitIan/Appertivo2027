@@ -24,3 +24,10 @@ def backfill_reviews(venue_id, days=None, limit=None):
         run_backfill(Venue.objects.get(pk=venue_id), days, limit)
     finally:
         close_old_connections()
+
+
+@app.task(name="market_data.remind_competitor_list", queue="default")
+def remind_competitor_list(run_id):
+    from apps.market_data.services.runner import remind_competitor_list as remind
+
+    remind(run_id)

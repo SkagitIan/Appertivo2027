@@ -10,6 +10,11 @@
       .then(function (data) {
         if (!data) return;
         if (data.phase !== root.dataset.phase) { window.location.reload(); return; }
+        var facts = document.getElementById('cp-facts');
+        if (facts && data.facts && data.facts.length) {
+          facts.innerHTML = '';
+          data.facts.forEach(function (text) { var li = document.createElement('li'); li.textContent = text; facts.appendChild(li); });
+        }
         (data.lanes || []).forEach(function (lane) {
           var row = root.querySelector('[data-lane="' + lane.key + '"]');
           if (!row) { window.location.reload(); return; }

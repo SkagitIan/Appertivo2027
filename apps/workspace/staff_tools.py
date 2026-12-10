@@ -20,6 +20,7 @@ from apps.market_synthesis.services import dispatch as synthesis_dispatch, runne
 from apps.review_analysis.models import ReviewAnalysisRun
 from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
 
+from .report_chain import match_menus, menu_ai_plan, review_plan  # shared with the automatic report chain
 from .services import primary_restaurant
 
 
@@ -46,34 +47,6 @@ def _venues(restaurant):
     """(subject, competitors) for the restaurant, or (None, []) when it has no linked venue yet."""
     subject = restaurant.venue if restaurant else None
     return subject, (review_runner.competitors_for_restaurant(restaurant) if subject else [])
-
-
-def match_menus(venues):
-    """Free code matching for every venue with a menu. Returns (venues matched, items matched, items left over)."""
-    done = matched = left = 0
-    for venue in venues:
-        counts = resolve.resolve_venue_menu(venue)
-        if counts:
-            done += 1
-            matched += counts["matched"]
-            left += counts["partial"] + counts["unresolved"]
-    return done, matched, left
-
-
-def menu_ai_plan(venues):
-    """Total AI calls the menu pass would make across the venues, and the venues that need any."""
-    plans = {v: ai_resolve.plan(v) for v in venues}
-    needing = [v for v, p in plans.items() if p["planned_ai_calls"]]
-    return sum(plans[v]["planned_ai_calls"] for v in needing), needing
-
-
-def review_plan(subject, competitors):
-    """Planned AI calls for a review analysis. Creates and removes a run so nothing is left behind."""
-    run = review_runner.create_run(subject, competitors)
-    try:
-        return review_runner.plan_run(run)
-    finally:
-        run.delete()
 
 
 def _need_venue(request):

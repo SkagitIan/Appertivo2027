@@ -316,11 +316,61 @@ def refresh_run(run):
         run.status, run.finished_at = status, timezone.now()
         run.save(update_fields=["status", "finished_at"])
     if run.owner_review and not run.notified_at:
-        _notify_owner(run)
+        if status != AcquisitionRun.Status.BLOCKED and _queue_report_chain(run):
+            return run  # the chain emails the owner when the findings are written
+        notify_owner(run)
     return run
 
 
-def _notify_owner(run):
+def _queue_report_chain(run):
+    """Hand a finished owner run to the report chain (a separate job). False when the chain is off or this is an inline test run."""
+    if not settings.REPORT_CHAIN["ENABLED"] or settings.MARKET_DATA.get("DISPATCH") == "inline" or run.report_stage:
+        return False
+    run.report_stage = "queued"
+    run.save(update_fields=["report_stage"])
+
+    def defer():
+        from procrastinate.contrib.django import app
+
+        app.configure_task("workspace.build_report", queue="openai").defer(run_id=run.pk)
+
+    transaction.on_commit(defer)
+    return True
+
+
+def notify_list_ready(run):
+    """Email the owner that the competitor list is ready to check, once, and schedule one reminder a day later. Never raises."""
+    from apps.accounts.emails import send_templated_email
+
+    if not run.owner_review or run.list_ready_notified_at or not run.initiated_by or not run.initiated_by.email:
+        return
+    run.list_ready_notified_at = timezone.now()
+    run.save(update_fields=["list_ready_notified_at"])
+    send_templated_email(run.initiated_by.email, "Check your competitor list", "competitive_list",
+                         {"restaurant": run.subject.name, "reminder": False, "app_url": f"{settings.SITE_URL}/app/competitive-analysis/"})
+    if settings.MARKET_DATA.get("DISPATCH") != "inline":
+        def defer():
+            from procrastinate.contrib.django import app
+
+            app.configure_task("market_data.remind_competitor_list", queue="default", schedule_in={"hours": settings.MARKET_DATA.get("LIST_REMINDER_HOURS", 24)}).defer(run_id=run.pk)
+
+        transaction.on_commit(defer)
+
+
+def remind_competitor_list(run_id):
+    """One reminder if the owner still has not confirmed the list. Never raises."""
+    from apps.accounts.emails import send_templated_email
+
+    run = AcquisitionRun.objects.select_related("initiated_by", "subject").filter(pk=run_id).first()
+    if run is None or not run.awaiting_review or run.list_reminded_at or not run.initiated_by or not run.initiated_by.email:
+        return False
+    run.list_reminded_at = timezone.now()
+    run.save(update_fields=["list_reminded_at"])
+    return send_templated_email(run.initiated_by.email, "Your competitor list is waiting", "competitive_list",
+                                {"restaurant": run.subject.name, "reminder": True, "app_url": f"{settings.SITE_URL}/app/competitive-analysis/"})
+
+
+def notify_owner(run):
     """Email the owner who started the analysis that it finished. Never raises."""
     from apps.accounts.emails import send_templated_email
 
