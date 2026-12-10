@@ -70,7 +70,8 @@ def validate_findings(output, pack):
         if not ids:
             reasons.append("no evidence id exists in the pack")
         text = " ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test"))
-        if UNSUPPORTED_WORDS.search(text):
+        # A suggested test may say "track item sales"; only the claims about what the data shows must avoid money outcomes.
+        if UNSUPPORTED_WORDS.search(" ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters"))):
             reasons.append("claims sales, revenue, profit or a guarantee")
         cited_numbers = set().union(*(index[i]["numbers"] for i in ids)) if ids else set()
         cited_venues = {index[i]["venue"] for i in ids if index[i]["venue"] is not None}

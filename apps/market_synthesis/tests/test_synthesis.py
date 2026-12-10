@@ -182,3 +182,22 @@ class CategoryTests(World):
         run = runner.create_run(self.subject, [self.rival])
         runner.run_synthesis(run, caller=lambda prompt, r: (self.out() | {"findings": [], "numbers_needed": [], "data_gaps": []}, {}))
         self.assertEqual(run.categories[0]["category"], "Service")
+
+
+class RowNumberTests(World):
+    def test_numbers_printed_on_cited_rows_are_allowed_and_digits_in_names_are_not_numbers(self):
+        from apps.market_synthesis.services.pack import NUMBER, row_numbers
+        pack = build_pack(self.subject, [self.rival])
+        self.assertEqual(NUMBER.findall("13moons and 4.5 stars, 1,010 reviews, 14oz"), ["4.5", "1,010", "14"])
+        self.assertIn(4.5, pack["index"][f"V{self.subject.pk}"]["numbers"])  # Google rating on the venue row
+        item = next(k for k in pack["index"] if k.startswith("I"))
+        self.assertTrue(pack["index"][item]["numbers"])
+        self.assertIn(40.0, row_numbers("I1 | V1 | Entrees | Ribeye 14oz | 40.00 | beef"))
+        kept, dropped = validate_findings({"findings": [{"title": "T", "what_the_data_shows": "The venue is rated 4.5 and the ribeye is 40.00.", "evidence_ids": [f"V{self.subject.pk}", item],
+                                                          "numbers_used": [], "why_it_matters": "x", "suggested_test": "Track item sales.", "confidence_level": "low", "confidence_reason": "r"}]}, pack)
+        self.assertEqual((len(kept), len(dropped)), (1, 0))  # "sales" in a suggested test is allowed
+
+    def test_section_numbers_show_percentages_and_regional_rows_have_ids(self):
+        pack = build_pack(self.subject, [self.rival])
+        self.assertNotIn("_share=0.", pack["numbers_text"])
+        self.assertIn("main-course items only", pack["numbers_text"])
