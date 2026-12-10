@@ -17,10 +17,10 @@ PROTEIN_PRICE_MIN_PERCENT = 10
 LOCAL_GAP_MIN_COMPETITORS = 3
 # Price comparisons only make sense for what a dish is built around, not for ingredient types that appear in half the menu.
 PRICE_CATEGORIES = {"protein", "seafood", "produce", "grain"}
-KINDS = ["ingredient_gap", "ingredient_strength", "price_overall", "price_category", "price_protein",
+KINDS = ["ingredient_gap", "ingredient_strength", "price_overall", "price_category", "price_protein", "price_tier",
          "local_identity", "local_opening", "local_gap", "local_season", "style_gap"]
 # Plain counts and comparisons may be stated as observations; anything that implies an opportunity stays a hypothesis.
-OBSERVABLE = {"ingredient_strength", "price_overall", "price_category", "price_protein", "local_identity"}
+OBSERVABLE = {"ingredient_strength", "price_overall", "price_category", "price_protein", "price_tier", "local_identity"}
 
 
 def _ratio(subject, competitor):
@@ -41,6 +41,8 @@ def build_menu_facts(menu_numbers, regional):
     facts = []
 
     def add(kind, label, numbers, *, partly_inferred=False):
+        # Shares are shown as percentages so the text never says "0.2927".
+        numbers = {**numbers, **{k.replace("share", "percent"): round(v * 100, 1) for k, v in numbers.items() if k.endswith("_share") and isinstance(v, (int, float))}}
         facts.append({"kind": kind, "label": label, "numbers": numbers, "partly_inferred": partly_inferred, "observable": kind in OBSERVABLE and not partly_inferred})
 
     if menu_numbers and menu_numbers.get("subject_has_menu") and menu_numbers.get("competitors_with_menu", 0) >= MIN_COMPETITORS:
@@ -52,10 +54,14 @@ def build_menu_facts(menu_numbers, regional):
         strong = [r for r in rows if r["subject_items"] >= MIN_DISH_COUNT and (r["subject_share"] or 0) - (r["competitor_median_share"] or 0) >= STRENGTH_MIN_DIFFERENCE]
         for r in sorted(strong, key=lambda r: -((r["subject_share"] or 0) - (r["competitor_median_share"] or 0)))[:2]:
             add("ingredient_strength", r["name"], {k: r[k] for k in keep})
+        # Many menus (fine dining especially) show no prices. Price facts rest only on venues that do, and say how many.
+        coverage = menu_numbers.get("price_coverage") or {}
+        priced_venues = coverage.get("competitors_with_prices", 0)
         overall = menu_numbers["overall_price"]
         ratio = _ratio(overall["subject_median"], overall["competitor_median"])
-        if ratio is not None:
-            add("price_overall", "overall food menu price", {"subject_median_price": overall["subject_median"], "competitor_median_price": overall["competitor_median"], "percent_vs_competitors": _percent(ratio)})
+        if ratio is not None and priced_venues >= MIN_COMPETITORS:
+            add("price_overall", "overall food menu price", {"subject_median_price": overall["subject_median"], "competitor_median_price": overall["competitor_median"], "percent_vs_competitors": _percent(ratio),
+                                                             "venues_with_price": priced_venues, "competitors_compared": coverage.get("competitors_total")})
         cats = []
         for r in [c for c in menu_numbers["categories"] if c["name"] in PRICE_CATEGORIES]:
             ratio = _ratio(r["subject_median_price"], r["competitor_median_price"])
@@ -70,6 +76,9 @@ def build_menu_facts(menu_numbers, regional):
                 proteins.append((abs(_percent(ratio)), r, ratio))
         for _, r, ratio in sorted(proteins, key=lambda p: -p[0])[:3]:
             add("price_protein", r["name"], {"subject_median_price": r["subject_median_price"], "competitor_median_price": r["competitor_median_price"], "percent_vs_competitors": _percent(ratio), "venues_with_price": r["venues_with_price"]})
+    tier = (menu_numbers or {}).get("price_tier") or {}
+    if tier.get("available") and tier["competitors_with_tier"] >= MIN_COMPETITORS:
+        add("price_tier", "Google price level", {k: tier[k] for k in ("subject_level", "competitor_median_level", "competitors_with_tier", "competitors_compared", "position")})
     if regional and regional.get("available") and regional["identity"].get("competitors_compared", 0) >= 1:
         ident = regional["identity"]
         add("local_identity", "local share of dishes", {k: ident[k] for k in ("subject_local_share", "competitor_median_local_share", "subject_local_share_sourced_only", "competitor_median_sourced_only", "competitors_compared", "subject_position")},

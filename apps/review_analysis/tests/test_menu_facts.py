@@ -16,7 +16,7 @@ def row(name, **kw):
     return {**base, **kw}
 
 
-NUMBERS = {"subject_has_menu": True, "competitors_with_menu": 5, "overall_price": {"subject_median": "30.00", "competitor_median": "24.00"},
+NUMBERS = {"subject_has_menu": True, "competitors_with_menu": 5, "price_coverage": {"competitors_with_prices": 5, "competitors_total": 5}, "overall_price": {"subject_median": "30.00", "competitor_median": "24.00"},
            "proteins": [{"name": "beef", "subject_items": 6, "subject_median_price": "30.00", "competitor_median_price": "20.00", "venues_with_price": 5},
                         {"name": "shrimp", "subject_items": 0, "subject_median_price": None, "competitor_median_price": "18.00", "venues_with_price": 4}],
            "ingredients": [row("shrimp"), row("sauce"), row("beef", subject_items=6, subject_share=0.4, competitor_median_share=0.1, subject_position="above_competitor_median"),
@@ -137,3 +137,25 @@ class RealMenuContextTests(TestCase):
         kinds = {f["kind"] for f in context["facts"]}
         self.assertIn("ingredient_gap", kinds)  # competitors list shrimp, the subject does not
         self.assertIn("price_overall", kinds)
+
+
+class PriceCoverageTests(TestCase):
+    """Menus without prices are normal for fine dining: price facts need enough priced venues and say how many."""
+
+    def numbers(self, priced_venues, tier=None):
+        return {"subject_has_menu": True, "competitors_with_menu": 5, "ingredients": [], "categories": [], "proteins": [],
+                "overall_price": {"subject_median": "30.00", "competitor_median": "20.00"},
+                "price_coverage": {"competitors_with_prices": priced_venues, "competitors_total": 5},
+                "price_tier": tier or {"available": False}}
+
+    def test_overall_price_needs_enough_priced_venues(self):
+        self.assertEqual([f["kind"] for f in build_menu_facts(self.numbers(2), None)], [])
+        facts = build_menu_facts(self.numbers(4), None)
+        self.assertEqual(facts[0]["kind"], "price_overall")
+        self.assertEqual(facts[0]["numbers"]["venues_with_price"], 4)
+
+    def test_google_price_tier_fact_when_menus_have_no_prices(self):
+        tier = {"available": True, "subject_level": 3, "competitor_median_level": 2.0, "competitors_with_tier": 4, "competitors_compared": 5, "position": "above_competitor_median"}
+        facts = build_menu_facts(self.numbers(0, tier), None)
+        self.assertEqual([f["kind"] for f in facts], ["price_tier"])
+        self.assertTrue(facts[0]["observable"])
