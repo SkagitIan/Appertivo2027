@@ -2,6 +2,7 @@ import io
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
@@ -330,3 +331,11 @@ class UnparsedAnswerTests(World):
         self.assertIn("MAX_TOKENS", str(ctx.exception))
         run.refresh_from_db()
         self.assertEqual(run.raw_output["unparsed_text"], '{"findings": [{"title": "cut')
+
+
+class OutputLimitTests(World):
+    def test_comparison_provider_gets_the_larger_output_limit(self):
+        main = runner.create_run(self.subject, [self.rival], provider="openai", model="m")
+        other = runner.create_run(self.subject, [self.rival], provider="gemini", model="g")
+        with self.settings(MARKET_SYNTHESIS={**settings.MARKET_SYNTHESIS, "PROVIDER": "openai", "MAX_OUTPUT_TOKENS": 16000, "COMPARE_MAX_OUTPUT_TOKENS": 48000}):
+            self.assertEqual((runner.max_output_tokens(main), runner.max_output_tokens(other)), (16000, 48000))

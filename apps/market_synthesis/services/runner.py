@@ -82,17 +82,24 @@ def run_synthesis(run, *, caller=None):
     return run
 
 
+def max_output_tokens(run):
+    """The output cap for this run's provider: the main provider's limit, or the larger one for the comparison provider."""
+    cfg = config()
+    return cfg["MAX_OUTPUT_TOKENS"] if run.provider == cfg["PROVIDER"] else cfg["COMPARE_MAX_OUTPUT_TOKENS"]
+
+
 def _gateway_call(prompt, run):
     cfg = config()
+    limit = max_output_tokens(run)
     result = AIGateway().generate(
         prompt, task_category="structured", system_instruction=SYSTEM, response_schema=SCHEMA, provider=run.provider, model=run.model or None,
-        organization=run.organization, user=run.initiated_by, max_output_tokens=cfg["MAX_OUTPUT_TOKENS"], timeout=cfg["TIMEOUT"])
+        organization=run.organization, user=run.initiated_by, max_output_tokens=limit, timeout=cfg["TIMEOUT"])
     output = result.get("structured_output")
     if not isinstance(output, dict):
         text, usage, meta = result.get("text") or "", result.get("usage") or {}, result.get("metadata") or {}
         run.raw_output, run.usage = {"unparsed_text": text}, {**usage, "model": result.get("model"), "request_id": result.get("request_id"), **meta}
         run.save()  # keep the paid answer so it can be read
         reason = meta.get("finish_reason") or meta.get("status") or "unknown"
-        raise SynthesisBlocked(f"{result.get('provider')} returned no valid JSON. Finish reason: {reason}; output tokens: {usage.get('output_tokens')} (limit {cfg['MAX_OUTPUT_TOKENS']}); "
+        raise SynthesisBlocked(f"{result.get('provider')} returned no valid JSON. Finish reason: {reason}; output tokens: {usage.get('output_tokens')} (limit {limit}); "
                                f"{len(text)} characters received, ending with: {text[-200:]!r}. The raw text is saved on this run.")
     return output, {**(result.get("usage") or {}), "model": result.get("model"), "estimated_cost_usd": result.get("estimated_cost_usd"), "request_id": result.get("request_id")}

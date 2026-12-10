@@ -172,6 +172,7 @@ MARKET_SYNTHESIS = {
     "PROVIDER": os.getenv("MARKET_SYNTHESIS_PROVIDER", "openai"),
     "MODEL": os.getenv("MARKET_SYNTHESIS_MODEL", ""),
     "COMPARE_PROVIDER": os.getenv("MARKET_SYNTHESIS_COMPARE_PROVIDER", "gemini"),  # second model for side-by-side tests (staff bar)
+    "COMPARE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_SYNTHESIS_COMPARE_MAX_OUTPUT_TOKENS", "48000")),  # Gemini counts its own reasoning against the output limit, so it needs more room
     "COMPARE_MODEL": os.getenv("MARKET_SYNTHESIS_COMPARE_MODEL", ""),  # blank = that provider's default model
     "MAX_INPUT_TOKENS": int(os.getenv("MARKET_SYNTHESIS_MAX_INPUT_TOKENS", "250000")),
     "MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_SYNTHESIS_MAX_OUTPUT_TOKENS", "16000")),
