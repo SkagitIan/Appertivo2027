@@ -30,6 +30,7 @@ class SynthesisRun(models.Model):
     cached_from = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     usage = models.JSONField(default=dict, blank=True)
     raw_output = models.JSONField(null=True, blank=True)
+    workings = models.JSONField(default=list, blank=True)  # the cross-references the model listed before writing
     categories = models.JSONField(default=list, blank=True)  # validated per-category reports
     findings = models.JSONField(default=list, blank=True)  # validated
     dropped = models.JSONField(default=list, blank=True)  # [{reason, finding}]

@@ -11,9 +11,9 @@ class SynthesisRunAdmin(admin.ModelAdmin):
     list_display = ("subject", "status", "model", "estimated_input_tokens", "ai_calls", "kept", "dropped_count", "created_at")
     list_filter = ("status",)
     readonly_fields = ("id", "subject", "status", "provider", "model", "prompt_version", "pack_hash", "pack_sections", "estimated_input_tokens", "ai_calls", "cached_from", "usage",
-                       "notes", "category_view", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
+                       "notes", "workings_view", "category_view", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
     fields = readonly_fields
-    exclude = ("raw_output", "pack_text", "findings", "dropped", "categories")
+    exclude = ("raw_output", "pack_text", "findings", "dropped", "categories", "workings")
 
     def has_add_permission(self, request):
         return False
@@ -26,6 +26,10 @@ class SynthesisRunAdmin(admin.ModelAdmin):
     def dropped_count(self, obj):
         return len(obj.dropped)
 
+    @admin.display(description="Cross-references the model listed first (checked ids)")
+    def workings_view(self, obj):
+        return format_html_join("", "<div style='margin:0 0 6px'>{} <small>[{}]</small></div>", ((w["join"], ", ".join(w["evidence_ids"])) for w in obj.workings)) or "-"
+
     @admin.display(description="By category (checked against the pack)")
     def category_view(self, obj):
         def points(items):
@@ -37,8 +41,8 @@ class SynthesisRunAdmin(admin.ModelAdmin):
 
     @admin.display(description="Priority findings (checked against the pack)")
     def result(self, obj):
-        return format_html_join("", "<div style='margin:0 0 14px'><b>{}</b><br>{}<br><i>Why it matters:</i> {}<br><i>Test (hypothesis):</i> {}<br><small>Evidence: {} · Confidence: {} ({})<br>Numbers: {}</small></div>",
-            ((f["title"], f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],
+        return format_html_join("", "<div style='margin:0 0 14px'><b>{}</b><br>{}<br><i>Why it matters:</i> {}<br><i>Test (hypothesis):</i> {}<br><i>Question for the owner:</i> {}<br><small>Evidence: {} · Confidence: {} ({})<br>Numbers: {}</small></div>",
+            ((f"[{f.get('lens', 'other').replace('_', ' ')}] {f['title']}", f["what_the_data_shows"], f["why_it_matters"], f["suggested_test"], f.get("question_for_owner") or "-", ", ".join(f["evidence_ids"]), f["confidence_level"], f["confidence_reason"],
               "; ".join(f"{n['label']}={n['value']}" for n in f["numbers_used"]) or "-") for f in obj.findings)) or "-"
 
     @admin.display(description="Dropped by the checks (and why)")

@@ -6,7 +6,7 @@ from apps.ai_engine.services.gateway import AIGateway
 from apps.market_synthesis.models import SynthesisRun
 from apps.market_synthesis.prompts import PROMPT_VERSION, SCHEMA, SYSTEM
 from apps.market_synthesis.services.pack import approx_tokens, build_pack
-from apps.market_synthesis.services.validate import validate_categories, validate_findings
+from apps.market_synthesis.services.validate import validate_categories, validate_findings, validate_workings
 
 
 class SynthesisBlocked(RuntimeError):
@@ -44,6 +44,7 @@ def _note(run, message):
 def _apply(run, output, pack):
     findings, dropped = validate_findings(output, pack)
     categories, dropped_points = validate_categories(output, pack)
+    run.workings = validate_workings(output, pack)
     run.categories, run.findings, run.dropped = categories, findings, [*dropped, *dropped_points]
     run.numbers_needed, run.data_gaps = output.get("numbers_needed") or [], output.get("data_gaps") or []
 

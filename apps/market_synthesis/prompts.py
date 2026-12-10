@@ -1,34 +1,56 @@
-PROMPT_VERSION = "market_synthesis_v2"
+PROMPT_VERSION = "market_synthesis_v3"
+
+LENSES = ["hype_vs_reality", "preparation_arbitrage", "silent_winner", "price_dead_zone_or_anchor", "daypart_weakness", "incumbent_decay",
+          "rival_guests_name", "market_unsolved_problem", "visitor_vs_local", "owner_engagement", "other"]
 
 SYSTEM = (
-    f"Prompt version {PROMPT_VERSION}. You are an analyst for an independent restaurant owner. You are given a complete data pack for one "
-    "restaurant (the subject, marked SUBJECT) and its nearby competitors: venue facts, every food menu item, every review with text, the local "
-    "regional profile, and numbers that code has already calculated (section 5, ids N1, N2...). Every row has an id. "
-    "Task: find what is most worth this owner's attention. Look across menus, reviews, prices and the local profile together. Do not follow a fixed "
-    "list of topics: choose what is actually notable in this data for this restaurant. The strongest findings connect two sources "
-    "(for example, guests ask for something in reviews that no competitor's menu offers, or the menu leans on something reviewers do not praise). "
-    "Rules: Every finding must cite ids from the pack (review ids like R123, menu item ids like I45, venue ids like V7, number ids like N3); "
-    "a finding with no valid ids is thrown away. Use only numbers that appear in the pack: numbers from section 5, or values printed in the rows you cite. "
-    "You may state how many of the cited rows say something. Never calculate medians, shares or percentages yourself; if you need a number the pack does not have, "
-    "list it in numbers_needed and describe it instead of guessing. Never state or imply sales, revenue, profit, demand size or customer motives; say what the data shows, "
-    "then give a suggested test, labeled as a hypothesis. Missing menu prices are normal for many restaurants; never treat them as a weakness or a gap, and say when a comparison rests on few venues. "
-    "Say when evidence is thin (few reviews, a venue with no menu). "
-    "Output has two parts. PART 1, category_reports: a thorough read of each area an owner cares about. Cover at least: menu (what is on it, mix, pricing where published, gaps and strengths against competitors), "
-    "food quality (dish by dish where reviews name dishes), service and speed, value and price perception, atmosphere and setting, and how the restaurant compares with its competitors overall; "
-    "add any other category the data makes notable (for example: reservations, accessibility, kids, special diets, local sourcing, delivery or takeout). For each category give a verdict, a short summary, "
-    "what is good and what is bad (several specific points each, every point citing ids, naming dishes, staff behaviors or situations as they appear in the rows), and how the restaurant compares with competitors "
-    "(cite competitor ids). Be concrete and specific, not generic: name the dishes, items and details the rows contain. If there is not enough data for a category, say so with verdict not_enough_data rather than padding. "
-    "PART 2, findings: the 5 to 10 most important cross-source findings or priorities, most important first, each with a suggested test labeled as a hypothesis."
+    f"Prompt version {PROMPT_VERSION}. You are an analyst for an independent restaurant owner. You are given a complete data pack for one restaurant (the subject, marked SUBJECT) "
+    "and its nearby competitors: venue facts and opening hours, every menu item (food and drinks; drinks are marked [drink]), every review with text (with date, weekday and any owner reply), "
+    "the local regional profile, and code-built tables. Every row has an id: venues V.., menu items I.., reviews R.., numbers N.., dish mentions M.., venue-name mentions X.., regional rows G... "
+    "RULES. Every claim must cite ids from the pack, and a claim with no valid ids is thrown away. Use only numbers that appear in the pack: numbers from section 5, or values printed on the rows you cite. "
+    "You may state how many of the cited rows say something. Never calculate medians, shares, percentages or counts of your own; the pack already holds code-calculated counts, price ladders, price bands, keyword counts and dish mentions. "
+    "If you need a number the pack does not have, list it in numbers_needed and describe it instead of guessing. Keyword counts and dish and venue-name matches are rough code matches; treat them as pointers and read the rows. "
+    "Never state or imply sales, revenue, profit, margins, demand size or customer motives; say what the data shows, then give a suggested test labeled as a hypothesis. "
+    "Missing menu prices are normal for many restaurants; never treat them as a weakness or a gap, and say when a comparison rests on few venues. "
+    "There are about a dozen venues, so describe patterns in this set; do not present them as statistics or trends. Say when evidence is thin (few reviews, a venue with no menu). "
+    "WORK IN THREE STEPS. "
+    "Step 1, workings: before writing anything for the owner, list the cross-references you will rely on. Each working joins at least two kinds of rows "
+    "(for example a competitor review R.. praising a preparation, the subject menu item I.. whose description lacks it, and a regional row G..). Cite ids for every working. "
+    "Step 2, category_reports: a thorough read of each area an owner cares about. Cover at least: menu (including drinks and any non-alcoholic program), food quality (dish by dish where reviews name dishes), "
+    "service and speed, value and price perception, atmosphere and setting, hours and dayparts, and how the restaurant compares with its competitors overall; add any other category the data makes notable. "
+    "Each category has a verdict, a short summary, what is good and what is bad (several specific points each, every point citing ids, naming dishes, staff or situations as they appear in the rows), and how it compares with competitors. "
+    "If there is not enough data for a category, say so with verdict not_enough_data rather than padding. "
+    "Step 3, findings: the 6 to 12 most surprising and most useful cross-venue findings, most important first. Look for these lenses and set the lens field: "
+    "hype_vs_reality (a dish at a competitor that guests keep naming, with complaints about execution or price); "
+    "preparation_arbitrage (a preparation style or ingredient guests praise at competitors that the subject's menu never mentions); "
+    "silent_winner (a subject dish with praise but few mentions that deserves a server pitch or menu change to test; never claim margin or room to raise prices); "
+    "price_dead_zone_or_anchor (gaps and clusters in the market price bands, or competitors whose top item makes their other prices look modest); "
+    "daypart_weakness (hours, weekday or meal-period patterns where a competitor is closed, slow or criticized); "
+    "incumbent_decay (a well-rated competitor whose recent reviews show new problems); "
+    "rival_guests_name (which venues guests compare the subject with, and whether that matches the competitor set); "
+    "market_unsolved_problem (a complaint repeated at many venues that few or none have solved); "
+    "visitor_vs_local (the mix of visitor and regular cues and what it implies); "
+    "owner_engagement (owner replies compared across venues); other. "
+    "Do not force a lens the data does not support; skip it. Every finding must be backed by at least two different kinds of rows (for example a review and a menu item, or a number and a review); "
+    "a finding that cites only one kind is discarded. Generic advice that could apply to any restaurant is not acceptable: name the dishes, prices, competitors and numbers. "
+    "Each finding ends with a suggested test labeled as a hypothesis, and a question_for_owner that only the owner can answer (or an empty string)."
 )
+
+
+def _ids():
+    return {"type": "array", "items": {"type": "string"}}
+
 
 def _points():
     return {"type": "array", "items": {"type": "object", "additionalProperties": False,
-            "properties": {"point": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"type": "string"}}}, "required": ["point", "evidence_ids"]}}
+            "properties": {"point": {"type": "string"}, "evidence_ids": _ids()}, "required": ["point", "evidence_ids"]}}
 
 
 SCHEMA = {
     "type": "object", "additionalProperties": False,
     "properties": {
+        "workings": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+                     "properties": {"join": {"type": "string"}, "evidence_ids": _ids()}, "required": ["join", "evidence_ids"]}},
         "category_reports": {"type": "array", "items": {
             "type": "object", "additionalProperties": False,
             "properties": {
@@ -43,17 +65,19 @@ SCHEMA = {
             "type": "object", "additionalProperties": False,
             "properties": {
                 "title": {"type": "string"},
+                "lens": {"type": "string", "enum": LENSES},
                 "what_the_data_shows": {"type": "string"},
-                "evidence_ids": {"type": "array", "items": {"type": "string"}},
+                "evidence_ids": _ids(),
                 "numbers_used": {"type": "array", "items": {"type": "object", "additionalProperties": False, "properties": {"label": {"type": "string"}, "value": {"type": "string"}}, "required": ["label", "value"]}},
                 "why_it_matters": {"type": "string"},
                 "suggested_test": {"type": "string"},
+                "question_for_owner": {"type": "string"},
                 "confidence_level": {"type": "string", "enum": ["high", "medium", "low"]},
                 "confidence_reason": {"type": "string"},
             },
-            "required": ["title", "what_the_data_shows", "evidence_ids", "numbers_used", "why_it_matters", "suggested_test", "confidence_level", "confidence_reason"]}},
+            "required": ["title", "lens", "what_the_data_shows", "evidence_ids", "numbers_used", "why_it_matters", "suggested_test", "question_for_owner", "confidence_level", "confidence_reason"]}},
         "numbers_needed": {"type": "array", "items": {"type": "string"}},
         "data_gaps": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["category_reports", "findings", "numbers_needed", "data_gaps"],
+    "required": ["workings", "category_reports", "findings", "numbers_needed", "data_gaps"],
 }

@@ -33,13 +33,13 @@ class World(TestCase):
 
 
 class PackTests(World):
-    def test_pack_has_every_section_ids_and_leaves_drinks_and_empty_reviews_out(self):
+    def test_pack_has_every_section_ids_includes_drinks_and_leaves_empty_reviews_out(self):
         pack = build_pack(self.subject, [self.rival, self.nomenu])
         text = pack["text"]
-        for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DATA LIMITS"):
+        for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DISH MENTIONS", "7 VENUES NAMED BY GUESTS", "8 DATA LIMITS"):
             self.assertIn(section, text)
         self.assertIn("Ribeye", text)
-        self.assertNotIn("Old Fashioned", text)  # drinks are dropped
+        self.assertIn("[drink] Cocktails | Old Fashioned", text)  # drinks are in, marked
         self.assertIn("NO MENU FOUND", text)
         self.assertIn("no price", text)  # a missing price is stated, not zero
         self.assertIn("Great steak", text)
@@ -55,9 +55,10 @@ class ValidateTests(World):
         super().setUp()
         self.pack = build_pack(self.subject, [self.rival])
         self.review = next(k for k, v in self.pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+        self.item = next(k for k, v in self.pack["index"].items() if k.startswith("I") and v["venue"] == self.subject.pk)
 
     def finding(self, **kw):
-        base = {"title": "T", "what_the_data_shows": "A guest in one cited review mentions the burger.", "evidence_ids": [self.review], "numbers_used": [],
+        base = {"title": "T", "what_the_data_shows": "A guest in one cited review mentions the burger.", "evidence_ids": [self.review, self.item], "numbers_used": [],
                 "why_it_matters": "x", "suggested_test": "y", "confidence_level": "low", "confidence_reason": "one review"}
         return {**base, **kw}
 
@@ -69,8 +70,8 @@ class ValidateTests(World):
         self.assertEqual((len(kept), len(dropped)), (1, 0))
 
     def test_unknown_ids_are_removed_and_a_finding_with_none_left_is_dropped(self):
-        kept, _ = self.check(evidence_ids=[self.review, "R999999"])
-        self.assertEqual(kept[0]["evidence_ids"], [self.review])
+        kept, _ = self.check(evidence_ids=[self.review, self.item, "R999999"])
+        self.assertEqual(kept[0]["evidence_ids"], [self.review, self.item])
         kept, dropped = self.check(evidence_ids=["R999999"])
         self.assertEqual((kept, len(dropped)), ([], 1))
 
@@ -201,3 +202,44 @@ class RowNumberTests(World):
         pack = build_pack(self.subject, [self.rival])
         self.assertNotIn("_share=0.", pack["numbers_text"])
         self.assertIn("main-course items only", pack["numbers_text"])
+
+
+class V3Tests(World):
+    def setUp(self):
+        super().setUp()
+        self.pack = build_pack(self.subject, [self.rival])
+        self.review = next(k for k, v in self.pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+        self.item = next(k for k, v in self.pack["index"].items() if k.startswith("I") and v["venue"] == self.subject.pk)
+
+    def finding(self, ids):
+        return {"title": "T", "lens": "other", "what_the_data_shows": "One guest mentions the burger.", "evidence_ids": ids, "numbers_used": [], "why_it_matters": "x",
+                "suggested_test": "y", "question_for_owner": "", "confidence_level": "low", "confidence_reason": "r"}
+
+    def test_finding_needs_two_kinds_of_rows(self):
+        kept, dropped = validate_findings({"findings": [self.finding([self.review])]}, self.pack)
+        self.assertEqual((kept, len(dropped)), ([], 1))
+        self.assertIn("only one kind", dropped[0]["reason"])
+        kept, _ = validate_findings({"findings": [self.finding([self.review, self.item])]}, self.pack)
+        self.assertEqual(len(kept), 1)
+
+    def test_workings_keep_only_real_ids(self):
+        from apps.market_synthesis.services.validate import validate_workings
+        out = validate_workings({"workings": [{"join": "burger praise vs menu", "evidence_ids": [self.review, "R999999"]}, {"join": "nothing", "evidence_ids": ["R999999"]}]}, self.pack)
+        self.assertEqual(out, [{"join": "burger praise vs menu", "evidence_ids": [self.review]}])
+
+    def test_pack_has_hours_replies_dish_mentions_and_signal_rows(self):
+        Venue.objects.filter(pk=self.subject.pk).update(name="Max Dale")
+        menu = self.rival.menus.first() if hasattr(self.rival, "menus") else ExtractedMenu.objects.get(venue=self.rival)
+        MenuItem.objects.create(menu=menu, name="Prime Rib Dip", category="Entrees", description="beef", price_min=Decimal("18"))
+        VenueReview.objects.filter(venue=self.rival).update(owner_response="Thanks for visiting!", text="Loved the prime rib dip. Better than Max Dale, though the wait was long.")
+        self.rival.places_normalized = {**self.rival.places_normalized, "regular_opening_hours": {"periods": [{"open": {"day": 5, "hour": 11, "minute": 0}, "close": {"day": 5, "hour": 21, "minute": 0}}]}}
+        self.rival.save()
+        self.subject.refresh_from_db()
+        text = build_pack(self.subject, [self.rival])["text"]
+        self.assertIn("Fri 11:00-21:00", text)
+        self.assertIn("OWNER REPLY: Thanks for visiting!", text)
+        self.assertIn("main-course price ladder", text)
+        self.assertIn("waits or slow service", text)
+        self.assertIn("Guests naming another venue", text)
+        self.assertRegex(text, r"M1 \| V\d+ \| I\d+ Prime Rib Dip")
+        self.assertRegex(text, r"X1 \| R\d+ \| V\d+ \| V\d+")  # the guest naming the subject venue

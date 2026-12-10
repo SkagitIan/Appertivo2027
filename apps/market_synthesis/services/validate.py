@@ -69,6 +69,8 @@ def validate_findings(output, pack):
         reasons = []
         if not ids:
             reasons.append("no evidence id exists in the pack")
+        elif len({i[0] for i in ids}) < 2:
+            reasons.append(f"cites only one kind of row ({ids[0][0]}..); a finding needs at least two kinds (review, menu item, number, venue, ...)")
         text = " ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test"))
         # A suggested test may say "track item sales"; only the claims about what the data shows must avoid money outcomes.
         if UNSUPPORTED_WORDS.search(" ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters"))):
@@ -88,3 +90,13 @@ def validate_findings(output, pack):
                 reasons.append(f"numbers_used {entry.get('label')!r}={entry.get('value')!r} is not in the pack")
         (dropped if reasons else kept).append({"reason": "; ".join(reasons), "finding": raw} if reasons else {**raw, "evidence_ids": ids, "numbers_used": used})
     return kept, dropped
+
+
+def validate_workings(output, pack):
+    """Keep each working that still cites at least one real id; unknown ids are removed."""
+    kept = []
+    for w in output.get("workings") or []:
+        ids = _known(w.get("evidence_ids"), pack)
+        if ids and str(w.get("join", "")).strip():
+            kept.append({"join": w["join"], "evidence_ids": ids})
+    return kept
