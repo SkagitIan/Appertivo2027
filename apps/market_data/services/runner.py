@@ -323,19 +323,51 @@ def refresh_run(run):
 
 
 def _queue_report_chain(run):
-    """Hand a finished owner run to the report chain (a separate job). False when the chain is off or this is an inline test run."""
+    """Called when an owner run finishes collecting. Returns True when the report chain (or the menu request) now owns the owner email.
+    False when the chain is off or this is an inline test run."""
+    from apps.market_data.services.menu_upload import menu_is_weak
+
     if not settings.REPORT_CHAIN["ENABLED"] or settings.MARKET_DATA.get("DISPATCH") == "inline" or run.report_stage:
         return False
-    run.report_stage = "queued"
-    run.save(update_fields=["report_stage"])
+    if menu_is_weak(run.subject):
+        run.report_stage = "needs_menu"
+        run.report_stage_at = timezone.now()
+        run.save(update_fields=["report_stage", "report_stage_at"])
+        notify_owner(run, needs_menu=True)
+        return True
+    queue_report_chain(run)
+    return True
+
+
+def queue_report_chain(run):
+    """Mark the run queued and hand it to the chain job, plus two later watchdog jobs that resume it if a restart killed it."""
+    run.report_stage, run.report_stage_at = "queued", timezone.now()
+    run.save(update_fields=["report_stage", "report_stage_at"])
 
     def defer():
         from procrastinate.contrib.django import app
 
         app.configure_task("workspace.build_report", queue="openai").defer(run_id=run.pk)
+        for minutes in (20, 60):
+            app.configure_task("workspace.build_report", queue="openai", schedule_in={"minutes": minutes}).defer(run_id=run.pk)
 
     transaction.on_commit(defer)
-    return True
+
+
+def finish_menu_upload(run_id):
+    """Job body: read the owner's uploaded files, then let the report chain go ahead (it uses the new menu if one was read)."""
+    from apps.market_data.services.menu_upload import process_uploads
+
+    run = AcquisitionRun.objects.select_related("subject").get(pk=run_id)
+    try:
+        process_uploads(run)
+    finally:
+        run.refresh_from_db()
+        if run.report_stage == "needs_menu":
+            has_failed = run.menu_uploads.filter(status="failed").exists() and not run.menu_uploads.filter(status="processed").exists()
+            if has_failed:
+                return  # the owner sees what went wrong and can try again or continue without it
+            queue_report_chain(run)
 
 
 def notify_list_ready(run):
@@ -370,7 +402,7 @@ def remind_competitor_list(run_id):
                                 {"restaurant": run.subject.name, "reminder": True, "app_url": f"{settings.SITE_URL}/app/competitive-analysis/"})
 
 
-def notify_owner(run):
+def notify_owner(run, *, needs_menu=False, findings_ready=False):
     """Email the owner who started the analysis that it finished. Never raises."""
     from apps.accounts.emails import send_templated_email
 
@@ -378,8 +410,8 @@ def notify_owner(run):
     run.save(update_fields=["notified_at"])
     if run.initiated_by and run.initiated_by.email:
         ready = run.status in (AcquisitionRun.Status.COMPLETE, AcquisitionRun.Status.PARTIAL)
-        send_templated_email(run.initiated_by.email, "Your competitive analysis is ready" if ready else "Your competitive analysis needs attention",
-                             "competitive_ready", {"ready": ready, "restaurant": run.subject.name,
+        send_templated_email(run.initiated_by.email, ("Your standout findings are ready" if findings_ready else "Your competitive analysis is ready") if ready else "Your competitive analysis needs attention",
+                             "competitive_ready", {"ready": ready, "needs_menu": needs_menu, "findings_ready": findings_ready, "restaurant": run.subject.name,
                                                    "app_url": f"{settings.SITE_URL}/app/competitive-analysis/"})
 
 

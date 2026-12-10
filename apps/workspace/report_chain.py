@@ -7,17 +7,27 @@ and every step is skipped (with a note on the run) when it would not fit. Steps 
 Runs in one background job (`workspace.build_report`), never in a web request.
 """
 import logging
+from datetime import timedelta
 
 from django.conf import settings
+from django.db import connection
+from django.utils import timezone
 
-from apps.market_data.models import AcquisitionRun
+from apps.market_data.models import AcquisitionRun, VenueReview
+from apps.market_data.services import backfill
 from apps.market_data.services.runner import notify_owner
 from apps.market_synthesis.services import dispatch as synthesis_dispatch, runner as synthesis_runner
 from apps.menu_analysis.services import ai_resolve, resolve
 from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
 
 logger = logging.getLogger(__name__)
-ACTIVE_STAGES = ("queued", "matching", "menu_ai", "reviews", "synthesis")
+ACTIVE_STAGES = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
+LOCK_KEY = 7712  # first half of the Postgres advisory lock; the second half is the run id
+DEFAULTS = {"MIN_SUBJECT_REVIEWS": 30, "TOPUP_DAYS": 180}
+
+
+def chain_setting(name):
+    return settings.REPORT_CHAIN.get(name, DEFAULTS.get(name))
 
 
 def match_menus(venues):
@@ -70,26 +80,57 @@ def plan(restaurant):
 
 
 def _stage(run, stage, note=""):
-    run.report_stage = stage
+    run.report_stage, run.report_stage_at = stage, timezone.now()
     if note:
         run.report_note = (run.report_note + "\n" + note).strip()
-    run.save(update_fields=["report_stage", "report_note"])
+    run.save(update_fields=["report_stage", "report_note", "report_stage_at"])
 
 
 def build(run_id):
-    """Run the chain for one finished acquisition run. Safe to call twice: it only starts from the "queued" stage."""
+    """Run the chain for one finished acquisition run. Safe to call again (the watchdog jobs do): a finished or
+    menu-waiting run is left alone, a run whose worker was killed by a restart is resumed, and a run that another worker
+    is still running is skipped (Postgres advisory lock, released automatically if that worker's connection dies)."""
     run = AcquisitionRun.objects.select_related("restaurant", "subject").get(pk=run_id)
-    if run.report_stage != "queued":
+    if run.report_stage not in ACTIVE_STAGES:
         return run
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s, %s)", [LOCK_KEY, run.pk])
+        if not cursor.fetchone()[0]:
+            return run
     try:
-        _run_steps(run)
-    except Exception as exc:  # the collected report is still usable; say what stopped
-        logger.exception("Report chain failed for run %s", run.pk)
-        _stage(run, "done", f"Stopped early: {type(exc).__name__}. The report is shown without the later steps.")
-    else:
-        _stage(run, "done")
-    notify_owner(run)
-    return run
+        run.refresh_from_db()
+        if run.report_stage not in ACTIVE_STAGES:
+            return run
+        try:
+            _run_steps(run)
+        except Exception as exc:  # the collected report is still usable; say what stopped
+            logger.exception("Report chain failed for run %s", run.pk)
+            _stage(run, "done", f"Stopped early: {type(exc).__name__}. The report is shown without the later steps.")
+        else:
+            _stage(run, "done")
+        notify_owner(run, findings_ready=bool(run.notified_at))
+        return run
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s, %s)", [LOCK_KEY, run.pk])
+
+
+def topup_reviews(run, subject):
+    """If the owner's restaurant has too few reviews with text in the routine window, fetch a longer window once (one paid Outscraper request)."""
+    window = settings.MARKET_DATA["REVIEW_WINDOW_DAYS"]
+    wanted = chain_setting("MIN_SUBJECT_REVIEWS")
+    base = VenueReview.objects.filter(venue=subject).exclude(text="")
+    if base.filter(published_at__gte=timezone.now() - timedelta(days=window)).count() >= wanted:
+        return
+    days = chain_setting("TOPUP_DAYS")
+    if base.filter(published_at__gte=timezone.now() - timedelta(days=days)).count() >= wanted:
+        return  # the longer window is already stored, from an earlier top-up
+    _stage(run, "topup")
+    try:
+        result = backfill.run_backfill(subject, days=days)
+        _stage(run, "topup", f"Review top-up: asked for the last {days} days; {result['received']} reviews with text received, {result['new']} new.")
+    except Exception as exc:  # not fatal: the findings are built from what we already hold
+        _stage(run, "topup", f"Review top-up skipped: {type(exc).__name__}: {str(exc)[:160]}")
 
 
 def _run_steps(run):
@@ -98,6 +139,8 @@ def _run_steps(run):
     venues = [subject, *competitors]
     ceiling = settings.REPORT_CHAIN["MAX_TOTAL_AI_CALLS"]
     used = 0
+
+    topup_reviews(run, subject)
 
     _stage(run, "matching")
     match_menus(venues)

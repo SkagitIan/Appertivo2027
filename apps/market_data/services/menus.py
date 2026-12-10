@@ -205,6 +205,51 @@ def _raise_if_stop_or_retry(exc):
     return str(error)
 
 
+def build_menu(venue, digest, results, failures, notes, request_ids, pages_used, images_used, *, origin="website"):
+    """Turn extraction results [(source_kind, result)] into one saved ExtractedMenu with its items. Returns (menu, status, items)."""
+    items, seen, statuses, model, provider = [], set(), [], "", ""
+    for source_kind, result in results:
+        payload = result.get("structured_output") or {}
+        if not isinstance(payload, dict):
+            notes.append(f"{source_kind.title()} extraction returned unreadable output.")
+            failures += 1
+            continue
+        model, provider = result.get("model", model), result.get("provider", provider)
+        statuses.append(payload.get("status"))
+        notes.extend(_strings(payload.get("coverage_notes"), 500))
+        for item in payload.get("items") or []:
+            if not isinstance(item, dict) or not str(item.get("name") or "").strip():
+                continue
+            key = _item_key(item)
+            if key in seen:
+                continue
+            seen.add(key)
+            items.append((source_kind, item))
+
+    if not items:
+        status = ExtractedMenu.Status.FAILED if failures and not results else ExtractedMenu.Status.NOT_FOUND
+    elif failures or any(value != "complete" for value in statuses):
+        status = ExtractedMenu.Status.PARTIAL
+    else:
+        status = ExtractedMenu.Status.COMPLETE
+    menu = ExtractedMenu.objects.create(
+        venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
+        pages_used=pages_used, images_used=images_used, origin=origin,
+        coverage_notes=notes[:50], ai_requests=request_ids,
+    )
+    MenuItem.objects.bulk_create([
+        MenuItem(
+            menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
+            description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
+            price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
+            variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
+            ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
+            source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
+        ) for source_kind, item in items
+    ])
+    return menu, status, items
+
+
 def run_menu(task, *, http=requests):
     venue, run = task.venue, task.run
     snapshot = venue.crawls.filter(status=CrawlSnapshot.Status.COMPLETED).first()
@@ -255,46 +300,7 @@ def run_menu(task, *, http=requests):
     tally.apply(task)
     task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
 
-    items, seen, statuses, model, provider = [], set(), [], "", ""
-    for source_kind, result in results:
-        payload = result.get("structured_output") or {}
-        if not isinstance(payload, dict):
-            notes.append(f"{source_kind.title()} extraction returned unreadable output.")
-            failures += 1
-            continue
-        model, provider = result.get("model", model), result.get("provider", provider)
-        statuses.append(payload.get("status"))
-        notes.extend(_strings(payload.get("coverage_notes"), 500))
-        for item in payload.get("items") or []:
-            if not isinstance(item, dict) or not str(item.get("name") or "").strip():
-                continue
-            key = _item_key(item)
-            if key in seen:
-                continue
-            seen.add(key)
-            items.append((source_kind, item))
-
-    if not items:
-        status = ExtractedMenu.Status.FAILED if failures and not results else ExtractedMenu.Status.NOT_FOUND
-    elif failures or any(value != "complete" for value in statuses):
-        status = ExtractedMenu.Status.PARTIAL
-    else:
-        status = ExtractedMenu.Status.COMPLETE
-    menu = ExtractedMenu.objects.create(
-        venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
-        pages_used=[page["url"] for page in used_pages], images_used=[url for url, _, _ in images],
-        coverage_notes=notes[:50], ai_requests=request_ids,
-    )
-    MenuItem.objects.bulk_create([
-        MenuItem(
-            menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
-            description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
-            price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
-            variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
-            ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
-            source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
-        ) for source_kind, item in items
-    ])
+    menu, status, items = build_menu(venue, digest, results, failures, notes, request_ids, [page["url"] for page in used_pages], [url for url, _, _ in images])
     if status == ExtractedMenu.Status.FAILED:
         raise StopTask("Every menu extraction call failed; see the menu's coverage notes.")
     tagged = _tag(menu, task, run)

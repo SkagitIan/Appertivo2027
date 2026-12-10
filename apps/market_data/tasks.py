@@ -31,3 +31,14 @@ def remind_competitor_list(run_id):
     from apps.market_data.services.runner import remind_competitor_list as remind
 
     remind(run_id)
+
+
+@app.task(name="market_data.process_menu_upload", queue="openai")
+def process_menu_upload(run_id):
+    from apps.market_data.services.runner import finish_menu_upload
+
+    close_old_connections()
+    try:
+        finish_menu_upload(run_id)
+    finally:
+        close_old_connections()

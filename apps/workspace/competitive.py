@@ -20,7 +20,7 @@ from apps.market_synthesis.api import wow_moments
 from .access import owner_app
 from .onboarding import PLACE_ID_PATTERN
 from .report_chain import ACTIVE_STAGES
-from .scorecard import scorecard_for
+from .scorecard import latest_run, scorecard_for
 from .services import primary_restaurant, recent_research_jobs, tool_statuses
 from .views import _context
 
@@ -103,7 +103,9 @@ def page(request):
         AcquisitionRun.objects.filter(pk=card["run"].pk).update(owner_viewed_at=timezone.now())
     purchased = has_purchased(restaurant)
     return render(request, "workspace/competitive.html", _context(
-        request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], writing=bool(card) and card["run"].report_stage in ACTIVE_STAGES, jobs=[] if card else list(recent_research_jobs(request.user, 10)),
+        request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], writing=bool(card) and card["run"].report_stage in ACTIVE_STAGES,
+        needs_menu=bool(card) and card["run"].report_stage == "needs_menu", menu_uploads=list(card["run"].menu_uploads.all()) if card else [],
+        menu_reading=bool(card) and card["run"].menu_uploads.filter(status="pending").exists(), jobs=[] if card else list(recent_research_jobs(request.user, 10)),
         purchased=purchased, runs_left=owner_runs_left(restaurant.organization) if restaurant else 0))
 
 
@@ -168,4 +170,54 @@ def confirm(request):
         messages.error(request, "Keep at least one competitor.")
         return redirect("app-competitive")
     confirm_competitors(run, keep, user=request.user)
+    return redirect("app-competitive")
+
+
+def _menu_run(restaurant):
+    """The finished run that is waiting on the owner's menu, or None."""
+    run = latest_run(restaurant)
+    return run if run is not None and run.report_stage == "needs_menu" else None
+
+
+@owner_app
+@require_POST
+def menu_upload(request):
+    """Save the owner's menu files and queue the background read. Nothing is read or sent to AI inside this request."""
+    from apps.market_data.services.menu_upload import UploadProblem, save_uploads
+
+    run = _menu_run(primary_restaurant(request.user))
+    if run is None:
+        raise Http404
+    try:
+        saved = save_uploads(run, request.FILES.getlist("menu_files"), request.POST.get("menu_text", ""))
+    except UploadProblem as problem:
+        messages.error(request, str(problem))
+        return redirect("app-competitive")
+    from django.db import transaction
+
+    def defer():
+        from apps.market_data.tasks import process_menu_upload
+
+        process_menu_upload.defer(run_id=run.pk)
+
+    if settings.MARKET_DATA.get("DISPATCH") == "inline":
+        from apps.market_data.services.runner import finish_menu_upload
+
+        finish_menu_upload(run.pk)
+    else:
+        transaction.on_commit(defer)
+    messages.success(request, f"Got it: reading {len(saved)} item(s). Your standout findings follow, and we'll email you.")
+    return redirect("app-competitive")
+
+
+@owner_app
+@require_POST
+def menu_skip(request):
+    from apps.market_data.services.runner import queue_report_chain
+
+    run = _menu_run(primary_restaurant(request.user))
+    if run is None:
+        raise Http404
+    queue_report_chain(run)
+    messages.info(request, "OK: building your standout findings without a menu from you.")
     return redirect("app-competitive")

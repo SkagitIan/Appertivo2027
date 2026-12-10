@@ -34,6 +34,7 @@ class ChainTests(TestCase):
         synth_plan = {"planned_ai_calls": synth_calls, "within_cap": fits, "approx_input_tokens": 1000, "token_cap": 250000, "already_analyzed": False}
         return [
             mock.patch(R + "review_runner.competitors_for_restaurant", return_value=[self.rival]),
+            mock.patch(R + "topup_reviews"),
             mock.patch(R + "match_menus"),
             mock.patch(R + "menu_ai_plan", return_value=(menu_calls, [self.rival])),
             mock.patch(R + "ai_resolve.resolve_with_ai"),
@@ -54,7 +55,7 @@ class ChainTests(TestCase):
         return mocks
 
     def test_runs_every_step_in_order_then_emails_once(self):
-        match, plan_ai, resolve, rplan, rcreate, rexec, splan, screate, sexec = self.run_chain()[1:]
+        topup, match, plan_ai, resolve, rplan, rcreate, rexec, splan, screate, sexec = self.run_chain()[1:]
         self.assertEqual(self.run.report_stage, "done")
         resolve.assert_called_once_with(self.rival)
         rexec.assert_called_once()
@@ -66,7 +67,7 @@ class ChainTests(TestCase):
 
     @override_settings(REPORT_CHAIN={"ENABLED": True, "MAX_TOTAL_AI_CALLS": 2})
     def test_steps_over_the_ceiling_are_skipped_and_noted_but_the_owner_is_still_told(self):
-        _, _, resolve, _, _, rexec, _, _, sexec = self.run_chain()[1:]
+        _, _, _, resolve, _, _, rexec, _, _, sexec = self.run_chain()[1:]
         resolve.assert_not_called()
         rexec.assert_not_called()
         sexec.assert_called_once()  # the one synthesis call still fits
@@ -104,13 +105,22 @@ class HookTests(TestCase):
         return run
 
     @override_settings(MARKET_DATA={"DISPATCH": "queue"})
-    def test_finished_owner_run_is_queued_for_the_chain_and_not_emailed_yet(self):
-        with mock.patch("procrastinate.contrib.django.app.configure_task") as configure:
+    def test_finished_owner_run_is_queued_for_the_chain_with_two_watchdogs_and_not_emailed_yet(self):
+        with mock.patch("apps.market_data.services.menu_upload.menu_is_weak", return_value=False), \
+                mock.patch("procrastinate.contrib.django.app.configure_task") as configure:
             run = self.finish()
         self.assertEqual(run.report_stage, "queued")
-        configure.assert_called_once_with("workspace.build_report", queue="openai")
-        configure.return_value.defer.assert_called_once_with(run_id=run.pk)
+        self.assertEqual([c.kwargs.get("schedule_in") for c in configure.call_args_list], [None, {"minutes": 20}, {"minutes": 60}])
         self.assertEqual(mail.outbox, [])
+
+    @override_settings(MARKET_DATA={"DISPATCH": "queue"})
+    def test_without_a_solid_menu_the_owner_is_asked_for_it_and_the_chain_waits(self):
+        with mock.patch("procrastinate.contrib.django.app.configure_task") as configure:
+            run = self.finish()
+        self.assertEqual(run.report_stage, "needs_menu")
+        configure.assert_not_called()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Upload your menu", mail.outbox[0].body)
 
     @override_settings(MARKET_DATA={"DISPATCH": "queue"}, REPORT_CHAIN={"ENABLED": False, "MAX_TOTAL_AI_CALLS": 100})
     def test_with_the_chain_off_the_owner_is_emailed_as_before(self):
@@ -173,3 +183,71 @@ class PlanTests(TestCase):
                 mock.patch(R + "match_menus"), mock.patch(R + "menu_ai_plan", return_value=(4, [rival])), \
                 mock.patch(R + "review_plan", return_value={"planned_ai_calls": 9, "call_cap": 60}), mock.patch(R + "synthesis_runner.plan", return_value=synth):
             self.assertFalse(report_chain.plan(restaurant)["within_ceiling"])
+
+
+class ResumeAndTopupTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant = make_owner("owner@example.com", "Max Steak")
+        self.run = make_run(self.restaurant, self.user, status=AcquisitionRun.Status.COMPLETE, report_stage="synthesis")
+
+    def test_a_run_killed_mid_chain_is_resumed_by_a_later_call(self):
+        with mock.patch(R + "_run_steps") as steps:
+            report_chain.build(self.run.pk)
+        steps.assert_called_once()
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.report_stage, "done")
+
+    def test_done_and_menu_waiting_runs_are_left_alone(self):
+        for stage in ("done", "needs_menu"):
+            self.run.report_stage = stage
+            self.run.save()
+            with mock.patch(R + "_run_steps") as steps:
+                report_chain.build(self.run.pk)
+            steps.assert_not_called()
+
+    def test_a_second_worker_does_not_start_while_the_first_holds_the_lock(self):
+        with mock.patch(R + "connection") as conn:
+            conn.cursor.return_value.__enter__.return_value.fetchone.return_value = (False,)
+            with mock.patch(R + "_run_steps") as steps:
+                report_chain.build(self.run.pk)
+        steps.assert_not_called()
+
+    def test_topup_asks_for_180_days_only_when_the_routine_window_is_thin(self):
+        from datetime import timedelta
+
+        from apps.market_data.models import VenueReview
+
+        subject = self.run.subject
+        with mock.patch(R + "backfill.run_backfill", return_value={"received": 40, "new": 35}) as fetch:
+            report_chain.topup_reviews(self.run, subject)
+        fetch.assert_called_once_with(subject, days=180)
+        self.assertIn("40 reviews with text received", self.run.report_note)
+        for n in range(30):  # enough recent reviews with text: no request
+            VenueReview.objects.create(venue=subject, external_id=f"r{n}", text="great", published_at=timezone.now() - timedelta(days=5))
+        with mock.patch(R + "backfill.run_backfill") as fetch:
+            report_chain.topup_reviews(self.run, subject)
+        fetch.assert_not_called()
+
+    def test_topup_failure_is_noted_not_fatal(self):
+        with mock.patch(R + "backfill.run_backfill", side_effect=RuntimeError("no key")):
+            report_chain.topup_reviews(self.run, self.run.subject)
+        self.assertIn("Review top-up skipped", self.run.report_note)
+
+
+class AdminResumeTests(TestCase):
+    def test_admin_action_requeues_only_interrupted_owner_runs(self):
+        from django.contrib.auth import get_user_model
+
+        user, restaurant = make_owner("owner@example.com", "Max Steak")
+        stuck = make_run(restaurant, user, status=AcquisitionRun.Status.COMPLETE, report_stage="reviews")
+        staff = get_user_model().objects.create_superuser(username="boss", password="pw-12345-xyz")
+        self.client.force_login(staff)
+        with mock.patch("procrastinate.contrib.django.app.configure_task"), self.captureOnCommitCallbacks(execute=True):
+            self.client.post("/admin/market_data/acquisitionrun/", {"action": "resume_report_chain", "_selected_action": [stuck.pk]})
+        stuck.refresh_from_db()
+        self.assertEqual(stuck.report_stage, "queued")
+        stuck.report_stage = "done"
+        stuck.save()
+        with mock.patch("procrastinate.contrib.django.app.configure_task") as configure, self.captureOnCommitCallbacks(execute=True):
+            self.client.post("/admin/market_data/acquisitionrun/", {"action": "resume_report_chain", "_selected_action": [stuck.pk]})
+        configure.assert_not_called()

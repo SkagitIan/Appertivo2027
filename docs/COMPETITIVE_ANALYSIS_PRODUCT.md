@@ -77,6 +77,14 @@ A to F run as a Procrastinate run (`market_data`). G, H, I run as one follow-on 
 - Wow cards depend on data volume. A venue with about 17 text reviews gives thin findings; run the review backfill first. Cards cap confidence at low when they rest on one or two reviews.
 - Nothing yet re-runs monthly; the page says next month's report would show changes, which is not built.
 
+## 6b. Learned from the first live run (San Jose)
+
+- The chain was probably interrupted by a deploy mid-run, so no cards: now resumable (advisory lock, watchdogs, admin action).
+- The owner had 2 reviews in 90 days out of 417 total: the chain now tops up 180 days when under 30 reviews with text.
+- The subject's website menu was only partly read (15 items) and 5 of 13 venues had no readable website menu: the owner can now upload their own; competitors' missing menus are not solved.
+- Several discovered competitors were a different kind of restaurant (Persian, Thai, Italian) and two sat at 0.0 miles: the owner check step caught this by design; discovery could weight type and occasion more.
+- Rival reviews: some venues returned 0 reviews in the window.
+
 ## 7. What is left
 
 - Monthly refresh and change arrows, only once billing is real (the page text about next month's report describes something not built).

@@ -2,7 +2,8 @@
 {% block body %}
 <p>Hi,</p>
 {% if ready %}
-<p>Your competitive analysis for {{ restaurant }} is ready.</p>
+<p>{% if findings_ready %}The standout findings for {{ restaurant }} are ready.{% else %}Your competitive analysis for {{ restaurant }} is ready.{% endif %}</p>
+{% if needs_menu %}<p>One thing would make it better: we couldn't read a full menu for {{ restaurant }} from your website. Upload your menu (a PDF or photos work) and we'll add the standout findings.</p>{% endif %}
 <p><a href="{{ app_url }}" style="display:inline-block;background:#2f9e6b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">See your report</a></p>
 {% else %}
 <p>Your competitive analysis for {{ restaurant }} stopped before it finished. The Appertivo team can see what went wrong in the admin.</p>

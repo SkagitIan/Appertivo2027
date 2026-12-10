@@ -124,7 +124,7 @@ def _resolve_items(venue, items, make_dish, source_field, *, save=True):
 
 
 def latest_venue_menu(venue):
-    return venue.menus.filter(status__in=[ExtractedMenu.Status.COMPLETE, ExtractedMenu.Status.PARTIAL]).first()
+    return ExtractedMenu.current_for(venue, usable_only=True)
 
 
 def resolve_venue_menu(venue, *, save=True):

@@ -15,7 +15,7 @@ def _money(value):
 
 def venue_report(venue, since):
     crawl = CrawlSnapshot.objects.filter(venue=venue).first()
-    menu = ExtractedMenu.objects.filter(venue=venue).first()
+    menu = ExtractedMenu.current_for(venue)
     return {
         "venue": venue.name,
         "website": venue.website,
@@ -107,7 +107,7 @@ def region_profile_data(region):
 
 
 def venue_data(venue):
-    menu = ExtractedMenu.objects.filter(venue=venue).first()
+    menu = ExtractedMenu.current_for(venue)
     return {
         "name": venue.name, "address": venue.address, "website": venue.website,
         "latitude": float(venue.latitude) if venue.latitude is not None else None,

@@ -62,7 +62,7 @@ def venue_reviews(venue):
 
 
 def menu_names(venue):
-    menu = venue.menus.filter(status__in=[ExtractedMenu.Status.COMPLETE, ExtractedMenu.Status.PARTIAL]).first()
+    menu = ExtractedMenu.current_for(venue, usable_only=True)
     return sorted({item.name.strip() for item in menu.items.all() if item.name.strip()}) if menu else []
 
 

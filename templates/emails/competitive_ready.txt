@@ -1,6 +1,8 @@
 {% autoescape off %}Hi,
 
-{% if ready %}Your competitive analysis for {{ restaurant }} is ready.{% else %}Your competitive analysis for {{ restaurant }} stopped before it finished. The Appertivo team can see what went wrong in the admin.{% endif %}
+{% if not ready %}Your competitive analysis for {{ restaurant }} stopped before it finished. The Appertivo team can see what went wrong in the admin.{% elif findings_ready %}The standout findings for {{ restaurant }} are ready.{% else %}Your competitive analysis for {{ restaurant }} is ready.{% if needs_menu %}
+
+One thing would make it better: we couldn't read a full menu for {{ restaurant }} from your website. Upload your menu (a PDF or photos work) at the link below and we'll add the standout findings.{% endif %}{% endif %}
 {{ app_url }}
 
 - Appertivo

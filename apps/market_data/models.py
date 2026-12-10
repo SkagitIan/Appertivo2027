@@ -228,9 +228,20 @@ class ExtractedMenu(models.Model):
     tags_version = models.PositiveSmallIntegerField(default=0)  # 0 = dishes not tagged yet (services/menu_tags.py)
     tags_request_id = models.CharField(max_length=64, blank=True)
     tagged_at = models.DateTimeField(null=True, blank=True)
+    origin = models.CharField(max_length=10, default="website")  # "owner" = read from a file the owner uploaded; wins over website menus
 
     class Meta:
         ordering = ["-extracted_at"]
+
+    @classmethod
+    def current_for(cls, venue, *, usable_only=False):
+        """The menu to analyze: the owner's own upload if there is a usable one, else the newest website menu."""
+        usable = [cls.Status.COMPLETE, cls.Status.PARTIAL]
+        owner = cls.objects.filter(venue=venue, origin="owner", status__in=usable).first()
+        if owner:
+            return owner
+        query = cls.objects.filter(venue=venue)
+        return (query.filter(status__in=usable) if usable_only else query).first()
 
 
 class MenuItem(models.Model):
@@ -415,8 +426,9 @@ class AcquisitionRun(models.Model):
     list_ready_notified_at = models.DateTimeField(null=True, blank=True)  # "check your competitor list" email sent
     list_reminded_at = models.DateTimeField(null=True, blank=True)  # one reminder if the list is still unchecked
     # After collection: "" (not started), queued, matching, menu_ai, reviews, synthesis, done. report_note keeps skips and stops.
-    report_stage = models.CharField(max_length=20, blank=True)
+    report_stage = models.CharField(max_length=20, blank=True)  # also "needs_menu": waiting for the owner's menu upload (or "continue without")
     report_note = models.TextField(blank=True)
+    report_stage_at = models.DateTimeField(null=True, blank=True)
     owner_viewed_at = models.DateTimeField(null=True, blank=True)  # first time the owner opened the finished report
     force_refresh = models.BooleanField(default=False)
     blocked_reason = models.CharField(max_length=500, blank=True)
@@ -513,3 +525,28 @@ class CompetitorChoice(models.Model):
 
     def __str__(self):
         return f"{self.get_choice_display()}: {self.venue} for {self.restaurant}"
+
+
+class MenuUpload(models.Model):
+    """A menu file the owner uploaded for an analysis. The bytes are kept only until the file has been read, then cleared (hash stays)."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting to be read"
+        PROCESSED = "processed", "Read"
+        FAILED = "failed", "Could not be read"
+
+    run = models.ForeignKey(AcquisitionRun, on_delete=models.CASCADE, related_name="menu_uploads")
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="menu_uploads")
+    original_name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=10)  # pdf, image, text
+    content_type = models.CharField(max_length=80, blank=True)
+    byte_size = models.PositiveIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True)
+    data = models.BinaryField(blank=True, default=b"")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    error = models.CharField(max_length=300, blank=True)
+    batch = models.PositiveSmallIntegerField(default=1)  # one batch per submit; the number of batches per run is capped
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at"]

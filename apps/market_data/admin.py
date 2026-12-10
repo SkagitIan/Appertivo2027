@@ -24,6 +24,17 @@ class AcquisitionRunAdmin(admin.ModelAdmin):
     search_fields = ("subject__name", "restaurant__name")
     readonly_fields = ("organization", "restaurant", "subject", "competitor_set", "initiated_by", "status", "blocked_reason", "blocked_providers", "budget_usd", "force_refresh", "kind", "owner_review", "confirmed_at", "notified_at", "list_ready_notified_at", "list_reminded_at", "report_stage", "report_note", "started_at", "finished_at", "status_link")
     inlines = (TaskInline,)
+    actions = ["resume_report_chain"]
+
+    @admin.action(description="Resume the report chain (stuck or interrupted runs)")
+    def resume_report_chain(self, request, queryset):
+        """Re-queue the chain for owner runs whose chain was interrupted (stage queued/topup/matching/menu_ai/reviews/synthesis). Steps already paid for are reused."""
+        from .services.runner import queue_report_chain
+
+        stuck = [run for run in queryset.filter(owner_review=True) if run.report_stage in ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")]
+        for run in stuck:
+            queue_report_chain(run)
+        self.message_user(request, f"Queued the report chain again for {len(stuck)} run(s); {len(queryset) - len(stuck)} skipped (not interrupted).", messages.SUCCESS)
 
     @admin.display(description="Known cost (USD)")
     def known_cost(self, obj):

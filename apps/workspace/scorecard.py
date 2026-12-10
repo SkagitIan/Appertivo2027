@@ -83,7 +83,7 @@ def _hours_from_periods(periods):
 
 
 def _menu_items(venue):
-    menu = ExtractedMenu.objects.filter(venue=venue).first()
+    menu = ExtractedMenu.current_for(venue)
     if menu is None:
         return None, False
     return [
