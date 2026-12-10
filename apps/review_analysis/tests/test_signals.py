@@ -83,6 +83,13 @@ class ValidateBatchTests(ExtractionTestCase):
         with self.assertRaises(rs.ReviewExtractionError):
             self.validate(duplicate)
 
+    def test_a_repeated_review_keeps_the_first_record_and_the_batch_survives(self):
+        payload = self.payload()
+        payload["reviews"].append(dict(payload["reviews"][0], signals=[]))  # same review again, with no signals
+        clean, _ = self.validate(payload)
+        self.assertEqual(set(clean), {self.r1.pk, self.r2.pk})
+        self.assertEqual(clean[self.r1.pk], self.validate(self.payload())[0][self.r1.pk])
+
     def test_wrong_restaurant_or_schema_version_rejects_batch(self):
         for field, value in (("restaurant_id", "other"), ("schema_version", "2.0")):
             payload = self.payload()

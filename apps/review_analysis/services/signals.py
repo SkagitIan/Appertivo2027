@@ -113,7 +113,7 @@ def validate_batch(payload, reviews, restaurant_id, menu_names):
         if review_id not in by_id:
             raise ReviewExtractionError(f"Response contains an unknown review_id: {str(review_id)[:40]}.")
         if review_id in seen:
-            raise ReviewExtractionError(f"Response contains review_id {review_id} more than once.")
+            continue  # the model repeated a review: keep its first record rather than discard the whole batch
         if record.get("schema_version") != SCHEMA_VERSION:
             raise ReviewExtractionError("Unexpected schema_version.")
         if record.get("restaurant_id") != str(restaurant_id):
