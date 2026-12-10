@@ -15,6 +15,7 @@ GAP_MIN_COMPETITOR_SHARE = 0.5  # at least half of the compared competitors list
 STRENGTH_MIN_DIFFERENCE = 0.10
 PROTEIN_PRICE_MIN_PERCENT = 10
 LOCAL_GAP_MIN_COMPETITORS = 3
+GAP_MIN_MEDIAN_SHARE = 0.03  # a gap on an ingredient that is under 3% of a typical competitor menu is noise
 # Price comparisons only make sense for what a dish is built around, not for ingredient types that appear in half the menu.
 PRICE_CATEGORIES = {"protein", "seafood", "produce", "grain"}
 KINDS = ["ingredient_gap", "ingredient_strength", "price_overall", "price_category", "price_protein", "price_tier",
@@ -48,7 +49,7 @@ def build_menu_facts(menu_numbers, regional):
     if menu_numbers and menu_numbers.get("subject_has_menu") and menu_numbers.get("competitors_with_menu", 0) >= MIN_COMPETITORS:
         rows = [r for r in menu_numbers["ingredients"] if r["name"] not in GENERIC_INGREDIENTS]
         keep = ("subject_share", "subject_items", "competitor_median_share", "competitors_with", "competitors_compared")
-        gaps = [r for r in rows if r["subject_items"] == 0 and r["competitors_with"] >= max(MIN_COMPETITORS, GAP_MIN_COMPETITOR_SHARE * r["competitors_compared"])]
+        gaps = [r for r in rows if r["subject_items"] == 0 and r["competitors_with"] >= max(MIN_COMPETITORS, GAP_MIN_COMPETITOR_SHARE * r["competitors_compared"]) and (r["competitor_median_share"] or 0) >= GAP_MIN_MEDIAN_SHARE]
         for r in sorted(gaps, key=lambda r: (-r["competitors_with"], -(r["competitor_median_share"] or 0), r["name"]))[:3]:
             add("ingredient_gap", r["name"], {k: r[k] for k in keep})
         strong = [r for r in rows if r["subject_items"] >= MIN_DISH_COUNT and (r["subject_share"] or 0) - (r["competitor_median_share"] or 0) >= STRENGTH_MIN_DIFFERENCE]

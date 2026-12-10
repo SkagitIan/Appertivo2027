@@ -3,7 +3,7 @@ from decimal import Decimal
 from io import StringIO
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from apps.market_data.models import ExtractedMenu, MenuItem, Venue
 from apps.menu_analysis.models import Ingredient
@@ -88,3 +88,13 @@ class BeverageTests(TestCase):
         self.assertEqual(n["median_price"], Decimal("30"))
         self.assertEqual(n["ingredients"]["beef"]["share"], 1.0)
         self.assertNotIn("whiskey", n["ingredients"])
+
+
+class MainCoursePriceTests(SimpleTestCase):
+    def test_sections_named_like_sides_are_not_main_course(self):
+        from types import SimpleNamespace
+        from apps.menu_analysis.services.numbers import is_main_course
+        self.assertTrue(is_main_course(SimpleNamespace(category="Entrees")))
+        self.assertTrue(is_main_course(SimpleNamespace(category="")))
+        for name in ("Appetizers", "Sides", "Desserts", "Kids Menu", "Small Plates"):
+            self.assertFalse(is_main_course(SimpleNamespace(category=name)), name)

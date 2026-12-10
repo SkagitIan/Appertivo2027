@@ -159,3 +159,12 @@ class PriceCoverageTests(TestCase):
         facts = build_menu_facts(self.numbers(0, tier), None)
         self.assertEqual([f["kind"] for f in facts], ["price_tier"])
         self.assertTrue(facts[0]["observable"])
+
+
+class GapSizeTests(TestCase):
+    def test_tiny_ingredient_gap_is_not_a_fact(self):
+        small = {"name": "egg", "subject_items": 0, "subject_share": 0.0, "competitors_with": 8, "competitors_compared": 11, "competitor_median_share": 0.02}
+        big = {**small, "name": "clam", "competitor_median_share": 0.08}
+        numbers = {"subject_has_menu": True, "competitors_with_menu": 11, "ingredients": [small, big], "categories": [], "proteins": [],
+                   "overall_price": {"subject_median": None, "competitor_median": None}, "price_coverage": {}, "price_tier": {}}
+        self.assertEqual([f["label"] for f in build_menu_facts(numbers, None)], ["clam"])

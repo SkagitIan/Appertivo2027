@@ -21,6 +21,9 @@ PROTEIN_CATEGORIES = {"protein", "seafood"}
 # Drinks are left out of every dish number: a cocktail list would otherwise dilute shares and drag price medians down.
 BEVERAGE_WORDS = ("cocktail", "wine", "beer", "drink", "beverage", "spirit", "liquor", "whiskey", "whisky", "bourbon", "scotch", "vodka", "gin ",
                   "tequila", "rum ", "brandy", "cordial", "sake", "cider", "bubbl", "coffee", "tea ", "soda", "mocktail", "on tap", "by the glass", "bottle")
+# Price medians use main-course items only: starters, sides, desserts and kids' items are priced on a different scale, so mixing
+# them in makes a menu look cheap or dear by its composition. Shares and counts still include them.
+NON_MAIN_WORDS = ("appetizer", "starter", "small plate", "side", "dessert", "sweet", "kid", "child", "snack", "extra", "add-on", "add on", "soup", "sauce", "topping")
 NON_FOOD_CATEGORIES = {"drink"}
 FOOD_CATEGORIES = {"protein", "seafood", "dairy", "produce", "grain", "legume", "nut_seed"}
 
@@ -31,6 +34,12 @@ def is_beverage(item, ingredient_categories):
     if any(word in section for word in BEVERAGE_WORDS):
         return True
     return bool(ingredient_categories & NON_FOOD_CATEGORIES) and not (ingredient_categories & FOOD_CATEGORIES)
+
+
+def is_main_course(item):
+    """False for items in a section named like a starter, side, dessert or kids' menu. Unnamed sections count as main."""
+    section = (item.category or "").lower()
+    return not any(word in section for word in NON_MAIN_WORDS)
 
 
 def _money(value):
@@ -66,7 +75,8 @@ def venue_numbers(venue):
     beverages = {i.pk for i in all_items if is_beverage(i, {ingredients[x].category for x in links.get(i.pk, ())})}
     items = [i for i in all_items if i.pk not in beverages]
     links = defaultdict(set, {k: v for k, v in links.items() if k not in beverages})
-    prices = {item.pk: _price(item) for item in items}
+    any_priced = [_price(i) for i in items if _price(i) is not None]
+    prices = {item.pk: (_price(item) if is_main_course(item) else None) for item in items}
     total = len(items)
     by_ingredient, by_category, by_allergen, by_protein = defaultdict(set), defaultdict(set), defaultdict(set), defaultdict(set)
     for item_id, ids in links.items():
@@ -94,7 +104,7 @@ def venue_numbers(venue):
             entry["premium_vs_without"] = None
     priced = [p for p in prices.values() if p is not None]
     return {"venue_id": venue.pk, "venue": venue.name, "menu_id": menu.pk, "items": total, "beverage_items": len(beverages),
-            "items_with_ingredients": len(links), "priced_items": len(priced), "median_price": median(priced) if priced else None,
+            "items_with_ingredients": len(links), "priced_items": len(any_priced), "main_priced_items": len(priced), "median_price": median(priced) if priced else None,
             "unresolved_items": DishResolution.objects.filter(venue_item__menu=menu, status="unresolved").exclude(venue_item_id__in=beverages).count(), **groups}
 
 
