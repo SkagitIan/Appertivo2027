@@ -89,5 +89,10 @@ def _gateway_call(prompt, run):
         organization=run.organization, user=run.initiated_by, max_output_tokens=cfg["MAX_OUTPUT_TOKENS"], timeout=cfg["TIMEOUT"])
     output = result.get("structured_output")
     if not isinstance(output, dict):
-        raise SynthesisBlocked("The provider returned no valid JSON (the response may have been cut off).")
+        text, usage, meta = result.get("text") or "", result.get("usage") or {}, result.get("metadata") or {}
+        run.raw_output, run.usage = {"unparsed_text": text}, {**usage, "model": result.get("model"), "request_id": result.get("request_id"), **meta}
+        run.save()  # keep the paid answer so it can be read
+        reason = meta.get("finish_reason") or meta.get("status") or "unknown"
+        raise SynthesisBlocked(f"{result.get('provider')} returned no valid JSON. Finish reason: {reason}; output tokens: {usage.get('output_tokens')} (limit {cfg['MAX_OUTPUT_TOKENS']}); "
+                               f"{len(text)} characters received, ending with: {text[-200:]!r}. The raw text is saved on this run.")
     return output, {**(result.get("usage") or {}), "model": result.get("model"), "estimated_cost_usd": result.get("estimated_cost_usd"), "request_id": result.get("request_id")}

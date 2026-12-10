@@ -317,3 +317,16 @@ class CompareModelTests(World):
     def test_prompt_speaks_to_the_owner(self):
         from apps.market_synthesis.prompts import SYSTEM
         self.assertIn("I never saw that", SYSTEM)
+
+
+class UnparsedAnswerTests(World):
+    def test_invalid_json_keeps_the_text_and_says_why(self):
+        run = runner.create_run(self.subject, [self.rival], provider="gemini", model="g1")
+        with mock.patch("apps.market_synthesis.services.runner.AIGateway") as gw:
+            gw.return_value.generate.return_value = {"structured_output": None, "text": '{"findings": [{"title": "cut', "provider": "gemini", "model": "g1",
+                                                       "usage": {"output_tokens": 16000}, "metadata": {"finish_reason": "MAX_TOKENS"}}
+            with self.assertRaises(runner.SynthesisBlocked) as ctx:
+                runner._gateway_call("pack", run)
+        self.assertIn("MAX_TOKENS", str(ctx.exception))
+        run.refresh_from_db()
+        self.assertEqual(run.raw_output["unparsed_text"], '{"findings": [{"title": "cut')

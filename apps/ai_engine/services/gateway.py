@@ -99,7 +99,7 @@ class AIGateway:
                 record.save()
                 AIResponse.objects.create(request=record, text=text, structured_output=output, provider_response_id=provider_id, provider_metadata=metadata)
                 ActivityEvent.objects.create(event_type="ai_request_completed", user=user, organization=organization, restaurant=restaurant, object_type="AIRequest", object_id=str(record.pk), request_id=request_id, metadata={"provider": provider, "model": model, "tokens": record.total_tokens})
-                return {"request_id": request_id, "provider": provider, "model": model, "text": text, "structured_output": output, "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens, "total_tokens": record.total_tokens}, "estimated_cost_usd": str(record.estimated_cost_usd) if record.estimated_cost_usd is not None else None}
+                return {"request_id": request_id, "provider": provider, "model": model, "text": text, "structured_output": output, "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens, "total_tokens": record.total_tokens}, "estimated_cost_usd": str(record.estimated_cost_usd) if record.estimated_cost_usd is not None else None, "metadata": metadata}
             except Exception as exc:
                 error = exc
                 if attempt < config["max_retries"] and self._is_retryable(exc):
