@@ -23,7 +23,7 @@ from apps.review_analysis.services import dispatch as review_dispatch, runner as
 logger = logging.getLogger(__name__)
 ACTIVE_STAGES = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
 LOCK_KEY = 7712  # first half of the Postgres advisory lock; the second half is the run id
-DEFAULTS = {"MIN_SUBJECT_REVIEWS": 30, "TOPUP_DAYS": 180}
+DEFAULTS = {"MIN_SUBJECT_REVIEWS": 30, "TOPUP_DAYS": 180, "MIN_COMPETITOR_REVIEWS": 10, "MAX_COMPETITOR_TOPUPS": 5}
 
 
 def chain_setting(name):
@@ -115,10 +115,21 @@ def build(run_id):
             cursor.execute("SELECT pg_advisory_unlock(%s, %s)", [LOCK_KEY, run.pk])
 
 
-def topup_reviews(run, subject):
-    """If the owner's restaurant has too few reviews with text in the routine window, fetch a longer window once (one paid Outscraper request)."""
+def topup_competitors(run, competitors):
+    """Same top-up for competitors with few reviews with text, at most MAX_COMPETITOR_TOPUPS paid requests per run (thinnest first)."""
     window = settings.MARKET_DATA["REVIEW_WINDOW_DAYS"]
-    wanted = chain_setting("MIN_SUBJECT_REVIEWS")
+    wanted = chain_setting("MIN_COMPETITOR_REVIEWS")
+    since = timezone.now() - timedelta(days=window)
+    counts = [(VenueReview.objects.filter(venue=v, published_at__gte=since).exclude(text="").count(), v) for v in competitors]
+    thin = sorted(((n, v) for n, v in counts if n < wanted), key=lambda pair: pair[0])[: chain_setting("MAX_COMPETITOR_TOPUPS")]
+    for _, venue in thin:
+        topup_reviews(run, venue, wanted=wanted)
+
+
+def topup_reviews(run, subject, wanted=None):
+    """If a venue has too few reviews with text in the routine window, fetch a longer window once (one paid Outscraper request)."""
+    window = settings.MARKET_DATA["REVIEW_WINDOW_DAYS"]
+    wanted = wanted or chain_setting("MIN_SUBJECT_REVIEWS")
     base = VenueReview.objects.filter(venue=subject).exclude(text="")
     if base.filter(published_at__gte=timezone.now() - timedelta(days=window)).count() >= wanted:
         return
@@ -128,9 +139,9 @@ def topup_reviews(run, subject):
     _stage(run, "topup")
     try:
         result = backfill.run_backfill(subject, days=days)
-        _stage(run, "topup", f"Review top-up: asked for the last {days} days; {result['received']} reviews with text received, {result['new']} new.")
+        _stage(run, "topup", f"Review top-up for {subject.name}: asked for the last {days} days; {result['received']} reviews with text received, {result['new']} new.")
     except Exception as exc:  # not fatal: the findings are built from what we already hold
-        _stage(run, "topup", f"Review top-up skipped: {type(exc).__name__}: {str(exc)[:160]}")
+        _stage(run, "topup", f"Review top-up skipped for {subject.name}: {type(exc).__name__}: {str(exc)[:160]}")
 
 
 def _run_steps(run):
@@ -141,6 +152,7 @@ def _run_steps(run):
     used = 0
 
     topup_reviews(run, subject)
+    topup_competitors(run, competitors)
 
     _stage(run, "matching")
     match_menus(venues)
@@ -178,3 +190,9 @@ def _run_steps(run):
     else:
         synthesis = synthesis_runner.create_run(subject, competitors, organization=restaurant.organization, user=run.initiated_by, open_prompt=True)
         synthesis_dispatch.execute(synthesis.pk)
+        synthesis.refresh_from_db()
+        if synthesis.status != synthesis.Status.COMPLETE:
+            _stage(run, "synthesis", f"Standout findings failed ({synthesis.status}): {'; '.join(str(n) for n in synthesis.notes[-2:])[:300]}")
+        else:
+            kept, dropped = len(synthesis.findings), len(synthesis.dropped)
+            _stage(run, "synthesis", f"Standout findings: {kept} kept, {dropped} dropped." + (" None survived the checks, so no cards." if not kept else ""))

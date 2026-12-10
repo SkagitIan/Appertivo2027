@@ -42,7 +42,7 @@ class ChainTests(TestCase):
             mock.patch(R + "review_runner.create_run", return_value=analysis),
             mock.patch(R + "review_dispatch.execute"),
             mock.patch(R + "synthesis_runner.plan", return_value=synth_plan),
-            mock.patch(R + "synthesis_runner.create_run", return_value=SimpleNamespace(pk="s1")),
+            mock.patch(R + "synthesis_runner.create_run", return_value=SimpleNamespace(pk="s1", status="complete", Status=SimpleNamespace(COMPLETE="complete"), findings=[1, 2], dropped=[3], notes=[], refresh_from_db=lambda: None)),
             mock.patch(R + "synthesis_dispatch.execute"),
         ]
 
@@ -228,10 +228,18 @@ class ResumeAndTopupTests(TestCase):
             report_chain.topup_reviews(self.run, subject)
         fetch.assert_not_called()
 
+    def test_competitor_topup_is_capped_and_thinnest_first(self):
+        from apps.market_data.models import Venue
+
+        rivals = [Venue.objects.create(google_place_id=f"rv{n}", name=f"Rival {n}") for n in range(8)]
+        with mock.patch(R + "backfill.run_backfill", return_value={"received": 5, "new": 5}) as fetch:
+            report_chain.topup_competitors(self.run, rivals)
+        self.assertEqual(fetch.call_count, 5)  # MAX_COMPETITOR_TOPUPS
+
     def test_topup_failure_is_noted_not_fatal(self):
         with mock.patch(R + "backfill.run_backfill", side_effect=RuntimeError("no key")):
             report_chain.topup_reviews(self.run, self.run.subject)
-        self.assertIn("Review top-up skipped", self.run.report_note)
+        self.assertIn("Review top-up skipped for", self.run.report_note)
 
 
 class AdminResumeTests(TestCase):

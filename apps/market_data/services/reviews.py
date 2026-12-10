@@ -51,7 +51,9 @@ def _store_reviews(venue, payload):
     records = parse_venue_reviews(payload, start_date=start, end_date=end, ignore_empty=settings.MARKET_DATA["REVIEW_IGNORE_EMPTY"])
     created = store_records(venue, records)
     scope = "since last pull" if incremental else f"last {settings.MARKET_DATA['REVIEW_WINDOW_DAYS']} days"
-    return Done(Status.SUCCEEDED, f"{len(records)} reviews ({created} new), {scope}.")
+    total = (venue.places_normalized or {}).get("user_rating_count")
+    on_google = f" ({total:,} reviews on Google in total)" if total else ""
+    return Done(Status.SUCCEEDED, f"{len(records)} reviews with text ({created} new), {scope}{on_google}.")
 
 
 def store_records(venue, records):
