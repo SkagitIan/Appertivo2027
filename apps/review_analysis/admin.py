@@ -1,13 +1,24 @@
 from django import forms
 from django.contrib import admin, messages
 from django.db.models import Count, Q
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import path, reverse
+from django.utils.text import slugify
 from django.utils.html import format_html, format_html_join
 
 from apps.market_data.models import Venue
 from apps.review_analysis.models import MarketReport, ReviewAnalysisRun, VenueReviewSummary
-from apps.review_analysis.services import dispatch, runner
+from apps.review_analysis.services import dispatch, export, runner
+
+
+def _is_uuid(value):
+    import uuid
+    try:
+        uuid.UUID(str(value))
+    except ValueError:
+        return False
+    return True
 
 
 class StartForm(forms.Form):
@@ -31,6 +42,7 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 class ReviewAnalysisRunAdmin(admin.ModelAdmin):
     list_display = ("subject", "status", "ai_calls", "period_start", "period_end", "created_at")
     list_filter = ("status",)
+    change_form_template = "admin/review_analysis/run_change_form.html"
     fields = ("subject", "status", "ai_calls", "period_start", "period_end", "started_at", "finished_at", "competitor_list", "notes", "findings")
     readonly_fields = fields
 
@@ -41,15 +53,36 @@ class ReviewAnalysisRunAdmin(admin.ModelAdmin):
     def competitor_list(self, obj):
         return ", ".join(v.name for v in obj.competitors.all()) or "None"
 
+    def get_urls(self):
+        custom = [path("<path:object_id>/export/", self.admin_site.admin_view(self.export_view), name="review_analysis_reviewanalysisrun_export")]
+        return custom + super().get_urls()
+
+    def export_view(self, request, object_id):
+        """Download the whole run as JSON: summaries, facts, findings and opportunities."""
+        if not self.has_view_permission(request):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied
+        run = ReviewAnalysisRun.objects.select_related("subject").filter(pk=object_id).first() if _is_uuid(object_id) else None
+        if run is None:
+            raise Http404
+        response = JsonResponse(export.build_export(run), json_dumps_params={"indent": 2})
+        response["Content-Disposition"] = f'attachment; filename="review-analysis-{slugify(run.subject.name)}-{run.created_at:%Y%m%d}.json"'
+        return response
+
     @admin.display(description="Market findings")
     def findings(self, obj):
         report = MarketReport.objects.filter(run=obj).first()
         if report is None:
             return "No market report yet."
         items = report.payload.get("market_findings", [])
-        if not items:
+        ideas = report.payload.get("subject_opportunities", [])
+        if not items and not ideas:
             return "The report has no findings."
-        return format_html("<ul>{}</ul>", format_html_join("", "<li>[{}] {}</li>", ((i["pattern"], i["finding"]) for i in items)))
+        findings = format_html("<ul>{}</ul>", format_html_join("", "<li>[{}] {}</li>", ((i["pattern"], i["finding"]) for i in items)))
+        if not ideas:
+            return findings
+        return format_html("{}<strong>Opportunities (hypotheses to test)</strong><ul>{}</ul>", findings,
+                           format_html_join("", "<li>[{}, {}] {}</li>", ((i["pattern"], i["interpretation"], i["opportunity"]) for i in ideas)))
 
     def add_view(self, request, form_url="", extra_context=None):
         """Staff page: preview what an analysis would cost (no AI calls), then queue it."""
