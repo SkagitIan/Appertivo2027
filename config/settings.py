@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
     "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig",
-    "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig",
+    "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
 
@@ -192,6 +192,12 @@ PROVIDER_RAW_RETENTION_DAYS = int(os.environ.get("PROVIDER_RAW_RETENTION_DAYS", 
 
 # Bearer token for the read-only /ops/query/ endpoint (staff tooling). Blank turns the endpoint off (404).
 OPS_TOKEN = os.environ.get("OPS_TOKEN", "")
+
+# Generate Specials: one short AI call per new ask, capped per organization per rolling day.
+SPECIALS = {
+    "MAX_PER_DAY": int(os.getenv("SPECIALS_MAX_PER_DAY", "10")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "1500")),
+}
 
 REPORT_CHAIN = {
     "ENABLED": os.getenv("REPORT_CHAIN_ENABLED", "true").lower() == "true",

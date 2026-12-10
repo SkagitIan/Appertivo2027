@@ -1,22 +1,51 @@
 {% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}{{ link.name }} | Track Links | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 simple-page">
+<main class="app-main-v2 ft-main">
   <div class="detail-breadcrumb"><a href="{% url 'app-links' %}">Track Links</a><span>/</span><span>{{ link.name }}</span></div>
-  <h1>{{ link.name }}</h1>
-  <section class="simple-page-card">
-    <p><strong>Short link:</strong> <code>{{ link.short_url }}</code></p>
-    <p><strong>Goes to:</strong> <a href="{{ link.destination_url }}" rel="noopener noreferrer">{{ link.destination_url }}</a></p>
-    <p><strong>Visits:</strong> {{ total }}{% if not link.is_active %} · This link is turned off.{% endif %}</p>
+  <div class="ft-head"><div><p class="eyebrow">Track Links</p><h1>{{ link.name }}</h1>
+    <p>Goes to <a href="{{ link.destination_url }}" rel="noopener noreferrer">{{ link.destination_url }}</a>{% if not link.is_active %} · This link is turned off.{% endif %}</p></div>
     <form method="post" action="{% url 'app-link-toggle' link.pk %}">{% csrf_token %}<button class="button" type="submit">{% if link.is_active %}Turn off{% else %}Turn on{% endif %}</button></form>
+  </div>
+
+  <section class="ft-card">
+    <div class="ft-row" style="align-items:flex-start;gap:24px">
+      <div class="ft-qr">{{ qr|safe }}<p class="ft-hint"><a href="{% url 'app-link-qr' link.pk %}">Download QR (SVG)</a></p></div>
+      <div style="flex:1;min-width:240px">
+        <h2>Short link</h2>
+        <p><code>{{ link.short_url }}</code> <button class="ft-copy ft-chip" type="button" data-copy="{{ link.short_url }}">Copy</button></p>
+        <div class="ft-stats"><div class="ft-stat"><b>{{ total }}</b><span>Visits, all time</span></div><div class="ft-stat"><b>{{ series_total }}</b><span>Last 14 days</span></div></div>
+      </div>
+    </div>
   </section>
-  <section class="simple-page-card">
+
+  <section class="ft-card">
+    <h2>Last 14 days</h2>
+    {% if series_total %}
+    <div class="ft-bars" role="img" aria-label="Visits per day for the last 14 days">{% for d in series %}<i {% if not d.n %}class="zero"{% endif %} style="height:{{ d.pct }}%" title="{{ d.day|date:'M j' }}: {{ d.n }}"></i>{% endfor %}</div>
+    <p class="ft-hint">{{ series.0.day|date:"M j" }} to {{ series.13.day|date:"M j" }}. Hover a bar for the day's count.</p>
+    {% else %}<div class="ft-empty">No visits in the last 14 days.</div>{% endif %}
+  </section>
+
+  <section class="ft-card">
+    <h2>One link per place you advertise</h2>
+    <p>Use a different variant on each flyer, receipt or post. They all go to the same page, and we count each one separately.</p>
+    <table class="ft-table"><thead><tr><th>Where</th><th>Link</th><th>Visits</th></tr></thead><tbody>
+    {% for v in variants %}<tr><td>{{ v.label }}</td><td><code>{{ v.url }}</code> <button class="ft-copy ft-chip" type="button" data-copy="{{ v.url }}">Copy</button></td><td>{{ v.n }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="ft-hint">Need your own label? Add <code>?src=</code> and lowercase letters, numbers, dashes or underscores.</p>
+  </section>
+
+  <section class="ft-card">
     <h2>By source</h2>
-    {% if by_source %}<ul>{% for row in by_source %}<li>{{ row.label }}: {{ row.n }}</li>{% endfor %}</ul>{% else %}<p>No visits yet.</p>{% endif %}
+    {% if by_source %}<ul>{% for row in by_source %}<li>{{ row.label }}: {{ row.n }}</li>{% endfor %}</ul>{% else %}<div class="ft-empty">No visits yet.</div>{% endif %}
   </section>
-  <section class="simple-page-card">
+  <section class="ft-card">
     <h2>Recent visits</h2>
-    {% if recent %}<ul>{% for c in recent %}<li>{{ c.clicked_at|date:"M j, Y g:i a" }}{% if c.source %} · {{ c.source }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>No visits yet.</p>{% endif %}
+    {% if recent %}<ul>{% for c in recent %}<li>{{ c.clicked_at|date:"M j, Y g:i a" }}{% if c.source %} · {{ c.source }}{% endif %}</li>{% endfor %}</ul>{% else %}<div class="ft-empty">No visits yet.</div>{% endif %}
   </section>
 </main>
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
 {% endblock %}

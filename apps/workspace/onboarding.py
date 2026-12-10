@@ -138,12 +138,16 @@ def confirm(request):
 
 def _queue_local_research(restaurant, user):
     """Start the background regional profile every tool reuses. Best effort: never blocks onboarding."""
-    from apps.market_data.services.runner import start_region_research
+    from apps.market_data.services.runner import start_menu_prep, start_region_research
 
     try:
         start_region_research(restaurant, user=user)
     except Exception as error:  # logged for staff; the owner carries on
         logger.warning("Local research not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
+    try:
+        start_menu_prep(restaurant, user=user)  # reads the restaurant's own website menu so Delivery and Specials start prefilled
+    except Exception as error:
+        logger.warning("Menu prep not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
 
 
 @login_required

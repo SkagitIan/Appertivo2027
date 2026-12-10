@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import get_random_string
@@ -38,6 +38,32 @@ class LinkForm(forms.Form):
 
 def short_url(link):
     return f"{settings.SITE_URL}/l/{link.code}/"
+
+
+SOURCE_PRESETS = [("flyer", "Flyer"), ("receipt", "Receipt"), ("table-card", "Table card"), ("instagram", "Instagram"), ("email", "Email"), ("window-sign", "Window sign")]
+
+
+def qr_svg(url, *, scale=4):
+    """A QR code for the link as an SVG string (pure Python, nothing sent anywhere)."""
+    import io
+
+    import segno
+
+    buffer = io.BytesIO()
+    segno.make(url, error="m").save(buffer, kind="svg", scale=scale, border=2, xmldecl=False, svgns=True, dark="#111416")
+    return buffer.getvalue().decode()
+
+
+def daily_counts(link, days=14):
+    """Visits per day for the last `days` days, oldest first, zeros included."""
+    from collections import Counter
+
+    today = timezone.localdate()
+    start = today - timezone.timedelta(days=days - 1)
+    counts = Counter(timezone.localtime(c).date() for c in link.clicks.filter(clicked_at__date__gte=start - timezone.timedelta(days=1)).values_list("clicked_at", flat=True))
+    series = [(start + timezone.timedelta(days=i)) for i in range(days)]
+    top = max([counts.get(d, 0) for d in series] + [1])
+    return [{"day": d, "n": counts.get(d, 0), "pct": round(100 * counts.get(d, 0) / top)} for d in series]
 
 
 def _new_code():
@@ -90,8 +116,20 @@ def link_detail(request, pk):
     for row in by_source:
         row["label"] = row["source"] or "No source label"
     link.short_url = short_url(link)
+    series = daily_counts(link)
+    variants = [{"label": label, "url": f"{link.short_url}?src={code}", "n": next((r["n"] for r in by_source if r["source"] == code), 0)} for code, label in SOURCE_PRESETS]
     return render(request, "workspace/link_detail.html", _context(
-        request, link=link, total=link.clicks.count(), by_source=by_source, recent=list(link.clicks.all()[:15])))
+        request, link=link, total=link.clicks.count(), by_source=by_source, recent=list(link.clicks.all()[:15]),
+        series=series, series_total=sum(d["n"] for d in series), variants=variants, qr=qr_svg(link.short_url)))
+
+
+@owner_app
+def link_qr(request, pk):
+    _organization, links = _owner_links(request)
+    link = get_object_or_404(links, pk=pk)
+    response = HttpResponse(qr_svg(short_url(link), scale=10), content_type="image/svg+xml")
+    response["Content-Disposition"] = f'attachment; filename="{link.code}-qr.svg"'
+    return response
 
 
 @owner_app

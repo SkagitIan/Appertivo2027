@@ -88,6 +88,8 @@ def run_crawl(task):
         done, free_note = _try_free_crawl(task, venue, start_url)
         if done:
             return done
+    if task.run.kind == task.run.Kind.PREP:  # signup prep never spends Firecrawl credits
+        return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; signup prep does not use Firecrawl.")
     if "firecrawl" in (task.run.blocked_providers or []):
         return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; Firecrawl is unavailable (account needs attention).")
     service = FirecrawlService()

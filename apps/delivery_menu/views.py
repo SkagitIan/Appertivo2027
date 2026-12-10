@@ -11,15 +11,20 @@ from apps.workspace.navigation import nav_context
 from apps.workspace.services import primary_restaurant
 
 from .models import DeliveryMenuPlan, DeliveryMenuPlanItem
-from .services import analyze_menu
+from .services import analyze_menu, clean_assumptions, import_website_menu, latest_assumptions, summarize, website_menu_for_import
 
 
 @owner_app
 def page(request):
     restaurant = primary_restaurant(request.user)
-    menu = restaurant.intelligence_menus.filter(sales_channel="owner_submitted").first()
+    menu = restaurant.intelligence_menus.filter(sales_channel__in=["owner_submitted", "website_imported"]).order_by("-observed_at").first()
     analysis = restaurant.delivery_menu_analyses.prefetch_related("recommendations").first()
-    context = {"restaurant": restaurant, "restaurant_name": restaurant.name, "menu": menu, "analysis": analysis, **nav_context("delivery")}
+    website = website_menu_for_import(restaurant) if menu is None else None
+    context = {"restaurant": restaurant, "restaurant_name": restaurant.name, "menu": menu, "analysis": analysis,
+               "summary": summarize(analysis) if analysis else None, "assumptions": latest_assumptions(restaurant),
+               "plan": analysis.plans.prefetch_related("items__recommendation").first() if analysis else None,
+               "from_website": bool(menu and menu.sales_channel == "website_imported"),
+               "website_count": len(website["items"]) if website else 0, **nav_context("delivery")}
     return render(request, "workspace/delivery_menu.html", context)
 
 
@@ -44,6 +49,32 @@ def import_menu(request):
         messages.error(request, f"We couldn't structure that menu yet: {str(exc)[:180]}")
         return redirect("app-delivery")
     messages.success(request, f"Menu saved. We reviewed {analysis.recommendations.count()} items.")
+    return redirect("app-delivery")
+
+
+@owner_app
+@require_POST
+def use_website_menu(request):
+    restaurant = primary_restaurant(request.user)
+    try:
+        menu = import_website_menu(restaurant)
+        analyze_menu(restaurant, menu)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "We reviewed the menu from your website. Check it over; prices come from your site as we read them.")
+    return redirect("app-delivery")
+
+
+@owner_app
+@require_POST
+def update_assumptions(request):
+    restaurant = primary_restaurant(request.user)
+    last = restaurant.delivery_menu_analyses.first()
+    if last is None or last.menu is None:
+        return redirect("app-delivery")
+    analyze_menu(restaurant, last.menu, clean_assumptions(request.POST))
+    messages.success(request, "Recalculated with your numbers.")
     return redirect("app-delivery")
 
 

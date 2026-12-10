@@ -1,43 +1,47 @@
 {% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}Track Links | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 simple-page">
+<main class="app-main-v2 ft-main">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Track Links</span></div>
-  <p class="eyebrow">Track Links · early version</p>
-  <h1>Know which campaigns bring guests back.</h1>
-  <p class="simple-page-intro">Make one short link per flyer, post, or receipt, and see how many people open each one. Visits are counted without storing anything about the visitor. A visit tells you someone opened the link, not that they became a customer.</p>
+  <div class="ft-head"><div>
+    <p class="eyebrow">Track Links · Free</p>
+    <h1>Know which campaigns bring guests back.</h1>
+    <p>Make one short link per flyer, post or receipt, and see how many people open each one. Visits are counted without storing anything about the visitor. A visit means someone opened the link, not that they became a customer.</p>
+  </div></div>
 
-  <section class="simple-page-card">
+  <section class="ft-card">
     <h2>Create a link</h2>
-    <form method="post" novalidate>
-      {% csrf_token %}
+    <form method="post" novalidate>{% csrf_token %}
       {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
-      <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}
-      <label for="{{ form.destination_url.id_for_label }}">{{ form.destination_url.label }}</label>{{ form.destination_url }}{{ form.destination_url.errors }}
+      <div class="ft-field"><span>{{ form.name.label }}</span>{{ form.name }}{{ form.name.errors }}</div>
+      <div class="ft-field"><span>{{ form.destination_url.label }}</span>{{ form.destination_url }}{{ form.destination_url.errors }}</div>
       <button class="button button-green" type="submit">Create link</button>
     </form>
-    <p class="tile-note">Tip: add <code>?src=flyer</code> to the end of a short link to see where visits came from. Use lowercase letters, numbers, dashes, or underscores.</p>
+    <p class="ft-note"><span class="material-symbols-rounded">tips_and_updates</span> Each link gets a QR code and ready-made variants for flyers, receipts, table cards and more, so you can see which one works.</p>
   </section>
 
-  <section class="simple-page-card">
+  <section class="ft-card">
     <h2>Your links</h2>
     {% if links %}
-    <table style="width:100%;border-collapse:collapse;">
-      <thead><tr><th align="left">Name</th><th align="left">Short link</th><th align="right">Last 7 days</th><th align="right">All time</th><th></th></tr></thead>
+    <table class="ft-table">
+      <thead><tr><th>Name</th><th>Short link</th><th>Last 7 days</th><th>All time</th><th></th></tr></thead>
       <tbody>
       {% for link in links %}
-      <tr style="border-top:1px solid #e6e2d8;">
-        <td><a href="{% url 'app-link-detail' link.pk %}">{{ link.name }}</a>{% if not link.is_active %} <em>(off)</em>{% endif %}</td>
-        <td><code>{{ link.short_url }}</code></td>
-        <td align="right">{{ link.last_7 }}</td><td align="right">{{ link.total }}</td>
-        <td align="right"><a href="{% url 'app-link-detail' link.pk %}">Details</a></td>
+      <tr>
+        <td><a href="{% url 'app-link-detail' link.pk %}">{{ link.name }}</a>{% if not link.is_active %} <span class="ft-chip">off</span>{% endif %}</td>
+        <td><code>{{ link.short_url }}</code> <button class="ft-copy ft-chip" type="button" data-copy="{{ link.short_url }}">Copy</button></td>
+        <td>{{ link.last_7 }}</td><td>{{ link.total }}</td>
+        <td><a href="{% url 'app-link-detail' link.pk %}">Details</a></td>
       </tr>
       {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <p>No links yet. Create your first one above.</p>
+    <div class="ft-empty">No links yet. Create your first one above.</div>
     {% endif %}
   </section>
 </main>
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
 {% endblock %}

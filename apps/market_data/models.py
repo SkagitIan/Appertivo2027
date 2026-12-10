@@ -416,6 +416,7 @@ class AcquisitionRun(models.Model):
     class Kind(models.TextChoices):
         FULL = "full", "Competitive analysis"
         REGION = "region", "Local research only"
+        PREP = "prep", "Menu prep (at signup)"
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.FULL)

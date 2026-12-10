@@ -9,14 +9,14 @@ from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.db import connection, transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.ai_engine.services.gateway import AIProviderUnavailable, BackgroundResponseFailed
 from apps.competitive_analysis.services.policies import DataPolicyBlocked
 from apps.integrations.services.places import IntegrationNotConfigured
 from apps.integrations.services.provider_errors import BLOCKING_PHRASES, ProviderError, bounded_text, error_from_exception
-from apps.market_data.models import AcquisitionRun, AcquisitionTask
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, ExtractedMenu
 from apps.market_data.services import dispatch
 from apps.market_data.services.outcomes import Done, StopTask, Wait
 from apps.market_data.services.venues import ensure_subject_venue, needs_details, region_for
@@ -120,6 +120,27 @@ def start_region_research(restaurant, *, user=None):
     run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user,
                                         kind=AcquisitionRun.Kind.REGION, budget_usd=_run_budget(None))
     add_task(run, Kind.REGION_PROFILE, region=region, priority=8)
+    return run
+
+
+def start_menu_prep(restaurant, *, user=None):
+    """Background prep at signup so the free tools can prefill from the restaurant's own website menu.
+
+    Free plain-HTTP fetch only (never Firecrawl), then one capped menu extraction that is cached by input hash.
+    Returns the run, or None when the restaurant already has a menu, a prep is running, one ran in the last 30 days, or there is no website."""
+    try:
+        venue = ensure_subject_venue(restaurant)
+    except ValueError:
+        return None
+    if not venue.website or ExtractedMenu.current_for(venue, usable_only=True):
+        return None
+    recent = timezone.now() - timedelta(days=30)
+    if AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.PREP).filter(
+            Q(status=AcquisitionRun.Status.RUNNING) | Q(started_at__gte=recent)).exists():
+        return None
+    run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user,
+                                        kind=AcquisitionRun.Kind.PREP, budget_usd=_run_budget(None))
+    add_task(run, Kind.CRAWL, venue=venue, priority=9)
     return run
 
 

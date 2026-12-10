@@ -77,7 +77,7 @@ class TrackLinksTests(TestCase):
         page = self.client.get(f"/app/links/{link.pk}/")
         self.assertContains(page, "flyer: 2")
         self.assertContains(page, "No source label: 1")
-        self.assertContains(page, "Visits:</strong> 4")
+        self.assertContains(page, "<b>4</b><span>Visits, all time</span>")
 
     def test_active_link_limit(self):
         organization = self.restaurant.organization
@@ -88,3 +88,23 @@ class TrackLinksTests(TestCase):
 
     def test_overview_lists_links_as_available(self):
         self.assertContains(self.client.get("/app/"), "/app/links/")
+
+
+    def test_detail_has_qr_trend_and_source_variants(self):
+        self.create()
+        link = TrackedLink.objects.get()
+        self.client.get(f"/l/{link.code}/", {"src": "flyer"})
+        page = self.client.get(f"/app/links/{link.pk}/")
+        self.assertContains(page, "<svg")
+        self.assertContains(page, f"/l/{link.code}/?src=receipt")
+        self.assertContains(page, "Last 14 days")
+        qr = self.client.get(f"/app/links/{link.pk}/qr.svg")
+        self.assertEqual(qr["Content-Type"], "image/svg+xml")
+        self.assertIn(b"<svg", qr.content)
+
+    def test_other_organizations_cannot_get_a_qr_code(self):
+        self.create()
+        link = TrackedLink.objects.get()
+        stranger, _ = make_owner("s@example.com", "Other")
+        self.client.force_login(stranger)
+        self.assertEqual(self.client.get(f"/app/links/{link.pk}/qr.svg").status_code, 404)

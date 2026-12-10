@@ -20,9 +20,9 @@ TOOLS = [
     {"key": "menu", "free": False, "price": Decimal("29"), "icon": "restaurant_menu", "title": "Menu Analysis", "available": False,
      "description": "Find the pricing, margin, and menu changes worth making.",
      "cta": "Upload your menu", "status": "Coming soon", "url_name": "app-tool"},
-    {"key": "specials", "free": True, "price": Decimal("0"), "icon": "auto_awesome", "title": "Generate Specials", "available": False,
+    {"key": "specials", "free": True, "price": Decimal("0"), "icon": "auto_awesome", "title": "Generate Specials", "available": True,
      "description": "Turn the ingredients you have into tonight's special.",
-     "cta": "Draft a special", "status": "Coming soon", "url_name": "app-tool"},
+     "cta": "Draft a special", "status": "Ready", "url_name": "app-specials"},
     {"key": "links", "free": True, "price": Decimal("0"), "icon": "link", "title": "Track Links", "available": True,
      "description": "See which campaigns actually bring guests back.",
      "cta": "Create a tracking link", "status": "Early version", "url_name": "app-links"},
@@ -39,9 +39,6 @@ SOON_PAGES = {
     "menu": {"title": "Menu Analysis", "icon": "restaurant_menu", "heading": "Find the menu decisions worth making.",
              "intro": "Menu Analysis is designed to compare categories, prices, and opportunities across your menu.",
              "first_step": "Upload your menu", "detail": "Add your menu as a PDF or photo, and Menu Analysis will look for pricing and margin opportunities."},
-    "specials": {"title": "Generate Specials", "icon": "auto_awesome", "heading": "Turn what you have into tonight's special.",
-                 "intro": "Generate Specials is designed to suggest specials from the ingredients you already have.",
-                 "first_step": "Draft a special", "detail": "Tell it what you have on hand, and it will draft a special for you to adjust."},
 }
 
 

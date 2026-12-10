@@ -55,3 +55,39 @@ class DeliveryMenuTests(TestCase):
         self.assertRedirects(response, "/app/delivery/", fetch_redirect_response=False)
         plan_item = analysis.plans.get().items.get()
         self.assertEqual(str(plan_item.final_price), "7.00")
+
+
+class DeliveryFromWebsiteTests(DeliveryMenuTests):
+    def website_menu(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem as ExtractedItem, Venue
+
+        venue = Venue.objects.create(google_place_id="p-1", name="Casa Uno", website="https://casa.example/")
+        self.restaurant.venue = venue
+        self.restaurant.save()
+        extracted = ExtractedMenu.objects.create(venue=venue, input_hash="h", prompt_version="1", status=ExtractedMenu.Status.COMPLETE)
+        ExtractedItem.objects.create(menu=extracted, name="Taco plate", category="Mains", price_min="14.00")
+        ExtractedItem.objects.create(menu=extracted, name="Chips", category="Sides", price_min="3.00")
+        return extracted
+
+    def test_website_menu_is_offered_and_imported_without_an_ai_call(self):
+        self.website_menu()
+        self.assertContains(self.client.get("/app/delivery/"), "Use my website menu")
+        with patch("apps.menu_acquisition.services.AIGateway") as gateway:
+            self.client.post("/app/delivery/website-menu/")
+        gateway.assert_not_called()
+        self.assertEqual(ItemRecommendation.objects.count(), 2)
+        response = self.client.get("/app/delivery/")
+        self.assertContains(response, "From your website menu")
+        self.assertContains(response, "Taco plate")
+
+    def test_assumptions_change_the_math_and_are_clamped(self):
+        from apps.delivery_menu.services import analyze_menu, clean_assumptions
+
+        menu, _ = self.make_menu("Burger", "10.00")
+        first = analyze_menu(self.restaurant, menu)
+        self.assertEqual(str(first.recommendations.get().estimated_contribution), "2.80")  # 10 * 0.43 - 1.50
+        self.client.post("/app/delivery/assumptions/", {"commission_percent": "15", "food_cost_percent": "30", "packaging_per_item": "1"})
+        newest = self.restaurant.delivery_menu_analyses.first()
+        self.assertEqual(str(newest.recommendations.get().estimated_contribution), "4.50")
+        self.assertEqual(clean_assumptions({"commission_percent": "999", "food_cost_percent": "abc"})["commission_percent"], "60")
+        self.assertEqual(clean_assumptions({"commission_percent": "60", "food_cost_percent": "50"})["commission_percent"], "25")  # over 100% falls back

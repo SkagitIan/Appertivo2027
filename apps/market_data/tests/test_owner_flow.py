@@ -1,4 +1,5 @@
 """Owner-started competitive analysis: pause for review, remembered choices, the run limit, local research at onboarding."""
+from unittest.mock import patch
 from django.core import mail
 from django.test import override_settings
 
@@ -10,7 +11,7 @@ from apps.market_data.services.runner import confirm_competitors, owner_runs_lef
 from apps.workspace.models import ToolSelection
 from apps.workspace.scorecard import latest_run
 
-from .test_pipeline import INLINE, FakeRegionalGateway, PipelineTestCase
+from .test_pipeline import INLINE, FakeFirecrawl, FakeRegionalGateway, PipelineTestCase
 
 
 def competitor_ids(run):
@@ -203,3 +204,43 @@ class LocalResearchTests(PipelineTestCase):
             self.assertEqual(FakeRegionalGateway.submits, 1)
             self.assertIsNone(start_region_research(self.restaurant))  # the profile is fresh: nothing to do
         self.assertIsNone(latest_run(self.restaurant))
+
+
+@override_settings(MARKET_DATA={**INLINE, "FREE_CRAWL": True})
+class MenuPrepTests(PipelineTestCase):
+    """Signup prep: free website fetch plus one menu extraction. Never Firecrawl, never competitors."""
+
+    def free_pages(self):
+        text = "Starters\n" + "\n".join(f"Dish {n} with house sauce  ${10 + n}" for n in range(12))
+        return {"accepted": True, "reason": "", "fetched": 1, "pages": [{"markdown": text, "metadata": {"sourceURL": "https://sample.example/menu", "title": "Menu"}}]}
+
+    def test_prep_reads_the_menu_without_firecrawl(self):
+        from apps.market_data.models import ExtractedMenu
+        from apps.market_data.services import runner
+
+        with self.patches(), patch("apps.market_data.services.crawl.freecrawl.crawl", return_value=self.free_pages()):
+            run = runner.start_menu_prep(self.restaurant)
+            dispatch.drain_inline()
+        run.refresh_from_db()
+        self.assertEqual(run.kind, AcquisitionRun.Kind.PREP)
+        self.assertEqual(FakeFirecrawl.started, [])
+        self.assertEqual(sorted(run.tasks.values_list("kind", flat=True)), ["crawl", "menu"])
+        self.assertTrue(ExtractedMenu.objects.filter(venue=run.subject).exists())
+        self.assertIsNone(latest_run(self.restaurant))  # never becomes the competitive report
+
+    def test_prep_skips_when_free_fetch_is_not_enough(self):
+        from apps.market_data.services import runner
+
+        nothing = {"accepted": False, "reason": "needs JS", "fetched": 1, "pages": []}
+        with self.patches(), patch("apps.market_data.services.crawl.freecrawl.crawl", return_value=nothing):
+            run = runner.start_menu_prep(self.restaurant)
+            dispatch.drain_inline()
+        self.assertEqual(FakeFirecrawl.started, [])
+        self.assertEqual(run.tasks.get().status, "skipped")
+
+    def test_prep_is_not_started_twice_or_when_a_menu_exists(self):
+        from apps.market_data.services import runner
+
+        with self.patches(), patch("apps.market_data.services.crawl.freecrawl.crawl", return_value=self.free_pages()):
+            self.assertIsNotNone(runner.start_menu_prep(self.restaurant))
+            self.assertIsNone(runner.start_menu_prep(self.restaurant))  # a menu exists now (and a recent prep)
