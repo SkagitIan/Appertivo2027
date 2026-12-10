@@ -68,6 +68,7 @@ def run_synthesis(run, *, caller=None):
         run.save()
         call = caller or _gateway_call
         run.raw_output, run.usage = call(pack["text"], run)
+        run.save()  # keep the paid answer before any checking, so a bug in the checks can never lose it
     _apply(run, run.raw_output or {}, pack)
     run.status, run.finished_at = SynthesisRun.Status.COMPLETE, timezone.now()
     run.save()

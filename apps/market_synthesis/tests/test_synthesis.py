@@ -243,3 +243,23 @@ class V3Tests(World):
         self.assertIn("Guests naming another venue", text)
         self.assertRegex(text, r"M1 \| V\d+ \| I\d+ Prime Rib Dip")
         self.assertRegex(text, r"X1 \| R\d+ \| V\d+ \| V\d+")  # the guest naming the subject venue
+
+
+class RobustnessTests(World):
+    def test_numbers_with_thousands_separators_do_not_crash_validation(self):
+        pack = build_pack(self.subject, [self.rival])
+        rid = next(k for k, v in pack["index"].items() if k.startswith("R"))
+        item = next(k for k in pack["index"] if k.startswith("I"))
+        f = {"title": "T", "lens": "other", "what_the_data_shows": "Of 1,010 Google reviews, one is cited.", "evidence_ids": [rid, item], "numbers_used": [{"label": "n", "value": "1,010"}],
+             "why_it_matters": "x", "suggested_test": "y", "question_for_owner": "", "confidence_level": "low", "confidence_reason": "r"}
+        kept, dropped = validate_findings({"findings": [f]}, pack)
+        self.assertEqual(len(kept) + len(dropped), 1)  # judged, not crashed
+
+    def test_paid_answer_is_saved_even_if_checking_fails(self):
+        run = runner.create_run(self.subject, [self.rival])
+        with mock.patch("apps.market_synthesis.services.runner._apply", side_effect=RuntimeError("checker bug")):
+            with self.assertRaises(RuntimeError):
+                runner.run_synthesis(run, caller=lambda prompt, r: ({"findings": [], "numbers_needed": [], "data_gaps": []}, {"input_tokens": 5}))
+        run.refresh_from_db()
+        self.assertEqual(run.raw_output["findings"], [])
+        self.assertEqual(run.usage, {"input_tokens": 5})

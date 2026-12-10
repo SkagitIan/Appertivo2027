@@ -8,7 +8,7 @@ DATE = re.compile(r"\b20\d\d(?:-\d\d(?:-\d\d)?)?\b")
 
 
 def _floats(text):
-    return {abs(float(n)) for n in NUMBER.findall(DATE.sub(" ", str(text or "")))}
+    return {abs(float(n.replace(",", ""))) for n in NUMBER.findall(DATE.sub(" ", str(text or "")))}
 
 
 def _close(value, allowed):
