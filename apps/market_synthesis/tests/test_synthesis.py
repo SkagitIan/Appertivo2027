@@ -263,3 +263,30 @@ class RobustnessTests(World):
         run.refresh_from_db()
         self.assertEqual(run.raw_output["findings"], [])
         self.assertEqual(run.usage, {"input_tokens": 5})
+
+
+class StricterCheckTests(World):
+    def setUp(self):
+        super().setUp()
+        self.pack = build_pack(self.subject, [self.rival])
+        self.review = next(k for k, v in self.pack["index"].items() if k.startswith("R") and v["venue"] == self.rival.pk)
+        self.item = next(k for k, v in self.pack["index"].items() if k.startswith("I") and v["venue"] == self.subject.pk)
+        self.number_row = next(k for k in self.pack["index"] if k.startswith("N"))
+
+    def f(self, text, ids):
+        return {"title": "T", "lens": "other", "what_the_data_shows": text, "evidence_ids": ids, "numbers_used": [], "why_it_matters": "x", "suggested_test": "y",
+                "question_for_owner": "", "confidence_level": "low", "confidence_reason": "r"}
+
+    def test_a_number_elsewhere_in_the_numbers_section_no_longer_counts_unless_cited(self):
+        # a number printed only on an uncited N row must not support a claim
+        other, stray = "N999", 777
+        self.pack["index"][other] = dict(self.pack["index"][self.number_row], numbers={float(stray)})
+        kept, dropped = validate_findings({"findings": [self.f(f"A figure of {stray} appears.", [self.review, self.item])]}, self.pack)
+        self.assertEqual(kept, [])
+        self.assertIn("not in the pack or the cited rows", dropped[0]["reason"])
+        kept, _ = validate_findings({"findings": [self.f(f"A figure of {stray} appears.", [self.review, self.item, other])]}, self.pack)
+        self.assertEqual(len(kept), 1)
+
+    def test_ids_repeated_inside_text_are_removed(self):
+        kept, _ = validate_findings({"findings": [self.f("One guest mentions the burger. [R12, I34]", [self.review, self.item])]}, self.pack)
+        self.assertEqual(kept[0]["what_the_data_shows"], "One guest mentions the burger.")

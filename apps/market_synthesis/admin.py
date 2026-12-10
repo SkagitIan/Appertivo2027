@@ -1,4 +1,4 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.http import HttpResponse
 from django.urls import path
 from django.utils.html import format_html, format_html_join
@@ -10,10 +10,28 @@ from .models import SynthesisRun
 class SynthesisRunAdmin(admin.ModelAdmin):
     list_display = ("subject", "status", "model", "estimated_input_tokens", "ai_calls", "kept", "dropped_count", "created_at")
     list_filter = ("status",)
+    actions = ["recheck"]
     readonly_fields = ("id", "subject", "status", "provider", "model", "prompt_version", "pack_hash", "pack_sections", "estimated_input_tokens", "ai_calls", "cached_from", "usage",
                        "notes", "workings_view", "category_view", "result", "dropped_view", "numbers_needed", "data_gaps", "pack_link", "created_at", "started_at", "finished_at")
     fields = readonly_fields
     exclude = ("raw_output", "pack_text", "findings", "dropped", "categories", "workings")
+
+    @admin.action(description="Re-check the saved answer with the current checks (free, no AI call)")
+    def recheck(self, request, queryset):
+        from apps.market_synthesis.services.pack import build_pack
+        from apps.market_synthesis.services.runner import _apply
+
+        for run in queryset:
+            if not run.raw_output:
+                self.message_user(request, f"{run}: no saved answer to check.", messages.WARNING)
+                continue
+            pack = build_pack(run.subject, list(run.competitors.all()))
+            if pack["hash"] != run.pack_hash:
+                self.message_user(request, f"{run}: the stored data changed since this run, so its ids no longer match. Run it again instead.", messages.WARNING)
+                continue
+            _apply(run, run.raw_output, pack)
+            run.save()
+            self.message_user(request, f"{run}: re-checked. {len(run.findings)} findings kept, {len(run.dropped)} dropped.", messages.SUCCESS)
 
     def has_add_permission(self, request):
         return False

@@ -4,7 +4,12 @@ import re
 from apps.ai_engine.services.guards import UNSUPPORTED_WORDS
 from apps.market_synthesis.services.pack import NUMBER
 
+BRACKET_IDS = re.compile(r"\s*\[(?:[A-Z]\d+(?:\s*,\s*[A-Z]\d+)*)\]")  # the model sometimes repeats its ids inside the text; they are shown separately
 DATE = re.compile(r"\b20\d\d(?:-\d\d(?:-\d\d)?)?\b")
+
+
+def _plain(text):
+    return BRACKET_IDS.sub("", str(text or "")).strip()
 
 
 def _floats(text):
@@ -24,7 +29,7 @@ def _problems(text, ids, pack, section_numbers):
         reasons.append("claims sales, revenue, profit or a guarantee")
     cited_numbers = set().union(*(index[i]["numbers"] for i in ids)) if ids else set()
     cited_venues = {index[i]["venue"] for i in ids if index[i]["venue"] is not None}
-    allowed = section_numbers | cited_numbers | {float(c) for c in range(0, len(ids) + len(cited_venues) + 1)}  # counts: "6 of the cited reviews"
+    allowed = cited_numbers | {float(c) for c in range(0, len(ids) + len(cited_venues) + 1)}  # a number must be on a cited row, or be a count of them: "6 of the cited reviews"
     stray = sorted(n for n in _floats(text) if not _close(n, allowed))
     if stray:
         reasons.append(f"numbers not in the pack or the cited rows: {stray}")
@@ -40,15 +45,17 @@ def validate_categories(output, pack):
     section_numbers, kept, dropped = _floats(pack["numbers_text"]), [], []
     for cat in output.get("category_reports") or []:
         out = {k: cat.get(k) for k in ("category", "verdict", "summary", "evidence_is_thin")}
+        out["summary"] = _plain(out["summary"])
         for group in ("good", "bad", "versus_competitors"):
             out[group] = []
             for item in cat.get(group) or []:
                 ids = _known(item.get("evidence_ids"), pack)
-                reasons, _ = _problems(str(item.get("point", "")), ids, pack, section_numbers)
+                point = _plain(item.get("point"))
+                reasons, _ = _problems(point, ids, pack, section_numbers)
                 if reasons:
                     dropped.append({"reason": f"[{cat.get('category')} / {group}] " + "; ".join(reasons), "finding": {"title": str(item.get("point", ""))[:120]}})
                 else:
-                    out[group].append({"point": item["point"], "evidence_ids": ids})
+                    out[group].append({"point": point, "evidence_ids": ids})
         # The summary has no ids of its own: it may only use numbers the pack or the kept points support.
         pool = {i for g in ("good", "bad", "versus_competitors") for p in out[g] for i in p["evidence_ids"]}
         reasons, _ = _problems(str(out["summary"]), sorted(pool), pack, section_numbers) if pool else ([], None)
@@ -71,6 +78,7 @@ def validate_findings(output, pack):
             reasons.append("no evidence id exists in the pack")
         elif len({i[0] for i in ids}) < 2:
             reasons.append(f"cites only one kind of row ({ids[0][0]}..); a finding needs at least two kinds (review, menu item, number, venue, ...)")
+        raw = {**raw, **{k: _plain(raw.get(k)) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test", "question_for_owner", "confidence_reason")}}
         text = " ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test"))
         # A suggested test may say "track item sales"; only the claims about what the data shows must avoid money outcomes.
         if UNSUPPORTED_WORDS.search(" ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters"))):
@@ -78,7 +86,7 @@ def validate_findings(output, pack):
         cited_numbers = set().union(*(index[i]["numbers"] for i in ids)) if ids else set()
         cited_venues = {index[i]["venue"] for i in ids if index[i]["venue"] is not None}
         counts = set(range(0, len(ids) + len(cited_venues) + 1))  # "6 of the cited reviews", "4 venues"
-        allowed = section_numbers | cited_numbers | {float(c) for c in counts}
+        allowed = cited_numbers | {float(c) for c in counts}
         stray = sorted(n for n in _floats(text) if not _close(n, allowed))
         if stray:
             reasons.append(f"numbers not in the pack or the cited rows: {stray}")
