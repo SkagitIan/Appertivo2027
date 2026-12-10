@@ -67,6 +67,7 @@ class DishIngredient(models.Model):
     role = models.CharField(max_length=12, choices=Role.choices, default=Role.SUPPORTING)
     provenance = models.CharField(max_length=12, choices=Provenance.choices)
     evidence = models.TextField(blank=True)
+    resolved_by = models.CharField(max_length=8, default="code")  # code (alias matcher) or ai
     extraction_version = models.PositiveSmallIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -93,6 +94,7 @@ class DishResolution(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices)
     matched_count = models.PositiveIntegerField(default=0)
     unresolved_terms = models.JSONField(default=list, blank=True)
+    ai_checked_hash = models.CharField(max_length=64, blank=True)  # input_hash the AI step already handled: never re-sent
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

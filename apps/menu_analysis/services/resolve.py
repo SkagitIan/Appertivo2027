@@ -100,9 +100,11 @@ def _resolve_items(venue, items, make_dish, source_field, *, save=True):
         dish = make_dish(item)
         digest = input_hash(dish)
         previous = DishResolution.objects.filter(**{source_field: item}).first()
-        if previous and previous.input_hash == digest and previous.status == DishResolution.Status.MATCHED:
+        if previous and previous.input_hash == digest and (
+                previous.status == DishResolution.Status.MATCHED or previous.ai_checked_hash == digest):
+            # Unchanged and either fully matched or already handled by the AI step: keep its links as they are.
             counts["unchanged"] += 1
-            counts["matched"] += 1
+            counts[previous.status] += 1
             continue
         links, unresolved = resolve_dish(dish, lookup)
         status = _status(links, unresolved)
