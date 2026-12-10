@@ -16,3 +16,11 @@
     <a href="{% url 'admin:index' %}">Admin</a>
   </span>
 </div>
+{% if staff_bar.preview %}
+<dialog id="staff-preview" class="staff-modal" aria-labelledby="staff-preview-title">
+  <h2 id="staff-preview-title">{{ staff_bar.preview.title }}</h2>
+  <ul>{% for line in staff_bar.preview.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+  <form method="dialog"><button type="submit" autofocus>Close</button></form>
+</dialog>
+<script>document.getElementById("staff-preview").showModal();</script>
+{% endif %}

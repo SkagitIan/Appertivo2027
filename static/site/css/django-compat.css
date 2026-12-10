@@ -80,3 +80,9 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .staff-bar .staff-bar-note{opacity:.75}
 .staff-bar-links{margin-left:auto;display:flex;gap:.9rem}
 .staff-bar-links a{color:#fcd34d}
+.staff-modal{max-width:34rem;border:0;border-radius:10px;padding:1.25rem 1.5rem;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.staff-modal::backdrop{background:rgba(17,24,39,.55)}
+.staff-modal h2{margin:0 0 .75rem;font-size:1.1rem}
+.staff-modal ul{margin:0 0 1rem;padding-left:1.1rem}
+.staff-modal li{margin:.25rem 0}
+.staff-modal button{background:#1f2937;color:#fff;border:0;border-radius:6px;padding:.4rem 1rem;font:inherit;cursor:pointer}

@@ -50,7 +50,7 @@ class StaffBarTests(TestCase):
         with patch("apps.menu_analysis.services.ai_resolve._gateway_caller") as gateway:
             response = self.client.post(reverse("app-staff-action", args=["preview"]), follow=True)
             gateway.assert_not_called()
-        self.assertContains(response, "Preview (no calls made)")
+        self.assertContains(response, "Preview: no calls were made")
         self.assertFalse(ReviewAnalysisRun.objects.exists())
 
     def test_match_is_free_and_run_all_queues_within_caps(self):

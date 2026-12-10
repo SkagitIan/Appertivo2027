@@ -26,12 +26,17 @@ def staff_bar(request):
     if not (user and user.is_authenticated and user.is_staff and request.path.startswith("/app/")):
         return {}
     restaurant = primary_restaurant(user)
-    bar = {"restaurant": restaurant.name if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
+    preview = request.session.pop("staff_preview", None)  # shown once, in a modal, so it does not vanish like a toast
+    bar = {"preview": preview, "restaurant": restaurant.name if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
     if restaurant and restaurant.venue_id:
         bar["venue_id"] = restaurant.venue_id
         bar["competitors"] = len(review_runner.competitors_for_restaurant(restaurant))
         bar["latest_run"] = ReviewAnalysisRun.objects.filter(subject_id=restaurant.venue_id).order_by("-created_at").first()
     return {"staff_bar": bar}
+
+
+def _show_preview(request, title, lines):
+    request.session["staff_preview"] = {"title": title, "lines": lines}
 
 
 def _venues(restaurant):
@@ -130,8 +135,10 @@ def action(request, name):
     elif name == "preview":
         calls, needing = menu_ai_plan(venues)
         plan = review_plan(subject, competitors) if competitors else None
-        messages.info(request, f"Preview (no calls made): {len(competitors)} competitors. Menu AI pass: {calls} call(s) for {len(needing)} menu(s), limit {settings.MENU_ANALYSIS_MAX_AI_CALLS}. "
-                               + (f"Review analysis: {plan['planned_ai_calls']} call(s), limit {plan['call_cap']}." if plan else "Review analysis: no competitors yet."))
+        _show_preview(request, "Preview: no calls were made", [
+            f"{len(competitors)} competitors.",
+            f"Menu AI pass: {calls} call(s) for {len(needing)} menu(s), limit {settings.MENU_ANALYSIS_MAX_AI_CALLS}.",
+            f"Review analysis: {plan['planned_ai_calls']} call(s), limit {plan['call_cap']}." if plan else "Review analysis: no competitors yet."])
     elif name == "match":
         done, matched, left = match_menus(venues)
         messages.success(request, f"Menus matched (free): {done} menu(s), {matched} dishes fully matched, {left} still need work.")
@@ -139,9 +146,11 @@ def action(request, name):
         _queue_menu_ai(request, venues)
     elif name == "synthesis-preview":
         info = synthesis_runner.plan(subject, competitors)
-        total = ", ".join(f"{n.split(' ', 1)[1]} ~{v['approx_tokens']:,}" for n, v in info["sections"].items())
-        messages.info(request, f"Full-context pack: about {info['approx_input_tokens']:,} tokens (limit {info['token_cap']:,}); {total}. Planned AI calls: {info['planned_ai_calls']}"
-                      + (" (identical pack already analyzed)" if info["already_analyzed"] else "") + f". Model: {info['model']}. Estimates only; the pack itself is on the run page.")
+        _show_preview(request, "Full-context pack: no calls were made", [
+            f"About {info['approx_input_tokens']:,} tokens (limit {info['token_cap']:,}); estimate only, the real count is saved after a call.",
+            *[f"{n.split(' ', 1)[1].capitalize()}: {v['rows']:,} rows, about {v['approx_tokens']:,} tokens" for n, v in info["sections"].items()],
+            f"Planned AI calls: {info['planned_ai_calls']}" + (" (identical pack already analyzed)" if info["already_analyzed"] else ""),
+            f"Model: {info['model']}"])
     elif name == "synthesis":
         info = synthesis_runner.plan(subject, competitors)
         if not competitors:
