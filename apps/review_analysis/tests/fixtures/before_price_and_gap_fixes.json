@@ -1,0 +1,1239 @@
+{
+ "export_version": 1,
+ "run": {
+  "status": "complete",
+  "ai_calls": 1,
+  "notes": []
+ },
+ "market_report": {
+  "facts": [
+   {
+    "fact_id": "f1"
+   },
+   {
+    "fact_id": "f2"
+   },
+   {
+    "fact_id": "f3"
+   },
+   {
+    "fact_id": "f4"
+   },
+   {
+    "fact_id": "f5"
+   },
+   {
+    "fact_id": "f6"
+   },
+   {
+    "fact_id": "f7"
+   },
+   {
+    "fact_id": "f8"
+   },
+   {
+    "fact_id": "f9"
+   },
+   {
+    "fact_id": "f10"
+   },
+   {
+    "fact_id": "f11"
+   },
+   {
+    "fact_id": "f12"
+   },
+   {
+    "fact_id": "f13"
+   },
+   {
+    "fact_id": "f14"
+   },
+   {
+    "fact_id": "f15"
+   },
+   {
+    "fact_id": "f16"
+   },
+   {
+    "fact_id": "f17"
+   },
+   {
+    "fact_id": "f18"
+   },
+   {
+    "fact_id": "f19"
+   },
+   {
+    "fact_id": "f20"
+   },
+   {
+    "fact_id": "f21"
+   },
+   {
+    "fact_id": "f22"
+   },
+   {
+    "fact_id": "f23"
+   },
+   {
+    "fact_id": "f24"
+   },
+   {
+    "fact_id": "f25"
+   },
+   {
+    "fact_id": "f26"
+   },
+   {
+    "fact_id": "f27"
+   },
+   {
+    "fact_id": "f28"
+   },
+   {
+    "fact_id": "f29"
+   },
+   {
+    "fact_id": "f30"
+   },
+   {
+    "fact_id": "f31"
+   },
+   {
+    "fact_id": "f32"
+   },
+   {
+    "fact_id": "f33"
+   },
+   {
+    "fact_id": "f34"
+   },
+   {
+    "fact_id": "f35"
+   },
+   {
+    "fact_id": "f36"
+   },
+   {
+    "fact_id": "f37"
+   },
+   {
+    "fact_id": "f38"
+   },
+   {
+    "fact_id": "f39"
+   },
+   {
+    "fact_id": "f40"
+   }
+  ],
+  "menu_context": {
+   "facts": [
+    {
+     "kind": "ingredient_gap",
+     "label": "egg",
+     "fact_id": "m1",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 8,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0238,
+      "competitor_median_percent": 2.4
+     },
+     "observable": false,
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_gap",
+     "label": "clam",
+     "fact_id": "m2",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 8,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0217,
+      "competitor_median_percent": 2.2
+     },
+     "observable": false,
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_gap",
+     "label": "chip",
+     "fact_id": "m3",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 7,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.015,
+      "competitor_median_percent": 1.5
+     },
+     "observable": false,
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_strength",
+     "label": "beef",
+     "fact_id": "m4",
+     "numbers": {
+      "subject_items": 12,
+      "subject_share": 0.2927,
+      "subject_percent": 29.3,
+      "competitors_with": 11,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.1654,
+      "competitor_median_percent": 16.5
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_strength",
+     "label": "butter",
+     "fact_id": "m5",
+     "numbers": {
+      "subject_items": 5,
+      "subject_share": 0.122,
+      "subject_percent": 12.2,
+      "competitors_with": 7,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0122,
+      "competitor_median_percent": 1.2
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_overall",
+     "label": "overall food menu price",
+     "fact_id": "m6",
+     "numbers": {
+      "venues_with_price": 9,
+      "competitors_compared": 12,
+      "subject_median_price": "16.00",
+      "percent_vs_competitors": -13.5,
+      "competitor_median_price": "18.50"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_category",
+     "label": "protein",
+     "fact_id": "m7",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "29.00",
+      "percent_vs_competitors": 36.5,
+      "competitor_median_price": "21.25"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_category",
+     "label": "produce",
+     "fact_id": "m8",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "24.50",
+      "percent_vs_competitors": 25.6,
+      "competitor_median_price": "19.50"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "shrimp",
+     "fact_id": "m9",
+     "numbers": {
+      "venues_with_price": 8,
+      "subject_median_price": "9.00",
+      "percent_vs_competitors": -60.8,
+      "competitor_median_price": "22.98"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "beef",
+     "fact_id": "m10",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "33.50",
+      "percent_vs_competitors": 47.2,
+      "competitor_median_price": "22.75"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "fish",
+     "fact_id": "m11",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "35.00",
+      "percent_vs_competitors": 40.0,
+      "competitor_median_price": "25.00"
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_tier",
+     "label": "Google price level",
+     "fact_id": "m12",
+     "numbers": {
+      "position": "in_line_with_competitors",
+      "subject_level": 2,
+      "competitors_compared": 12,
+      "competitors_with_tier": 11,
+      "competitor_median_level": 2.0
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "local_identity",
+     "label": "local share of dishes",
+     "fact_id": "m13",
+     "numbers": {
+      "subject_position": "below_competitor_median",
+      "subject_local_share": 0.0588,
+      "competitors_compared": 11,
+      "subject_local_percent": 5.9,
+      "competitor_median_local_share": 0.1524,
+      "competitor_median_sourced_only": 0.1524,
+      "competitor_median_local_percent": 15.2,
+      "subject_local_share_sourced_only": 0.0588
+     },
+     "observable": true,
+     "partly_inferred": false
+    },
+    {
+     "kind": "local_gap",
+     "label": "Skagit produce",
+     "fact_id": "m14",
+     "numbers": {
+      "in_season_now": false,
+      "subject_items": 0,
+      "competitors_using": 4,
+      "competitors_compared": 11
+     },
+     "observable": false,
+     "partly_inferred": false
+    }
+   ],
+   "market": {
+    "price_coverage": {
+     "subject_items": 41,
+     "competitors_total": 12,
+     "subject_priced_items": 32,
+     "competitors_with_prices": 9,
+     "competitors_without_prices": [
+      "La Conner Seafood & Prime Rib House",
+      "Sakura Japanese Steakhouse and Sushi Bar",
+      "The Oyster & Thistle"
+     ]
+    }
+   }
+  },
+  "report": {
+   "coverage": {
+    "1": {
+     "name": "Max Dale's Steak Chop House",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "subject",
+     "reviews_analyzed": 17,
+     "reviews_available": null,
+     "reviews_in_window": 28,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 17,
+     "collection_limit_reached": false
+    },
+    "2": {
+     "name": "Cask & Cleaver Steakhouse",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 37,
+     "reviews_available": null,
+     "reviews_in_window": 41,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 37,
+     "collection_limit_reached": false
+    },
+    "3": {
+     "name": "La Conner Seafood & Prime Rib House",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 10,
+     "reviews_available": null,
+     "reviews_in_window": 17,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 10,
+     "collection_limit_reached": false
+    },
+    "4": {
+     "name": "Nell Thorn",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 19,
+     "reviews_available": null,
+     "reviews_in_window": 29,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 19,
+     "collection_limit_reached": false
+    },
+    "5": {
+     "name": "Il Granaio Authentic Italian Restaurant",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 41,
+     "reviews_available": null,
+     "reviews_in_window": 50,
+     "sampled_or_capped": true,
+     "reviews_with_signals": 41,
+     "collection_limit_reached": true
+    },
+    "6": {
+     "name": "Sakura Japanese Steakhouse and Sushi Bar",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 15,
+     "reviews_available": null,
+     "reviews_in_window": 22,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 14,
+     "collection_limit_reached": false
+    },
+    "8": {
+     "name": "Gentlemen Gene's Pub",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 6,
+     "reviews_available": null,
+     "reviews_in_window": 9,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 6,
+     "collection_limit_reached": false
+    },
+    "12": {
+     "name": "Skagit Brewery",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 10,
+     "reviews_available": null,
+     "reviews_in_window": 11,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 10,
+     "collection_limit_reached": false
+    },
+    "14": {
+     "name": "13moons Restaurant",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 11,
+     "reviews_available": null,
+     "reviews_in_window": 13,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 11,
+     "collection_limit_reached": false
+    },
+    "15": {
+     "name": "The Oyster & Thistle",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 6,
+     "reviews_available": null,
+     "reviews_in_window": 7,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 6,
+     "collection_limit_reached": false
+    },
+    "16": {
+     "name": "Shawn O'Donnell's at the Farmhouse",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 32,
+     "reviews_available": null,
+     "reviews_in_window": 50,
+     "sampled_or_capped": true,
+     "reviews_with_signals": 31,
+     "collection_limit_reached": true
+    },
+    "17": {
+     "name": "COA mexican eatery",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 25,
+     "reviews_available": null,
+     "reviews_in_window": 39,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 25,
+     "collection_limit_reached": false
+    },
+    "18": {
+     "name": "Mexico Cafe",
+     "note": "reviews_available is unknown unless the provider reported a total; stored reviews at the collection limit may be a partial set.",
+     "role": "competitor",
+     "reviews_analyzed": 15,
+     "reviews_available": null,
+     "reviews_in_window": 20,
+     "sampled_or_capped": null,
+     "reviews_with_signals": 15,
+     "collection_limit_reached": false
+    }
+   },
+   "subject_id": "1",
+   "menu_findings": [
+    {
+     "kind": "ingredient_gap",
+     "label": "egg",
+     "topic": "Egg in menu items",
+     "fact_id": "m1",
+     "finding": "Egg accounts for 0.0% of subject menu items, compared with a 2.4% competitor median; 8 of 11 competitors have egg in their menus.",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 8,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0238,
+      "competitor_median_percent": 2.4
+     },
+     "interpretation": "hypothesis",
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_gap",
+     "label": "clam",
+     "topic": "Clam in menu items",
+     "fact_id": "m2",
+     "finding": "Clam accounts for 0.0% of subject menu items, compared with a 2.2% competitor median; 8 of 11 competitors have clam in their menus.",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 8,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0217,
+      "competitor_median_percent": 2.2
+     },
+     "interpretation": "hypothesis",
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_gap",
+     "label": "chip",
+     "topic": "Chips in menu items",
+     "fact_id": "m3",
+     "finding": "Chip accounts for 0.0% of subject menu items, compared with a 1.5% competitor median; 7 of 11 competitors have chip in their menus.",
+     "numbers": {
+      "subject_items": 0,
+      "subject_share": 0.0,
+      "subject_percent": 0.0,
+      "competitors_with": 7,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.015,
+      "competitor_median_percent": 1.5
+     },
+     "interpretation": "hypothesis",
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_strength",
+     "label": "beef",
+     "topic": "Beef in menu items",
+     "fact_id": "m4",
+     "finding": "Beef accounts for 29.3% of Max Dale\u2019s menu items, above the competitor median of 16.5%; all 11 compared competitors have beef in their menus.",
+     "numbers": {
+      "subject_items": 12,
+      "subject_share": 0.2927,
+      "subject_percent": 29.3,
+      "competitors_with": 11,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.1654,
+      "competitor_median_percent": 16.5
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "ingredient_strength",
+     "label": "butter",
+     "topic": "Butter in menu items",
+     "fact_id": "m5",
+     "finding": "Butter accounts for 12.2% of Max Dale\u2019s menu items, compared with a 1.2% competitor median; 7 of 11 competitors have butter in their menus.",
+     "numbers": {
+      "subject_items": 5,
+      "subject_share": 0.122,
+      "subject_percent": 12.2,
+      "competitors_with": 7,
+      "competitors_compared": 11,
+      "competitor_median_share": 0.0122,
+      "competitor_median_percent": 1.2
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_overall",
+     "label": "overall food menu price",
+     "topic": "Overall food menu price",
+     "fact_id": "m6",
+     "finding": "Among the 9 venues with published prices, Max Dale\u2019s median overall food menu price is 13.5% below the competitor median.",
+     "numbers": {
+      "venues_with_price": 9,
+      "competitors_compared": 12,
+      "subject_median_price": "16.00",
+      "percent_vs_competitors": -13.5,
+      "competitor_median_price": "18.50"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_category",
+     "label": "protein",
+     "topic": "Protein category prices",
+     "fact_id": "m7",
+     "finding": "Among the 9 venues with published prices, Max Dale\u2019s median protein-category price is 36.5% above the competitor median.",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "29.00",
+      "percent_vs_competitors": 36.5,
+      "competitor_median_price": "21.25"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_category",
+     "label": "produce",
+     "topic": "Produce category prices",
+     "fact_id": "m8",
+     "finding": "Among the 9 venues with published prices, Max Dale\u2019s median produce-category price is 25.6% above the competitor median.",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "24.50",
+      "percent_vs_competitors": 25.6,
+      "competitor_median_price": "19.50"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "shrimp",
+     "topic": "Shrimp prices",
+     "fact_id": "m9",
+     "finding": "Among the 8 venues with published prices, Max Dale\u2019s median shrimp price is 60.8% below the competitor median.",
+     "numbers": {
+      "venues_with_price": 8,
+      "subject_median_price": "9.00",
+      "percent_vs_competitors": -60.8,
+      "competitor_median_price": "22.98"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "beef",
+     "topic": "Beef prices",
+     "fact_id": "m10",
+     "finding": "Among the 9 venues with published prices, Max Dale\u2019s median beef price is 47.2% above the competitor median.",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "33.50",
+      "percent_vs_competitors": 47.2,
+      "competitor_median_price": "22.75"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_protein",
+     "label": "fish",
+     "topic": "Fish prices",
+     "fact_id": "m11",
+     "finding": "Among the 9 venues with published prices, Max Dale\u2019s median fish price is 40.0% above the competitor median.",
+     "numbers": {
+      "venues_with_price": 9,
+      "subject_median_price": "35.00",
+      "percent_vs_competitors": 40.0,
+      "competitor_median_price": "25.00"
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "price_tier",
+     "label": "Google price level",
+     "topic": "Google price level",
+     "fact_id": "m12",
+     "finding": "Max Dale\u2019s Google price level is 2, in line with the competitor median level of 2; this is a coarse price-level signal, with tiers available for 11 competitors.",
+     "numbers": {
+      "position": "in_line_with_competitors",
+      "subject_level": 2,
+      "competitors_compared": 12,
+      "competitors_with_tier": 11,
+      "competitor_median_level": 2.0
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "local_identity",
+     "label": "local share of dishes",
+     "topic": "Local share of dishes",
+     "fact_id": "m13",
+     "finding": "Local dishes account for 5.9% of Max Dale\u2019s menu, below the competitor median of 15.2% across 11 compared competitors.",
+     "numbers": {
+      "subject_position": "below_competitor_median",
+      "subject_local_share": 0.0588,
+      "competitors_compared": 11,
+      "subject_local_percent": 5.9,
+      "competitor_median_local_share": 0.1524,
+      "competitor_median_sourced_only": 0.1524,
+      "competitor_median_local_percent": 15.2,
+      "subject_local_share_sourced_only": 0.0588
+     },
+     "interpretation": "observation",
+     "partly_inferred": false
+    },
+    {
+     "kind": "local_gap",
+     "label": "Skagit produce",
+     "topic": "Skagit produce",
+     "fact_id": "m14",
+     "finding": "Four of 11 competitors use Skagit produce, while Max Dale\u2019s has no items identified with it; Skagit produce is not in season now.",
+     "numbers": {
+      "in_season_now": false,
+      "subject_items": 0,
+      "competitors_using": 4,
+      "competitors_compared": 11
+     },
+     "interpretation": "hypothesis",
+     "partly_inferred": false
+    }
+   ],
+   "prompt_version": "review_market_v4",
+   "schema_version": "1.0",
+   "market_findings": [
+    {
+     "topic": "Food quality",
+     "fact_id": "f1",
+     "finding": "Food-quality praise appears across all compared competitors. Max Dale\u2019s also receives praise, but its position is below the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.5294,
+     "subject_status": "gap",
+     "subject_position": "below_competitor_median",
+     "competitor_max_rate": 0.8182,
+     "competitor_min_rate": 0.2,
+     "evidence_review_ids": [
+      "1",
+      "24",
+      "63",
+      "202"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 140,
+     "competitor_median_rate": 0.5467,
+     "competitors_supporting": 12,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "8",
+      "6",
+      "16",
+      "18",
+      "14",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Service",
+     "fact_id": "f2",
+     "finding": "Service praise is present across all compared competitors, and Max Dale\u2019s is above the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.5882,
+     "subject_status": "strength",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.7805,
+     "competitor_min_rate": 0.2667,
+     "evidence_review_ids": [
+      "6",
+      "24",
+      "63",
+      "201"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 140,
+     "competitor_median_rate": 0.5561,
+     "competitors_supporting": 12,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "8",
+      "6",
+      "16",
+      "18",
+      "14",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Atmosphere",
+     "fact_id": "f3",
+     "finding": "Atmosphere praise appears across all compared competitors, while Max Dale\u2019s is above the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.4118,
+     "subject_status": "strength",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.5,
+     "competitor_min_rate": 0.0667,
+     "evidence_review_ids": [
+      "1",
+      "27",
+      "67",
+      "201"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 61,
+     "competitor_median_rate": 0.2827,
+     "competitors_supporting": 12,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "8",
+      "6",
+      "16",
+      "18",
+      "14",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Repeat visits",
+     "fact_id": "f4",
+     "finding": "Repeat-visit loyalty is reported for 11 competitors, and Max Dale\u2019s is above the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.3529,
+     "subject_status": "strength",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.4667,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "1",
+      "27",
+      "63",
+      "207"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 64,
+     "competitor_median_rate": 0.255,
+     "competitors_supporting": 11,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "6",
+      "16",
+      "18",
+      "14",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Drinks",
+     "fact_id": "f6",
+     "finding": "Drink praise is reported for 10 competitors. Max Dale\u2019s has drink praise too, but is below the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.1176,
+     "subject_status": "gap",
+     "subject_position": "below_competitor_median",
+     "competitor_max_rate": 0.3,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "28",
+      "67",
+      "515"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 34,
+     "competitor_median_rate": 0.1225,
+     "competitors_supporting": 10,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "16",
+      "18",
+      "14",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Food quality consistency",
+     "fact_id": "f7",
+     "finding": "Food-quality complaints are reported at 10 competitors. Max Dale\u2019s complaint rate is above the competitor median. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_frustration",
+     "subject_rate": 0.2353,
+     "subject_status": "gap",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.2,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "10",
+      "42",
+      "65",
+      "219"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 28,
+     "competitor_median_rate": 0.1027,
+     "competitors_supporting": 10,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "6",
+      "16",
+      "18",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Service",
+     "fact_id": "f8",
+     "finding": "Service complaints appear at 10 competitors. Max Dale\u2019s complaint rate is above the competitor median, though the subject evidence covers two distinct reviews. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_frustration",
+     "subject_rate": 0.1176,
+     "subject_status": "gap",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.3,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "47",
+      "60",
+      "220",
+      "516"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 21,
+     "competitor_median_rate": 0.11,
+     "competitors_supporting": 10,
+     "restaurants_supporting": [
+      "2",
+      "3",
+      "5",
+      "4",
+      "8",
+      "6",
+      "16",
+      "14",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Portions",
+     "fact_id": "f10",
+     "finding": "Portion praise appears at nine competitors, but was not observed in the analyzed Max Dale\u2019s reviews. The comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse and Il Granaio.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_strength",
+     "subject_rate": 0.0,
+     "subject_status": "not_observed",
+     "subject_position": "not_observed_at_subject",
+     "competitor_max_rate": 0.3333,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "50",
+      "87",
+      "180",
+      "207"
+     ],
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 23,
+     "competitor_median_rate": 0.0604,
+     "competitors_supporting": 9,
+     "restaurants_supporting": [
+      "2",
+      "5",
+      "4",
+      "8",
+      "6",
+      "16",
+      "18",
+      "15",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Waits",
+     "fact_id": "f16",
+     "finding": "Wait complaints are reported at five competitors. Max Dale\u2019s is above the competitor median on this complaint measure; the comparison includes sampled or capped reviews from Shawn O\u2019Donnell\u2019s at the Farmhouse.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_frustration",
+     "subject_rate": 0.1176,
+     "subject_status": "gap",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.3,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "42",
+      "102",
+      "516",
+      "517"
+     ],
+     "sampled_restaurants": [
+      "16"
+     ],
+     "competitors_compared": 12,
+     "distinct_review_count": 10,
+     "competitor_median_rate": 0.0,
+     "competitors_supporting": 5,
+     "restaurants_supporting": [
+      "2",
+      "4",
+      "16",
+      "14",
+      "12"
+     ],
+     "counterevidence_restaurants": []
+    },
+    {
+     "topic": "Portions",
+     "fact_id": "f17",
+     "finding": "Portion complaints appear at five competitors. Max Dale\u2019s is above the competitor median on this complaint measure, based on one distinct subject review.",
+     "pattern": "recurring_market_pattern",
+     "finding_type": "common_frustration",
+     "subject_rate": 0.0588,
+     "subject_status": "gap",
+     "subject_position": "above_competitor_median",
+     "competitor_max_rate": 0.1667,
+     "competitor_min_rate": 0.0,
+     "evidence_review_ids": [
+      "23",
+      "103",
+      "127",
+      "382"
+     ],
+     "sampled_restaurants": [],
+     "competitors_compared": 12,
+     "distinct_review_count": 6,
+     "competitor_median_rate": 0.0,
+     "competitors_supporting": 5,
+     "restaurants_supporting": [
+      "4",
+      "6",
+      "15",
+      "12",
+      "17"
+     ],
+     "counterevidence_restaurants": []
+    }
+   ],
+   "competitor_count": 12,
+   "subject_opportunities": [
+    {
+     "basis": "cross_market_frustration",
+     "fact_id": "f7",
+     "pattern": "recurring_market_pattern",
+     "opportunity": "Test whether clearer menu descriptions and tighter checks on food temperature and execution could reduce food-quality complaints at Max Dale\u2019s.",
+     "interpretation": "hypothesis",
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "supporting_restaurants": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "12",
+      "15",
+      "16",
+      "17",
+      "18"
+     ],
+     "subject_evidence_review_ids": [
+      "10",
+      "23",
+      "516",
+      "518"
+     ],
+     "competitor_evidence_review_ids": [
+      "42",
+      "65",
+      "219"
+     ]
+    },
+    {
+     "basis": "cross_market_frustration",
+     "fact_id": "f16",
+     "pattern": "recurring_market_pattern",
+     "opportunity": "Test wait-time communication and table-to-kitchen coordination, given the subject\u2019s above-median wait-complaint position and complaints across competitors.",
+     "interpretation": "hypothesis",
+     "sampled_restaurants": [
+      "16"
+     ],
+     "supporting_restaurants": [
+      "2",
+      "4",
+      "12",
+      "14",
+      "16"
+     ],
+     "subject_evidence_review_ids": [
+      "516",
+      "517"
+     ],
+     "competitor_evidence_review_ids": [
+      "42",
+      "102",
+      "475"
+     ]
+    },
+    {
+     "basis": "cross_market_frustration",
+     "fact_id": "f17",
+     "pattern": "recurring_market_pattern",
+     "opportunity": "Review portion consistency and menu descriptions for dishes where guests may expect more food, and test whether clearer expectations address portion complaints.",
+     "interpretation": "hypothesis",
+     "sampled_restaurants": [],
+     "supporting_restaurants": [
+      "4",
+      "6",
+      "12",
+      "15",
+      "17"
+     ],
+     "subject_evidence_review_ids": [
+      "23"
+     ],
+     "competitor_evidence_review_ids": [
+      "103",
+      "127",
+      "382"
+     ]
+    },
+    {
+     "basis": "subject_differentiator",
+     "fact_id": "f3",
+     "pattern": "recurring_market_pattern",
+     "opportunity": "Test whether highlighting Max Dale\u2019s atmosphere in occasion-focused messaging can build on its above-median atmosphere praise.",
+     "interpretation": "hypothesis",
+     "sampled_restaurants": [
+      "16",
+      "5"
+     ],
+     "supporting_restaurants": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "8",
+      "12",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18"
+     ],
+     "subject_evidence_review_ids": [
+      "1",
+      "2",
+      "11"
+     ],
+     "competitor_evidence_review_ids": [
+      "27",
+      "67",
+      "201"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,13 +1,14 @@
 """One JSON document with everything a review analysis run produced, for staff to download and share."""
 from apps.review_analysis.models import MarketReport, VenueReviewSummary
+from apps.review_analysis.services.quality import check_export
 
-EXPORT_VERSION = 1
+EXPORT_VERSION = 2
 
 
 def build_export(run):
     report = MarketReport.objects.filter(run=run).first()
     summaries = VenueReviewSummary.objects.filter(run=run).select_related("venue").order_by("role", "venue__name")
-    return {
+    data = {
         "export_version": EXPORT_VERSION,
         "run": {
             "id": str(run.pk), "status": run.status, "ai_calls": run.ai_calls, "notes": run.notes,
@@ -24,3 +25,5 @@ def build_export(run):
             "facts": report.facts, "ingredient_section": report.ingredient_section, "menu_context": report.menu_context, "report": report.payload,
         },
     }
+    data["quality_checks"] = check_export(data)  # general rules, see services/quality.py; errors mean a finding is wrong or unsupported
+    return data
