@@ -1,0 +1,148 @@
+"""Staff toolbar for the signed-in app: one-click versions of the admin operations, shown only to staff.
+
+Views only parse the request and check staff access; the work is done by the analysis and acquisition services.
+Paid actions are capped and say what they will queue; free ones run immediately. Nothing here is reachable by owners.
+"""
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from apps.market_data.services.runner import start_run
+from apps.menu_analysis.services import ai_resolve, dispatch as menu_dispatch, resolve
+from apps.review_analysis.models import ReviewAnalysisRun
+from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
+
+from .services import primary_restaurant
+
+
+def staff_bar(request):
+    """Template context for the toolbar; empty for everyone but staff on /app/ pages."""
+    user = getattr(request, "user", None)
+    if not (user and user.is_authenticated and user.is_staff and request.path.startswith("/app/")):
+        return {}
+    restaurant = primary_restaurant(user)
+    bar = {"restaurant": restaurant.name if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
+    if restaurant and restaurant.venue_id:
+        bar["venue_id"] = restaurant.venue_id
+        bar["competitors"] = len(review_runner.competitors_for_restaurant(restaurant))
+        bar["latest_run"] = ReviewAnalysisRun.objects.filter(subject_id=restaurant.venue_id).order_by("-created_at").first()
+    return {"staff_bar": bar}
+
+
+def _venues(restaurant):
+    """(subject, competitors) for the restaurant, or (None, []) when it has no linked venue yet."""
+    subject = restaurant.venue if restaurant else None
+    return subject, (review_runner.competitors_for_restaurant(restaurant) if subject else [])
+
+
+def match_menus(venues):
+    """Free code matching for every venue with a menu. Returns (venues matched, items matched, items left over)."""
+    done = matched = left = 0
+    for venue in venues:
+        counts = resolve.resolve_venue_menu(venue)
+        if counts:
+            done += 1
+            matched += counts["matched"]
+            left += counts["partial"] + counts["unresolved"]
+    return done, matched, left
+
+
+def menu_ai_plan(venues):
+    """Total AI calls the menu pass would make across the venues, and the venues that need any."""
+    plans = {v: ai_resolve.plan(v) for v in venues}
+    needing = [v for v, p in plans.items() if p["planned_ai_calls"]]
+    return sum(plans[v]["planned_ai_calls"] for v in needing), needing
+
+
+def review_plan(subject, competitors):
+    """Planned AI calls for a review analysis. Creates and removes a run so nothing is left behind."""
+    run = review_runner.create_run(subject, competitors)
+    try:
+        return review_runner.plan_run(run)
+    finally:
+        run.delete()
+
+
+def _need_venue(request):
+    restaurant = primary_restaurant(request.user)
+    subject, competitors = _venues(restaurant)
+    if subject is None:
+        messages.error(request, "This restaurant has no linked venue yet. Use Refresh data first.")
+        return restaurant, None, []
+    return restaurant, subject, competitors
+
+
+def _queue_menu_ai(request, venues):
+    calls, needing = menu_ai_plan(venues)
+    cap = settings.MENU_ANALYSIS_MAX_AI_CALLS
+    if not calls:
+        messages.info(request, "Menu AI pass: nothing needs it.")
+    elif calls > cap:
+        messages.error(request, f"Menu AI pass not queued: it needs {calls} calls across {len(needing)} menus; the limit is {cap}.")
+    else:
+        for venue in needing:
+            menu_dispatch.start_ai(venue)
+        messages.success(request, f"Menu AI pass queued: up to {calls} call(s) for {len(needing)} menu(s).")
+
+
+def _queue_review_analysis(request, user, restaurant, subject, competitors):
+    if not competitors:
+        messages.error(request, "Review analysis not started: no competitors yet. Refresh data first.")
+        return
+    plan = review_plan(subject, competitors)
+    if plan["planned_ai_calls"] > plan["call_cap"]:
+        messages.error(request, f"Review analysis not started: {plan['planned_ai_calls']} AI calls planned; the limit is {plan['call_cap']}.")
+        return
+    run = review_runner.create_run(subject, competitors, organization=restaurant.organization, user=user)
+    review_dispatch.start(run)
+    messages.success(request, f"Review analysis queued: up to {plan['planned_ai_calls']} AI call(s), {len(competitors)} competitors.")
+
+
+def staff_only(view):
+    @login_required
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    wrapped.__name__ = view.__name__
+    return wrapped
+
+
+@staff_only
+@require_POST
+def action(request, name):
+    restaurant, subject, competitors = _need_venue(request) if name != "refresh" else (primary_restaurant(request.user), None, [])
+    venues = [subject, *competitors] if subject else []
+    if name == "refresh":
+        if restaurant is None:
+            messages.error(request, "No restaurant on this account.")
+        else:
+            run = start_run(restaurant, user=request.user, force_refresh="force" in request.POST)
+            messages.success(request, f"Data refresh {'started' if run.status in ('pending', 'running') else 'is ' + run.status} (this makes paid provider requests).")
+    elif subject is None:
+        pass
+    elif name == "preview":
+        calls, needing = menu_ai_plan(venues)
+        plan = review_plan(subject, competitors) if competitors else None
+        messages.info(request, f"Preview (no calls made): {len(competitors)} competitors. Menu AI pass: {calls} call(s) for {len(needing)} menu(s), limit {settings.MENU_ANALYSIS_MAX_AI_CALLS}. "
+                               + (f"Review analysis: {plan['planned_ai_calls']} call(s), limit {plan['call_cap']}." if plan else "Review analysis: no competitors yet."))
+    elif name == "match":
+        done, matched, left = match_menus(venues)
+        messages.success(request, f"Menus matched (free): {done} menu(s), {matched} dishes fully matched, {left} still need work.")
+    elif name == "menu-ai":
+        _queue_menu_ai(request, venues)
+    elif name == "reviews":
+        _queue_review_analysis(request, request.user, restaurant, subject, competitors)
+    elif name == "all":
+        done, matched, left = match_menus(venues)
+        messages.success(request, f"Menus matched (free): {done} menu(s), {matched} dishes matched, {left} still need work.")
+        _queue_menu_ai(request, venues)
+        _queue_review_analysis(request, request.user, restaurant, subject, competitors)
+    else:
+        raise Http404
+    return redirect(request.POST.get("next") if (request.POST.get("next") or "").startswith("/app/") else reverse("app-overview"))

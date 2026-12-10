@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import competitive, links, onboarding, views
+from . import competitive, links, onboarding, staff_tools, views
 from apps.delivery_menu import views as delivery_menu_views
 
 urlpatterns = [
@@ -20,6 +20,7 @@ urlpatterns = [
     path("restaurant/", views.my_restaurant, name="app-restaurant"),
     path("settings/", views.settings_page, name="app-settings"),
     path("restaurant/foundation/", views.refresh_foundation, name="app-foundation-refresh"),
+    path("staff/<slug:name>/", staff_tools.action, name="app-staff-action"),
     path("onboarding/", onboarding.page, name="onboarding"),
     path("onboarding/places/autocomplete/", onboarding.autocomplete, name="onboarding-autocomplete"),
     path("onboarding/places/confirm/", onboarding.confirm, name="onboarding-confirm"),

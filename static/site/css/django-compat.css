@@ -70,3 +70,13 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .legal-page .legal-note { background: #f1ecdf; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
 .legal-page ul { padding-left: 22px; }
 .legal-page a { color: var(--green, #2f6b1f); }
+
+/* Staff toolbar (signed-in app, staff only) */
+.staff-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.4rem 1rem;background:#1f2937;color:#e5e7eb;font-size:.8125rem;position:sticky;top:0;z-index:50}
+.staff-bar form{margin:0}
+.staff-bar button{background:#374151;color:#fff;border:0;border-radius:6px;padding:.3rem .65rem;font:inherit;cursor:pointer}
+.staff-bar button:hover{background:#4b5563}
+.staff-bar .staff-bar-primary{background:#d97706}
+.staff-bar .staff-bar-note{opacity:.75}
+.staff-bar-links{margin-left:auto;display:flex;gap:.9rem}
+.staff-bar-links a{color:#fcd34d}

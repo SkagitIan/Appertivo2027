@@ -32,6 +32,22 @@ def competitors_from_latest_set(subject):
     return venues
 
 
+def competitors_for_restaurant(restaurant):
+    """The owner's competitor list: the latest matched set, minus venues the owner left out, plus ones they added."""
+    from apps.market_data.models import CompetitorChoice
+
+    subject = restaurant.venue
+    if subject is None:
+        return []
+    choices = {c.venue_id: c.choice for c in CompetitorChoice.objects.filter(restaurant=restaurant).select_related("venue")}
+    venues = [v for v in competitors_from_latest_set(subject) if choices.get(v.pk) != CompetitorChoice.Choice.EXCLUDE]
+    have = {v.pk for v in venues}
+    for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue"):
+        if choice.venue_id not in have and choice.venue_id != subject.pk:
+            venues.append(choice.venue)
+    return venues
+
+
 def create_run(subject, competitors, *, organization=None, user=None, provider=""):
     competitors = [venue for venue in competitors if venue.pk != subject.pk]
     run = ReviewAnalysisRun.objects.create(subject=subject, organization=organization, initiated_by=user, review_provider=provider)

@@ -1,0 +1,16 @@
+<div class="staff-bar" role="region" aria-label="Staff tools">
+  <strong>Staff tools</strong>
+  <span class="staff-bar-note">{{ staff_bar.restaurant|default:"no restaurant" }}{% if staff_bar.venue_id %} · {{ staff_bar.competitors }} competitor{{ staff_bar.competitors|pluralize }}{% else %} · no linked venue yet{% endif %}{% if staff_bar.latest_run %} · last review run: {{ staff_bar.latest_run.status }}{% endif %}</span>
+  <form method="post" action="{% url 'app-staff-action' 'preview' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Show planned AI calls and caps. Makes no calls.">Preview</button></form>
+  <form method="post" action="{% url 'app-staff-action' 'match' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Free: match every menu to ingredients with code.">Match menus</button></form>
+  <form method="post" action="{% url 'app-staff-action' 'refresh' %}" onsubmit="return confirm('Refresh market data? This makes paid provider requests.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Refresh data</button></form>
+  <form method="post" action="{% url 'app-staff-action' 'menu-ai' %}" onsubmit="return confirm('Queue the menu AI pass? Paid, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Menu AI</button></form>
+  <form method="post" action="{% url 'app-staff-action' 'reviews' %}" onsubmit="return confirm('Queue a review analysis? Paid, capped. Run Preview first to see the call count.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Review analysis</button></form>
+  <form method="post" action="{% url 'app-staff-action' 'all' %}" onsubmit="return confirm('Match menus, queue the menu AI pass and a review analysis? Paid, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="staff-bar-primary">Run analysis</button></form>
+  <span class="staff-bar-links">
+    <a href="{% url 'admin:menu_analysis_overview' %}{% if staff_bar.venue_id %}?venue={{ staff_bar.venue_id }}{% endif %}">Menu analysis</a>
+    <a href="{% url 'admin:review_analysis_reviewanalysisrun_changelist' %}">Review runs</a>
+    {% if staff_bar.latest_run %}<a href="{% url 'admin:review_analysis_reviewanalysisrun_export' staff_bar.latest_run.pk %}">Latest JSON</a>{% endif %}
+    <a href="{% url 'admin:index' %}">Admin</a>
+  </span>
+</div>

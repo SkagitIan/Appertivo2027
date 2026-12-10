@@ -1,6 +1,7 @@
 {% extends "site/base.html" %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block shell %}
+{% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}
 <div id="app-shell" class="app-shell">
   <header class="app-header-v2">
     <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
