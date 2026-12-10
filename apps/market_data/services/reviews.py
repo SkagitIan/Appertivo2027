@@ -42,13 +42,13 @@ def run_reviews(task):
         return Done(Status.CACHED, f"Reviews fetched {venue.reviews_fetched_at:%b %d}; still fresh.")
     start = window[0]
     require_provider_permission("outscraper", "allow_store_content")
-    send = lambda: submit_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start)
+    send = lambda: submit_venue_reviews(venue.google_place_id, limit=settings.MARKET_DATA["REVIEW_LIMIT"], start_date=start, ignore_empty=settings.MARKET_DATA["REVIEW_IGNORE_EMPTY"])
     return outscraper_jobs.submit(task, send, stage="reviews", detail="Outscraper is collecting Google reviews.")
 
 
 def _store_reviews(venue, payload):
     start, end, incremental = review_window(venue) or review_window(venue, force=True)  # same window the request used
-    records = parse_venue_reviews(payload, start_date=start, end_date=end)
+    records = parse_venue_reviews(payload, start_date=start, end_date=end, ignore_empty=settings.MARKET_DATA["REVIEW_IGNORE_EMPTY"])
     policy = require_provider_permission("outscraper", "allow_store_content")
     expires = timezone.now() + timedelta(days=policy.retention_days) if getattr(policy, "retention_days", None) else None
     created = 0

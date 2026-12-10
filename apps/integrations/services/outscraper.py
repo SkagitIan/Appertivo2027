@@ -113,18 +113,23 @@ def _review_groups(payload):
     return flattened
 
 
-def submit_venue_reviews(place_id, *, limit, start_date, api_key=None, timeout=None):
-    """Queue a Google Maps reviews request (newest first, since start_date). Returns (request ID, IntegrationRequest)."""
+def submit_venue_reviews(place_id, *, limit, start_date, api_key=None, timeout=None, ignore_empty=True):
+    """Queue a Google Maps reviews request (newest first, since start_date). Returns (request ID, IntegrationRequest).
+
+    ignore_empty asks Outscraper (ignoreEmpty) to return only reviews that have text.
+    """
     from datetime import datetime, time as dt_time, timezone as dt_timezone
     from apps.competitive_analysis.services.policies import require_provider_permission
 
     require_provider_permission("outscraper", "allow_store_content")
     cutoff = int(datetime.combine(start_date, dt_time.min, tzinfo=dt_timezone.utc).timestamp())
     params = {"query": place_id, "reviewsLimit": int(limit), "sort": "newest", "cutoff": cutoff}
+    if ignore_empty:
+        params["ignoreEmpty"] = "true"
     return submit_request("/google-maps-reviews", params, "reviews", api_key=api_key, timeout=timeout)
 
 
-def parse_venue_reviews(payload, *, start_date, end_date):
+def parse_venue_reviews(payload, *, start_date, end_date, ignore_empty=True):
     """Review records from a finished Google Maps reviews request, limited to start_date..end_date.
 
     Each record is a plain dict with review_id, rating, text, published_at (aware datetime or None), source_url and
@@ -150,6 +155,8 @@ def parse_venue_reviews(payload, *, start_date, end_date):
                 published_at = None
             if published_at and not (start_date <= published_at.date() <= end_date):
                 continue
+            if ignore_empty and not str(item.get("review_text") or "").strip():
+                continue  # star-only review: nothing to analyze (also filtered by Outscraper's ignoreEmpty)
             review_id = str(item.get("review_id") or item.get("reviews_id") or item.get("review_link") or "")
             if not review_id:
                 review_id = hashlib.sha256(json.dumps(item, sort_keys=True, default=str).encode()).hexdigest()

@@ -1,0 +1,151 @@
+"""Step 3: per-venue and market numbers from stored dish-ingredient links. Code only: no AI, no cost.
+
+Rules (same as review analysis): each venue's own rate first, then the competitor median and range with one vote
+per venue. `inferred` links are model guesses and never count as something a menu says. A missing price stays
+unknown, never zero. A dish's price is its starting price (`price_min`, else `price_max`).
+"""
+from collections import defaultdict
+from decimal import Decimal
+from statistics import median
+
+from django.conf import settings
+
+from apps.menu_analysis.models import DishIngredient, DishResolution, Ingredient
+from apps.menu_analysis.services.resolve import latest_venue_menu
+
+MIN_PRICED_EACH_SIDE = 3  # a premium needs at least this many priced dishes with and without the ingredient
+MIN_VENUES_FOR_MARKET_PREMIUM = 2
+MIN_ITEMS_TO_REPORT = 3  # ingredients/allergens seen on fewer dishes across all venues are left out as noise
+IN_LINE_BAND = Decimal("0.05")  # within 5% of the competitor median counts as in line
+PROTEIN_CATEGORIES = {"protein", "seafood"}
+
+
+def _money(value):
+    return None if value is None else f"{value.quantize(Decimal('0.01'))}"
+
+
+def _price(item):
+    return item.price_min if item.price_min is not None else item.price_max
+
+
+def _group(items_by_key, prices):
+    """{key: {items, priced_items, median_price}} where items_by_key maps key -> set of item ids."""
+    out = {}
+    for key, ids in items_by_key.items():
+        priced = [prices[i] for i in ids if prices.get(i) is not None]
+        out[key] = {"items": len(ids), "priced_items": len(priced), "median_price": median(priced) if priced else None}
+    return out
+
+
+def venue_numbers(venue):
+    """Numbers for the venue's newest usable menu, or None when it has no menu."""
+    menu = latest_venue_menu(venue)
+    if menu is None:
+        return None
+    items = list(menu.items.all())
+    prices = {item.pk: _price(item) for item in items}
+    ingredients = {i.pk: i for i in Ingredient.objects.all()}
+    links = defaultdict(set)  # item id -> ingredient ids, with ancestors rolled up
+    for link in DishIngredient.objects.filter(venue_item__menu=menu).exclude(provenance="inferred"):
+        ing = ingredients[link.ingredient_id]
+        while ing is not None:
+            links[link.venue_item_id].add(ing.pk)
+            ing = ingredients.get(ing.parent_id)
+    total = len(items)
+    by_ingredient, by_category, by_allergen, by_protein = defaultdict(set), defaultdict(set), defaultdict(set), defaultdict(set)
+    for item_id, ids in links.items():
+        for ing_id in ids:
+            ing = ingredients[ing_id]
+            by_ingredient[ing.name].add(item_id)
+            by_category[ing.category].add(item_id)
+            for allergen in ing.allergens or []:
+                by_allergen[allergen].add(item_id)
+            if ing.category in PROTEIN_CATEGORIES and ing.parent_id is None:
+                by_protein[ing.name].add(item_id)
+    groups = {"ingredients": _group(by_ingredient, prices), "categories": _group(by_category, prices),
+              "allergens": _group(by_allergen, prices), "proteins": _group(by_protein, prices)}
+    for group in groups.values():
+        for entry in group.values():
+            entry["share"] = round(entry["items"] / total, 4) if total else None
+    # Premium: median price of priced dishes with the ingredient vs. without it.
+    for name, entry in groups["ingredients"].items():
+        with_ids = by_ingredient[name]
+        with_prices = [prices[i] for i in with_ids if prices[i] is not None]
+        without = [p for i, p in prices.items() if i not in with_ids and p is not None]
+        if len(with_prices) >= MIN_PRICED_EACH_SIDE and len(without) >= MIN_PRICED_EACH_SIDE and median(without):
+            entry["premium_vs_without"] = round(float(median(with_prices) / median(without) - 1), 4)
+        else:
+            entry["premium_vs_without"] = None
+    priced = [p for p in prices.values() if p is not None]
+    return {"venue_id": venue.pk, "venue": venue.name, "menu_id": menu.pk, "items": total,
+            "items_with_ingredients": len(links), "priced_items": len(priced), "median_price": median(priced) if priced else None,
+            "unresolved_items": DishResolution.objects.filter(venue_item__menu=menu, status="unresolved").count(), **groups}
+
+
+def _pattern(supporting):
+    recurring = getattr(settings, "REVIEW_RECURRING_MIN_RESTAURANTS", 3)
+    early = getattr(settings, "REVIEW_EARLY_SIGNAL_MIN_RESTAURANTS", 2)
+    if supporting >= recurring:
+        return "recurring_market_pattern"
+    return "early_signal" if supporting >= early else ("single_restaurant" if supporting == 1 else "none")
+
+
+def _position(subject_value, median_value, band=Decimal("0")):
+    if subject_value is None:
+        return "not_observed_at_subject"
+    if median_value is None:
+        return "no_competitor_value"
+    low, high = median_value * (1 - band), median_value * (1 + band)
+    return "above_competitor_median" if subject_value > high else "below_competitor_median" if subject_value < low else "in_line_with_competitor_median"
+
+
+def _compare(kind, subject, competitors):
+    """Compare one group (ingredients/categories/allergens/proteins) of the subject with competitor menus."""
+    names = set(subject[kind]) if subject else set()
+    for comp in competitors:
+        names |= set(comp[kind])
+    rows = []
+    for name in sorted(names):
+        total_items = sum(v[kind][name]["items"] for v in [*([subject] if subject else []), *competitors] if name in v[kind])
+        if total_items < MIN_ITEMS_TO_REPORT:
+            continue
+        rates = [comp[kind].get(name, {}).get("share") or 0.0 for comp in competitors]
+        supporting = sum(1 for comp in competitors if name in comp[kind])
+        sub = subject[kind].get(name) if subject else None
+        sub_rate = (sub["share"] if sub else 0.0) if subject else None
+        row = {"name": name, "pattern": _pattern(supporting), "competitors_with": supporting, "competitors_compared": len(competitors),
+               "subject_share": sub_rate, "subject_items": sub["items"] if sub else 0,
+               "competitor_median_share": round(median(rates), 4) if rates else None,
+               "competitor_min_share": min(rates) if rates else None, "competitor_max_share": max(rates) if rates else None,
+               "subject_position": _position(Decimal(str(sub_rate)) if sub_rate is not None else None, Decimal(str(median(rates))) if rates else None)}
+        sub_price = sub["median_price"] if sub else None
+        comp_prices = [comp[kind][name]["median_price"] for comp in competitors if name in comp[kind] and comp[kind][name]["median_price"] is not None]
+        row["subject_median_price"] = _money(sub_price)
+        row["competitor_median_price"] = _money(median(comp_prices)) if comp_prices else None
+        row["price_position"] = _position(sub_price, median(comp_prices) if comp_prices else None, IN_LINE_BAND) if sub_price is not None and comp_prices else "unknown"
+        row["venues_with_price"] = len(comp_prices)
+        if kind == "ingredients":
+            lifts = [comp[kind][name]["premium_vs_without"] for comp in [*([subject] if subject else []), *competitors]
+                     if name in comp[kind] and comp[kind][name]["premium_vs_without"] is not None]
+            row["premium_vs_without_median"] = round(median(lifts), 4) if len(lifts) >= MIN_VENUES_FOR_MARKET_PREMIUM else None
+            row["venues_with_premium"] = len(lifts)
+        rows.append(row)
+    return rows
+
+
+def market_numbers(subject, competitors):
+    """Subject vs. competitors. Venues with no usable menu are listed and left out of every median."""
+    subject_nums = venue_numbers(subject)
+    comp_nums, missing = [], []
+    for venue in competitors:
+        nums = venue_numbers(venue)
+        (comp_nums.append(nums) if nums else missing.append(venue.name))
+    comp_prices = [n["median_price"] for n in comp_nums if n["median_price"] is not None]
+    return {
+        "subject": subject.name, "subject_has_menu": subject_nums is not None, "competitors_with_menu": len(comp_nums),
+        "competitors_without_menu": missing,
+        "overall_price": {"subject_median": _money(subject_nums["median_price"]) if subject_nums and subject_nums["median_price"] is not None else None,
+                          "competitor_median": _money(median(comp_prices)) if comp_prices else None},
+        **{kind: _compare(kind, subject_nums, comp_nums) for kind in ("ingredients", "categories", "proteins", "allergens")},
+        "venues": {n["venue"]: {k: n[k] for k in ("items", "items_with_ingredients", "priced_items", "unresolved_items")} for n in [*([subject_nums] if subject_nums else []), *comp_nums]},
+    }
