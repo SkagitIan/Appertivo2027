@@ -18,6 +18,7 @@ from apps.integrations.services.firecrawl import FirecrawlService
 from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, WebPage
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
+from apps.market_data.services import freecrawl
 from apps.market_data.services.pages import classify_page
 from apps.market_data.services.social import collect_social_links
 
@@ -82,6 +83,13 @@ def run_crawl(task):
     other = AcquisitionTask.objects.filter(kind=Kind.CRAWL, venue=venue).exclude(pk=task.pk).exclude(remote_job_id="").exclude(status__in=list(AcquisitionTask.TERMINAL)).exists()
     if other:
         return Wait(_setting("CRAWL_SLOT_RETRY_SECONDS"), "Another run is crawling this site; will reuse its pages.")
+    free_note = ""
+    if _setting("FREE_CRAWL"):
+        done, free_note = _try_free_crawl(task, venue, start_url)
+        if done:
+            return done
+    if "firecrawl" in (task.run.blocked_providers or []):
+        return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; Firecrawl is unavailable (account needs attention).")
     service = FirecrawlService()
     limit = _setting("CRAWL_PAGE_LIMIT")
     with transaction.atomic():
@@ -94,7 +102,34 @@ def run_crawl(task):
         task.remote_job_id, task.remote_started_at = job_id, timezone.now()
         task.status = Status.WAITING
         task.save(update_fields=["remote_job_id", "remote_started_at", "status"])
-    return Wait(_setting("CRAWL_POLL_SECONDS"), f"Crawling {urlparse(start_url).netloc} (up to {limit} pages).")
+    return Wait(_setting("CRAWL_POLL_SECONDS"), f"Crawling {urlparse(start_url).netloc} (up to {limit} pages).{free_note}")
+
+
+def _try_free_crawl(task, venue, start_url):
+    """Plain-HTTP fetch first (no cost). Returns (Done, note) when it found menu pages, else (None, why Firecrawl is needed)."""
+    from apps.integrations.services.provider_errors import bounded_raw, finish_log, keep_until, start_log
+
+    log = start_log("website", "free_crawl", {"url": start_url, "page_limit": _setting("FREE_CRAWL_PAGE_LIMIT")}, estimated_cost=0)
+    try:
+        result = freecrawl.crawl(start_url)
+    except Exception as exc:  # the free path must never break the run: fall back to Firecrawl
+        finish_log(log, "failed", error=f"{type(exc).__name__}: {exc}")
+        return None, " (free fetch failed)"
+    summary = {"fetched": result["fetched"], "accepted": result["accepted"], "reason": result["reason"]}
+    finish_log(log, "succeeded" if result["accepted"] else "rejected", response_metadata=summary,
+               raw=bounded_raw({"pages": [{"url": p["metadata"]["sourceURL"], "chars": len(p["markdown"]), "needs_javascript": p["metadata"].get("needs_javascript")} for p in result["pages"]]}))
+    log.retention_expires_at = keep_until()
+    log.save(update_fields=["retention_expires_at"])
+    if not result["accepted"]:
+        return None, f" (free fetch not enough: {result['reason']})"
+    snapshot = CrawlSnapshot.objects.create(venue=venue, start_url=start_url, page_limit=_setting("FREE_CRAWL_PAGE_LIMIT"), integration_request=log)
+    stored = store_pages(venue, snapshot, result["pages"])
+    _close_snapshot(snapshot, CrawlSnapshot.Status.COMPLETED, page_count=len(stored))
+    collect_social_links(venue)
+    if not stored:
+        return None, " (free fetch kept no pages)"
+    _queue_menu(task)
+    return Done(Status.SUCCEEDED, f"Saved {len(stored)} pages (free fetch, no Firecrawl credits used)."), ""
 
 
 def _release(task):

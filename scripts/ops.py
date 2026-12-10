@@ -5,7 +5,7 @@
   python scripts/ops.py synthesis <id>
   python scripts/ops.py sql "select status, count(*) from market_data_acquisitiontask group by 1"
 
-Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), outscraper <request id> (re-read a finished Outscraper response, free). Credentials are read from the environment
+Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), retry_crawls <run id> (re-queue blocked website crawls, free fetch first), probe <url> (free website fetch verdict), outscraper <request id> (re-read a finished Outscraper response, free). Credentials are read from the environment
 (or ~/.ops_env as KEY=VALUE lines) and never printed."""
 import json
 import os
@@ -30,6 +30,10 @@ def main(argv):
         sys.exit(__doc__)
     if argv[0] == "resume":
         body = {"action": "resume_report_chain", "run_id": argv[1]}
+    elif argv[0] == "retry_crawls":
+        body = {"action": "retry_blocked_crawls", "run_id": argv[1]}
+    elif argv[0] == "probe":
+        body = {"action": "free_crawl_probe", "url": argv[1]}
     elif argv[0] == "outscraper":
         body = {"action": "outscraper_summary", "request_id": argv[1]}
     elif argv[0] == "synthesize":

@@ -200,7 +200,9 @@ def execute_task(task_id):
             return
         run = task.run
         provider = PROVIDER_FOR_KIND[task.kind]
-        if provider in (run.blocked_providers or []):
+        # A crawl still tries the free fetch when Firecrawl is blocked; run_crawl skips cleanly if that is not enough.
+        free_crawl_runs = task.kind == Kind.CRAWL and _setting("FREE_CRAWL")
+        if provider in (run.blocked_providers or []) and not free_crawl_runs:
             _finish(task, Status.BLOCKED, f"Stopped: {run.blocked_reason}")
             return refresh_run(run)
         # Work already started remotely (a running crawl or search) is paid for; let it finish collecting.
@@ -297,6 +299,10 @@ def _handle_error(task, exc):
     _finish(task, Status.FAILED, "Failed; recorded as a data gap.", error=message)
 
 
+# Providers whose loss leaves a usable (partial) report: websites feed menus, but reviews, places and the owner's own menu do not depend on them.
+OPTIONAL_PROVIDERS = {"firecrawl"}
+
+
 # ----- run status -----
 
 def refresh_run(run):
@@ -306,8 +312,10 @@ def refresh_run(run):
             run.status, run.finished_at = AcquisitionRun.Status.RUNNING, None
             run.save(update_fields=["status", "finished_at"])
         return run
-    if run.blocked_providers:
+    if set(run.blocked_providers or []) - OPTIONAL_PROVIDERS:
         status = AcquisitionRun.Status.BLOCKED
+    elif run.blocked_providers or any(task.status in (Status.FAILED, Status.BLOCKED) for task in tasks):  # an optional provider (website crawl) was down: a partial report
+        status = AcquisitionRun.Status.PARTIAL
     elif any(task.status == Status.FAILED for task in tasks):
         status = AcquisitionRun.Status.PARTIAL
     else:

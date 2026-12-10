@@ -12,6 +12,37 @@ from apps.market_data.services.runner import queue_report_chain
 
 from . import guard, presets
 
+def retry_blocked_crawls(run_id):
+    """Re-queue the blocked website crawls of an owner run (they try the free fetch first), clear the provider block and let the run finish.
+    Only for runs whose blocked tasks are all crawls. No paid call is made unless the free fetch fails and Firecrawl has credits again."""
+    from apps.market_data.models import AcquisitionTask
+    from apps.market_data.services import dispatch
+
+    run = AcquisitionRun.objects.get(pk=run_id, owner_review=True)
+    blocked = list(run.tasks.filter(status=AcquisitionTask.Status.BLOCKED))
+    if not blocked or any(t.kind != AcquisitionTask.Kind.CRAWL for t in blocked):
+        return {"queued": 0, "reason": "no blocked tasks, or some are not website crawls"}
+    run.blocked_providers, run.blocked_reason, run.status, run.finished_at = [], "", AcquisitionRun.Status.RUNNING, None
+    if not run.report_stage:
+        run.notified_at = None  # the chain will email the owner when the cards are written
+    run.save(update_fields=["blocked_providers", "blocked_reason", "status", "finished_at", "notified_at"])
+    for task in blocked:
+        task.status, task.error, task.detail, task.remote_job_id, task.attempts = AcquisitionTask.Status.QUEUED, "", "Retrying: free fetch first.", "", 0
+        task.save(update_fields=["status", "error", "detail", "remote_job_id", "attempts"])
+        dispatch.enqueue(task, 0)
+    return {"queued": len(blocked), "run": run.pk}
+
+
+def free_crawl_probe(url):
+    """Run the free website fetch on one public URL and report the verdict (no provider, no cost, nothing stored)."""
+    from apps.market_data.services import freecrawl
+
+    result = freecrawl.crawl(str(url))
+    return {"accepted": result["accepted"], "reason": result["reason"], "fetched": result["fetched"],
+            "pages": [{"url": p["metadata"]["sourceURL"], "chars": len(p["markdown"]), "needs_javascript": p["metadata"].get("needs_javascript"),
+                       "prices": freecrawl.PRICE and len(freecrawl.PRICE.findall(p["markdown"]))} for p in result["pages"]]}
+
+
 def outscraper_summary(request_id):
     """Re-read a finished Outscraper request (no new charge) and summarise what came back: counts, text vs empty, dates, shape."""
     from collections import Counter
@@ -77,6 +108,10 @@ def query(request):
         body = json.loads(request.body or b"{}")
         if body.get("action") == "resume_report_chain":
             return JsonResponse({"result": resume_report_chain(body.get("run_id"))})
+        if body.get("action") == "retry_blocked_crawls":
+            return JsonResponse({"result": retry_blocked_crawls(body.get("run_id"))})
+        if body.get("action") == "free_crawl_probe":
+            return JsonResponse({"result": free_crawl_probe(body.get("url"))})
         if body.get("action") == "outscraper_summary":
             return JsonResponse({"result": outscraper_summary(body.get("request_id"))})
         if body.get("action") == "synthesize":

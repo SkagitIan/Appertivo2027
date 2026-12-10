@@ -1,5 +1,6 @@
 """Django settings for the Appertivo platform foundation."""
 import os
+import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -235,6 +236,15 @@ MARKET_DATA = {
     "REVIEW_IGNORE_EMPTY": os.getenv("MARKET_DATA_REVIEW_IGNORE_EMPTY", "true").lower() == "true",
     "REVIEW_WINDOW_DAYS": int(os.getenv("MARKET_DATA_REVIEW_WINDOW_DAYS", "90")),
     "REVIEW_REFRESH_DAYS": int(os.getenv("MARKET_DATA_REVIEW_REFRESH_DAYS", "15")),
+    "FREE_CRAWL": os.getenv("MARKET_DATA_FREE_CRAWL", "false" if "test" in sys.argv else "true").lower() == "true",  # try a plain HTTP fetch before paying for Firecrawl
+    "FREE_CRAWL_PAGE_LIMIT": int(os.getenv("MARKET_DATA_FREE_CRAWL_PAGE_LIMIT", "12")),
+    "FREE_CRAWL_DEPTH": int(os.getenv("MARKET_DATA_FREE_CRAWL_DEPTH", "2")),
+    "FREE_CRAWL_TIMEOUT": int(os.getenv("MARKET_DATA_FREE_CRAWL_TIMEOUT", "10")),
+    "FREE_CRAWL_MAX_SECONDS": int(os.getenv("MARKET_DATA_FREE_CRAWL_MAX_SECONDS", "75")),
+    "FREE_CRAWL_MAX_BYTES": int(os.getenv("MARKET_DATA_FREE_CRAWL_MAX_BYTES", "2000000")),
+    "FREE_CRAWL_PDF_PAGES": int(os.getenv("MARKET_DATA_FREE_CRAWL_PDF_PAGES", "8")),
+    "FREE_CRAWL_DELAY_SECONDS": float(os.getenv("MARKET_DATA_FREE_CRAWL_DELAY_SECONDS", "0.5")),
+    "FREE_CRAWL_USER_AGENT": os.getenv("MARKET_DATA_FREE_CRAWL_USER_AGENT", "AppertivoBot/1.0 (restaurant menu research)"),
     "CRAWL_PAGE_LIMIT": int(os.getenv("MARKET_DATA_CRAWL_PAGE_LIMIT", "25")),
     "CRAWL_DEPTH": int(os.getenv("MARKET_DATA_CRAWL_DEPTH", "2")),
     "CRAWL_POLL_SECONDS": int(os.getenv("MARKET_DATA_CRAWL_POLL_SECONDS", "60")),
