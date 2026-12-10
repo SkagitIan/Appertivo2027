@@ -66,7 +66,7 @@ class AggregateTests(SummaryTestCase):
         self.assertEqual(findings, {("wait", "complaint"): 2, ("wait", "praise"): 1})
 
     def test_requests_are_separate_from_experience_findings(self):
-        request = {"topic": "request", "stance": "request", "sentiment": "neutral", "target": "Gluten Free Pasta"}
+        request = {"topic": "request", "stance": "request", "sentiment": "neutral", "target": "Gluten Free Pasta", "evidence": "Please add gluten free pasta"}
         self.add_review(5, [request])
         self.add_review(6, [dict(request, target="gluten free pasta")])
         payload = self.summarize()
@@ -161,3 +161,26 @@ class EmergingChangeTests(SummaryTestCase):
     def test_too_few_reviews_in_a_half_means_no_changes(self):
         self.fill(early_waits=0, late_waits=3, per_half=3)
         self.assertEqual(self.summarize()["emerging_changes"], [])
+
+
+class RequestFilterTests(SummaryTestCase):
+    def setUp(self):
+        super().setUp()
+        VenueReview.objects.all().delete()
+        ReviewExtraction.objects.all().delete()
+
+    def request(self, target, evidence):
+        return {"topic": "request", "stance": "request", "sentiment": "neutral", "target": target, "evidence": evidence}
+
+    def test_generic_targets_and_wishless_quotes_are_not_requests(self):
+        self.add_review(5, [self.request("this place", "I wish this place were bigger")])
+        self.add_review(6, [self.request("lighting", "The lighting was bright")])
+        self.add_review(7, [self.request("", "Please add more seats")])
+        self.add_review(8, [self.request("smaller room", "I wish they had a smaller room")])
+        payload = self.summarize()
+        self.assertEqual([r["request"] for r in payload["explicit_requests"]], ["smaller room"])
+        self.assertEqual(payload["requests_filtered"], 3)
+
+    def test_non_english_requests_are_kept(self):
+        self.add_review(5, [self.request("\u8fd9\u5bb6\u5e97\u7684\u7518\u70b9", "\u5e0c\u671b\u6709\u66f4\u591a\u7518\u70b9")])
+        self.assertEqual(len(self.summarize()["explicit_requests"]), 1)

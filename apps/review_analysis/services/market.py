@@ -97,6 +97,38 @@ def _position(subject_rate, competitor_median, competitor_count):
     return "below_competitor_median" if subject_rate < competitor_median else "at_competitor_median"
 
 
+# Share of the fact cap reserved for each group, so common topics cannot crowd out dishes, requests and the subject's own signals.
+FACT_QUOTAS = (("subject", 0.30), ("dish", 0.20), ("request", 0.15), ("experience", 0.25), ("occasion", 0.05), ("change", 0.05))
+
+
+def _common_first(fact):
+    return (-fact["competitors_supporting"], -fact["competitor_distinct_reviews"], -fact["subject_distinct_reviews"], fact["kind"], fact["name"])
+
+
+def select_facts(facts, cap):
+    """Pick up to `cap` facts: a reserved share per group, then fill any leftover slots most-common first."""
+    chosen, taken = [], set()
+
+    def take(candidates, limit):
+        for fact in candidates:
+            if len(chosen) >= cap or limit <= 0:
+                return
+            if id(fact) not in taken:
+                taken.add(id(fact))
+                chosen.append(fact)
+                limit -= 1
+
+    for group, share in FACT_QUOTAS:
+        limit = max(1, round(cap * share))
+        if group == "subject":  # the subject's own strongest signals, whatever the competitors say
+            pool = sorted((f for f in facts if f["subject_distinct_reviews"] > 0), key=lambda f: (-f["subject_distinct_reviews"], -f["competitors_supporting"], f["kind"], f["name"]))
+        else:
+            pool = sorted((f for f in facts if f["kind"] == group), key=_common_first)
+        take(pool, limit)
+    take(sorted(facts, key=_common_first), cap)
+    return sorted(chosen, key=_common_first)
+
+
 def compute_market_facts(run):
     """Return (facts, coverage). Each restaurant counts once; rates are compared, not pooled counts."""
     summaries = list(VenueReviewSummary.objects.filter(run=run).select_related("venue"))
@@ -138,8 +170,7 @@ def compute_market_facts(run):
             "subject_review_ids": subject_row["review_ids"] if subject_row else [],
             "examples": [q for s in supporting for q in collected[s.venue_id][key]["evidence"]][:3] or (subject_row["evidence"][:3] if subject_row else []),
         })
-    facts.sort(key=lambda f: (-f["competitors_supporting"], -f["competitor_distinct_reviews"], f["kind"], f["name"]))
-    facts = facts[:settings.REVIEW_MARKET_MAX_FACTS]
+    facts = select_facts(facts, settings.REVIEW_MARKET_MAX_FACTS)
     for index, fact in enumerate(facts, start=1):
         fact["fact_id"] = f"f{index}"
     return facts, coverage

@@ -118,6 +118,37 @@ class FactTests(MarketTestCase):
         self.assertEqual(kinds, {("dish", "Crab Cakes"), ("request", "Vegan Menu")})
 
 
+@override_settings(REVIEW_MARKET_MAX_FACTS=10)
+class SelectionTests(MarketTestCase):
+    def test_dishes_requests_and_subject_signals_are_not_crowded_out(self):
+        topics = ["service", "wait", "value", "atmosphere", "cleanliness", "drinks", "portion", "dietary"]
+        everyone = [(t, "praise", self.ids(2)) for t in topics] + [(t, "complaint", self.ids(2)) for t in topics]
+        self.add(self.subject, 20, role="subject", experience=everyone[:3], dishes=[("Prime Rib", self.ids(2))])
+        for _ in range(5):
+            self.add(self.restaurant(f"C{self.next_id}"), 20, experience=everyone)
+        self.add(self.restaurant("Ask"), 20, requests=[("Vegan Menu", self.ids(2))], dishes=[("Calamari", self.ids(2))])
+        facts, _ = rm.compute_market_facts(self.run)
+        kinds = {(f["kind"], f["label"]) for f in facts}
+        self.assertEqual(len(facts), 10)
+        self.assertIn(("dish", "Prime Rib"), kinds)
+        self.assertIn(("request", "Vegan Menu"), kinds)
+        self.assertIn(("dish", "Calamari"), kinds)
+
+    def test_leftover_slots_are_filled_most_common_first(self):
+        self.add(self.subject, 20, role="subject")
+        for _ in range(3):
+            self.add(self.restaurant(f"C{self.next_id}"), 20, experience=[(t, "praise", self.ids(2)) for t in ("service", "wait", "value", "drinks")])
+        facts, _ = rm.compute_market_facts(self.run)
+        self.assertEqual(len(facts), 4)
+
+    def test_cap_is_respected_and_ids_are_sequential(self):
+        self.add(self.subject, 20, role="subject")
+        for _ in range(3):
+            self.add(self.restaurant(f"C{self.next_id}"), 20, experience=[(t, s, self.ids(2)) for t in ("service", "wait", "value", "drinks", "portion", "dietary") for s in ("praise", "complaint")])
+        facts, _ = rm.compute_market_facts(self.run)
+        self.assertEqual([f["fact_id"] for f in facts], [f"f{i}" for i in range(1, 11)])
+
+
 class ValidationTests(MarketTestCase):
     def setUp(self):
         super().setUp()

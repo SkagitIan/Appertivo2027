@@ -3,6 +3,7 @@
 No AI is used here. Every count is a number of distinct reviews, and every
 finding keeps the review IDs that support it so it can be traced to its source.
 """
+import re
 from collections import defaultdict
 from datetime import datetime, time, timedelta
 
@@ -89,8 +90,27 @@ def occasion_findings(signals, analyzed):
     return sorted(findings, key=lambda item: (-item["mention_count"], item["occasion"]))
 
 
+GENERIC_TARGETS = {"this place", "the place", "this restaurant", "the restaurant", "this shop", "this spot", "it", "this", "that", "them", "everything",
+                   "anything", "something", "these changes", "the changes", "changes", "more", "your restaurant", "my restaurant"}
+REQUEST_CUES = re.compile(r"\b(wish|would|should|could|please|hope|suggest|recommend|need|needs|want|wants|wanted|better|more|less|add|offer|bring|try|"
+                          r"prefer|improve|consider|instead|if only|lack|lacking|missing|ask|asked|request|requested|upgrade|fix|stop|bigger|smaller|quieter|rather|love to|expect|expected)\b", re.I)
+
+
+def is_real_request(signal):
+    """A request names something wished for. Generic targets and quotes with no wish wording are dropped.
+
+    The wording check only applies to mostly-ASCII (English) evidence; other languages are kept.
+    """
+    target = signal.target.strip().casefold()
+    if not (signal.normalized_target or target) or target in GENERIC_TARGETS or (len(target) < 3 and not signal.normalized_target):
+        return False
+    letters = [c for c in signal.evidence if c.isalpha()]
+    mostly_ascii = bool(letters) and sum(c.isascii() for c in letters) / len(letters) > 0.8
+    return bool(REQUEST_CUES.search(signal.evidence)) if mostly_ascii else True
+
+
 def explicit_requests(signals, analyzed):
-    rows = [s for s in signals if s.stance == ReviewSignal.Stance.REQUEST]
+    rows = [s for s in signals if s.stance == ReviewSignal.Stance.REQUEST and is_real_request(s)]
 
     def key(signal):
         return signal.normalized_target or signal.target.strip().casefold() or signal.evidence.casefold()
@@ -180,6 +200,7 @@ def build_venue_summary(run, venue, *, role, window_reviews=None, reviews_availa
         "period_start": run.period_start.isoformat() if run.period_start else None,
         "period_end": run.period_end.isoformat() if run.period_end else None,
         "review_coverage": _coverage(venue, reviews, window_reviews if window_reviews is not None else analyzed, reviews_available),
+        "requests_filtered": sum(1 for s in signals if s.stance == ReviewSignal.Stance.REQUEST and not is_real_request(s)),
         "dish_findings": dish_findings(signals, analyzed), "experience_findings": experience_findings(signals, analyzed),
         "occasions": occasion_findings(signals, analyzed), "explicit_requests": explicit_requests(signals, analyzed),
         "emerging_changes": emerging_changes(run, reviews, signals),
