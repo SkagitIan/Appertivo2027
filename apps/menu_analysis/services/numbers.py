@@ -18,6 +18,19 @@ MIN_VENUES_FOR_MARKET_PREMIUM = 2
 MIN_ITEMS_TO_REPORT = 3  # ingredients/allergens seen on fewer dishes across all venues are left out as noise
 IN_LINE_BAND = Decimal("0.05")  # within 5% of the competitor median counts as in line
 PROTEIN_CATEGORIES = {"protein", "seafood"}
+# Drinks are left out of every dish number: a cocktail list would otherwise dilute shares and drag price medians down.
+BEVERAGE_WORDS = ("cocktail", "wine", "beer", "drink", "beverage", "spirit", "liquor", "whiskey", "whisky", "bourbon", "scotch", "vodka", "gin ",
+                  "tequila", "rum ", "brandy", "cordial", "sake", "cider", "bubbl", "coffee", "tea ", "soda", "mocktail", "on tap", "by the glass", "bottle")
+NON_FOOD_CATEGORIES = {"drink"}
+FOOD_CATEGORIES = {"protein", "seafood", "dairy", "produce", "grain", "legume", "nut_seed"}
+
+
+def is_beverage(item, ingredient_categories):
+    """A drink by its menu section ("Cocktails", "Wine by the glass") or because its only ingredients are drinks and mixers."""
+    section = f" {(item.category or '').lower()} "
+    if any(word in section for word in BEVERAGE_WORDS):
+        return True
+    return bool(ingredient_categories & NON_FOOD_CATEGORIES) and not (ingredient_categories & FOOD_CATEGORIES)
 
 
 def _money(value):
@@ -42,8 +55,7 @@ def venue_numbers(venue):
     menu = latest_venue_menu(venue)
     if menu is None:
         return None
-    items = list(menu.items.all())
-    prices = {item.pk: _price(item) for item in items}
+    all_items = list(menu.items.all())
     ingredients = {i.pk: i for i in Ingredient.objects.all()}
     links = defaultdict(set)  # item id -> ingredient ids, with ancestors rolled up
     for link in DishIngredient.objects.filter(venue_item__menu=menu).exclude(provenance="inferred"):
@@ -51,6 +63,10 @@ def venue_numbers(venue):
         while ing is not None:
             links[link.venue_item_id].add(ing.pk)
             ing = ingredients.get(ing.parent_id)
+    beverages = {i.pk for i in all_items if is_beverage(i, {ingredients[x].category for x in links.get(i.pk, ())})}
+    items = [i for i in all_items if i.pk not in beverages]
+    links = defaultdict(set, {k: v for k, v in links.items() if k not in beverages})
+    prices = {item.pk: _price(item) for item in items}
     total = len(items)
     by_ingredient, by_category, by_allergen, by_protein = defaultdict(set), defaultdict(set), defaultdict(set), defaultdict(set)
     for item_id, ids in links.items():
@@ -77,9 +93,9 @@ def venue_numbers(venue):
         else:
             entry["premium_vs_without"] = None
     priced = [p for p in prices.values() if p is not None]
-    return {"venue_id": venue.pk, "venue": venue.name, "menu_id": menu.pk, "items": total,
+    return {"venue_id": venue.pk, "venue": venue.name, "menu_id": menu.pk, "items": total, "beverage_items": len(beverages),
             "items_with_ingredients": len(links), "priced_items": len(priced), "median_price": median(priced) if priced else None,
-            "unresolved_items": DishResolution.objects.filter(venue_item__menu=menu, status="unresolved").count(), **groups}
+            "unresolved_items": DishResolution.objects.filter(venue_item__menu=menu, status="unresolved").exclude(venue_item_id__in=beverages).count(), **groups}
 
 
 def _pattern(supporting):
@@ -147,5 +163,5 @@ def market_numbers(subject, competitors):
         "overall_price": {"subject_median": _money(subject_nums["median_price"]) if subject_nums and subject_nums["median_price"] is not None else None,
                           "competitor_median": _money(median(comp_prices)) if comp_prices else None},
         **{kind: _compare(kind, subject_nums, comp_nums) for kind in ("ingredients", "categories", "proteins", "allergens")},
-        "venues": {n["venue"]: {k: n[k] for k in ("items", "items_with_ingredients", "priced_items", "unresolved_items")} for n in [*([subject_nums] if subject_nums else []), *comp_nums]},
+        "venues": {n["venue"]: {k: n[k] for k in ("items", "beverage_items", "items_with_ingredients", "priced_items", "unresolved_items")} for n in [*([subject_nums] if subject_nums else []), *comp_nums]},
     }

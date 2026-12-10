@@ -70,3 +70,21 @@ class NumbersTests(TestCase):
         out = StringIO()
         call_command("menu_numbers", venue=subject.google_place_id, venue_only=True, stdout=out)
         self.assertEqual(json.loads(out.getvalue())["items"], 9)
+
+
+class BeverageTests(TestCase):
+    def test_drinks_are_left_out_of_shares_and_prices(self):
+        Ingredient.objects.create(name="beef", category="protein")
+        Ingredient.objects.create(name="whiskey", category="drink")
+        venue = Venue.objects.create(google_place_id="b", name="Bar")
+        menu = ExtractedMenu.objects.create(venue=venue, input_hash="b", status="complete")
+        for i in range(3):
+            MenuItem.objects.create(menu=menu, name=f"Steak {i}", description="beef", category="Entrees", price_min=Decimal("30"))
+        MenuItem.objects.create(menu=menu, name="Old Fashioned", description="whiskey", category="Signature Cocktails", price_min=Decimal("12"))
+        MenuItem.objects.create(menu=menu, name="Neat Pour", description="whiskey", category="Specials", price_min=Decimal("10"))
+        resolve.resolve_venue_menu(venue)
+        n = numbers.venue_numbers(venue)
+        self.assertEqual((n["items"], n["beverage_items"]), (3, 2))  # by section, and by drink-only ingredients
+        self.assertEqual(n["median_price"], Decimal("30"))
+        self.assertEqual(n["ingredients"]["beef"]["share"], 1.0)
+        self.assertNotIn("whiskey", n["ingredients"])

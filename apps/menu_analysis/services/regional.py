@@ -38,7 +38,8 @@ def local_terms(venue):
     for finding in profile.findings.filter(section__in=LOCAL_SECTIONS):
         terms = [t for t in dict.fromkeys(str(x).lower().strip() for x in (finding.dishes or [])) if len(t) >= 3]
         if terms:
-            out.append({"title": finding.title, "section": finding.section, "basis": finding.basis, "terms": terms, "months": list(finding.months or [])})
+            out.append({"title": finding.title, "section": finding.section, "basis": finding.basis, "terms": terms, "months": list(finding.months or []),
+                    "venues_named": list(finding.venues_named or [])})
     return out
 
 
@@ -129,7 +130,7 @@ def regional_numbers(subject, competitors, *, today=None):
             gap = "only_you_list_it"
         else:
             gap = "listed_by_you_and_others"
-        rows.append({"title": group["title"], "section": group["section"], "basis": group["basis"], "terms": group["terms"],
+        rows.append({"title": group["title"], "section": group["section"], "basis": group["basis"], "terms": group["terms"], "venues_named": group["venues_named"],
                      "subject_items": subject_count, "competitors_using": competitors_using, "competitors_compared": len(rival_local),
                      "gap": gap, "months": group["months"], "in_season_now": in_season,
                      "seasonal_note": ("in_season_nobody_lists_it" if in_season and gap == "nobody_lists_it" else

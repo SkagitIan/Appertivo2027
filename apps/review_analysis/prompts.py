@@ -32,7 +32,7 @@ REVIEW_MARKET_SYSTEM = (
     "When facts exist, cover the subject's own strongest and weakest dishes and experiences as well as market-wide patterns, and any guest requests. "
     "Skip facts that are not useful. Return empty arrays when nothing qualifies. "
     "The input may also list menu_facts (ids starting with m): menu, price and local-market facts calculated in code, with no review evidence. "
-    "For menu_facts write menu_findings, each citing exactly one menu fact_id and using only the numbers in that fact; never add numbers, never claim sales, revenue or demand size. "
+    "For menu_facts write menu_findings, each citing exactly one menu fact_id and using only the numbers in that fact (state price differences with the percent fields, never as raw ratios); never add numbers, never claim sales, revenue or demand size. "
     "A fact marked partly_inferred rests on model-inferred local terms: say so. Use interpretation observation only for plain comparisons of numbers and hypothesis for anything that suggests an opportunity. "
     "Return an empty menu_findings array when there are no menu_facts."
 )
