@@ -17,7 +17,8 @@ def row(name, **kw):
 
 
 NUMBERS = {"subject_has_menu": True, "competitors_with_menu": 5, "overall_price": {"subject_median": "30.00", "competitor_median": "24.00"},
-           "proteins": [{"name": "beef"}, {"name": "shrimp"}],
+           "proteins": [{"name": "beef", "subject_items": 6, "subject_median_price": "30.00", "competitor_median_price": "20.00", "venues_with_price": 5},
+                        {"name": "shrimp", "subject_items": 0, "subject_median_price": None, "competitor_median_price": "18.00", "venues_with_price": 4}],
            "ingredients": [row("shrimp"), row("sauce"), row("beef", subject_items=6, subject_share=0.4, competitor_median_share=0.1, subject_position="above_competitor_median"),
                            row("truffle", premium_vs_without_median=0.4, venues_with_premium=4, subject_items=1, subject_share=0.05),
                            row("shrimp", premium_vs_without_median=0.3, venues_with_premium=4, subject_items=0)],
@@ -25,8 +26,8 @@ NUMBERS = {"subject_has_menu": True, "competitors_with_menu": 5, "overall_price"
                           row("seafood", subject_items=5, subject_median_price="38.00", competitor_median_price="28.00", price_position="above_competitor_median", venues_with_price=4)]}
 REGIONAL = {"available": True, "identity": {"competitors_compared": 5, "subject_local_share": 0.1, "competitor_median_local_share": 0.3, "subject_local_share_sourced_only": 0.1,
                                             "competitor_median_sourced_only": 0.2, "subject_position": "below_competitor_median", "partly_inferred": True},
-            "local_terms": [{"title": "Samish oysters", "basis": "sourced", "gap": "competitors_list_it_you_do_not", "competitors_using": 3, "competitors_compared": 5, "subject_items": 0, "in_season_now": True, "seasonal_note": None, "months": [12]},
-                            {"title": "Tulips", "basis": "inferred", "gap": "nobody_lists_it", "competitors_using": 0, "competitors_compared": 5, "subject_items": 0, "in_season_now": False, "seasonal_note": None, "months": [4]}],
+            "local_terms": [{"title": "Samish oysters", "section": "local_ingredient", "basis": "sourced", "gap": "competitors_list_it_you_do_not", "competitors_using": 3, "competitors_compared": 5, "subject_items": 0, "in_season_now": True, "seasonal_note": None, "months": [12]},
+                            {"title": "Tulips", "section": "local_ingredient", "basis": "inferred", "gap": "nobody_lists_it", "competitors_using": 0, "competitors_compared": 5, "subject_items": 0, "in_season_now": False, "seasonal_note": None, "months": [4]}],
             "style_fit": {"tags": []}}
 
 
@@ -44,8 +45,9 @@ class MenuFactTests(SimpleTestCase):
         self.assertEqual(next(f for f in facts if f["kind"] == "price_overall")["numbers"]["percent_vs_competitors"], 25.0)
         self.assertIn(("price_category", "seafood"), kinds)
         self.assertNotIn(("price_category", "herb_spice"), kinds)  # not a kind of dish
-        self.assertNotIn(("ingredient_premium", "truffle"), kinds)  # only main proteins and seafood get a premium
-        self.assertIn(("ingredient_premium", "shrimp"), kinds)
+        self.assertIn(("price_protein", "beef"), kinds)
+        self.assertEqual(next(f for f in facts if f["kind"] == "price_protein")["numbers"]["percent_vs_competitors"], 50.0)
+        self.assertFalse([k for k in kinds if k[0] == "ingredient_premium"])
         self.assertEqual([f["fact_id"] for f in facts], [f"m{i}" for i in range(1, len(facts) + 1)])
         json.dumps(facts)
 
@@ -58,6 +60,13 @@ class MenuFactTests(SimpleTestCase):
         regional = {**REGIONAL, "local_terms": [{**REGIONAL["local_terms"][1], "title": "Rachawadee is a recommendation", "venues_named": ["Rachawadee Thai"]}]}
         labels = [f["label"] for f in build_menu_facts(NUMBERS, regional)]
         self.assertNotIn("Rachawadee is a recommendation", labels)
+
+    def test_openings_must_be_local_ingredients_and_gaps_need_three_competitors(self):
+        terms = [{**REGIONAL["local_terms"][1], "title": "Thai noodles", "section": "local_favorite", "venues_named": []},
+                 {**REGIONAL["local_terms"][0], "title": "Local oysters", "competitors_using": 1}]
+        labels = [f["label"] for f in build_menu_facts(NUMBERS, {**REGIONAL, "local_terms": terms})]
+        self.assertNotIn("Thai noodles", labels)
+        self.assertNotIn("Local oysters", labels)
 
     def test_no_menu_or_few_competitors_gives_no_menu_facts(self):
         self.assertEqual(build_menu_facts({**NUMBERS, "competitors_with_menu": 2}, {"available": False}), [])
