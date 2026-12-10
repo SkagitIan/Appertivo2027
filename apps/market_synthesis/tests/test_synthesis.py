@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from apps.market_data.models import ExtractedMenu, MenuItem, Venue, VenueReview
 from apps.market_synthesis.models import SynthesisRun
 from apps.market_synthesis.services import dispatch, runner
-from apps.market_synthesis.services.pack import build_pack
+from apps.market_synthesis.services.pack import build_pack, venue_label
 from apps.market_synthesis.services.validate import validate_findings
 from apps.menu_analysis.models import Ingredient
 
@@ -40,9 +40,12 @@ class PackTests(World):
         for section in ("1 VENUES", "2 MENUS", "3 REVIEWS", "4 REGIONAL PROFILE", "5 NUMBERS", "6 DISH MENTIONS", "7 VENUES NAMED BY GUESTS", "8 REVIEW TIMELINE", "9 WHAT THE REVIEW ANALYSIS READ", "10 DATA LIMITS"):
             self.assertIn(section, text)
         self.assertIn("Ribeye", text)
-        self.assertIn("[drink] Cocktails | Old Fashioned", text)  # drinks are in, marked
+        self.assertIn("[drink] Old Fashioned | 12.00", text)  # drinks are in, marked, one short line
+        self.assertNotIn("Cocktails", text)  # no section column on drink rows
+        self.assertNotIn(f"| {venue_label(self.subject)} |", text.split("=== 3 REVIEWS")[0].split("=== 2 MENUS")[1])  # rows sit under a venue header
         self.assertIn("NO MENU FOUND", text)
-        self.assertIn("no price", text)  # a missing price is stated, not zero
+        self.assertIn("blank = none published", text)  # the header says what a blank price means
+        self.assertRegex(text, r"I\d+ \| Entrees \| Burger \|  \|")  # blank, not zero
         self.assertIn("Great steak", text)
         self.assertEqual(sum(1 for k in pack["index"] if k.startswith("R")), 2)  # the empty-text review is not in the pack
         self.assertTrue(pack["hash"])

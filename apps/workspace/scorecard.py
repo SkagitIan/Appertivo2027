@@ -703,100 +703,6 @@ def _league(venues, sort):
     return heads, rows
 
 
-def _week_counts(v, end):
-    counts = [0] * WEEKS
-    for r in v["window_reviews"]:
-        age = (end - r["published_at"]).days
-        idx = WEEKS - 1 - age // 7
-        if 0 <= idx < WEEKS:
-            counts[idx] += 1
-    return counts
-
-
-def _rhythm(venues, me, end):
-    mine = _week_counts(me, end)
-    starts = [(end - timedelta(days=7 * (WEEKS - i))).date() for i in range(WEEKS)]
-    labels = [f"{d.month}/{d.day}" if i % 2 == 0 else "" for i, d in enumerate(starts)]
-    rivals = sorted([v for v in venues if not v["you"] and v["rev90"]], key=lambda v: -v["rev90"])
-    panels = []
-    for v in rivals:
-        theirs = _week_counts(v, end)
-        peak = max(mine + theirs + [1])
-        ahead = sum(1 for y, t in zip(mine, theirs) if t > y)
-        led = sum(1 for y, t in zip(mine, theirs) if y > t)
-        panels.append({
-            "id": v["id"], "name": v["short"], "total": sum(theirs),
-            "punch": f"{v['short']} got more reviews than you in {ahead} of {WEEKS} weeks. You led in {led}.",
-            "weeks": [{"you": y / peak * 100, "them": t / peak * 100, "label": labels[i]} for i, (y, t) in enumerate(zip(mine, theirs))],
-        })
-    return {"panels": panels, "you_total": sum(mine)}
-
-
-def _momentum(venues):
-    rows = []
-    lo = min([v["rating"] for v in venues if v["mom"] is not None] + [v["recent"] for v in venues if v["mom"] is not None] + [4.0]) - 0.1
-    hi = max([v["rating"] for v in venues if v["mom"] is not None] + [v["recent"] for v in venues if v["mom"] is not None] + [4.8]) + 0.1
-    span = hi - lo
-    x = lambda r: (r - lo) / span * 100
-    for v in sorted([v for v in venues if v["mom"] is not None], key=lambda v: -v["mom"]):
-        color = ORANGE if v["you"] else GREEN if v["mom"] >= 0 else OTEXT
-        a, r = x(v["rating"]), x(v["recent"])
-        rows.append({"name": v["short"], "you": v["you"], "a": a, "r": r, "l": min(a, r), "w": abs(r - a), "color": color, "delta": _signed(v["mom"])})
-    ticks = [{"left": x(t), "label": f"{t:.1f}★"} for t in (3.5, 4.0, 4.5, 5.0) if lo <= t <= hi]
-    return {"rows": rows, "ticks": ticks}
-
-
-def _scatter(venues):
-    pts = [v for v in venues if v["mid"] is not None and v["rating"] is not None]
-    if len(pts) < 3:
-        return None
-    pmax = max(25, max(v["mid"] for v in pts) * 1.15)
-    rlo = min(4.0, (int(min(v["rating"] for v in pts) * 5) - 1) / 5)
-    rhi = max(4.8, (int(max(v["rating"] for v in pts) * 5) + 1) / 5)
-    groups = {}
-    for v in pts:  # restaurants at the same price and rating share one dot
-        groups.setdefault((v["mid"], v["rating"]), []).append(v)
-    dots, key = [], []
-    for n, ((mid, rating), vs) in enumerate(sorted(groups.items(), key=lambda kv: (-kv[0][1], kv[0][0])), 1):
-        dots.append({"left": mid / pmax * 100, "top": 100 - (rating - rlo) / (rhi - rlo) * 100, "n": n, "you": any(v["you"] for v in vs)})
-        for v in vs:
-            key.append({"n": n, "name": v["short"], "you": v["you"], "detail": f"${v['price_lo']}–{v['price_hi']} · {rating:.1f}★"})
-    ticks, r = [], rlo
-    while r <= rhi + 1e-9:
-        ticks.append(round(r, 1))
-        r += 0.2
-    step = 25 if pmax <= 125 else 50
-    return {"dots": dots, "key": key, "y": [{"top": 100 - (t - rlo) / (rhi - rlo) * 100, "label": f"{t:.1f}"} for t in ticks],
-            "x": [{"left": p / pmax * 100, "label": f"${p}"} for p in range(0, int(pmax) + 1, step)]}
-
-
-def _hours(venues, me):
-    if not any(any(d for d in v["hours"]) for v in venues):
-        return None
-    pct = lambda h: max(0, min(100, (h - 6) / 18 * 100))
-    days = []
-    for d, label in enumerate(DAYS):
-        rows = []
-        for v in venues:
-            spans = v["hours"][d] or []
-            rows.append({"name": v["short"], "you": v["you"],
-                         "spans": [{"left": pct(o), "w": max(0.5, pct(c) - pct(o))} for o, c in spans],
-                         "closed": not spans})
-        opened = sum(1 for v in venues if v["hours"][d] and v["hours"][d][0][0] <= 15.5)
-        punch = f"{opened} of {len(venues)} are serving by 3:30."
-        mine = me["hours"][d]
-        if mine:
-            close = mine[-1][1]
-            later = sum(1 for v in venues if not v["you"] and v["hours"][d] and v["hours"][d][-1][1] > close)
-            punch += f" {later} {'is' if later == 1 else 'are'} still open after you close."
-        else:
-            punch += " You're closed."
-        days.append({"label": label, "rows": rows, "punch": punch})
-    ticks = [{"left": pct(h), "label": "12p" if h == 12 else "12a" if h == 24 else (f"{h - 12}p" if h > 12 else f"{h}a")}
-             for h in (6, 9, 12, 15, 18, 21, 24)]
-    return {"days": days, "ticks": ticks}
-
-
 def _social(venues, me):
     cols = [("instagram", "Insta"), ("facebook", "Face-book"), ("tiktok", "TikTok"), ("youtube", "YouTube"), ("x", "X")]
     rows = []
@@ -871,98 +777,6 @@ def _moves(region, venues, me):
     return rows or None
 
 
-def _calendar(region, venues, me, start, end):
-    if not region:
-        return None
-    colors = ["#e8577a", "#e08a3c", "#4f86c6", GREEN, "#9b4f96", "#2a9d8f"]
-    bands = []
-    for f in region["findings"]:
-        months = sorted({m for m in f["months"] if 1 <= m <= 12})
-        if not months or f["basis"] != "sourced":
-            continue
-        color = colors[len(bands) % len(colors)]
-        bands.append({"name": f["title"], "cells": [color if m in months else "#f3f4f4" for m in range(1, 13)]})
-        if len(bands) == 6:
-            break
-    if not bands:
-        return None
-    covered = set()
-    d = start.date()
-    while d <= end.date():
-        covered.add(d.month)
-        d += timedelta(days=1)
-    rival = max([v for v in venues if not v["you"] and v["rev90"]], key=lambda v: v["rev90"], default=None)
-    hatch = "repeating-linear-gradient(45deg,#eef0f0 0,#eef0f0 3px,#ffffff 3px,#ffffff 6px)"
-
-    def row(v, color):
-        counts = Counter(timezone.localtime(r["published_at"]).month for r in v["window_reviews"])
-        peak = max([1] + [counts[m] for m in covered])
-        return {"name": v["short"], "you": v["you"],
-                "cells": [{"n": counts[m], "h": max(3, counts[m] / peak * 48), "bg": color} if m in covered else {"n": "", "h": 48, "bg": hatch}
-                          for m in range(1, 13)]}
-
-    reviews = [row(me, ORANGE)] + ([row(rival, GREY)] if rival else [])
-    first, last = start.date(), end.date()
-    return {"bands": bands, "reviews": reviews, "months": [m[0] for m in MONTHS],
-            "window": f"{first:%b} {first.day} – {last:%b} {last.day}"}
-
-
-def _headlines(me, venues, board, rhythm):
-    """Four plain-English verdicts; the number sits underneath as support."""
-    out = []
-    if me["online"] is not None:
-        n = me["onl"]
-        own = me["online"][0]
-        out.append({"label": "Google visibility", "verdict": "Strong" if n >= 4 else "Fair" if n >= 2 else "Weak",
-                    "color": GREEN if n >= 4 else ORANGE,
-                    "line": "Your website shows when people Google your name." if own else "Your website isn't on page one when people Google your name.",
-                    "support": f"{n} of 5 profiles found on page one (own site, Instagram, Facebook, Yelp, Tripadvisor)"})
-    if me["mom"] is not None:
-        word = "Improving" if me["mom"] > 0.05 else "Slipping" if me["mom"] < -0.05 else "Steady"
-        out.append({"label": "Review momentum", "verdict": word, "color": GREEN if me["mom"] >= -0.05 else ORANGE,
-                    "line": f"Guests in the last 90 days rate you {me['recent']:.2f}★, against {me['rating']:.1f}★ all-time.",
-                    "support": f"{_signed(me['mom'])}★ change, from {me['rev90']} new reviews"})
-    if board:
-        cheaper = [r for r in board if r["gap_value"] < -0.05]
-        pricier = [r for r in board if r["gap_value"] > 0.05]
-        word = "Below market" if len(cheaper) > len(pricier) + 2 else "Above market" if len(pricier) > len(cheaper) + 2 else "Mixed"
-        out.append({"label": "Menu prices", "verdict": word, "color": GREEN if word != "Above market" else ORANGE,
-                    "line": _board_conclusion(board),
-                    "support": f"Cheaper on {len(cheaper)} of {len(board)} dishes rivals also sell, pricier on {len(pricier)}"})
-    if rhythm["panels"]:
-        top = rhythm["panels"][0]
-        rival = next(v for v in venues if v["id"] == top["id"])
-        behind = rival["rev90"] > (me["rev90"] or 0)
-        out.append({"label": "Review volume", "verdict": "Falling behind" if behind else "Leading", "color": ORANGE if behind else GREEN,
-                    "line": f"{rival['short']} is collecting new reviews faster than you." if behind else f"You collect new reviews faster than {rival['short']}.",
-                    "support": f"New reviews in 90 days: {rival['short']} {rival['rev90']}{'+' if rival['capped'] else ''}, you {me['rev90'] or 0}"})
-    return out[:4]
-
-
-def _tiles(venues, me):
-    specs = [
-        ("Google rating", "rating", lambda: f"{me['rating']:.1f}★. Rivals average {_avg([v['rating'] for v in venues if not v['you']]):.2f}★."),
-        ("Stars, last 90 days", "recent", lambda: f"{me['recent']:.2f}★ from {me['rev90']} new reviews."),
-        ("New reviews, 90 days", "rev90", lambda: f"{me['rev90']}. " + ", ".join(
-            f"{v['short']} {v['rev90']}{'+' if v['capped'] else ''}" for v in sorted([v for v in venues if not v['you'] and v['rev90']], key=lambda v: -v['rev90'])[:3]) + "."),
-        ("Review replies", "rep_pct", lambda: f"{round(me['rep_pct'] * 100)}% answered. "
-            + f"{sum(1 for v in venues if not v['you'] and v['rep_pct'] == 0)} rivals answered none."),
-        ("Found online", "onl", lambda: f"{me['onl']} of 5 on page one of a name search."),
-    ]
-    tiles = []
-    for label, key, detail in specs:
-        r = _rank(venues, key, me)
-        if r is None:
-            tiles.append({"label": label, "verdict": "No data", "good": False, "rank": "", "pips": [], "detail": "Not collected for you this month."})
-            continue
-        pips = [ORANGE if i == r["pos"] - 1 else "#c9cfd2" if i < r["pos"] - 1 else "#eef0f0" for i in range(r["n"])]
-        share = (r["pos"] - 1) / max(1, r["n"] - 1)
-        verdict = "Top of town" if r["pos"] == 1 else "Upper half" if share < 0.4 else "Middle" if share <= 0.6 else "Lower half" if share < 0.85 else "Near the bottom"
-        tiles.append({"label": label, "verdict": verdict, "good": share < 0.4,
-                      "rank": f"{_ord(r['pos'])} of {r['n']}" + (" (tied)" if r["tied"] else ""), "pips": pips, "detail": detail()})
-    return tiles
-
-
 def _avg(xs):
     xs = [x for x in xs if x is not None]
     return sum(xs) / len(xs) if xs else 0
@@ -996,61 +810,11 @@ def _league_punch(venues, me):
     return text + "."
 
 
-def _momentum_punch(venues, me):
-    up = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] > 0.05]
-    down = [v for v in venues if not v["you"] and v["mom"] is not None and v["mom"] < -0.05]
-    if me["mom"] is None:
-        mine = "You have too few recent reviews to measure your trend"
-    elif me["mom"] > 0.05:
-        mine = f"Your recent reviews are running {me['mom']:.2f}★ above your all-time rating"
-    elif me["mom"] < -0.05:
-        mine = f"Your recent reviews are running {abs(me['mom']):.2f}★ below your all-time rating"
-    else:
-        mine = "Your recent reviews match your all-time rating"
-    return f"{mine}; {len(up)} rival{'s' if len(up) != 1 else ''} trending up, {len(down)} down."
-
-
-def _scatter_punch(venues, me):
-    if me["mid"] is None or me["rating"] is None:
-        return ""
-    better_cheaper = [v["short"] for v in venues if not v["you"] and v["mid"] is not None and v["rating"] is not None
-                      and v["mid"] < me["mid"] and v["rating"] > me["rating"]]
-    pricier_lower = [v for v in venues if not v["you"] and v["mid"] is not None and v["rating"] is not None
-                     and v["mid"] > me["mid"] and v["rating"] < me["rating"]]
-    if better_cheaper:
-        names = ", ".join(better_cheaper[:3]) + (f" and {len(better_cheaper) - 3} more" if len(better_cheaper) > 3 else "")
-        return f"{len(better_cheaper)} rival{'s are' if len(better_cheaper) != 1 else ' is'} cheaper and better rated than you: {names}."
-    if pricier_lower:
-        return f"No rival beats you on both price and rating; {len(pricier_lower)} charge more and rate lower."
-    return "No rival beats you on both price and rating."
-
-
 def _moves_punch(moves):
     rival = sum(1 for m in moves if m["rival"])
     text = f"Local research found {len(moves)} recent change{'s' if len(moves) != 1 else ''} in the market"
     return text + (f"; {rival} involve{'s' if rival == 1 else ''} restaurants on this scorecard." if rival else ", none at restaurants on this scorecard.")
 
-
-def _calendar_punch(calendar, end):
-    month = end.month
-    upcoming = []
-    for band in calendar["bands"]:
-        active = [m for m in range(1, 13) if band["cells"][m - 1] != "#f3f4f4"]
-        if active:
-            ahead = min((m - month) % 12 for m in active)
-            upcoming.append((ahead, len(band["name"]), band["name"], active))
-    if not upcoming:
-        return ""
-    ahead, _, name, active = min(upcoming)
-    if ahead == 0:
-        return f"{name} is in season now; plan specials and posts around it."
-    start = min(active, key=lambda m: (m - month) % 12)
-    return f"Next season to plan for, {ahead} month{'s' if ahead != 1 else ''} out ({MONTHS[start - 1]}): {name}."
-
-
-# ---------------------------------------------------------------------------
-# Recommended moves: each built only from figures on this page, ranked by impact and ease
-# ---------------------------------------------------------------------------
 
 IMPACT = {"High": 3, "Medium": 2, "Low": 1}
 EASE = {"Easy": 2, "Medium": 1, "Harder": 0}
@@ -1197,8 +961,6 @@ def build(data, sort="rating"):
     signatures = _signatures(venues, me, data.get("region"))
     talk = _talk(me, rivals)
     moves = _moves(data.get("region"), venues, me)
-    calendar = _calendar(data.get("region"), venues, me, start, end)
-    rhythm = _rhythm(venues, me, end)
     heads, league = _league(venues, sort)
     region = data.get("region")
     capped = [v["short"] for v in venues if v["capped"]]
@@ -1209,16 +971,12 @@ def build(data, sort="rating"):
     return {
         "as_of": end, "city": data["city"], "subject": me["name"], "rival_count": len(rivals),
         "has_region": bool(region),
-        "headlines": _headlines(me, venues, board, rhythm),
-        "tiles": _tiles(venues, me),
         "league_heads": heads, "league": league,
         "board": board, "board_cover": board_cover,
         "board_punch": _board_conclusion(board) if board else "",
         "board_count": (f"Cheaper on {cheaper} of {len(board)} shared dishes"
                         + (f", pricier on {len(pricier)}" if pricier else "") + ".") if board else "",
-        "momentum": _momentum(venues), "momentum_punch": _momentum_punch(venues, me),
         "league_punch": _league_punch(venues, me),
-        "rhythm": rhythm,
         "talk": talk,
         "online_cols": ONLINE_COLS,
         "online_rows": [{"name": v["short"], "you": v["you"],
@@ -1226,12 +984,9 @@ def build(data, sort="rating"):
                         for v in sorted([v for v in venues if v["online"]], key=lambda v: (not v["you"], -sum(v["online"])))],
         "online_punch": ("Search your name: your own website isn't on page one." if me["online"] and not me["online"][0]
                          else "Search your name: your website shows on page one." if me["online"] else ""),
-        "scatter": _scatter(venues), "scatter_punch": _scatter_punch(venues, me),
-        "hours": _hours(venues, me),
         "signatures": signatures,
         "actions": _actions(me, venues, board, signatures, talk),
         "moves": moves, "moves_punch": _moves_punch(moves) if moves else "",
-        "calendar": calendar, "calendar_punch": _calendar_punch(calendar, end) if calendar else "",
         "social": _social(venues, me),
         "notes": {"capped": capped, "no_reviews": no_reviews, "no_menu": no_menu,
                   "review_limit": data["review_limit"], "window_days": data["window_days"],

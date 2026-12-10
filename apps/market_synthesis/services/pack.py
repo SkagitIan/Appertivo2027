@@ -71,7 +71,7 @@ def _overview(subject, competitors):
 
 def _menus(subject, competitors):
     """Food first, then drinks, per venue. Returns (text, row ids, venues with a menu, items by venue)."""
-    lines, ids, with_menu, items_by_venue = ["Menus. id | venue | section | item | price | ingredients | description (drink rows are marked [drink])"], {}, 0, {}
+    lines, ids, with_menu, items_by_venue = ["Menus. Rows under each venue header belong to that venue. Food: id | section | item | price (blank = none published) | ingredients not already in the description | description. Drinks: id | item | price"], {}, 0, {}
     for venue in [subject, *competitors]:
         items = menu_api.menu_items(venue, drinks=True)
         items_by_venue[venue.pk] = items
@@ -85,9 +85,13 @@ def _menus(subject, competitors):
         lines.append(f"{venue_label(venue)} {venue.name}: {len(food)} food items ({priced} with a published price), {len(drinks)} drink items")
         for i in [*food, *drinks]:
             row_id = f"I{i['id']}"
-            tag = "[drink] " if i["drink"] else ""
-            line = (f"{row_id} | {venue_label(venue)} | {tag}{_clean(i['section'], 40) or '-'} | {_clean(i['name'], 120)} | {i['price'] or 'no price'} | {', '.join(i['ingredients']) or '-'} | "
-                    f"{_clean(i['description'], 160 if i['drink'] else 240) or '-'}")
+            price = i["price"] or ""
+            if i["drink"]:
+                line = f"{row_id} | [drink] {_clean(i['name'], 80)} | {price}"
+            else:
+                said = f"{i['name']} {i['description'] or ''}".lower()
+                extra = [x for x in i["ingredients"] if x.lower() not in said]
+                line = f"{row_id} | {_clean(i['section'], 40)} | {_clean(i['name'], 120)} | {price} | {', '.join(extra)} | {_clean(i['description'], 240)}"
             ids[row_id] = {"venue": venue.pk, "numbers": row_numbers(line)}
             lines.append(line)
     return "\n".join(lines), ids, with_menu, items_by_venue
@@ -95,7 +99,7 @@ def _menus(subject, competitors):
 
 def _reviews(subject, competitors):
     """Returns (text, row ids, {venue pk: [{id, text, stars, reply}]})."""
-    lines, ids, data = ["Reviews with text (all stored, unexpired). id | venue | stars | date (weekday) | text | owner reply if any"], {}, {}
+    lines, ids, data = ["Reviews with text, listed under each venue header. id | stars | date weekday | text | owner reply if any"], {}, {}
     limit = settings.MARKET_SYNTHESIS["REVIEW_MAX_CHARS"]
     now = timezone.now()
     for venue in [subject, *competitors]:
@@ -106,9 +110,9 @@ def _reviews(subject, competitors):
         for review in rows:
             row_id = f"R{review.pk}"
             stars = f"{review.rating:g}" if review.rating is not None else "?"
-            when = f"{review.published_at.date().isoformat()} ({review.published_at.strftime('%a')})" if review.published_at else "?"
+            when = f"{review.published_at.date().isoformat()} {review.published_at.strftime('%a')}" if review.published_at else "?"
             reply = f" | OWNER REPLY: {_clean(review.owner_response, 300)}" if review.owner_response else ""
-            line = f"{row_id} | {venue_label(venue)} | {stars} | {when} | {_clean(review.text, limit)}{reply}"
+            line = f"{row_id} | {stars} | {when} | {_clean(review.text, limit)}{reply}"
             ids[row_id] = {"venue": venue.pk, "numbers": row_numbers(line)}
             lines.append(line)
             data[venue.pk].append({"id": row_id, "text": review.text, "stars": stars, "reply": bool(review.owner_response)})

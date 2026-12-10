@@ -120,7 +120,6 @@ class BuildTests(TestCase):
         self.assertEqual(mine["Kids' menu"]["mark"], "✓")  # from the Google listing
         self.assertTrue(mine["Wood-fired & smoked"]["gap"])  # both rivals have it, we don't
         self.assertIn("wood-fired", sig["punch"])
-        self.assertEqual(card["calendar"]["bands"][0]["name"], "Salmon barbecue")
 
     def test_board_uses_ai_tags_sourced_interests_and_review_mentions(self):
         region = {"city": "Mount Vernon", "summary": "", "trade_area": [], "findings": [
@@ -173,16 +172,6 @@ class ActionTests(TestCase):
         for x in actions:
             self.assertTrue(x["evidence"] and x["next"] and x["impact_why"])
 
-    def test_headlines_are_plain_english_verdicts(self):
-        me = venue_data("Us", you=True, reviews=[(5, d, "", True) for d in (2, 5, 9)], rating=4.2, search=["https://us.example/"])
-        me["website"] = "https://us.example/"
-        a = venue_data("A", reviews=[(4, d, "", False) for d in range(1, 4)])
-        card = scorecard.build(data([me, a]))
-        heads = {h["label"]: h for h in card["headlines"]}
-        self.assertEqual(heads["Review momentum"]["verdict"], "Improving")
-        self.assertIn("+0.80★", heads["Review momentum"]["support"])
-        self.assertTrue(all(t["verdict"] for t in card["tiles"]))
-
 
 class CompetitivePageTests(TestCase):
     def setUp(self):
@@ -213,9 +202,26 @@ class CompetitivePageTests(TestCase):
         self.assertContains(response, "Max Steak House vs. 1 local restaurants")
         self.assertContains(response, "Price board · 1 dishes you share with rivals")
         self.assertContains(response, "You rank 2nd of 2 on Google rating")
-        for heading in ("Your position", "What competitors are doing", "Where money is being left on the table",
-                        "What customers are saying"):
+        for heading in ("What stood out", "Leaderboard", "Price board", "Market moves", "Online presence",
+                        "What guests talk about", "Recommended actions"):
             self.assertContains(response, heading)
+        for gone in ("Your position", "highest-value moves", "The league table"):
+            self.assertNotContains(response, gone)
+        self.assertContains(response, "No standout findings yet")
+
+    def test_wow_cards_come_from_the_newest_complete_synthesis_run(self):
+        from django.utils import timezone
+
+        from apps.market_synthesis.models import SynthesisRun
+
+        SynthesisRun.objects.create(subject=Venue.objects.get(google_place_id="p-us"), status=SynthesisRun.Status.COMPLETE, finished_at=timezone.now(),
+                                    findings=[{"headline": "Rivals charge $145 for a tomahawk", "subtitle": "You list none.", "what_the_data_shows": "Two rivals list one.",
+                                               "next_step": "Try a weekend tomahawk special.", "confidence_level": "low", "evidence_ids": ["I1", "V2"], "surprise_score": 4}])
+        self.client.force_login(self.user)
+        response = self.client.get("/app/competitive-analysis/")
+        self.assertContains(response, "Rivals charge $145 for a tomahawk")
+        self.assertContains(response, "Try a weekend tomahawk special.")
+        self.assertNotContains(response, "No standout findings yet")
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68
         self.assertNotContains(response, "Add Competitive Analysis to your tools to get your report.")

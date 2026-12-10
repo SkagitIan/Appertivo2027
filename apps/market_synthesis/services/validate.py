@@ -81,10 +81,10 @@ def validate_findings(output, pack):
             reasons.append("no evidence id exists in the pack")
         elif len({i[0] for i in ids}) < 2:
             reasons.append(f"cites only one kind of row ({ids[0][0]}..); a finding needs at least two kinds (review, menu item, number, venue, ...)")
-        raw = {**raw, **{k: _plain(raw.get(k)) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test", "question_for_owner", "confidence_reason")}}
-        text = " ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters", "suggested_test"))
+        raw = {**raw, **{k: _plain(raw.get(k)) for k in ("title", "headline", "subtitle", "next_step", "what_the_data_shows", "why_it_matters", "suggested_test", "question_for_owner", "confidence_reason")}}
+        text = " ".join(str(raw.get(k, "")) for k in ("title", "headline", "subtitle", "next_step", "what_the_data_shows", "why_it_matters", "suggested_test"))
         # A suggested test may say "track item sales"; only the claims about what the data shows must avoid money outcomes.
-        if UNSUPPORTED_WORDS.search(" ".join(str(raw.get(k, "")) for k in ("title", "what_the_data_shows", "why_it_matters"))):
+        if UNSUPPORTED_WORDS.search(" ".join(str(raw.get(k, "")) for k in ("title", "headline", "subtitle", "what_the_data_shows", "why_it_matters"))):
             reasons.append("claims sales, revenue, profit or a guarantee")
         cited_numbers = set().union(*(index[i]["numbers"] for i in ids)) if ids else set()
         cited_venues = {index[i]["venue"] for i in ids if index[i]["venue"] is not None}

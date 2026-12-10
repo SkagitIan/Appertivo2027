@@ -1,0 +1,15 @@
+<button type="button" class="sc-flip" aria-pressed="false" aria-label="{{ w.headline }}: show details">
+  <span class="sc-flip-in">
+    <span class="sc-face sc-front">
+      <span class="sc-move-title">{{ w.headline }}</span>
+      <span class="sc-move-why">{{ w.subtitle }}</span>
+      <span class="sc-move-foot"><span class="sc-flip-hint">Details ↻</span></span>
+    </span>
+    <span class="sc-face sc-back">
+      <span class="sc-move-row"><em>What we found</em>{{ w.details }}</span>
+      {% if w.why %}<span class="sc-move-row"><em>Why it matters</em>{{ w.why }}</span>{% endif %}
+      {% if w.next_step %}<span class="sc-move-row"><em>Try this</em>{{ w.next_step }}</span>{% endif %}
+      <span class="sc-flip-hint">{{ w.sources }} data rows · {{ w.confidence }} confidence · Back ↻</span>
+    </span>
+  </span>
+</button>

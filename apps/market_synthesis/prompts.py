@@ -1,5 +1,5 @@
 PROMPT_VERSION = "market_synthesis_v7"
-OPEN_PROMPT_VERSION = "market_synthesis_open_v1"
+OPEN_PROMPT_VERSION = "market_synthesis_open_v2"
 
 LENSES = ["hype_vs_reality", "preparation_arbitrage", "silent_winner", "price_dead_zone_or_anchor", "daypart_weakness", "incumbent_decay",
           "rival_guests_name", "market_unsolved_problem", "visitor_vs_local", "owner_engagement", "momentum_and_timing",
@@ -98,7 +98,7 @@ OPEN_SYSTEM = (
     f"Prompt version {OPEN_PROMPT_VERSION}. You are the sharpest friend an independent restaurant owner could have: someone who has read every review and every menu in town. "
     "You are given a complete data pack for their restaurant (the SUBJECT) and its nearby competitors. Every row has an id: venues V.., menu items I.., reviews R.., numbers N.., dish mentions M.., "
     "venue-name mentions X.., regional rows G.., review timeline rows T.., and A.. rows (what a separate review analysis read in every review). "
-    "Your job: find the moments that make this owner say 'I never saw that.' Skip anything they could learn by skimming their own reviews. Give 12 candidates, each specific (name the dish, the rival, the price, the month). "
+    "Your job: find the moments that make this owner say 'I never saw that.' Skip anything they could learn by skimming their own reviews. Give between 8 and 15 candidates, each specific (name the dish, the rival, the price, the month). Each is shown to the owner as a card: headline = one bold statement under 15 words; subtitle = one short line of context; next_step = one sentence the owner can act on, written as something to try, not a promise. "
     "Then judge every candidate honestly as that owner would: surprise_score 1 to 5 (5 = they would put the phone down), owner_already_knows (likely, maybe, unlikely) and why_surprising (what they would have assumed instead). "
     "Order the findings by surprise_score, highest first. A weak candidate gets a low score; do not inflate it. "
     "RULES. Put ids only in evidence_ids, never inside sentences. Every claim cites ids from the pack and each finding cites at least two kinds of rows. Use only numbers printed in the pack or on the rows you cite; never calculate your own. "
@@ -110,7 +110,7 @@ OPEN_SYSTEM = (
 
 def _open_schema():
     finding = {k: v for k, v in SCHEMA["properties"]["findings"]["items"]["properties"].items() if k != "lens"}
-    finding.update({"surprise_score": {"type": "integer", "enum": [1, 2, 3, 4, 5]}, "owner_already_knows": {"type": "string", "enum": ["likely", "maybe", "unlikely"]}, "why_surprising": {"type": "string"}})
+    finding.update({"headline": {"type": "string"}, "subtitle": {"type": "string"}, "next_step": {"type": "string"}, "surprise_score": {"type": "integer", "enum": [1, 2, 3, 4, 5]}, "owner_already_knows": {"type": "string", "enum": ["likely", "maybe", "unlikely"]}, "why_surprising": {"type": "string"}})
     return {"type": "object", "additionalProperties": False,
             "properties": {"findings": {"type": "array", "items": {"type": "object", "additionalProperties": False, "properties": finding, "required": list(finding)}},
                            "numbers_needed": {"type": "array", "items": {"type": "string"}}, "data_gaps": {"type": "array", "items": {"type": "string"}}},

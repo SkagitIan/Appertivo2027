@@ -15,6 +15,7 @@ from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorC
 from apps.market_data.services.competitors import review_candidates
 from apps.market_data.services.runner import active_run, confirm_competitors, owner_runs_left, start_run
 from apps.market_data.services.venues import subject_place_id
+from apps.market_synthesis.api import wow_moments
 
 from .access import owner_app
 from .onboarding import PLACE_ID_PATTERN
@@ -91,7 +92,7 @@ def page(request):
         AcquisitionRun.objects.filter(pk=card["run"].pk).update(owner_viewed_at=timezone.now())
     purchased = has_purchased(restaurant)
     return render(request, "workspace/competitive.html", _context(
-        request, "competitive", card=card, jobs=[] if card else list(recent_research_jobs(request.user, 10)),
+        request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], jobs=[] if card else list(recent_research_jobs(request.user, 10)),
         purchased=purchased, runs_left=owner_runs_left(restaurant.organization) if restaurant else 0))
 
 
