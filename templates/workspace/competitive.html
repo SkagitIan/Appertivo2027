@@ -60,7 +60,7 @@
   <section class="sc-sec">
     <div class="sc-sec-head"><h2>What stood out</h2><span class="sc-hint">Tap a card for the details and a next step.</span></div>
     {% if wow %}
-    <div class="sc-moves">{% for w in wow %}{% include "workspace/scorecard/wow.html" %}{% endfor %}</div>
+    <div class="sc-wows">{% for w in wow %}{% include "workspace/scorecard/wow.html" %}{% endfor %}</div>
     <p class="sc-fine">Written by AI from the collected menus, prices and reviews, then checked in code against that data. Treat each next step as something to try.</p>
     {% else %}
     <p class="sc-fine">No standout findings yet. They appear here once a deeper analysis of your market has been run.</p>

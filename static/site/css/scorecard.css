@@ -208,3 +208,31 @@
   .sc-grid5{grid-template-columns:repeat(5,1fr)}
   .sc-grid4{grid-template-columns:repeat(4,1fr)}
 }
+
+/* Wow cards: tight, alternating colors, a stat and an evidence bar on every front */
+.sc-wows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.sc-wow{all:unset;box-sizing:border-box;display:block;cursor:pointer;perspective:1000px;text-align:left}
+.sc-wow:focus-visible .sc-wow-face{outline:2px solid #ff5b35;outline-offset:2px}
+.sc-wow-in{display:grid;transition:transform .45s ease;transform-style:preserve-3d}
+.sc-wow[aria-pressed=true] .sc-wow-in{transform:rotateY(180deg)}
+.sc-wow-face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:190px;box-sizing:border-box;border:1px solid transparent}
+.sc-wow-title{font-size:18px;font-weight:700;line-height:1.25;letter-spacing:-.2px}
+.sc-wow-sub{font-size:13px;line-height:1.4;opacity:.8}
+.sc-wow-viz{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.sc-wow-stat{display:flex;align-items:baseline;gap:8px}
+.sc-wow-stat b{font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1}
+.sc-wow-stat small{font-size:11px;opacity:.75;line-height:1.2}
+.sc-wow-mix{display:flex;gap:3px;height:6px}
+.sc-wow-mix i{flex:var(--w) 0 0;min-width:6px;border-radius:3px;background:currentColor;opacity:.85;transform-origin:left;animation:sc-grow .7s ease both;animation-delay:calc(var(--d) * .12s)}
+.sc-wow-mix i:nth-child(2){opacity:.55}.sc-wow-mix i:nth-child(3){opacity:.35}.sc-wow-mix i:nth-child(n+4){opacity:.2}
+@keyframes sc-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tone-dark .sc-wow-front{background:#111416;color:#fff}
+.tone-orange .sc-wow-front{background:#ff5b35;color:#fff}
+.tone-light .sc-wow-front{background:#fff;color:#111416;border-color:#e4e7e7}
+.tone-green .sc-wow-front{background:#e3f1df;color:#1f4d19}
+.sc-wow-back{transform:rotateY(180deg);background:#fbfbfb;color:#25292b;border-color:#e4e7e7;gap:10px;justify-content:center}
+.sc-wow-text{font-size:14px;line-height:1.45}
+.sc-wow-text em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#8a9296;text-transform:uppercase;letter-spacing:.5px}
+.sc-wow-foot{font-size:11px;color:#8a9296;margin-top:auto}
+@media(prefers-reduced-motion:reduce){.sc-wow-in{transition:none}.sc-wow-mix i{animation:none}}
+@media print{.sc-wow-in{transform:none!important}.sc-wow-face{backface-visibility:visible}.sc-wow-back{display:none}}

@@ -74,9 +74,34 @@ class CompetitorSetAdmin(admin.ModelAdmin):
 
 @admin.register(Venue)
 class VenueAdmin(admin.ModelAdmin):
-    list_display = ("name", "city", "business_status", "website", "places_fetched_at", "reviews_fetched_at")
+    list_display = ("name", "city", "business_status", "website", "places_fetched_at", "reviews_fetched_at", "reviews_with_text")
     search_fields = ("name", "google_place_id", "city")
     exclude = ("places_raw",)
+
+    @admin.display(description="Reviews with text")
+    def reviews_with_text(self, obj):
+        return obj.reviews.exclude(text="").count()
+
+
+@admin.register(VenueReview)
+class VenueReviewAdmin(admin.ModelAdmin):
+    """Read-only view of stored reviews: filter by venue to check a backfill (Venue reviews → filter → newest first)."""
+    list_display = ("venue", "rating", "published_at", "provider", "short_text", "retrieved_at")
+    list_filter = ("provider", "venue")
+    search_fields = ("venue__name", "text")
+    date_hierarchy = "published_at"
+    ordering = ("-retrieved_at",)
+    exclude = ("raw",)
+
+    @admin.display(description="Text")
+    def short_text(self, obj):
+        return obj.text[:90]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CrawlSnapshot)
@@ -107,7 +132,6 @@ class ExtractedMenuAdmin(admin.ModelAdmin):
 
 
 admin.site.register(MenuAsset, list_display=("venue", "status", "content_type", "byte_size", "source_url"), list_filter=("status",))
-admin.site.register(VenueReview, list_display=("venue", "provider", "rating", "published_at"), list_filter=("provider",), search_fields=("venue__name",))
 admin.site.register(PlatformListing, list_display=("venue", "platform", "status", "rating", "review_count", "ranking_text", "fetched_at"), list_filter=("platform", "status"), search_fields=("venue__name",))
 admin.site.register(SocialProfile, list_display=("venue", "platform", "handle", "source", "found_at"), list_filter=("platform", "source"), search_fields=("venue__name", "handle"))
 

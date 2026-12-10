@@ -216,11 +216,13 @@ class CompetitivePageTests(TestCase):
 
         SynthesisRun.objects.create(subject=Venue.objects.get(google_place_id="p-us"), status=SynthesisRun.Status.COMPLETE, finished_at=timezone.now(),
                                     findings=[{"headline": "Rivals charge $145 for a tomahawk", "subtitle": "You list none.", "what_the_data_shows": "Two rivals list one.",
-                                               "next_step": "Try a weekend tomahawk special.", "confidence_level": "low", "evidence_ids": ["I1", "V2"], "surprise_score": 4}])
+                                               "next_step": "Try a weekend tomahawk special.", "confidence_level": "low", "evidence_ids": ["I1", "V2", "R3"], "numbers_used": [{"label": "rival price", "value": "$145"}], "surprise_score": 4}])
         self.client.force_login(self.user)
         response = self.client.get("/app/competitive-analysis/")
         self.assertContains(response, "Rivals charge $145 for a tomahawk")
         self.assertContains(response, "Try a weekend tomahawk special.")
+        self.assertContains(response, "<b>$145</b>")  # the stat on the front
+        self.assertNotContains(response, "Why it matters")
         self.assertNotContains(response, "No standout findings yet")
         self.assertContains(response, "Cask Grill opened downtown")
         self.assertContains(response, "−26%")  # 50 against 68

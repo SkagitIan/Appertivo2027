@@ -1,15 +1,17 @@
-<button type="button" class="sc-flip" aria-pressed="false" aria-label="{{ w.headline }}: show details">
-  <span class="sc-flip-in">
-    <span class="sc-face sc-front">
-      <span class="sc-move-title">{{ w.headline }}</span>
-      <span class="sc-move-why">{{ w.subtitle }}</span>
-      <span class="sc-move-foot"><span class="sc-flip-hint">Details ↻</span></span>
+<button type="button" class="sc-wow tone-{{ w.tone }}" aria-pressed="false" aria-label="{{ w.headline }}: show details">
+  <span class="sc-wow-in">
+    <span class="sc-wow-face sc-wow-front">
+      <span class="sc-wow-title">{{ w.headline }}</span>
+      <span class="sc-wow-sub">{{ w.subtitle }}</span>
+      <span class="sc-wow-viz">
+        {% if w.stat %}<span class="sc-wow-stat"><b>{{ w.stat.value }}</b><small>{{ w.stat.label }}</small></span>{% else %}<span class="sc-wow-stat"><b>{{ w.sources }}</b><small>data rows checked</small></span>{% endif %}
+        <span class="sc-wow-mix" title="{% for m in w.mix %}{{ m.count }} {{ m.label }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for m in w.mix %}<i style="--w:{{ m.pct }}%;--d:{{ forloop.counter0 }}"></i>{% endfor %}</span>
+      </span>
     </span>
-    <span class="sc-face sc-back">
-      <span class="sc-move-row"><em>What we found</em>{{ w.details }}</span>
-      {% if w.why %}<span class="sc-move-row"><em>Why it matters</em>{{ w.why }}</span>{% endif %}
-      {% if w.next_step %}<span class="sc-move-row"><em>Try this</em>{{ w.next_step }}</span>{% endif %}
-      <span class="sc-flip-hint">{{ w.sources }} data rows · {{ w.confidence }} confidence · Back ↻</span>
+    <span class="sc-wow-face sc-wow-back">
+      <span class="sc-wow-text">{{ w.details }}</span>
+      {% if w.next_step %}<span class="sc-wow-text"><em>Try this</em>{{ w.next_step }}</span>{% endif %}
+      <span class="sc-wow-foot">{{ w.sources }} data rows · {{ w.confidence }} confidence</span>
     </span>
   </span>
 </button>

@@ -49,3 +49,18 @@ class BackfillTests(TestCase):
             call_command("backfill_reviews", venue="place1", dry_run=True, stdout=out)
         submit.assert_not_called()
         self.assertIn("Dry run", out.getvalue())
+
+
+class ReviewAdminTests(TestCase):
+    def test_staff_can_see_stored_reviews_and_counts_per_venue(self):
+        from django.contrib.auth import get_user_model
+
+        from apps.market_data.models import Venue, VenueReview
+
+        venue = Venue.objects.create(google_place_id="p-admin", name="Max Dale's")
+        VenueReview.objects.create(venue=venue, external_id="a", rating=4, text="Great steak")
+        VenueReview.objects.create(venue=venue, external_id="b", rating=5, text="")
+        staff = get_user_model().objects.create_superuser(username="boss", password="pw-12345-xyz")
+        self.client.force_login(staff)
+        self.assertContains(self.client.get("/admin/market_data/venuereview/"), "Great steak")
+        self.assertContains(self.client.get("/admin/market_data/venue/"), "Reviews with text")

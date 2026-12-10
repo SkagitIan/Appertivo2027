@@ -430,3 +430,15 @@ class OpenPromptTests(World):
             gw.return_value.generate.return_value = {"structured_output": out, "usage": {}}
             runner._gateway_call("pack", run)
         self.assertEqual(gw.return_value.generate.call_args.kwargs["response_schema"], OPEN_SCHEMA)
+
+
+class CardHelperTests(TestCase):
+    def test_shorten_cuts_at_a_sentence_and_mix_counts_row_kinds(self):
+        from apps.market_synthesis.api import evidence_mix, headline_stat, shorten
+
+        text = "First sentence is here. " + "Second sentence runs on and on " * 20
+        self.assertEqual(shorten(text, 50), "First sentence is here.")
+        self.assertTrue(shorten("word " * 100, 40).endswith("…"))
+        self.assertEqual([(m["label"], m["count"]) for m in evidence_mix(["R1", "R2", "I3"])], [("reviews", 2), ("menu items", 1)])
+        self.assertEqual(headline_stat([{"label": "x", "value": "no digits"}, {"label": "p", "value": "$36.50"}])["value"], "$36.50")
+        self.assertIsNone(headline_stat([]))
