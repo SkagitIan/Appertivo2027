@@ -81,3 +81,9 @@
 .tool-tile-status.is-new::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: tile-pulse 1.6s ease-in-out infinite; }
 @keyframes tile-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .tool-tile-status.is-new::before { animation: none; } }
+
+/* Overview: left-aligned, with cards that say what they still need */
+.app-main-v2 > .dashboard-heading, .app-main-v2 > .tools-section { max-width: none; margin-left: 0; margin-right: 0; }
+.app-main-v2 > .dashboard-heading { margin-bottom: 24px; }
+.tool-tile-status.is-needs { color: #8a5a00; background: #fff4d6; }
+.tool-tile.needs-info { border-color: #f0d9a0; }

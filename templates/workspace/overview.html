@@ -7,49 +7,22 @@
     <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
   </div></div>
 
-  {% if foundation.state == "ready" %}<p class="foundation-banner"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Foundation data is ready for {{ restaurant_name }}.</p>{% endif %}
-
-  <section class="signal-v2">
-    {% if latest_job %}
-    <div>
-      <p class="eyebrow">Your latest analysis</p>
-      <h2>{{ latest_job.subject.name }}: {{ latest_job.get_status_display|lower }}.</h2>
-      <p>Started {{ latest_job.created_at|date:"M j, Y" }}. Open Competitive Analysis to see your analyses.</p>
-    </div>
-    <a class="signal-action" href="{% url 'app-competitive' %}">Open analysis <span>→</span></a>
-    {% else %}
-    <div>
-      <p class="eyebrow">A good place to start</p>
-      <h2>Tell Appertivo about {{ restaurant_name }}.</h2>
-      <p>Add your address and cuisine so every tool starts from the right place.</p>
-    </div>
-    <a class="signal-action" href="{% url 'app-restaurant' %}">Complete your profile <span>→</span></a>
-    {% endif %}
-  </section>
-
   <section class="tools-section" aria-labelledby="tools-heading">
     <p class="eyebrow">Your Appertivo tools</p>
     <h2 id="tools-heading">Start where it helps most.</h2>
     <p class="tools-sub">Pick a tool and take the first step. <a href="{% url 'onboarding' %}?step=tools">Manage your tools</a></p>
     <div class="tool-tiles">
       {% for tool in tools %}
-      <article class="tool-tile{% if tool.badge.new %} is-new{% endif %}">
+      <article class="tool-tile{% if tool.badge.new %} is-new{% endif %}{% if tool.needs %} needs-info{% endif %}">
         <div class="tool-tile-top">
           <span class="material-symbols-rounded tool-tile-icon" aria-hidden="true">{{ tool.icon }}</span>
-          {% if tool.badge %}<span class="tool-tile-status is-live{% if tool.badge.new %} is-new{% endif %}">{{ tool.badge.label }}</span>{% else %}<span class="tool-tile-status{% if tool.available %} is-live{% endif %}">{% if tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>{% endif %}
+          {% if tool.badge %}<span class="tool-tile-status is-live{% if tool.badge.new %} is-new{% endif %}">{{ tool.badge.label }}</span>{% else %}<span class="tool-tile-status{% if tool.available %} is-live{% endif %}{% if tool.needs %} is-needs{% endif %}">{% if tool.needs %}Needs your {{ tool.needs }}{% elif tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>{% endif %}
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
         <a class="tool-tile-cta" href="{{ tool.url }}">{{ tool.cta }} <span aria-hidden="true">→</span></a>
       </article>
       {% endfor %}
-    </div>
-  </section>
-
-  <section class="activity-strip-v2">
-    <p class="eyebrow">Recent activity</p>
-    <div>
-      {% for item in activity %}<span>✓ <a href="{% url item.url_name %}">{{ item.text }}</a> · {{ item.when|date:"M j" }}</span>{% empty %}<span>Nothing yet. Activity from your tools will show up here.</span>{% endfor %}
     </div>
   </section>
 </main>

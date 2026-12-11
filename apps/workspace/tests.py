@@ -41,8 +41,8 @@ class OverviewTests(TestCase):
         response = self.client.get("/app/")
         self.assertContains(response, "Ana")
         self.assertContains(response, "Casa Uno")
-        self.assertContains(response, "Tell Appertivo about Casa Uno.")
-        self.assertContains(response, "Nothing yet. Activity from your tools will show up here.")
+        self.assertNotContains(response, "Foundation data is ready")
+        self.assertNotContains(response, "Recent activity")
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertContains(response, tool)
 
@@ -54,11 +54,11 @@ class OverviewTests(TestCase):
     def test_overview_marks_unbuilt_tools_as_coming_soon(self):
         response = self.client.get("/app/")
         self.assertContains(response, "Coming soon", count=2)
-        self.assertContains(response, "Sample report", count=1)  # status pill on the one tool with something to open
 
     def test_every_tool_has_a_first_step_button_on_the_overview(self):
         response = self.client.get("/app/")
-        for cta in ["See a sample report", "Upload an invoice", "Upload your menu", "Draft a special", "Create a tracking link", "Analyze your menu"]:
+        # With no menu or profile yet, the built tools ask for what they need instead.
+        for cta in ["Complete your profile", "Upload an invoice", "Upload your menu", "Add your menu", "Create a tracking link"]:
             self.assertContains(response, cta)
         self.assertContains(response, 'class="tool-tile-cta"', count=6)
 
@@ -68,17 +68,22 @@ class OverviewTests(TestCase):
         self.assertNotIn("free-tool", html)
         self.assertNotIn("FREE UTILITY", html)
         self.assertNotIn("CORE TOOL", html)
-        self.assertEqual(html.count('class="tool-tile"'), 6)
+        self.assertEqual(html.count('<article class="tool-tile'), 6)
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
         self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
 
-    def test_overview_lists_recent_activity_from_the_tools(self):
-        SpecialRequest.objects.create(restaurant=self.restaurant, ingredients="halibut", input_hash="h", ideas=[{"name": "Dish"}])
+    def test_cards_say_what_data_is_missing(self):
         response = self.client.get("/app/")
-        self.assertContains(response, "Drafted 1 special ideas")
-        self.assertNotContains(response, "Nothing yet.")
+        self.assertContains(response, "Needs your menu", count=2)  # Specials and Delivery
+        self.assertContains(response, "Needs your profile", count=1)
+        self.assertContains(response, 'href="/app/delivery/">Add your menu')
+
+    def test_overview_is_a_plain_left_aligned_page_without_banners(self):
+        response = self.client.get("/app/")
+        for gone in ["foundation-banner", "signal-v2", "activity-strip-v2"]:
+            self.assertNotContains(response, gone)
 
     def test_users_never_see_another_organizations_data(self):
         other_user, other_restaurant = make_owner("b@example.com", "Other Diner")

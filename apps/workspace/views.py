@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
+from .menu_source import restaurant_menu
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
 from .scorecard import report_badge
@@ -42,10 +43,31 @@ def overview(request):
     for tool in tools:
         if tool["key"] == "competitive" and badge:
             tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
+    _flag_missing_data(tools, restaurant, badge)
     return render(request, "workspace/overview.html", _context(
         request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
         greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant),
     ))
+
+
+def _flag_missing_data(tools, restaurant, badge):
+    """Tell the owner on the tool card itself what a tool still needs from them. Database reads only."""
+    if restaurant is None:
+        return
+    no_menu = not restaurant_menu(restaurant)["items"]
+    no_profile = not (restaurant.address and restaurant.cuisine)
+    for tool in tools:
+        if not tool["available"]:
+            continue
+        if tool["key"] in ("specials", "delivery") and no_menu:
+            tool.update(needs="menu", description="Add your menu so this starts from your real dishes and prices.",
+                        cta="Add your menu", url=reverse("app-delivery"))
+        elif tool["key"] == "competitive" and not badge and no_profile:
+            tool.update(needs="profile", description="Add your address and cuisine so we compare you with the right restaurants.",
+                        cta="Complete your profile", url=reverse("app-restaurant"))
+        elif tool["key"] == "competitive" and not badge and no_menu:
+            tool.update(needs="menu", description="Add your menu so the report can compare your dishes and prices.",
+                        cta="Add your menu", url=reverse("app-delivery"))
 
 
 @owner_app
