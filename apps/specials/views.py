@@ -13,7 +13,7 @@ from apps.workspace.navigation import nav_context
 from apps.workspace.services import primary_restaurant
 
 from .models import SavedSpecial, SpecialRequest
-from .services import SpecialsRefused, _limit, create_request, requests_today, start
+from .services import SpecialsRefused, _limit, create_request, requests_this_week, start
 
 ACTIVE = (SpecialRequest.Status.PENDING, SpecialRequest.Status.RUNNING)
 
@@ -38,9 +38,9 @@ def page(request):
     menu = restaurant_menu(restaurant)
     return render(request, "workspace/specials/specials.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "latest": latest, "working": working,
-        "current": current, "best": current.ideas[0] if current else None, "others": current.ideas[1:] if current else [], "history": history,
+        "current": current, "best": current.ideas[0] if current else None, "history": history,
         "saved_names": saved_names, "saved_count": len(saved_names), "menu_source": menu["source"], "menu_count": len(menu["items"]),
-        "drafts_left": max(0, _limit("MAX_PER_DAY", 10) - requests_today(restaurant.organization)),
+        "drafts_left": max(0, _limit("MAX_PER_WEEK", 20) - requests_this_week(restaurant.organization)),
         "prefill": request.session.pop("specials_prefill", "") or (latest.ingredients if latest and latest.status == "failed" else ""), **nav_context("specials"),
     })
 

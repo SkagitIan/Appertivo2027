@@ -9,7 +9,7 @@
     <div>
       <p class="eyebrow">Generate Specials · Free</p>
       <h1>Your best special for tonight.</h1>
-      <p>Tell us what needs to move. We weigh your menu, your area, what is trending nationally and what you have liked before, then recommend one special and show what else we considered.</p>
+      <p>Tell us what needs to move. We weigh your menu, your area, what is trending nationally and what you have liked before, then recommend one special. Ask again for a different one.</p>
     </div>
     <a class="button button-secondary" href="{% url 'app-specials-saved' %}"><span class="material-symbols-rounded">bookmark</span> Saved specials{% if saved_count %} ({{ saved_count }}){% endif %}</a>
   </div>
@@ -32,7 +32,7 @@
         <input type="text" name="notes" maxlength="300" placeholder="Happy hour crowd, no fryer tonight, need to use it by Friday"></label>
       <div class="ft-row">
         <button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Find my best special</button>
-        <span class="ft-hint">{{ drafts_left }} search{{ drafts_left|pluralize:"es" }} left today.</span>
+        <span class="ft-hint">{{ drafts_left }} search{{ drafts_left|pluralize:"es" }} left this week. Each one gives you a new special, never a repeat.</span>
       </div>
     </form>
     <p class="ft-note"><span class="material-symbols-rounded">menu_book</span>
@@ -64,25 +64,6 @@
     <p class="ft-note"><span class="material-symbols-rounded">info</span> These are AI suggestions. Margin is a judgment from the ingredients and price, not your measured food cost. Cost out the plate and taste it before it goes on the board.</p>
   </section>
 
-  {% if others %}
-  <section class="ft-card">
-    <h2>Also considered</h2>
-    {% if current.judge.runner_up_note %}<p>{{ current.judge.runner_up_note }}</p>{% endif %}
-    <div class="ft-grid">
-      {% for idea in others %}
-      <article class="ft-idea">
-        <h3>{{ idea.name }}{% thumbs "specials" "special idea" idea.name current.pk %}</h3>
-        <p class="desc">{{ idea.description }}</p>
-        {% if idea.price %}<div class="price">${{ idea.price }}</div>{% endif %}
-        {% if idea.uses %}<div>{% for use in idea.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}</div>{% endif %}
-        <div class="why">{{ idea.why }}{% if idea.total %} · score {{ idea.total }}/100{% endif %}</div>
-        {% if idea.name in saved_names %}<span class="ft-chip green">Saved</span>
-        {% else %}<form method="post" action="{% url 'app-specials-save' current.pk forloop.counter %}">{% csrf_token %}<button class="button button-secondary" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save</button></form>{% endif %}
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
   {% endif %}
 
   {% if history and not working %}

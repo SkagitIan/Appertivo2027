@@ -76,12 +76,27 @@ class SpecialsServiceTests(TestCase):
         self.assertEqual(record.ideas[0]["name"], "Halibut cheeks & leek cream")
         self.assertIn("Judge pass failed", record.error)
 
-    def test_identical_ask_is_not_resent(self):
+    def test_asking_again_never_repeats_a_shown_or_saved_special(self):
+        first, _ = generate_specials(self.restaurant, "halibut cheeks", gateway=fake_gateway())
+        shown = first.ideas[0]["name"]  # recommended but not saved
         gateway = fake_gateway()
-        generate_specials(self.restaurant, "halibut cheeks", gateway=gateway)
-        _, reused = generate_specials(self.restaurant, "Halibut  cheeks", gateway=gateway)
-        self.assertTrue(reused)
-        self.assertEqual(gateway.generate.call_count, 2)
+        second, reused = generate_specials(self.restaurant, "halibut cheeks", gateway=gateway)
+        self.assertFalse(reused)
+        self.assertIn(shown, gateway.generate.call_args_list[0].args[0])  # sent to the model as already suggested
+        self.assertNotIn(shown, [i["name"] for i in second.ideas])
+        SavedSpecial.objects.create(restaurant=self.restaurant, name=second.ideas[0]["name"])
+        third, _ = generate_specials(self.restaurant, "halibut cheeks", gateway=fake_gateway())
+        names = [i["name"] for i in third.ideas]
+        self.assertNotIn(shown, names)
+        self.assertNotIn(second.ideas[0]["name"], names)
+
+    def test_all_repeats_fails_without_showing_a_duplicate(self):
+        generate_specials(self.restaurant, "halibut cheeks", gateway=fake_gateway())
+        only = {"candidates": [CANDIDATES["candidates"][1]]}
+        names = {i["name"] for r in SpecialRequest.objects.all() for i in r.ideas[:1]}
+        only["candidates"][0] = dict(only["candidates"][0], name=sorted(names)[0])
+        record, _ = generate_specials(self.restaurant, "halibut cheeks", gateway=fake_gateway(only))
+        self.assertEqual(record.status, "failed")
 
     def test_thumbs_and_saved_specials_reach_the_prompt(self):
         from apps.workspace.models import Feedback
@@ -109,8 +124,8 @@ class SpecialsServiceTests(TestCase):
         self.assertIn("Hot honey", gateway.generate.call_args_list[0].args[0])
         self.assertEqual(record.trend_period, "2026-12")
 
-    @override_settings(SPECIALS={"MAX_PER_DAY": 1, "MAX_OUTPUT_TOKENS": 500, "DISPATCH": "inline"})
-    def test_daily_cap_blocks_before_calling(self):
+    @override_settings(SPECIALS={"MAX_PER_WEEK": 1, "MAX_OUTPUT_TOKENS": 500, "DISPATCH": "inline"})
+    def test_weekly_cap_blocks_before_calling(self):
         gateway = fake_gateway()
         generate_specials(self.restaurant, "halibut cheeks", gateway=gateway)
         with self.assertRaises(SpecialsRefused):
@@ -144,7 +159,7 @@ class SpecialsViewTests(TestCase):
         self.user, self.restaurant = make_owner("v@example.com", "Casa Uno")
 
     def _run(self, text="halibut cheeks, leeks"):
-        with override_settings(SPECIALS={"MAX_PER_DAY": 10, "DISPATCH": "inline"}), patch("apps.specials.services.AIGateway", return_value=fake_gateway()):
+        with override_settings(SPECIALS={"MAX_PER_WEEK": 20, "DISPATCH": "inline"}), patch("apps.specials.services.AIGateway", return_value=fake_gateway()):
             return self.client.post("/app/specials/generate/", {"ingredients": text})
 
     def test_requires_login(self):
@@ -162,6 +177,7 @@ class SpecialsViewTests(TestCase):
         self.assertContains(page, "Recommended special")
         self.assertContains(page, "Soft tomato bisque")
         self.assertContains(page, "Taste the tomatoes first.")
+        self.assertNotContains(page, "Also considered")
 
     def test_pending_request_shows_working_state_and_blocks_a_second(self):
         self.client.force_login(self.user)

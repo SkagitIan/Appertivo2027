@@ -44,8 +44,8 @@ def clean_ingredients(text):
     return re.sub(r"\s+", " ", (text or "").replace("\x00", "")).strip()
 
 
-def requests_today(organization):
-    since = timezone.now() - timedelta(days=1)
+def requests_this_week(organization):
+    since = timezone.now() - timedelta(days=7)
     return SpecialRequest.objects.filter(restaurant__organization=organization, created_at__gte=since).exclude(ai_calls=0).count()
 
 
@@ -53,17 +53,39 @@ def _norm(name):
     return re.sub(r"[^a-z0-9 ]", "", (name or "").lower()).strip()
 
 
+MAX_SAVED_IN_PROMPT = 25
+MAX_SHOWN_IN_PROMPT = 40
+
+
+def _saved_names(restaurant):
+    return list(restaurant.saved_specials.values_list("name", flat=True)[:MAX_SAVED_IN_PROMPT])
+
+
+def _shown_names(restaurant):
+    """Specials we already recommended to this restaurant and the owner did not save (newest first)."""
+    saved = {_norm(n) for n in restaurant.saved_specials.values_list("name", flat=True)}
+    out = []
+    for req in restaurant.special_requests.filter(status="complete").order_by("-created_at")[:MAX_SHOWN_IN_PROMPT]:
+        if req.ideas and _norm(req.ideas[0]["name"]) not in saved and req.ideas[0]["name"] not in out:
+            out.append(req.ideas[0]["name"])
+    return out
+
+
+def previous_names(restaurant):
+    """Every special name already suggested or saved: a new answer must not repeat any of them."""
+    return {_norm(n) for n in _saved_names(restaurant) + _shown_names(restaurant)}
+
+
 def _liked_lines(restaurant):
-    saved = list(restaurant.saved_specials.all()[:8])
-    return [f'Owner SAVED this special earlier (they like this direction): "{s.name}"' + (f" [{', '.join(s.tags)}]" if s.tags else "") for s in saved]
-
-
-def _recent_line(restaurant):
-    recent = []
-    for req in restaurant.special_requests.filter(status="complete").order_by("-created_at")[:6]:
-        if req.ideas:
-            recent.append(req.ideas[0]["name"])
-    return "Recent specials we already suggested (do not repeat): " + "; ".join(f'"{n}"' for n in recent) if recent else ""
+    saved = list(restaurant.saved_specials.all()[:MAX_SAVED_IN_PROMPT])
+    lines = []
+    if saved:
+        lines.append("SAVED by the owner (they like this direction; do not suggest these again): " + "; ".join(
+            f'"{s.name}"' + (f" [{', '.join(s.tags)}]" if s.tags else "") for s in saved))
+    shown = _shown_names(restaurant)
+    if shown:
+        lines.append("ALREADY SUGGESTED earlier and NOT saved (the owner passed; do not suggest these or close variants): " + "; ".join(f'"{n}"' for n in shown))
+    return lines
 
 
 def _trend_lines(profile):
@@ -98,11 +120,7 @@ def context_for(restaurant, ingredients, notes=""):
     feedback = feedback_text(restaurant.organization)
     if feedback:
         parts.append(feedback)
-    key_text = "\n\n".join(parts)  # what identity of an ask is judged on: the recent-suggestions line must not make a repeat look new
-    recent = _recent_line(restaurant)
-    if recent:
-        parts.append(recent)
-    return {"text": "\n\n".join(parts), "key_text": key_text, "menu": menu, "trend_period": profile.period if profile else "", "feedback": feedback}
+    return {"text": "\n\n".join(parts), "key_text": "\n\n".join(parts), "menu": menu, "trend_period": profile.period if profile else "", "feedback": feedback}
 
 
 def input_hash(context_text):
@@ -116,7 +134,7 @@ def preview(restaurant, ingredients, notes=""):
     existing = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=input_hash(ctx["key_text"]), status="complete").exclude(ideas=[]).first()
     return {"prompt_chars": len(ctx["text"]), "menu_source": ctx["menu"]["source"], "menu_items": len(ctx["menu"]["items"]),
             "trend_period": ctx["trend_period"], "cached": existing is not None, "ai_calls": 0 if existing else 2,
-            "used_today": requests_today(restaurant.organization), "daily_cap": _limit("MAX_PER_DAY", 10)}
+            "used_this_week": requests_this_week(restaurant.organization), "weekly_cap": _limit("MAX_PER_WEEK", 20)}
 
 
 def create_request(restaurant, ingredients, notes="", *, user=None):
@@ -136,8 +154,8 @@ def create_request(restaurant, ingredients, notes="", *, user=None):
     earlier = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=digest, status="complete").exclude(ideas=[]).first()
     if earlier:
         return SpecialRequest.objects.create(**base, status="complete", ideas=earlier.ideas, judge=earlier.judge, finished_at=timezone.now()), True
-    if requests_today(restaurant.organization) >= _limit("MAX_PER_DAY", 10):
-        raise SpecialsRefused("You've used today's special searches. Try again tomorrow.")
+    if requests_this_week(restaurant.organization) >= _limit("MAX_PER_WEEK", 20):
+        raise SpecialsRefused("You've used this week's special searches. Try again in a few days.")
     return SpecialRequest.objects.create(**base), False
 
 
@@ -198,12 +216,12 @@ def _tags(raw):
     return out[:SavedSpecial.MAX_TAGS]
 
 
-def clean_candidates(payload, menu):
+def clean_candidates(payload, menu, exclude=frozenset()):
     """Drop what we cannot trust: empty names, dishes already on the menu, duplicates. Prices stay near the menu's."""
     raw = payload.get("candidates") if isinstance(payload, dict) else None
     if not isinstance(raw, list):
         raise ValueError("The response did not contain a candidates list.")
-    on_menu = {_norm(i["name"]) for i in menu["items"]}
+    on_menu = {_norm(i["name"]) for i in menu["items"]} | set(exclude)
     prices = [float(i["price"]) for i in menu["items"] if i["price"]]
     seen, out = set(), []
     for c in raw[:MAX_CANDIDATES]:
@@ -220,7 +238,7 @@ def clean_candidates(payload, menu):
                     "why": str(c.get("margin_rationale", "")).strip()[:300], "kitchen_note": str(c.get("kitchen_note", "")).strip()[:300],
                     "fit": str(c.get("fit", "")).strip()[:300], "tags": _tags(c.get("tags"))})
     if not out:
-        raise ValueError("The response had no usable candidates.")
+        raise ValueError("The response had no new candidates (all were repeats of your menu, saved or earlier specials).")
     return out
 
 
@@ -261,7 +279,7 @@ def execute(request_id, *, gateway=None):
         record.ai_calls = 1  # counted before the call so a failure still shows the attempt
         record.save(update_fields=["ai_calls"])
         payload, usage["ideate"] = _call(gateway, ctx["text"], prompts.IDEATE_INSTRUCTION, prompts.IDEATE_SYSTEM, prompts.CANDIDATES_SCHEMA, record, _limit("MAX_OUTPUT_TOKENS", 6000))
-        candidates = clean_candidates(payload, ctx["menu"])
+        candidates = clean_candidates(payload, ctx["menu"], previous_names(record.restaurant))
         judged = {}
         if len(candidates) > 1:
             record.ai_calls = 2

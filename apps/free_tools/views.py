@@ -115,9 +115,9 @@ def delivery_autopilot(request):
 
 SPECIALS_FAQ = [
     ("Is Generate Specials really free?",
-     "Yes. It is free in a free Appertivo account. There is nothing to buy and no card to enter. To keep costs fair we limit how many searches each restaurant can run per day."),
+     "Yes. It is free in a free Appertivo account. There is nothing to buy and no card to enter. To keep costs fair we limit each restaurant to about 20 searches a week."),
     ("Why does it give me one special instead of a list?",
-     "A list of ten ideas still leaves you to decide. It brainstorms several candidates, then a second review scores each one on margin, how well it uses your stock, how easily your kitchen can run it, fit with your concept, local and trend fit, and how likely guests are to order it. You get the winner, the reasons, and what else it considered."),
+     "A list of ten ideas still leaves you to decide. It brainstorms several candidates, then a second review scores each one on margin, how well it uses your stock, how easily your kitchen can run it, fit with your concept, local and trend fit, and how likely guests are to order it. You get the winner and the reasons. Ask again for a different one; it never repeats a special it already gave you or one you saved."),
     ("Does it know my real food costs?",
      "No. Margin is a judgment from the ingredients and the price, not your measured cost. The tool says so on every result. Cost the plate and taste it before it goes on the board."),
     ("What does it use besides the ingredients I list?",

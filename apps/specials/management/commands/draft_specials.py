@@ -19,7 +19,7 @@ class Command(BaseCommand):
             raise CommandError("No such restaurant.")
         info = preview(restaurant, options["ingredients"], options["notes"])
         self.stdout.write(f"Menu source: {info['menu_source'] or 'none'} ({info['menu_items']} items), prompt {info['prompt_chars']} chars, "
-                          f"planned AI calls: {info['ai_calls']}, used today {info['used_today']}/{info['daily_cap']}, already answered: {info['cached']}")
+                          f"planned AI calls: {info['ai_calls']}, used this week {info['used_this_week']}/{info['weekly_cap']}, already answered: {info['cached']}")
         if not options["run"]:
             return
         try:
@@ -28,6 +28,6 @@ class Command(BaseCommand):
             raise CommandError(str(refusal))
         if record.status != "complete":
             raise CommandError(f"Failed: {record.error}")
-        for idea in record.ideas:
+        for idea in record.ideas[:1]:
             self.stdout.write(f"{'*' if idea.get('recommended') else '-'} {idea['name']} ${idea['price'] or '?'} (score {idea.get('total', '?')}): {idea['description']}")
         self.stdout.write(f"Verdict: {record.judge.get('verdict', '')} Watch out: {record.judge.get('watch_out', '')}")
