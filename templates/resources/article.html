@@ -10,7 +10,7 @@
   <p style="font-size:14px;"><a href="{% url 'resources-index' %}">← Resource center</a></p>
   <p class="eyebrow">{{ meta.category }} · {{ meta.read_minutes }} min read</p>
   <h1>{{ meta.title }}</h1>
-  <p style="color:#6b7478;">Updated {{ meta.updated }}</p>
+  <p style="color:#6b7478;">Updated {{ meta.updated }}{% for key, name in tag_links %} · <a href="{% url 'resources-index' %}?tag={{ key }}">{{ name }}</a>{% endfor %}</p>
   <div class="article-body" style="font-size:1.05rem;line-height:1.65;">
     {% include article_template %}
   </div>

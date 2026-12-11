@@ -352,7 +352,7 @@ LOGGING = {
 }
 
 # Public contact address shown on legal pages. Leave blank to omit.
-CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "")
+CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "ian@appertivo.com")  # shown on the site and receives /contact/ messages
 
 
 # Tests create many users and log in often; a fast hasher keeps the suite quick. Never used outside the test runner.

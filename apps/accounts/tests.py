@@ -188,3 +188,36 @@ class TransactionalEmailTests(TestCase):
         self.client.post("/password-reset/", {"email": "owner@example.com"}, HTTP_HOST="evil.test")
         self.assertEqual(len(mail.outbox), 1)
         self.assertNotIn("evil.test", mail.outbox[0].body)
+
+
+class ContactFormTests(TestCase):
+    def post(self, **over):
+        data = {"name": "Ana", "email": "ana@example.com", "topic": "question", "message": "Does it work for a taqueria?", "website": ""}
+        return self.client.post("/contact/", {**data, **over})
+
+    def test_form_renders_and_message_is_saved_and_emailed(self):
+        from django.core import mail
+
+        from .models import ContactMessage
+
+        self.assertContains(self.client.get("/contact/"), "Send message")
+        self.assertContains(self.client.get("/contact/"), "ian@appertivo.com")
+        response = self.post()
+        self.assertRedirects(response, "/contact/", fetch_redirect_response=False)
+        note = ContactMessage.objects.get()
+        self.assertTrue(note.emailed)
+        self.assertEqual(mail.outbox[0].to, ["ian@appertivo.com"])
+        self.assertEqual(mail.outbox[0].extra_headers["Reply-To"], "ana@example.com")
+        self.assertIn("taqueria", mail.outbox[0].body)
+
+    def test_bad_input_and_honeypot_save_nothing(self):
+        from .models import ContactMessage
+
+        self.assertContains(self.post(email="nope"), "Enter a valid email")
+        self.post(website="http://spam.example")
+        self.assertEqual(ContactMessage.objects.count(), 0)
+
+    def test_rate_limited_after_five(self):
+        for _ in range(5):
+            self.post()
+        self.assertEqual(self.post().status_code, 429)

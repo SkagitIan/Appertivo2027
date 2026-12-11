@@ -1,5 +1,5 @@
 {% extends "site/base.html" %}
-{% load static %}
+{% load static guides %}
 {% block title %}Generate Specials: your best special for tonight | Appertivo{% endblock %}
 {% block description %}Free tool for restaurant owners: list what's in the walk-in and get one recommended special, scored for margin, kitchen effort and fit with your menu, your area and what's trending, plus what else was considered.{% endblock %}
 {% block og_title %}Generate Specials: what should tonight's special be?{% endblock %}
@@ -81,6 +81,8 @@
     <article><h3>Track what sells</h3><p>Note which specials sell out and which sit. Our <a href="{% url 'free-menu-price-calculator' %}">Menu Price Calculator</a> helps you cost the plate.</p></article>
   </div>
 </section>
+
+{% guides "specials" "Guides on running specials that earn" 4 %}
 
 <section class="faq-section section" id="faq">
   <p class="eyebrow">Questions</p><h2>Questions owners ask.</h2>

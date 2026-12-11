@@ -2,7 +2,7 @@ import json
 import re
 from decimal import Decimal  # noqa: F401
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from .content import ARTICLES, ARTICLES_BY_SLUG
 
@@ -41,3 +41,27 @@ class ResourceCenterTests(SimpleTestCase):
 
     def test_slugs_unique(self):
         self.assertEqual(len(ARTICLES_BY_SLUG), len(ARTICLES))
+
+
+class TagTests(TestCase):
+    def test_tag_filter_and_product_pages_show_their_guides(self):
+        index = self.client.get("/resources/?tag=specials")
+        self.assertContains(index, "Why daily specials matter")
+        self.assertNotContains(index, "Prime cost: the one number")
+        self.assertContains(self.client.get("/tools/generate-specials/"), "Guides on running specials")
+        self.assertContains(self.client.get("/tools/generate-specials/"), "/resources/why-daily-specials-matter/")
+        delivery = self.client.get("/tools/delivery-menu-autopilot/")
+        self.assertContains(delivery, "/resources/delivery-app-fees/")
+        self.assertNotContains(delivery, "/resources/why-daily-specials-matter/")
+
+    def test_new_specials_articles_render_and_link_to_the_tool(self):
+        for slug in ("why-daily-specials-matter", "turn-surplus-into-specials", "name-and-describe-a-special", "run-and-review-specials"):
+            r = self.client.get(f"/resources/{slug}/")
+            self.assertContains(r, "/tools/generate-specials/")
+            self.assertContains(r, "?tag=specials")
+        self.assertContains(self.client.get("/sitemap.xml"), "/resources/why-daily-specials-matter/")
+
+    def test_home_links_to_each_free_tool(self):
+        home = self.client.get("/")
+        for href in ("/tools/generate-specials/", "/tools/delivery-menu-autopilot/", "/free-tools/#links", "/contact/"):
+            self.assertContains(home, href)

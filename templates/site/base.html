@@ -40,7 +40,7 @@
       <nav aria-label="Footer" style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
         <a href="{% url 'resources-index' %}">Resource center</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a><a href="{% url 'contact' %}">Contact</a><a href="{% url 'login' %}">Log in</a><a href="{% url 'about' %}">About us</a><a href="{% url 'privacy' %}">Privacy policy</a><a href="{% url 'terms' %}">Terms &amp; conditions</a>
       </nav>
-      <p>&copy; {% now "Y" %} Appertivo. Restaurant intelligence for independent owners.</p>
+      <p>&copy; {% now "Y" %} Appertivo. Restaurant intelligence for independent owners. <a href="{% url 'contact' %}">Contact us</a>{% if contact_email %} · <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}</p>
     </footer>
   </div>
   {% endblock %}

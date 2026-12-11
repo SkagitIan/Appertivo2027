@@ -41,3 +41,26 @@ class RateLimitHit(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["scope", "key", "created_at"])]
+
+
+class ContactMessage(models.Model):
+    """A note sent from the public /contact/ form. Kept so nothing is lost if the email fails; staff read it in Django admin."""
+
+    class Topic(models.TextChoices):
+        QUESTION = "question", "A question"
+        FEEDBACK = "feedback", "Feedback or an idea"
+        WRONG = "wrong", "A result looks wrong"
+        DATA = "data", "My data (download or delete)"
+        OTHER = "other", "Something else"
+
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    topic = models.CharField(max_length=12, choices=Topic.choices, default=Topic.QUESTION)
+    message = models.TextField(max_length=3000)
+    user = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    emailed = models.BooleanField(default=False)
+    handled = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

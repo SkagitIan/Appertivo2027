@@ -1,5 +1,5 @@
 {% extends "site/base.html" %}
-{% load static %}
+{% load static guides %}
 {% block title %}Delivery Menu Autopilot: pick the best dishes for delivery | Appertivo{% endblock %}
 {% block description %}Free tool for restaurant owners: see which dishes belong on your delivery menu, ranked by margin, guest favorites and how well they travel, plus new dishes to launch from ingredients you already buy.{% endblock %}
 {% block og_title %}Delivery Menu Autopilot: which dishes belong on delivery?{% endblock %}
@@ -93,6 +93,8 @@
     <div><span>YOUR PREFERENCES</span><strong>It learns from your thumbs</strong><small>Reject an idea and it stops coming back. Tell it why, and the next one fits better.</small></div>
   </div>
 </section>
+
+{% guides "delivery" "Guides on delivery pricing and menus" 3 %}
 
 <section class="faq-section section" id="faq">
   <p class="eyebrow">Questions</p><h2>Questions owners ask.</h2>

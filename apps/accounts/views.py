@@ -5,8 +5,12 @@ from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 
-from .emails import send_welcome_email
-from .forms import LoginForm, SignupForm
+from django.contrib import messages
+
+from .emails import send_templated_email, send_welcome_email
+from .ratelimit import rate_limit
+from .forms import ContactForm, LoginForm, SignupForm
+from .models import ContactMessage
 
 
 HOME_FAQ = [
@@ -34,8 +38,34 @@ def about(request):
     return render(request, "site/about.html")
 
 
+@rate_limit("contact", 5, 3600)
+def _contact_post(request):
+    form = ContactForm(request.POST)
+    if form.is_valid() and not form.cleaned_data["website"]:
+        data = form.cleaned_data
+        note = ContactMessage.objects.create(name=data["name"], email=data["email"], topic=data["topic"], message=data["message"],
+                                             user=request.user if request.user.is_authenticated else None)
+        if settings.CONTACT_EMAIL:
+            note.emailed = send_templated_email(
+                settings.CONTACT_EMAIL, f"Appertivo contact: {note.get_topic_display()}", "contact_message",
+                {"note": note, "admin_url": f"{settings.SITE_URL}/admin/accounts/contactmessage/{note.pk}/change/"}, headers={"Reply-To": note.email})
+            note.save(update_fields=["emailed"])
+        messages.success(request, "Thanks. We got your message and will reply by email.")
+        return redirect("contact")
+    return form
+
+
 def contact(request):
-    return render(request, "site/contact.html", {"contact_email": settings.CONTACT_EMAIL})
+    form = None
+    if request.method == "POST":
+        result = _contact_post(request)
+        if not isinstance(result, ContactForm):
+            return result  # redirect, or the 429 from the rate limit
+        form = result
+    if form is None:
+        initial = {"email": request.user.email, "name": (request.user.display_name or "")} if request.user.is_authenticated else {}
+        form = ContactForm(initial={**initial, "topic": request.GET.get("topic", "question")})
+    return render(request, "site/contact.html", {"contact_email": settings.CONTACT_EMAIL, "form": form})
 
 
 def privacy(request):

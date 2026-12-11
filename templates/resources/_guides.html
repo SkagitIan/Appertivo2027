@@ -1,0 +1,9 @@
+{% if articles %}
+<section class="faq-section section pp-guides" id="guides">
+  <p class="eyebrow">From the resource center</p><h2>{{ title }}</h2>
+  <div class="faq-grid">{% for a in articles %}
+    <article><p class="eyebrow" style="margin:0 0 6px">{{ a.category }} · {{ a.read_minutes }} min read</p><h3><a href="{% url 'resources-article' a.slug %}">{{ a.title }}</a></h3><p>{{ a.description }}</p></article>{% endfor %}
+  </div>
+  <p style="margin-top:18px"><a class="text-link" href="{% url 'resources-index' %}?tag={{ tag }}">All {{ tag }} guides →</a></p>
+</section>
+{% endif %}

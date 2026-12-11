@@ -1,0 +1,9 @@
+{% autoescape off %}New contact message
+{{ note.name }} <{{ note.email }}>{% if note.user_id %} (signed-in account){% endif %}
+Topic: {{ note.get_topic_display }}
+
+{{ note.message }}
+
+Reply to this email to answer them.
+{{ admin_url }}
+{% endautoescape %}

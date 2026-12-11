@@ -41,3 +41,12 @@
 .pp-gcard p{margin:0;font-size:14px;color:#697176}
 .pp-gcard span{font-size:13px;font-weight:600;color:#ff5b35}
 @media (max-width:720px){.pp-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pp-gcard p{display:none}.pp-gcard div{padding:10px 12px}}
+
+/* Home: free tools you can use today */
+.free-home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:24px}
+.free-home-card{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #e4e7e7;border-radius:18px;padding:22px;text-decoration:none;color:#111416;transition:box-shadow .15s}
+.free-home-card:hover{box-shadow:0 10px 30px #0001}
+.free-home-card img{width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#fff6f3;border-radius:12px}
+.free-home-card h3{margin:6px 0 0;font-size:20px}
+.free-home-card p{margin:0;color:#4d565b}
+.free-home-more{margin-top:18px;font-size:15px;color:#4d565b}

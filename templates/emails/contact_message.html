@@ -1,0 +1,9 @@
+{% extends "emails/_base.html" %}
+{% block preheader %}{{ note.name }}: {{ note.get_topic_display }}{% endblock %}
+{% block heading %}New contact message{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px;"><strong>{{ note.name }}</strong> &lt;{{ note.email }}&gt;{% if note.user_id %} (signed-in account){% endif %}</p>
+<p style="margin:0 0 14px;color:#5b6468;">{{ note.get_topic_display }}</p>
+<p style="margin:0 0 14px;white-space:pre-wrap;">{{ note.message }}</p>
+<p style="margin:18px 0 0;font-size:14px;color:#5b6468;">Reply to this email to answer them. <a href="{{ admin_url }}">Open in admin</a></p>
+{% endblock %}

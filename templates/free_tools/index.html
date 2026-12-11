@@ -1,5 +1,5 @@
 {% extends "site/base.html" %}
-{% load static %}
+{% load static guides %}
 {% block title %}Free Restaurant Tools to Grow Your Business | Appertivo{% endblock %}
 {% block description %}Free tools for independent restaurants: a delivery menu planner, special ideas, link tracking, and delivery fee and food cost calculators. No card needed.{% endblock %}
 {% block og_title %}Free restaurant tools to grow your business | Appertivo{% endblock %}
@@ -29,6 +29,7 @@
 </section>
 {% endfor %}
 
+{% guides "links" "Guides on tracking what marketing works" 3 %}
 <section class="cta"><h2>Start with one tool. Keep the answers.</h2><p>A free account gives you the Delivery Menu Autopilot, Generate Specials and Track Links. The calculators work without one.</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account <span>→</span></a><a class="button outline-button" href="{% url 'resources-index' %}">Read the guides</a></section>
 </main>
 {% endblock %}

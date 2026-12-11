@@ -79,3 +79,19 @@ class ResetSetPasswordForm(SetPasswordForm):
         super().__init__(*args, **kwargs)
         self.fields["new_password1"].widget.attrs.update({"id": "auth-password", "placeholder": "At least 8 characters", "autofocus": True})
         self.fields["new_password2"].widget.attrs.update({"id": "auth-password2", "placeholder": "Repeat the password"})
+
+
+class ContactForm(forms.Form):
+    """Public contact form. `website` is a honeypot: real visitors never see or fill it."""
+
+    name = forms.CharField(label="Your name", max_length=100, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    email = forms.EmailField(label="Your email", widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@yourrestaurant.com"}))
+    topic = forms.ChoiceField(label="What is this about?", choices=[])
+    message = forms.CharField(label="Message", max_length=3000, widget=forms.Textarea(attrs={"rows": 6, "placeholder": "Tell us the restaurant, the tool and what you expected, or just ask."}))
+    website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .models import ContactMessage
+
+        self.fields["topic"].choices = ContactMessage.Topic.choices

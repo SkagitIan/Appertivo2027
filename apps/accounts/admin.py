@@ -9,3 +9,14 @@ class AppertivoUserAdmin(UserAdmin):
 
 admin.site.register(Organization)
 admin.site.register(OrganizationMembership)
+
+
+from .models import ContactMessage  # noqa: E402
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "name", "email", "topic", "handled", "emailed")
+    list_filter = ("topic", "handled")
+    search_fields = ("name", "email", "message")
+    readonly_fields = ("name", "email", "topic", "message", "user", "emailed", "created_at")
