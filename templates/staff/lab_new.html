@@ -46,6 +46,7 @@
     <label class="ft-field"><span>Provider</span><select name="provider"><option value="">Default</option><option value="openai" {% if form.provider == 'openai' %}selected{% endif %}>OpenAI</option><option value="gemini" {% if form.provider == 'gemini' %}selected{% endif %}>Gemini</option></select></label>
     <label class="ft-field"><span>Model (blank = provider default)</span><input type="text" name="model" value="{{ form.model }}"></label>
   </div>
+  <label class="ft-field"><span>Reasoning effort (thinking tokens count against the output limit)</span><select name="reasoning_effort"><option value="">Default</option><option value="low" {% if form.reasoning_effort == 'low' %}selected{% endif %}>Low</option><option value="medium" {% if form.reasoning_effort == 'medium' %}selected{% endif %}>Medium</option><option value="high" {% if form.reasoning_effort == 'high' %}selected{% endif %}>High</option></select></label>
   <label class="ft-field"><span>Max output tokens</span><input type="number" name="max_output_tokens" value="{{ form.max_output_tokens }}" min="500"></label>
   <label class="ft-field"><span class="ft-hint">Custom JSON schema (only for “Custom”)</span><textarea class="mono" name="custom_schema">{{ form.custom_schema }}</textarea></label>
 

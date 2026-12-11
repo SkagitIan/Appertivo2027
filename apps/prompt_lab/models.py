@@ -39,6 +39,7 @@ class LabRun(models.Model):
     provider = models.CharField(max_length=30, blank=True)
     model = models.CharField(max_length=80, blank=True)
     max_output_tokens = models.PositiveIntegerField(default=16000)
+    reasoning_effort = models.CharField(max_length=10, blank=True)  # '', low, medium or high; reasoning tokens count against the output limit
     input_hash = models.CharField(max_length=64, blank=True, db_index=True)  # everything that decides the answer
     estimated_input_tokens = models.PositiveIntegerField(default=0)
     ai_calls = models.PositiveIntegerField(default=0)

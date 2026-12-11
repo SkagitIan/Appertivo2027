@@ -77,8 +77,11 @@ def context_from(source, *, restaurant_id=None, synthesis_run_id=None, text=""):
     return {"text": text, "source": "pasted text", "venue": None, "competitor_ids": []}
 
 
-def input_hash(*, system, instruction, context_hash, schema_key, custom_schema, provider, model, max_output_tokens):
-    blob = json.dumps([system, instruction, context_hash, schema_key, custom_schema, provider, model, max_output_tokens], sort_keys=True, default=str)
+def input_hash(*, system, instruction, context_hash, schema_key, custom_schema, provider, model, max_output_tokens, reasoning_effort=""):
+    parts = [system, instruction, context_hash, schema_key, custom_schema, provider, model, max_output_tokens]
+    if reasoning_effort:
+        parts.append(reasoning_effort)  # only when set, so earlier runs keep matching
+    blob = json.dumps(parts, sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -86,13 +89,13 @@ def resolved_model(provider, model):
     return provider or settings.MARKET_SYNTHESIS["PROVIDER"], model or ""
 
 
-def estimate(*, system, instruction, context_text, schema_key="none", custom_schema=None, provider="", model="", max_output_tokens=16000):
+def estimate(*, system, instruction, context_text, schema_key="none", custom_schema=None, provider="", model="", max_output_tokens=16000, reasoning_effort=""):
     """Free preview: size against the cap, calls left today, and whether an identical run already exists."""
     message = message_for(instruction, context_text)
     tokens = approx_tokens(message) + approx_tokens(system or "")
     provider, model = resolved_model(provider, model)
     context_hash = hashlib.sha256(context_text.encode()).hexdigest()
-    key = input_hash(system=system, instruction=instruction, context_hash=context_hash, schema_key=schema_key, custom_schema=custom_schema, provider=provider, model=model, max_output_tokens=max_output_tokens)
+    key = input_hash(system=system, instruction=instruction, context_hash=context_hash, schema_key=schema_key, custom_schema=custom_schema, provider=provider, model=model, max_output_tokens=max_output_tokens, reasoning_effort=reasoning_effort)
     cached = LabRun.objects.filter(input_hash=key, status=LabRun.Status.COMPLETE).order_by("-created_at").first()
     used = runs_today()
     return {"approx_input_tokens": tokens, "token_cap": config()["MAX_INPUT_TOKENS"], "within_cap": tokens <= config()["MAX_INPUT_TOKENS"],
@@ -104,14 +107,14 @@ def runs_today():
     return LabRun.objects.filter(ai_calls__gt=0, created_at__gte=timezone.now() - timedelta(days=1)).count()
 
 
-def create_run(user, *, label="", note="", parent=None, context, system, instruction, schema_key="none", custom_schema=None, provider="", model="", max_output_tokens=16000):
+def create_run(user, *, label="", note="", parent=None, context, system, instruction, schema_key="none", custom_schema=None, provider="", model="", max_output_tokens=16000, reasoning_effort=""):
     provider, model = resolved_model(provider, model)
     max_output_tokens = max(500, min(int(max_output_tokens or 16000), config()["MAX_OUTPUT_TOKENS"]))
-    info = estimate(system=system, instruction=instruction, context_text=context["text"], schema_key=schema_key, custom_schema=custom_schema, provider=provider, model=model, max_output_tokens=max_output_tokens)
+    info = estimate(system=system, instruction=instruction, context_text=context["text"], schema_key=schema_key, custom_schema=custom_schema, provider=provider, model=model, max_output_tokens=max_output_tokens, reasoning_effort=reasoning_effort)
     return LabRun.objects.create(
         created_by=user, parent=parent, label=label[:120], note=note, context_source=context["source"], venue=context["venue"], competitor_ids=context["competitor_ids"],
         context_text=context["text"], context_hash=info["context_hash"], system_prompt=system, instruction=instruction, schema_key=schema_key, custom_schema=custom_schema,
-        provider=provider, model=model, max_output_tokens=max_output_tokens, input_hash=info["input_hash"], estimated_input_tokens=info["approx_input_tokens"])
+        provider=provider, model=model, max_output_tokens=max_output_tokens, reasoning_effort=reasoning_effort, input_hash=info["input_hash"], estimated_input_tokens=info["approx_input_tokens"])
 
 
 def _check(run, output):
@@ -164,7 +167,7 @@ def _call(run, caller):
     else:
         result = AIGateway().generate(
             message, task_category="structured" if schema else "fast_precise", system_instruction=run.system_prompt, response_schema=schema,
-            provider=run.provider or None, model=run.model or None, user=run.created_by, max_output_tokens=run.max_output_tokens, timeout=config()["TIMEOUT"])
+            provider=run.provider or None, model=run.model or None, user=run.created_by, max_output_tokens=run.max_output_tokens, reasoning_effort=run.reasoning_effort or None, timeout=config()["TIMEOUT"])
         text, output = result.get("text") or "", result.get("structured_output")
         usage = {**(result.get("usage") or {}), "model": result.get("model"), "estimated_cost_usd": result.get("estimated_cost_usd"), "request_id": result.get("request_id"),
                  "finish_reason": (result.get("metadata") or {}).get("finish_reason")}

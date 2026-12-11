@@ -29,16 +29,16 @@ def _initial(request):
         run = get_object_or_404(LabRun, pk=source)
         return {"label": f"{run.label or 'Experiment'} (edit)", "system": run.system_prompt, "instruction": run.instruction, "schema_key": run.schema_key,
                 "custom_schema": json.dumps(run.custom_schema, indent=2) if run.custom_schema else "", "provider": run.provider, "model": run.model,
-                "max_output_tokens": run.max_output_tokens, "context_source": "same", "parent": run}
+                "max_output_tokens": run.max_output_tokens, "reasoning_effort": run.reasoning_effort, "context_source": "same", "parent": run}
     start = lab.starting_prompts().get(request.GET.get("start") or "open")
     return {"label": "", "system": start["system"], "instruction": "", "schema_key": start["schema_key"], "custom_schema": "", "provider": "", "model": "",
-            "max_output_tokens": 16000, "context_source": "restaurant", "parent": None, "restaurant_id": request.GET.get("restaurant", "")}
+            "max_output_tokens": 16000, "reasoning_effort": "", "context_source": "restaurant", "parent": None, "restaurant_id": request.GET.get("restaurant", "")}
 
 
 def _form_from_post(post, parent):
     return {"label": post.get("label", ""), "system": post.get("system", ""), "instruction": post.get("instruction", ""), "schema_key": post.get("schema_key", "none"),
             "custom_schema": post.get("custom_schema", ""), "provider": post.get("provider", ""), "model": post.get("model", "").strip(),
-            "max_output_tokens": post.get("max_output_tokens") or 16000, "context_source": post.get("context_source", "restaurant"), "parent": parent,
+            "max_output_tokens": post.get("max_output_tokens") or 16000, "reasoning_effort": post.get("reasoning_effort", ""), "context_source": post.get("context_source", "restaurant"), "parent": parent,
             "restaurant_id": post.get("restaurant_id", ""), "synthesis_run_id": post.get("synthesis_run_id", ""), "context_text": post.get("context_text", ""), "note": post.get("note", "")}
 
 
@@ -74,7 +74,7 @@ def new(request):
         try:
             context, schema = _context(form), _custom_schema(form)
             params = dict(system=form["system"], instruction=form["instruction"], schema_key=form["schema_key"], custom_schema=schema, provider=form["provider"], model=form["model"],
-                          max_output_tokens=int(form["max_output_tokens"] or 16000))
+                          max_output_tokens=int(form["max_output_tokens"] or 16000), reasoning_effort=form["reasoning_effort"])
             if request.POST.get("action") == "run":
                 run = lab.create_run(request.user, label=form["label"], note=form.get("note", ""), parent=parent, context=context, **params)
                 info = lab.estimate(context_text=context["text"], **params)

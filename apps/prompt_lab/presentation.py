@@ -122,7 +122,7 @@ def present(run):
     return {"kind": "text", "blocks": {"html": text_html(run.output_text)}}
 
 
-def plain_text(run, limit=6000):
+def plain_text(run, limit=60000):
     """A compact plain-text read of the answer, for the ops console (so a prompt can be tuned from a terminal)."""
     data = run.output_json
     if isinstance(data, dict) and isinstance(data.get("findings"), list):

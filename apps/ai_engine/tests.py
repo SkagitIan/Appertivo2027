@@ -31,6 +31,24 @@ class GatewayHttpTests(SimpleTestCase):
         self.assertEqual(result[:5], (8, 3, '{"ok": true}', {"ok": True}, "gemini-response"))
         self.assertIn("systemInstruction", post.call_args.kwargs["json"])
 
+    @patch("apps.ai_engine.services.gateway.requests.post")
+    def test_reasoning_effort_is_sent_only_when_set(self, post):
+        response = Mock()
+        response.json.return_value = {"id": "r", "status": "completed", "output": [{"type": "message", "content": [{"type": "output_text", "text": "x"}]}], "usage": {}}
+        post.return_value = response
+        config = {"api_key": "test", "base_url": "https://api.example/v1", "timeout": 10}
+        AIGateway()._call("openai", "m", config, "p", "", None, 100)
+        self.assertNotIn("reasoning", post.call_args.kwargs["json"])
+        AIGateway()._call("openai", "m", config, "p", "", None, 100, reasoning_effort="high")
+        self.assertEqual(post.call_args.kwargs["json"]["reasoning"], {"effort": "high"})
+        response.json.return_value = {"candidates": [{"content": {"parts": [{"text": "x"}]}}], "usageMetadata": {}}
+        AIGateway()._call("gemini", "m", {**config, "base_url": "https://g.example/v1beta"}, "p", "", None, 100, reasoning_effort="high")
+        self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["thinkingConfig"], {"thinkingLevel": "high"})
+
+    def test_unknown_reasoning_effort_is_refused_before_any_call(self):
+        with self.assertRaises(ValueError):
+            AIGateway().generate("p", reasoning_effort="extreme")
+
 
 class ModelPricingTests(SimpleTestCase):
     def test_model_specific_rate_is_used_for_cost(self):

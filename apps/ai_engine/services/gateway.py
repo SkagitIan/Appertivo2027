@@ -63,10 +63,13 @@ class AIGateway:
             raise AIProviderUnavailable(f"Set the default model for {provider} in environment settings or Django admin.")
         return provider, model, config, db_config
 
-    def generate(self, prompt, *, task_category="fast_precise", system_instruction="", response_schema=None, provider=None, model=None, user=None, organization=None, restaurant=None, request_id=None, max_output_tokens=None, tools=None, images=None, strict=True, timeout=None):
-        """Run one generation. `tools` (OpenAI only) e.g. [{"type": "web_search"}]; `images` is a list of
+    def generate(self, prompt, *, task_category="fast_precise", system_instruction="", response_schema=None, provider=None, model=None, user=None, organization=None, restaurant=None, request_id=None, max_output_tokens=None, tools=None, images=None, strict=True, timeout=None, reasoning_effort=None):
+        """Run one generation. `reasoning_effort` (low/medium/high, optional): how hard the model thinks (OpenAI `reasoning.effort`, Gemini `thinkingConfig.thinkingLevel`); reasoning tokens count against the output limit. `tools` (OpenAI only) e.g. [{"type": "web_search"}]; `images` is a list of
         (content_type, bytes) sent inline as base64 (OpenAI only)."""
         request_id = request_id or str(uuid.uuid4())
+        if reasoning_effort not in (None, "", "low", "medium", "high"):
+            raise ValueError("reasoning_effort must be low, medium or high")
+        reasoning_effort = reasoning_effort or None
         self._check_openai_only_options(provider, tools, images)
         if len(prompt) > settings.AI_MAX_INPUT_CHARS:
             raise ValueError("AI input exceeds AI_MAX_INPUT_CHARS.")
@@ -86,9 +89,9 @@ class AIGateway:
         for attempt in range(config["max_retries"] + 1):
             try:
                 if provider == "openai":
-                    result = self._call_openai(model, config, prompt, system_instruction, response_schema, max_output_tokens or settings.AI_MAX_OUTPUT_TOKENS, tools=tools, images=images, strict=strict)
+                    result = self._call_openai(model, config, prompt, system_instruction, response_schema, max_output_tokens or settings.AI_MAX_OUTPUT_TOKENS, tools=tools, images=images, strict=strict, reasoning_effort=reasoning_effort)
                 else:
-                    result = self._call(provider, model, config, prompt, system_instruction, response_schema, max_output_tokens or settings.AI_MAX_OUTPUT_TOKENS)
+                    result = self._call(provider, model, config, prompt, system_instruction, response_schema, max_output_tokens or settings.AI_MAX_OUTPUT_TOKENS, reasoning_effort=reasoning_effort)
                 input_tokens, output_tokens, text, output, provider_id, metadata = result
                 record.status = AIRequest.Status.SUCCEEDED
                 record.input_tokens, record.output_tokens = input_tokens, output_tokens
@@ -112,9 +115,11 @@ class AIGateway:
         ActivityEvent.objects.create(event_type="error", user=user, organization=organization, restaurant=restaurant, object_type="AIRequest", object_id=str(record.pk), request_id=request_id, metadata={"message": str(error)[:300]})
         raise error
 
-    def _call(self, provider, model, config, prompt, system_instruction, response_schema, max_output_tokens):
+    def _call(self, provider, model, config, prompt, system_instruction, response_schema, max_output_tokens, reasoning_effort=None):
         if provider == "openai":
             arguments = {"model": model, "input": prompt, "max_output_tokens": max_output_tokens}
+            if reasoning_effort:
+                arguments["reasoning"] = {"effort": reasoning_effort}
             if system_instruction:
                 arguments["instructions"] = system_instruction
             if response_schema:
@@ -138,6 +143,8 @@ class AIGateway:
             return usage.get("input_tokens"), usage.get("output_tokens"), text, output, data.get("id", ""), {"status": data.get("status", "")}
         if provider == "gemini":
             body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": max_output_tokens}}
+            if reasoning_effort:
+                body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": reasoning_effort}
             if system_instruction:
                 body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
             if response_schema:
@@ -194,8 +201,10 @@ class AIGateway:
             raise AIProviderUnavailable("Tools and image inputs are only wired for OpenAI.")
 
     @staticmethod
-    def _openai_body(model, prompt, system_instruction, response_schema, max_output_tokens, *, tools=None, images=None, strict=True, background=False):
+    def _openai_body(model, prompt, system_instruction, response_schema, max_output_tokens, *, tools=None, images=None, strict=True, background=False, reasoning_effort=None):
         body = {"model": model, "max_output_tokens": max_output_tokens}
+        if reasoning_effort:
+            body["reasoning"] = {"effort": reasoning_effort}
         if images:
             content = [{"type": "input_text", "text": prompt}]
             for content_type, data in images:
@@ -235,8 +244,8 @@ class AIGateway:
     def _openai_headers(config):
         return {"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"}
 
-    def _call_openai(self, model, config, prompt, system_instruction, response_schema, max_output_tokens, *, tools=None, images=None, strict=True):
-        body = self._openai_body(model, prompt, system_instruction, response_schema, max_output_tokens, tools=tools, images=images, strict=strict)
+    def _call_openai(self, model, config, prompt, system_instruction, response_schema, max_output_tokens, *, tools=None, images=None, strict=True, reasoning_effort=None):
+        body = self._openai_body(model, prompt, system_instruction, response_schema, max_output_tokens, tools=tools, images=images, strict=strict, reasoning_effort=reasoning_effort)
         response = requests.post(f"{config['base_url'].rstrip('/')}/responses", headers=self._openai_headers(config), json=body, timeout=config["timeout"])
         if response.status_code == 401:
             raise AIProviderUnavailable("OpenAI rejected the API credentials (401). Check OPENAI_API_KEY in the local environment and restart Django before retrying.")

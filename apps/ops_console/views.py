@@ -85,7 +85,7 @@ def synthesize(run_id):
 
 def lab_run(params):
     """Start one prompt-lab experiment from the terminal (same caps and cache as the staff page). `params`: label, note, system or
-    start (open/full/blank), instruction, schema_key, provider, model, max_output_tokens, and one context: restaurant_id,
+    start (open/full/blank), instruction, schema_key, provider, model, max_output_tokens, reasoning_effort (low/medium/high), and one context: restaurant_id,
     synthesis_run_id, text, or parent (a lab run id whose exact context is reused); `append` adds extra text after the context."""
     from apps.prompt_lab.models import LabRun
     from apps.prompt_lab.services import lab
@@ -105,7 +105,8 @@ def lab_run(params):
     system = params["system"] if "system" in params else (start["system"] if start else (parent.system_prompt if parent else ""))
     schema_key = params.get("schema_key") or (start["schema_key"] if start else (parent.schema_key if parent else "none"))
     common = dict(system=system, instruction=params.get("instruction", parent.instruction if parent else ""), schema_key=schema_key, custom_schema=params.get("custom_schema"),
-                  provider=params.get("provider", ""), model=params.get("model", ""), max_output_tokens=int(params.get("max_output_tokens") or 16000))
+                  provider=params.get("provider", ""), model=params.get("model", ""), max_output_tokens=int(params.get("max_output_tokens") or 16000),
+                  reasoning_effort=params.get("reasoning_effort", ""))
     info = lab.estimate(context_text=context["text"], **common)
     if not info["within_cap"]:
         return {"queued": False, "reason": f"about {info['approx_input_tokens']} tokens; limit {info['token_cap']}"}
