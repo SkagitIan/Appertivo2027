@@ -310,21 +310,21 @@ def execute(request_id, *, gateway=None):
     return record
 
 
-def start_image(record, *, gateway=None):
+def start_image(record, *, gateway=None, model=None):
     """Queue the photo job so the recommendation shows right away and the image is filled in when ready."""
     if _limit("DISPATCH", "queue") == "inline":
-        return make_image(record.pk, gateway=gateway)
+        return make_image(record.pk, gateway=gateway, model=model)
 
     def defer():
         from apps.specials.tasks import run_image_job
 
-        run_image_job.defer(request_id=record.pk)
+        run_image_job.defer(request_id=record.pk, model=model)
 
     transaction.on_commit(defer)
     return record
 
 
-def make_image(request_id, *, gateway=None):
+def make_image(request_id, *, gateway=None, model=None):
     """Job body: ONE image for ONE request (never a second one), from the prompt the chef wrote. A failure leaves the card without a photo."""
     record = SpecialRequest.objects.select_related("restaurant").get(pk=request_id)
     if record.image_status != "pending" or not record.image_prompt:
@@ -333,7 +333,7 @@ def make_image(request_id, *, gateway=None):
     record.save(update_fields=["image_status"])
     try:
         result = (gateway or AIGateway()).generate_image(
-            record.image_prompt, model=_limit("IMAGE_MODEL", "gpt-image-1.5"), size=_limit("IMAGE_SIZE", "1536x1024"), quality=_limit("IMAGE_QUALITY", "medium"),
+            record.image_prompt, model=model or _limit("IMAGE_MODEL", "gpt-image-1.5"), size=_limit("IMAGE_SIZE", "1536x1024"), quality=_limit("IMAGE_QUALITY", "medium"),
             organization=record.restaurant.organization, restaurant=record.restaurant, user=record.created_by)
         if not isinstance(result.get("bytes"), (bytes, bytearray)) or not result["bytes"]:
             raise ValueError("No image data.")

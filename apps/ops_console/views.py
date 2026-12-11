@@ -167,7 +167,7 @@ def specials_photo(params):
         return {"queued": False, "preview": {"image_calls": 1, "model": services._limit("IMAGE_MODEL", "")}}
     record.image_status = "pending"
     record.save(update_fields=["image_status"])
-    services.start_image(record)
+    services.start_image(record, model=(params.get("model") or "")[:60] or None)
     return {"queued": True, "id": record.pk}
 
 

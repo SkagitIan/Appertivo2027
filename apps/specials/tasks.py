@@ -14,11 +14,11 @@ def run_special_job(request_id):
 
 
 @app.task(name="specials.image", queue="openai")
-def run_image_job(request_id):
+def run_image_job(request_id, model=None):
     from apps.specials.services import make_image
 
     close_old_connections()
     try:
-        make_image(request_id)
+        make_image(request_id, model=model)
     finally:
         close_old_connections()

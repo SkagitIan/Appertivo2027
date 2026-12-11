@@ -47,7 +47,7 @@ def main(argv):
     elif argv[0] == "specials_run":  # specials_run <restaurant id> "ingredients" [--run]
         body = {"action": "specials_run", "params": {"restaurant_id": int(argv[1]), "ingredients": argv[2], "run": "--run" in argv[3:]}}
     elif argv[0] == "specials_photo":  # specials_photo <request id> [--run]: retry a failed photo
-        body = {"action": "specials_photo", "params": {"request_id": int(argv[1]), "run": "--run" in argv[2:]}}
+        body = {"action": "specials_photo", "params": {"request_id": int(argv[1]), "run": "--run" in argv[2:], "model": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--model=")), "")}}
     elif argv[0] == "sql":
         body = {"sql": argv[1]}
     else:
