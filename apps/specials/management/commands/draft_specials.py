@@ -5,7 +5,7 @@ from apps.specials.services import SpecialsRefused, generate_specials, preview
 
 
 class Command(BaseCommand):
-    help = "Preview (default) or run (--run, one paid AI call) special ideas for a restaurant."
+    help = "Preview (default) or run (--run, two paid AI calls) special ideas for a restaurant."
 
     def add_arguments(self, parser):
         parser.add_argument("--restaurant", type=int, required=True)
@@ -26,5 +26,8 @@ class Command(BaseCommand):
             record, reused = generate_specials(restaurant, options["ingredients"], options["notes"])
         except SpecialsRefused as refusal:
             raise CommandError(str(refusal))
+        if record.status != "complete":
+            raise CommandError(f"Failed: {record.error}")
         for idea in record.ideas:
-            self.stdout.write(f"- {idea['name']} ${idea['price'] or '?'}: {idea['description']}")
+            self.stdout.write(f"{'*' if idea.get('recommended') else '-'} {idea['name']} ${idea['price'] or '?'} (score {idea.get('total', '?')}): {idea['description']}")
+        self.stdout.write(f"Verdict: {record.judge.get('verdict', '')} Watch out: {record.judge.get('watch_out', '')}")

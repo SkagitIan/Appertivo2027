@@ -5,14 +5,14 @@
   python scripts/ops.py synthesis <id>
   python scripts/ops.py sql "select status, count(*) from market_data_acquisitiontask group by 1"
 
-Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), retry_crawls <run id> (re-queue blocked website crawls, free fetch first), probe <url> (free website fetch verdict), outscraper <request id> (re-read a finished Outscraper response, free). lab_run <params.json> (start a prompt-lab experiment), lab_show <id>, lab_list. delivery_build <restaurant id> [--run] (preview, or queue one capped delivery menu build), delivery_show <build id>. Credentials are read from the environment
+Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), retry_crawls <run id> (re-queue blocked website crawls, free fetch first), probe <url> (free website fetch verdict), outscraper <request id> (re-read a finished Outscraper response, free). lab_run <params.json> (start a prompt-lab experiment), lab_show <id>, lab_list. delivery_build <restaurant id> [--run] (preview, or queue one capped delivery menu build), delivery_show <build id>, trends_refresh [--run] [--force] (national food trends brief), trends_show, specials_run <restaurant id> "ingredients" [--run], specials_show <request id>. Credentials are read from the environment
 (or ~/.ops_env as KEY=VALUE lines) and never printed."""
 import json
 import os
 import sys
 import urllib.request
 
-PRESET_ARG = {"delivery_show": "build_id", "lab_show": "lab_id", "run": "run_id", "synthesis": "synthesis_id", "venue": "place_id", "api_response": "request_pk", "ai_response": "request_pk"}
+PRESET_ARG = {"specials_show": "request_id", "delivery_show": "build_id", "lab_show": "lab_id", "run": "run_id", "synthesis": "synthesis_id", "venue": "place_id", "api_response": "request_pk", "ai_response": "request_pk"}
 
 
 def load_env():
@@ -42,6 +42,10 @@ def main(argv):
         body = {"action": "lab_run", "params": json.load(open(argv[1]))}
     elif argv[0] == "delivery_build":  # delivery_build <restaurant id> [--run]
         body = {"action": "delivery_build", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:]}}
+    elif argv[0] == "trends_refresh":  # trends_refresh [--run] [--force]
+        body = {"action": "trends_refresh", "params": {"run": "--run" in argv[1:], "force": "--force" in argv[1:]}}
+    elif argv[0] == "specials_run":  # specials_run <restaurant id> "ingredients" [--run]
+        body = {"action": "specials_run", "params": {"restaurant_id": int(argv[1]), "ingredients": argv[2], "run": "--run" in argv[3:]}}
     elif argv[0] == "sql":
         body = {"sql": argv[1]}
     else:

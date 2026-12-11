@@ -87,3 +87,21 @@ class DeliveryProductPageTests(TestCase):
     def test_page_is_in_the_sitemap_and_linked_from_free_tools(self):
         self.assertContains(self.client.get("/sitemap.xml"), "/tools/delivery-menu-autopilot/")
         self.assertContains(self.client.get("/free-tools/"), "/tools/delivery-menu-autopilot/")
+
+
+class SpecialsProductPageTests(TestCase):
+    def test_public_page_is_indexable_and_has_structured_data(self):
+        r = self.client.get("/tools/generate-specials/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "<title>Generate Specials")
+        self.assertContains(r, 'rel="canonical"')
+        self.assertContains(r, "SoftwareApplication")
+        self.assertContains(r, "FAQPage")
+        self.assertContains(r, "made-up restaurant")
+        self.assertNotContains(r, 'content="noindex')
+        self.assertContains(r, "/static/site/img/specials-mark.svg")
+
+    def test_page_is_in_the_sitemap_nav_and_free_tools(self):
+        self.assertContains(self.client.get("/sitemap.xml"), "/tools/generate-specials/")
+        self.assertContains(self.client.get("/free-tools/"), "/tools/generate-specials/")
+        self.assertContains(self.client.get("/"), "/tools/generate-specials/")

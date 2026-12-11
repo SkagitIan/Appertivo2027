@@ -1,0 +1,43 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block title %}Saved specials | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><a href="{% url 'app-specials' %}">Generate Specials</a><span>/</span><span>Saved</span></div>
+  <div class="ft-head"><div><p class="eyebrow">Generate Specials</p><h1>Saved specials</h1>
+    <p>Specials you kept. Tag them and search by tag. We also use what you save to suggest more like it.</p></div>
+    <a class="button button-green" href="{% url 'app-specials' %}"><span class="material-symbols-rounded">auto_awesome</span> Find a special</a></div>
+
+  <section class="ft-card">
+    <form method="get" class="ft-row"><input type="search" name="q" value="{{ query }}" placeholder="Search saved specials" maxlength="80" aria-label="Search saved specials">
+      {% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+      <button class="button button-secondary" type="submit">Search</button></form>
+    {% if tag_counts %}<p style="margin-top:12px">
+      <a class="ft-chip{% if not active_tag %} green{% endif %}" href="{% url 'app-specials-saved' %}">all ({{ total }})</a>
+      {% for tag, n in tag_counts %}<a class="ft-chip{% if tag == active_tag %} green{% endif %}" href="?tag={{ tag|urlencode }}">{{ tag }} ({{ n }})</a> {% endfor %}</p>{% endif %}
+  </section>
+
+  {% if items %}
+  <div class="ft-grid">
+    {% for item in items %}
+    <article class="ft-idea">
+      <h3>{{ item.name }}</h3>
+      <p class="desc">{{ item.description }}</p>
+      {% if item.price %}<div class="price">${{ item.price }}</div>{% endif %}
+      {% if item.uses %}<div>{% for use in item.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}</div>{% endif %}
+      <div>{% for tag in item.tags %}
+        <form method="post" action="{% url 'app-specials-edit' item.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="remove_tag"><input type="hidden" name="tag" value="{{ tag }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="ft-chip" type="submit" title="Remove tag" style="border:0;cursor:pointer">{{ tag }} ×</button></form>{% endfor %}</div>
+      <form method="post" action="{% url 'app-specials-edit' item.pk %}" class="ft-row">{% csrf_token %}<input type="hidden" name="action" value="add_tags"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="text" name="tags" placeholder="Add tags, comma separated" maxlength="120" aria-label="Add tags"><button class="button button-secondary" type="submit">Add</button></form>
+      <form method="post" action="{% url 'app-specials-edit' item.pk %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="ft-hint" type="submit" style="background:none;border:0;cursor:pointer;padding:0">Remove</button></form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="ft-card"><h2>{% if total %}Nothing matches{% else %}Nothing saved yet{% endif %}</h2>
+    <p>{% if total %}Try a different tag or search.{% else %}Save a special from your results and it shows up here.{% endif %}</p></section>
+  {% endif %}
+</main>
+{% endblock %}

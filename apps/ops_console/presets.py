@@ -119,4 +119,21 @@ def delivery_show(build_id, **_):
     return {"id": b.pk, "restaurant": b.restaurant.name, "status": b.status, "error": b.error, "ai_calls": b.ai_calls, "reused": b.reused_from_id is not None, "usage": b.usage, "result": b.result}
 
 
-PRESETS = {"delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+def specials_show(request_id, **_):
+    """A Generate Specials search: status, usage, candidates best first, and the judge's note."""
+    from apps.specials.models import SpecialRequest
+
+    r = SpecialRequest.objects.get(pk=request_id)
+    return {"id": r.pk, "restaurant": r.restaurant.name, "status": r.status, "error": r.error, "ai_calls": r.ai_calls, "trend_period": r.trend_period,
+            "usage": r.usage, "judge": r.judge, "ideas": r.ideas}
+
+
+def trends_show(**_):
+    """The newest national food-trends brief."""
+    from apps.market_data.models import FoodTrendProfile
+
+    p = FoodTrendProfile.objects.first()
+    return None if p is None else {"period": p.period, "created": p.created_at, "expires": p.expires_at, "model": p.model, "summary": p.summary, "trends": p.findings}
+
+
+PRESETS = {"specials_show": specials_show, "trends_show": trends_show, "delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}

@@ -1,13 +1,13 @@
 <section class="dc" aria-labelledby="dc-title">
   <div class="dc-head">
     <div><h2 id="dc-title">Data check</h2><p class="dc-msg{% if data_summary.good %} is-good{% endif %}">{{ data_summary.message }}</p></div>
-    {% if data_summary.todo %}<a class="button button-green" href="{{ data_summary.todo.url }}">{{ data_summary.todo.cta }}</a>{% endif %}
+    {% if data_summary.todo.action %}<form class="dc-ai-form" method="post" action="{% url 'app-reviews-more' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="button button-green dc-ai" type="submit" title="One request, up to 200 recent reviews with text"><span class="material-symbols-rounded">auto_awesome</span> Get more reviews</button></form>{% elif data_summary.todo %}<a class="button button-green" href="{{ data_summary.todo.url }}">{{ data_summary.todo.cta }}</a>{% endif %}
   </div>
   <ul class="dc-list">
     {% for i in data_items %}
-    <li class="dc-row is-{{ i.state }}"><span class="material-symbols-rounded" aria-hidden="true">{% if i.state == "good" %}check_circle{% elif i.state == "soon" %}schedule{% elif i.state == "pending" %}hourglass_top{% else %}error{% endif %}</span>
+    <li class="dc-row is-{{ i.state }}"><span class="material-symbols-rounded" aria-hidden="true">{% if i.state == "good" %}check_circle{% elif i.state == "soon" %}schedule{% elif i.state == "pending" %}hourglass_top{% elif i.state == "working" %}progress_activity{% else %}error{% endif %}</span>
       <span class="dc-label">{{ i.label }}</span><span class="dc-detail">{{ i.detail }}</span>
-      {% if i.url and i.state != "good" %}<a class="dc-cta" href="{{ i.url }}">{{ i.cta }}</a>{% endif %}</li>
+      {% if i.action and i.state != "good" %}<form class="dc-ai-form" method="post" action="{% url 'app-reviews-more' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="dc-ai-link" type="submit" title="One request, up to 200 recent reviews with text"><span class="material-symbols-rounded">auto_awesome</span> Get more</button></form>{% elif i.url and i.state != "good" %}<a class="dc-cta" href="{{ i.url }}">{{ i.cta }}</a>{% endif %}</li>
     {% endfor %}
   </ul>
   <p class="dc-foot">Appertivo only reads what is stored here. <a href="{% url 'app-menu' %}">Update your menu</a></p>

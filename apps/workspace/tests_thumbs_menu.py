@@ -185,13 +185,13 @@ class DataCheckTests(TestCase):
     def test_overview_and_tool_pages_show_the_check(self):
         overview = self.client.get("/app/")
         self.assertContains(overview, "Data check")
-        self.assertContains(overview, 'class="dc-mini"')
-        for path in ("/app/delivery/", "/app/specials/"):
+        self.assertNotContains(overview, "dc-mini")  # the tool cards stay clean; the check lives on the tool pages
+        for path in ("/app/delivery/", "/app/specials/", "/app/competitive-analysis/"):
             self.assertContains(self.client.get(path), "Data check", msg_prefix=path)
 
     def test_tool_needs_are_filtered(self):
         items = data_check.checks(self.restaurant)
-        self.assertEqual([r["key"] for r in data_check.for_tool(items, "specials")["rows"]], ["menu", "region"])
+        self.assertEqual([r["key"] for r in data_check.for_tool(items, "specials")["rows"]], ["menu", "region", "trends"])
         self.assertEqual(data_check.for_tool(items, "links")["rows"], [])
 
 
@@ -203,12 +203,11 @@ class FeedbackReachesTheModelTests(TestCase):
     def test_specials_prompt_and_hash_include_the_thumbs(self):
         from apps.specials import services
 
-        menu = {"source": "", "items": []}
-        plain = services.build_prompt(self.restaurant, "beets", "", menu, [])
-        with_thumbs = services.build_prompt(self.restaurant, "beets", "", menu, [], feedback_text(self.restaurant.organization))
-        self.assertNotIn("Beet Foam", plain)
-        self.assertIn('DID NOT LIKE special idea "Beet Foam"', with_thumbs)
-        self.assertNotEqual(services.input_hash("beets", ""), services.input_hash("beets", "", feedback_text(self.restaurant.organization)))
+        plain = services.context_for(self.restaurant, "beets")
+        self.assertIn('DID NOT LIKE special idea "Beet Foam"', plain["text"])
+        record(self.restaurant.organization, self.user, tool="specials", verdict="down", area="special idea", subject="Other", note="")
+        again = services.context_for(self.restaurant, "beets")
+        self.assertNotEqual(services.input_hash(plain["key_text"]), services.input_hash(again["key_text"]))
 
     def test_synthesis_pack_carries_the_thumbs(self):
         from apps.market_synthesis.models import SynthesisRun
@@ -226,3 +225,61 @@ class FeedbackReachesTheModelTests(TestCase):
         self.assertIn("=== OWNER FEEDBACK ===", seen["prompt"])
         self.assertIn("Beet Foam", seen["prompt"])
         self.assertIn("Beet Foam", SynthesisRun.objects.get(pk=run.pk).pack_text)
+
+
+class ReviewTopUpTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant = make_owner("rv@example.com", "Casa Uno")
+        self.venue = Venue.objects.create(google_place_id="pv", name="Casa Uno")
+        self.restaurant.venue = self.venue
+        self.restaurant.save()
+        self.client.force_login(self.user)
+
+    def add_reviews(self, n):
+        now = timezone.now()
+        VenueReview.objects.bulk_create([VenueReview(venue=self.venue, external_id=f"r{i}", text="good", published_at=now - timedelta(days=3)) for i in range(n)])
+
+    def test_thin_reviews_offer_the_fetch_button(self):
+        self.add_reviews(12)
+        item = data_check.checks(self.restaurant)["reviews"]
+        self.assertEqual((item["state"], item["action"]), ("thin", "reviews_more"))
+        self.assertContains(self.client.get("/app/"), "dc-ai-link")
+
+    @mock.patch("apps.workspace.review_topup.queue")
+    def test_button_queues_one_capped_job_and_goes_back(self, queue):
+        self.add_reviews(12)
+        response = self.client.post("/app/reviews/more/", {"next": "/app/delivery/"})
+        self.assertRedirects(response, "/app/delivery/", fetch_redirect_response=False)
+        queue.assert_called_once_with(self.venue)
+
+    @mock.patch("apps.workspace.review_topup.queue")
+    def test_nothing_is_fetched_when_there_are_enough_reviews(self, queue):
+        self.add_reviews(35)
+        self.client.post("/app/reviews/more/")
+        self.assertFalse(queue.called)
+        self.assertEqual(data_check.checks(self.restaurant)["reviews"]["action"], "")
+
+    @mock.patch("apps.workspace.review_topup.queue")
+    def test_recent_request_or_running_job_blocks_a_second(self, queue):
+        from apps.integrations.models import IntegrationRequest
+
+        IntegrationRequest.objects.create(provider="outscraper", operation="reviews", request_metadata={"query": "pv"})
+        self.client.post("/app/reviews/more/")
+        self.assertFalse(queue.called)
+        IntegrationRequest.objects.all().delete()
+        with mock.patch("apps.workspace.review_topup.in_progress", return_value=True):
+            self.client.post("/app/reviews/more/")
+            self.assertFalse(queue.called)
+            self.assertEqual(data_check.checks(self.restaurant)["reviews"]["state"], "working")
+
+    @mock.patch("apps.workspace.review_topup.queue")
+    def test_needs_a_linked_restaurant_and_is_limited_per_month(self, queue):
+        self.restaurant.venue = None
+        self.restaurant.save()
+        self.client.post("/app/reviews/more/")
+        self.assertFalse(queue.called)
+        self.restaurant.venue = self.venue
+        self.restaurant.save()
+        for _ in range(3):
+            self.client.post("/app/reviews/more/")
+        self.assertEqual(self.client.post("/app/reviews/more/").status_code, 429)

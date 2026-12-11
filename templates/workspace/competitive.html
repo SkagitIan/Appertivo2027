@@ -1,5 +1,5 @@
 {% extends "workspace/base.html" %}
-{% load static %}
+{% load static datacheck %}
 {% block title %}Competitive Analysis | Appertivo{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}"><link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block app_content %}
@@ -14,6 +14,7 @@
     </div>
     {% if sample_available %}<a class="button button-green" href="{% url 'sample-report' %}">View a sample report</a>{% endif %}
   </div>
+  {% tool_data_check "competitive" %}
 
   <section class="analysis-start-card">
     <div class="analysis-start-icon material-symbols-rounded">travel_explore</div>

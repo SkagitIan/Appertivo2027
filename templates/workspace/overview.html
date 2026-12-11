@@ -22,7 +22,6 @@
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
-        {% if tool.check %}{% include "workspace/_data_check_mini.html" %}{% endif %}
         <a class="tool-tile-cta" href="{{ tool.url }}">{{ tool.cta }} <span aria-hidden="true">→</span></a>
       </article>
       {% endfor %}

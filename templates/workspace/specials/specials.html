@@ -1,6 +1,6 @@
 {% extends "workspace/base.html" %}
 {% load static thumbs datacheck %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
 {% block title %}Generate Specials | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main">
@@ -8,23 +8,31 @@
   <div class="ft-head">
     <div>
       <p class="eyebrow">Generate Specials · Free</p>
-      <h1>Turn what you have into tonight's special.</h1>
-      <p>List what's in the walk-in. You get three ideas written the way they'd appear on your menu, priced in line with your current menu.</p>
+      <h1>Your best special for tonight.</h1>
+      <p>Tell us what needs to move. We weigh your menu, your area, what is trending nationally and what you have liked before, then recommend one special and show what else we considered.</p>
     </div>
+    <a class="button button-secondary" href="{% url 'app-specials-saved' %}"><span class="material-symbols-rounded">bookmark</span> Saved specials{% if saved_count %} ({{ saved_count }}){% endif %}</a>
   </div>
   {% tool_data_check "specials" %}
 
+  {% if working %}
+  <section class="ft-card">
+    <h2>Finding your best special…</h2>
+    <p>We are brainstorming several options, then scoring each on margin, using what you have, how easily the kitchen runs it and fit with your restaurant. This page refreshes on its own; it usually takes a minute or two.</p>
+  </section>
+  {% else %}
   <section class="ft-card">
     <h2>What do you have on hand?</h2>
     <p>Separate with commas or lines. Mention what needs to move first.</p>
+    {% if latest and latest.status == "failed" %}<p class="ft-note"><span class="material-symbols-rounded">error</span> The last try didn't finish. Your list is still here; try again in a minute.</p>{% endif %}
     <form method="post" action="{% url 'app-specials-generate' %}">{% csrf_token %}
       <label class="ft-field"><span>Ingredients</span>
         <textarea name="ingredients" rows="5" maxlength="1200" required placeholder="Halibut cheeks, 10 lb Yukon golds, leeks, a case of tomatoes getting soft, heavy cream">{{ prefill }}</textarea></label>
       <label class="ft-field"><span>Anything else? (optional)</span>
         <input type="text" name="notes" maxlength="300" placeholder="Happy hour crowd, no fryer tonight, need to use it by Friday"></label>
       <div class="ft-row">
-        <button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Draft three specials</button>
-        <span class="ft-hint">{{ drafts_left }} draft{{ drafts_left|pluralize }} left today.</span>
+        <button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Find my best special</button>
+        <span class="ft-hint">{{ drafts_left }} search{{ drafts_left|pluralize:"es" }} left today.</span>
       </div>
     </form>
     <p class="ft-note"><span class="material-symbols-rounded">menu_book</span>
@@ -32,36 +40,61 @@
       {% elif menu_source == "website" %}Checked against {{ menu_count }} items we read from your website.
       {% else %}We don't have your menu yet, so prices are suggestions only. <a href="{% url 'app-menu' %}?next={% url 'app-specials' %}">Add your menu</a> for better matches.{% endif %}</p>
   </section>
+  {% endif %}
 
-  {% if current %}
+  {% if best and not working %}
+  <section class="ft-card ft-best">
+    <p class="eyebrow">Recommended special</p>
+    <h2>{{ best.name }}{% thumbs "specials" "special idea" best.name current.pk %}</h2>
+    <p class="desc">{{ best.description }}</p>
+    {% if best.price %}<div class="price">${{ best.price }}</div>{% endif %}
+    <div>{% for use in best.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}{% for tag in best.tags %}<span class="ft-chip">{{ tag }}</span> {% endfor %}</div>
+    <ul class="ft-why">
+      {% if best.why %}<li><strong>Why it earns:</strong> {{ best.why }}</li>{% endif %}
+      {% if best.kitchen_note %}<li><strong>In the kitchen:</strong> {{ best.kitchen_note }}</li>{% endif %}
+      {% if best.fit %}<li><strong>Why it fits you:</strong> {{ best.fit }}</li>{% endif %}
+      {% if best.extras %}<li><strong>Also needs:</strong> {{ best.extras|join:", " }}</li>{% endif %}
+      {% if current.judge.verdict %}<li><strong>Why this one won:</strong> {{ current.judge.verdict }}</li>{% endif %}
+      {% if current.judge.watch_out %}<li><strong>Check before it goes on the board:</strong> {{ current.judge.watch_out }}</li>{% endif %}
+    </ul>
+    <div class="ft-row">
+      {% if best.name in saved_names %}<span class="ft-chip green"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:-3px">bookmark_added</span> Saved</span>
+      {% else %}<form method="post" action="{% url 'app-specials-save' current.pk 0 %}">{% csrf_token %}<button class="button button-green" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save this special</button></form>{% endif %}
+    </div>
+    <p class="ft-note"><span class="material-symbols-rounded">info</span> These are AI suggestions. Margin is a judgment from the ingredients and price, not your measured food cost. Cost out the plate and taste it before it goes on the board.</p>
+  </section>
+
+  {% if others %}
   <section class="ft-card">
-    <h2>Your latest ideas</h2>
-    <p>From: {{ current.ingredients|truncatechars:140 }}</p>
+    <h2>Also considered</h2>
+    {% if current.judge.runner_up_note %}<p>{{ current.judge.runner_up_note }}</p>{% endif %}
     <div class="ft-grid">
-      {% for idea in current.ideas %}
+      {% for idea in others %}
       <article class="ft-idea">
         <h3>{{ idea.name }}{% thumbs "specials" "special idea" idea.name current.pk %}</h3>
         <p class="desc">{{ idea.description }}</p>
         {% if idea.price %}<div class="price">${{ idea.price }}</div>{% endif %}
         {% if idea.uses %}<div>{% for use in idea.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}</div>{% endif %}
-        <div class="why">{{ idea.why }}</div>
+        <div class="why">{{ idea.why }}{% if idea.total %} · score {{ idea.total }}/100{% endif %}</div>
+        {% if idea.name in saved_names %}<span class="ft-chip green">Saved</span>
+        {% else %}<form method="post" action="{% url 'app-specials-save' current.pk forloop.counter %}">{% csrf_token %}<button class="button button-secondary" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save</button></form>{% endif %}
       </article>
       {% endfor %}
     </div>
-    <p class="ft-note"><span class="material-symbols-rounded">info</span> These are drafts from AI. Cost out each plate and taste it before it goes on the board; we don't know your food costs.</p>
   </section>
   {% endif %}
+  {% endif %}
 
-  {% if history %}
+  {% if history and not working %}
   <section class="ft-card">
-    <h2>Earlier drafts</h2>
+    <h2>Earlier searches</h2>
     {% for entry in history %}
     <details><summary>{{ entry.created_at|date:"M j" }} · {{ entry.ingredients|truncatechars:80 }}</summary>
-      <ul>{% for idea in entry.ideas %}<li><strong>{{ idea.name }}</strong>{% if idea.price %} · ${{ idea.price }}{% endif %}: {{ idea.description }}</li>{% endfor %}</ul>
+      <ul>{% for idea in entry.ideas %}<li><strong>{{ idea.name }}</strong>{% if idea.price %} · ${{ idea.price }}{% endif %}{% if forloop.first %} (recommended){% endif %}: {{ idea.description }}</li>{% endfor %}</ul>
     </details>
     {% endfor %}
   </section>
   {% endif %}
-  {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this set of special ideas" feedback_ref=current.pk %}{% endif %}
+  {% if current and not working %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this special search" feedback_ref=current.pk %}{% endif %}
 </main>
 {% endblock %}

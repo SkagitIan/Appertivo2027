@@ -1,0 +1,81 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Generate Specials: your best special for tonight | Appertivo{% endblock %}
+{% block description %}Free tool for restaurant owners: list what's in the walk-in and get one recommended special, scored for margin, kitchen effort and fit with your menu, your area and what's trending, plus what else was considered.{% endblock %}
+{% block og_title %}Generate Specials: what should tonight's special be?{% endblock %}
+{% block og_description %}One recommended special from the ingredients you have on hand, with the reasons it won. Save and tag the ones you like. Built for independent restaurants.{% endblock %}
+{% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block content %}
+<main id="top" class="pp">
+<section class="hero homepage-hero pp-hero">
+  <div class="hero-copy">
+    <p class="eyebrow light">Free tool · Generate Specials</p>
+    <h1>What should tonight's special be?</h1>
+    <p class="hero-intro">List what's in the walk-in. We brainstorm several specials, score each one the way a veteran chef-operator would (margin, using your stock, how easily the kitchen runs it, fit with your menu, your area and what's trending), and recommend the one to run.</p>
+    <div class="hero-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Find my best special, free <span>→</span></a><a class="ghost-light" href="#example">See an example</a></div>
+    <p class="hero-note">Free account. No card. <a class="pp-crumb" href="{% url 'free-tools-index' %}">All free tools</a></p>
+  </div>
+  <div class="hero-image pp-hero-art"><img src="{% static 'site/img/specials-mark.svg' %}" width="420" height="280" alt="Ingredient chips turning into a menu special card"></div>
+</section>
+
+<section class="problem-section section">
+  <div class="problem-heading"><p class="eyebrow">Why specials are hard</p><h2>A good special does three jobs at once.</h2></div>
+  <div class="problem-grid">
+    <article><span class="problem-number">01</span><h3>It moves what you have</h3><p>Soft produce, trim and overstock are money sitting in the walk-in. The best special is built around what has to go first.</p></article>
+    <article><span class="problem-number">02</span><h3>It earns, and it's easy to cook</h3><p>A cheap, high-yield base with a small premium accent beats a pile of expensive protein. It should run on one station at ticket speed.</p></article>
+    <article><span class="problem-number">03</span><h3>It sounds like you</h3><p>It should fit your concept and prices, lean on what your area grows and eats, and never repeat a dish already on your menu.</p></article>
+  </div>
+</section>
+
+<section class="insight-section section" id="example">
+  <div class="insight-copy">
+    <p class="eyebrow">What you get</p>
+    <h2>One answer, and the work behind it.</h2>
+    <p>Instead of a list of ten ideas to sort through, you get a recommendation and the reasons, with the runners-up in case tonight's crowd is different.</p>
+    <ul class="check-list">
+      <li>One recommended special, written the way it would appear on your menu</li>
+      <li>Why it earns, how it runs in the kitchen, and what to check first</li>
+      <li>The other candidates considered, each with a score</li>
+      <li>Save the ones you like, tag them and search by tag</li>
+    </ul>
+  </div>
+  <div class="signal-stack" aria-describedby="pp-example-note">
+    <div><span>RECOMMENDED SPECIAL</span><strong>Roasted Tomato &amp; Crab Bisque · $12.00</strong><small>Moves the soft tomatoes first, a small amount of crab does the work, and it batches ahead on the back burner.</small></div>
+    <div><span>WHY IT WON</span><strong>Best on margin and stock use</strong><small>A cheap tomato base carries it, nothing new to buy but crab, and it fits a coastal menu.</small></div>
+    <div><span>CHECK BEFORE IT GOES ON THE BOARD</span><strong>Taste the tomatoes first</strong><small>If they are too far gone, run the halibut plate instead.</small></div>
+    <div><span>ALSO CONSIDERED · SCORE 78/100</span><strong>Seared Halibut Cheeks &amp; Leek Cream · $24.00</strong><small>Great for a seafood crowd; costs more per plate.</small></div>
+  </div>
+</section>
+<p id="pp-example-note" class="example-note pp-note">Example output for a made-up restaurant, Harbor Table (a neighborhood seafood spot). It is not a real business and not a promise of results. Yours comes from your own menu and what you have on hand.</p>
+
+<section class="how-it-works how-it-works-visual section" id="how-it-works">
+  <div class="how-intro"><p class="eyebrow">How it works</p><h2>From your walk-in to one recommendation.</h2><p>Type a list. We already hold the rest.</p></div>
+  <div class="visual-steps">
+    <article class="visual-step"><div class="visual-panel sources-panel"><span class="visual-number">01</span><div class="source-orbit"><span class="source-chip chip-menu"><i class="material-symbols-rounded">restaurant_menu</i>Your menu</span><span class="source-chip chip-reviews"><i class="material-symbols-rounded">trending_up</i>Food trends</span><span class="source-chip chip-web"><i class="material-symbols-rounded">kitchen</i>On hand</span><span class="source-chip chip-map"><i class="material-symbols-rounded">location_on</i>Your region</span><div class="source-center"><i class="material-symbols-rounded">auto_awesome</i><strong>Your restaurant</strong><small>menu, area, trends</small></div></div></div><div class="visual-copy"><h3>We gather the context</h3><p>Your menu and prices, what your area grows and eats, a monthly brief of what is trending in US restaurants, the date, what you have on hand, and the thumbs and saved specials from before.</p><div class="visual-output"><strong>One picture of tonight</strong><span>Menu · Region · Trends · Stock</span></div></div></article>
+    <article class="visual-step"><div class="visual-panel signals-panel"><span class="visual-number">02</span><div class="signal-grid"><div class="signal-tile"><span>Margin</span><div class="mini-bars"><b></b><b></b><b></b><b></b><b></b></div><em>estimated, per plate</em></div><div class="signal-tile"><span>Kitchen</span><strong>easy</strong><em>one station</em></div><div class="signal-tile wide"><span>Fit</span><div class="mini-line"><i></i></div><em>concept, area, trends</em></div></div></div><div class="visual-copy"><h3>A chef brainstorms, a second review judges</h3><p>Several different candidates, each scored on margin, using your stock, kitchen ease, concept fit, local and trend fit and sellability. The totals and the winner are worked out by code, not left to chance.</p><div class="visual-output"><strong>A ranked shortlist</strong><span>Margin · Stock · Effort · Fit</span></div></div></article>
+    <article class="visual-step"><div class="visual-panel moves-panel"><span class="visual-number">03</span><div class="moves-window"><div class="moves-header"><i class="material-symbols-rounded">auto_awesome</i><strong>Recommended special</strong><span>1 of 6</span></div><div class="move-row"><i class="material-symbols-rounded">star</i><span><strong>Tomato &amp; Crab Bisque</strong><small>Moves stock · high margin</small></span><b>$12</b></div><div class="move-row"><i class="material-symbols-rounded">bookmark_add</i><span><strong>Save and tag it</strong><small>seafood · soup · winter</small></span><b></b></div></div></div><div class="visual-copy"><h3>You get the one to run</h3><p>The special, the reasons it won, a watch-out to check first, and the runners-up. Thumbs up or down anything; the next search learns from it.</p><div class="visual-output"><strong>Something you can put on the board</strong><span>Winner · Reasons · Saved</span></div></div></article>
+  </div>
+  <div class="simple-bottom"><strong>Save the specials you like, tag them and search by tag.</strong><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Find my best special, free <span>→</span></a></div>
+</section>
+
+<section class="faq-section section" id="best-practices">
+  <p class="eyebrow">Best practices</p><h2>How to pick a special that earns.</h2>
+  <p class="pp-intro">These are general habits the tool builds in. They are worth following even if you never use it.</p>
+  <div class="faq-grid">
+    <article><h3>Start from what must move</h3><p>Perishables and overstock first. A special that clears the walk-in earns twice: once on the plate and once in waste you didn't have.</p></article>
+    <article><h3>Cheap base, small accent</h3><p>Soups, braises, pastas, rice and egg dishes carry a small premium ingredient well. Avoid building a special around an expensive protein unless you have a surplus.</p></article>
+    <article><h3>Reuse what you already buy</h3><p>Aim for ingredients already on your menu or pantry basics, with one or two things to buy at most.</p></article>
+    <article><h3>Keep it on one station</h3><p>If the line can't run it in 10 to 15 minutes with prep done ahead, it will slow the whole night.</p></article>
+    <article><h3>Write it to sell</h3><p>A specific, craveable name and one or two sentences. Say what makes it local or seasonal when it is.</p></article>
+    <article><h3>Track what sells</h3><p>Note which specials sell out and which sit. Our <a href="{% url 'free-menu-price-calculator' %}">Menu Price Calculator</a> helps you cost the plate.</p></article>
+  </div>
+</section>
+
+<section class="faq-section section" id="faq">
+  <p class="eyebrow">Questions</p><h2>Questions owners ask.</h2>
+  <div class="faq-grid">{% for question, answer in faq %}<article><h3>{{ question }}</h3><p>{{ answer }}</p></article>{% endfor %}</div>
+</section>
+
+<section class="cta"><h2>Find tonight's special in about a minute.</h2><p>Create a free account, confirm your restaurant, and list what you have.</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Find my best special, free <span>→</span></a><a class="button outline-button" href="{% url 'free-tools-index' %}">See all free tools</a></section>
+</main>
+{% endblock %}

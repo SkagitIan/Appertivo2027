@@ -139,6 +139,40 @@ def delivery_build(params):
     return {"queued": True, "id": record.pk, "status": record.status, **summary}
 
 
+def trends_refresh(params):
+    """Preview (default) or queue the national food-trends refresh (one capped web-search call; skipped while fresh unless `force`)."""
+    from apps.market_data.services import trends
+
+    info = trends.plan()
+    summary = {"period": info["period"], "fresh": info["fresh"], "planned_ai_calls": 0 if info["fresh"] and not params.get("force") else 1}
+    if not params.get("run"):
+        return {"queued": False, "preview": summary}
+    if info["fresh"] and not params.get("force"):
+        return {"queued": False, "reason": "A fresh brief exists; pass force to refresh it.", "preview": summary}
+    from apps.market_data.tasks import refresh_food_trends
+
+    refresh_food_trends.defer(force=bool(params.get("force")))
+    return {"queued": True, **summary}
+
+
+def specials_run(params):
+    """Preview (default) or queue one Generate Specials search for a restaurant, with the same caps and cache as the owner page."""
+    from apps.restaurants.models import Restaurant
+    from apps.specials import services
+
+    restaurant = Restaurant.objects.get(pk=params["restaurant_id"])
+    ingredients = params.get("ingredients", "")
+    info = services.preview(restaurant, ingredients, params.get("notes", ""))
+    if not params.get("run"):
+        return {"queued": False, "preview": info}
+    try:
+        record, reused = services.create_request(restaurant, ingredients, params.get("notes", ""))
+    except services.SpecialsRefused as refusal:
+        return {"queued": False, "reason": str(refusal), "preview": info}
+    services.start(record)
+    return {"queued": not reused, "id": record.pk, "status": record.status, "reused": reused, "preview": info}
+
+
 INTERRUPTED = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
 
 
@@ -172,6 +206,10 @@ def query(request):
             return JsonResponse({"result": outscraper_summary(body.get("request_id"))})
         if body.get("action") == "delivery_build":
             return JsonResponse({"result": delivery_build(body.get("params") or {})})
+        if body.get("action") == "trends_refresh":
+            return JsonResponse({"result": trends_refresh(body.get("params") or {})}, json_dumps_params={"default": str})
+        if body.get("action") == "specials_run":
+            return JsonResponse({"result": specials_run(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "lab_run":
             return JsonResponse({"result": lab_run(body.get("params") or {})})
         if body.get("action") == "synthesize":

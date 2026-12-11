@@ -367,6 +367,31 @@ class RegionalProfile(models.Model):
         return f"Culinary profile: {self.region}"
 
 
+class FoodTrendProfile(models.Model):
+    """What is trending in restaurant food and drink across the US right now, from one grounded web-search call a month.
+
+    Shared by every restaurant (not tied to a town). Each finding keeps its source links; findings without sources are marked inferred.
+    Data collection only: tools read it, and it never sees any customer's data.
+    """
+    scope = models.CharField(max_length=20, default="national")
+    period = models.CharField(max_length=7, help_text="YYYY-MM the research was done for")
+    prompt_version = models.PositiveSmallIntegerField(default=1)
+    summary = models.TextField(blank=True)
+    findings = models.JSONField(default=list, blank=True)  # [{label, kind, detail, why_it_works, match_terms, momentum, source_urls, basis}]
+    raw_response = models.JSONField(default=dict, blank=True)
+    provider = models.CharField(max_length=30, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    ai_request = models.ForeignKey("ai_engine.AIRequest", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Food trends {self.scope} {self.period}"
+
+
 class RegionalFinding(models.Model):
     class Section(models.TextChoices):
         IDENTITY = "identity", "What the area is known for"

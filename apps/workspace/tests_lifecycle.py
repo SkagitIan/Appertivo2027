@@ -29,16 +29,16 @@ class LifecycleEmailTests(TestCase):
 
     def test_no_nudge_when_a_tool_was_already_used_or_account_is_too_new_or_stale(self):
         used, restaurant = self.owner("b@example.com")
-        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}])
+        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}], status="complete")
         self.owner("new@example.com", days=0)
         self.owner("old@example.com", days=30)
         self.assertEqual(lifecycle.send_due(), [])
 
     def test_week_one_checkin_lists_activity(self):
         user, restaurant = self.owner("c@example.com", days=8)
-        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}])
+        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}], status="complete")
         self.assertEqual(lifecycle.send_due(), [("c@example.com", "week_one")])
-        self.assertIn("Drafted 1 special ideas", mail.outbox[0].body)
+        self.assertIn("Found a special: d", mail.outbox[0].body)
 
     def test_staff_unsubscribed_and_pre_launch_accounts_are_skipped(self):
         staff, _ = self.owner("s@example.com"); staff.is_staff = True; staff.save()

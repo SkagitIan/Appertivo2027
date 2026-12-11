@@ -1,5 +1,9 @@
+import re
+
 from django.contrib import messages
-from django.shortcuts import redirect, render
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.ratelimit import rate_limit
@@ -8,7 +12,17 @@ from apps.workspace.menu_source import restaurant_menu
 from apps.workspace.navigation import nav_context
 from apps.workspace.services import primary_restaurant
 
-from .services import SpecialsRefused, generate_specials, requests_today, _limit
+from .models import SavedSpecial, SpecialRequest
+from .services import SpecialsRefused, _limit, create_request, requests_today, start
+
+ACTIVE = (SpecialRequest.Status.PENDING, SpecialRequest.Status.RUNNING)
+
+
+def _restaurant(request):
+    restaurant = primary_restaurant(request.user)
+    if restaurant is None:
+        raise Http404
+    return restaurant
 
 
 @owner_app
@@ -16,13 +30,18 @@ def page(request):
     restaurant = primary_restaurant(request.user)
     if restaurant is None:
         return redirect("onboarding")
-    history = list(restaurant.special_requests.exclude(ideas=[])[:6])
+    latest = restaurant.special_requests.first()
+    working = bool(latest and latest.status in ACTIVE)
+    current = latest if latest and latest.status == "complete" and latest.ideas else None
+    history = list(restaurant.special_requests.filter(status="complete").exclude(ideas=[]).exclude(pk=current.pk if current else None)[:5])
+    saved_names = set(restaurant.saved_specials.values_list("name", flat=True))
     menu = restaurant_menu(restaurant)
-    left = max(0, _limit("MAX_PER_DAY", 10) - requests_today(restaurant.organization))
     return render(request, "workspace/specials/specials.html", {
-        "restaurant": restaurant, "restaurant_name": restaurant.name, "current": history[0] if history else None, "history": history[1:],
-        "menu_source": menu["source"], "menu_count": len(menu["items"]), "drafts_left": left,
-        "prefill": request.session.pop("specials_prefill", ""), **nav_context("specials"),
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "latest": latest, "working": working,
+        "current": current, "best": current.ideas[0] if current else None, "others": current.ideas[1:] if current else [], "history": history,
+        "saved_names": saved_names, "saved_count": len(saved_names), "menu_source": menu["source"], "menu_count": len(menu["items"]),
+        "drafts_left": max(0, _limit("MAX_PER_DAY", 10) - requests_today(restaurant.organization)),
+        "prefill": request.session.pop("specials_prefill", "") or (latest.ingredients if latest and latest.status == "failed" else ""), **nav_context("specials"),
     })
 
 
@@ -33,15 +52,87 @@ def generate(request):
     restaurant = primary_restaurant(request.user)
     if restaurant is None:
         return redirect("onboarding")
+    latest = restaurant.special_requests.first()
+    if latest and latest.status in ACTIVE:
+        return redirect("app-specials")
     ingredients, notes = request.POST.get("ingredients", ""), request.POST.get("notes", "")
     try:
-        record, reused = generate_specials(restaurant, ingredients, notes, user=request.user)
+        record, reused = create_request(restaurant, ingredients, notes, user=request.user)
     except SpecialsRefused as refusal:
         request.session["specials_prefill"] = ingredients[:1200]
         messages.error(request, str(refusal))
-    except Exception:  # provider or schema trouble: logged by the gateway, owner keeps their text
-        request.session["specials_prefill"] = ingredients[:1200]
-        messages.error(request, "We couldn't draft specials just now. Your list is still here; try again in a minute.")
-    else:
-        messages.success(request, "Here are your ideas again." if reused else "Three ideas, ready to adjust.")
+        return redirect("app-specials")
+    start(record)
+    messages.success(request, "Here is your earlier answer again." if reused else "Finding your best special. This takes a minute or so; you can leave this page open.")
     return redirect("app-specials")
+
+
+def _tags_from(text):
+    out = []
+    for raw in re.split(r"[,\n]", text or ""):
+        tag = re.sub(r"[^a-z0-9 \-]", "", raw.lower()).strip()[:30]
+        if tag and tag not in out:
+            out.append(tag)
+    return out[:SavedSpecial.MAX_TAGS]
+
+
+@owner_app
+@require_POST
+@rate_limit("special_save", 60, 3600)
+def save(request, request_id, index):
+    restaurant = _restaurant(request)
+    record = get_object_or_404(SpecialRequest, pk=request_id, restaurant=restaurant)
+    if not (0 <= index < len(record.ideas)):
+        raise Http404
+    idea = record.ideas[index]
+    price = idea.get("price") or None
+    SavedSpecial.objects.get_or_create(restaurant=restaurant, name=idea["name"], defaults={
+        "request": record, "created_by": request.user, "description": idea.get("description", ""), "price": price, "uses": idea.get("uses", []),
+        "why": idea.get("why", ""), "tags": idea.get("tags", [])[:SavedSpecial.MAX_TAGS]})
+    messages.success(request, f"Saved “{idea['name']}”.")
+    return redirect(_back(request, "app-specials"))
+
+
+def _back(request, default):
+    target = request.POST.get("next", "")
+    return target if target.startswith("/app/") and not target.startswith("//") else default
+
+
+@owner_app
+def saved(request):
+    restaurant = primary_restaurant(request.user)
+    if restaurant is None:
+        return redirect("onboarding")
+    everything = list(restaurant.saved_specials.all())
+    counts = {}
+    for item in everything:
+        for tag in item.tags:
+            counts[tag] = counts.get(tag, 0) + 1
+    tag, query = request.GET.get("tag", "").strip().lower(), request.GET.get("q", "").strip()[:80]
+    qs = restaurant.saved_specials.all()
+    if tag:
+        qs = qs.filter(tags__contains=[tag])
+    if query:
+        qs = qs.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(tags__icontains=query))
+    return render(request, "workspace/specials/saved.html", {
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "items": qs, "tag_counts": sorted(counts.items(), key=lambda t: (-t[1], t[0])),
+        "active_tag": tag, "query": query, "total": len(everything), **nav_context("specials")})
+
+
+@owner_app
+@require_POST
+@rate_limit("special_edit", 120, 3600)
+def edit_saved(request, pk):
+    item = get_object_or_404(SavedSpecial, pk=pk, restaurant=_restaurant(request))
+    action = request.POST.get("action", "")
+    if action == "delete":
+        item.delete()
+        messages.success(request, "Removed from your saved specials.")
+    elif action == "add_tags":
+        item.tags = (item.tags + [t for t in _tags_from(request.POST.get("tags", "")) if t not in item.tags])[:SavedSpecial.MAX_TAGS]
+        item.save(update_fields=["tags"])
+    elif action == "remove_tag":
+        tag = request.POST.get("tag", "").lower()
+        item.tags = [t for t in item.tags if t != tag]
+        item.save(update_fields=["tags"])
+    return redirect(_back(request, "app-specials-saved"))

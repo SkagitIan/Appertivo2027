@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import competitive, links, menu_page, onboarding, staff_tools, views
+from . import competitive, links, menu_page, review_topup, onboarding, staff_tools, views
 from apps.delivery_builder import views as delivery_builder_views
 from apps.specials import views as specials_views
 
@@ -18,10 +18,14 @@ urlpatterns = [
     path("settings/delete/", views.account_delete, name="app-account-delete"),
     path("specials/", specials_views.page, name="app-specials"),
     path("specials/generate/", specials_views.generate, name="app-specials-generate"),
+    path("specials/saved/", specials_views.saved, name="app-specials-saved"),
+    path("specials/save/<int:request_id>/<int:index>/", specials_views.save, name="app-specials-save"),
+    path("specials/saved/<int:pk>/edit/", specials_views.edit_saved, name="app-specials-edit"),
     path("delivery/", delivery_builder_views.page, name="app-delivery"),
     path("delivery/build/", delivery_builder_views.build, name="app-delivery-build"),
     path("menu/", menu_page.page, name="app-menu"),
     path("menu/upload/", menu_page.submit, name="app-menu-upload"),
+    path("reviews/more/", review_topup.more, name="app-reviews-more"),
     path("links/", links.links_page, name="app-links"),
     path("links/<int:pk>/", links.link_detail, name="app-link-detail"),
     path("links/<int:pk>/qr.svg", links.link_qr, name="app-link-qr"),

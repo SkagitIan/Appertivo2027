@@ -124,8 +124,8 @@ def recent_activity(restaurant, limit=5):
     if restaurant is None:
         return []
     events = []
-    for draft in restaurant.special_requests.exclude(ideas=[])[:limit]:
-        events.append((draft.created_at, f"Drafted {len(draft.ideas)} special ideas", "app-specials"))
+    for draft in restaurant.special_requests.filter(status="complete").exclude(ideas=[])[:limit]:
+        events.append((draft.created_at, f"Found a special: {draft.ideas[0]['name']}", "app-specials"))
     for plan in restaurant.delivery_menu_plans.all()[:limit]:
         events.append((plan.approved_at, "Saved a delivery menu", "app-delivery"))
     for link in restaurant.organization.tracked_links.all()[:limit]:

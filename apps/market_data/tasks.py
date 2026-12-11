@@ -26,6 +26,23 @@ def backfill_reviews(venue_id, days=None, limit=None):
         close_old_connections()
 
 
+@app.periodic(cron="23 5 1 * *")
+@app.task(name="market_data.refresh_food_trends", queue="openai")
+def refresh_food_trends(timestamp=None, force=False):
+    """Monthly: refresh the shared national food-trends brief (one capped web-search call; skipped while the last one is fresh)."""
+    from django.conf import settings
+
+    from apps.market_data.services import trends
+
+    if timestamp is not None and not settings.MARKET_DATA["FOOD_TRENDS_SCHEDULED"]:  # the schedule can be switched off; a manual defer still runs
+        return
+    close_old_connections()
+    try:
+        trends.refresh(force=force)
+    finally:
+        close_old_connections()
+
+
 @app.task(name="market_data.remind_competitor_list", queue="default")
 def remind_competitor_list(run_id):
     from apps.market_data.services.runner import remind_competitor_list as remind

@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.market_data.models import RegionalProfile, VenueReview
 from apps.market_data.services.menu_upload import limit as upload_limit
 
+from . import review_topup
 from .menu_source import restaurant_menu
 
 REVIEW_WINDOW_DAYS = 90
@@ -21,13 +22,19 @@ GOOD_REVIEWS = 30  # same bar the report chain uses (MIN_SUBJECT_REVIEWS)
 # What each tool reads. Keys are item keys below; tool keys are tool_catalog keys.
 TOOL_NEEDS = {
     "delivery": ["menu", "reviews", "competitors", "region"],
-    "specials": ["menu", "region"],
+    "specials": ["menu", "region", "trends"],
     "competitive": ["google", "website", "menu", "reviews"],
 }
 
 
-def _item(key, label, state, detail, cta="", url=""):
-    return {"key": key, "label": label, "state": state, "ok": state == "good", "detail": detail, "cta": cta, "url": url}
+def _item(key, label, state, detail, cta="", url="", action=""):
+    """`action` names a POST the owner can start from the row (for example fetching more reviews); `url` is a plain link."""
+    return {"key": key, "label": label, "state": state, "ok": state == "good", "detail": detail, "cta": cta, "url": url, "action": action}
+
+
+def recent_review_count(venue):
+    since = timezone.now() - timedelta(days=REVIEW_WINDOW_DAYS)
+    return VenueReview.objects.filter(venue=venue, published_at__gte=since).exclude(text="").count()
 
 
 def _menu_upload_url(next_url=""):
@@ -58,16 +65,15 @@ def checks(restaurant):
     else:
         items["menu"] = _item("menu", "Menu", "missing", "None found", "Upload your menu", _menu_upload_url())
 
-    reviews = 0
-    if venue:
-        since = timezone.now() - timedelta(days=REVIEW_WINDOW_DAYS)
-        reviews = VenueReview.objects.filter(venue=venue, published_at__gte=since).exclude(text="").count()
-    if reviews >= GOOD_REVIEWS:
+    reviews = recent_review_count(venue) if venue else 0
+    if venue and review_topup.in_progress(venue):
+        items["reviews"] = _item("reviews", "Reviews", "working", f"Fetching more ({reviews} so far). This takes a few minutes")
+    elif reviews >= GOOD_REVIEWS:
         items["reviews"] = _item("reviews", "Reviews", "good", f"{reviews} with text in the last {REVIEW_WINDOW_DAYS} days")
-    elif reviews:
-        items["reviews"] = _item("reviews", "Reviews", "thin", f"{reviews} in the last {REVIEW_WINDOW_DAYS} days (we like {GOOD_REVIEWS}+)")
     else:
-        items["reviews"] = _item("reviews", "Reviews", "missing", f"None stored for the last {REVIEW_WINDOW_DAYS} days", "Run analysis", reverse("app-competitive"))
+        detail = f"{reviews} in the last {REVIEW_WINDOW_DAYS} days (we like {GOOD_REVIEWS}+)" if reviews else f"None stored for the last {REVIEW_WINDOW_DAYS} days"
+        items["reviews"] = _item("reviews", "Reviews", "thin" if reviews else "missing", detail, "Get more reviews" if venue else "",
+                                 action="reviews_more" if venue else "")
 
     region_ready = False
     if venue:
@@ -86,6 +92,11 @@ def checks(restaurant):
     items["competitors"] = (_item("competitors", "Nearby restaurants", "good", f"{competitors} compared") if competitors
                             else _item("competitors", "Nearby restaurants", "missing", "Not compared yet", "Run analysis", reverse("app-competitive")))
 
+    from apps.market_data.services import trends
+
+    fresh = trends.current()
+    items["trends"] = (_item("trends", "National food trends", "good", f"Brief from {fresh.period}") if fresh
+                       else _item("trends", "National food trends", "pending", "Our monthly brief is being prepared"))
     items["invoices"] = _item("invoices", "Invoices & costs", "soon", "Coming later: supplier invoices for real food costs")
     return items
 
@@ -93,7 +104,7 @@ def checks(restaurant):
 def summary(items):
     """One line for the overview: good to go, or the first thing the owner can fix."""
     order = ["menu", "website", "google", "reviews", "competitors"]
-    todo = next((items[k] for k in order if items[k]["state"] in ("missing", "thin") and items[k]["url"]), None)
+    todo = next((items[k] for k in order if items[k]["state"] in ("missing", "thin") and (items[k]["url"] or items[k]["action"])), None)
     return {"good": todo is None, "todo": todo,
             "message": "Good to go. Your tools have what they need." if todo is None else f"{todo['label']}: {todo['detail'].lower()}."}
 
@@ -101,5 +112,5 @@ def summary(items):
 def for_tool(items, tool_key):
     """The items one tool reads, in its own order, plus whether anything it needs is still open."""
     rows = [items[k] for k in TOOL_NEEDS.get(tool_key, []) if k in items]
-    needs = next((r for r in rows if r["state"] in ("missing", "thin") and r["url"]), None)
+    needs = next((r for r in rows if r["state"] in ("missing", "thin") and (r["url"] or r["action"])), None)
     return {"rows": rows, "ready": needs is None, "todo": needs}

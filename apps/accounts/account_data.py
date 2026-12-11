@@ -18,6 +18,7 @@ def export_account(user):
             restaurants.append({
                 "name": r.name, "address": r.address, "city": r.city, "region": r.region, "cuisine": r.cuisine, "website": r.website,
                 "special_drafts": [{"created": s.created_at.isoformat(), "ingredients": s.ingredients, "notes": s.notes, "ideas": s.ideas} for s in r.special_requests.all()],
+                "saved_specials": [{"name": s.name, "description": s.description, "price": str(s.price or ""), "tags": s.tags, "saved": s.created_at.isoformat()} for s in r.saved_specials.all()],
                 "delivery_plans": [{"saved": p.approved_at.isoformat(), "items": [{"name": i.recommendation.name, "included": i.included, "price": str(i.final_price) if i.final_price is not None else None} for i in p.items.select_related("recommendation")]} for p in r.delivery_menu_plans.all()],
             })
         orgs.append({

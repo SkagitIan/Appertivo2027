@@ -198,7 +198,10 @@ OPS_TOKEN = os.environ.get("OPS_TOKEN", "")
 # Generate Specials: one short AI call per new ask, capped per organization per rolling day.
 SPECIALS = {
     "MAX_PER_DAY": int(os.getenv("SPECIALS_MAX_PER_DAY", "10")),
-    "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "1500")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "6000")),
+    "MAX_INPUT_CHARS": int(os.getenv("SPECIALS_MAX_INPUT_CHARS", "40000")),
+    "TIMEOUT": int(os.getenv("SPECIALS_TIMEOUT", "300")),
+    "DISPATCH": os.getenv("SPECIALS_DISPATCH", "queue"),  # "inline" runs in the web process (tests, local)
 }
 
 REPORT_CHAIN = {
@@ -281,6 +284,10 @@ MARKET_DATA = {
     "SEARCH_CACHE_DAYS": int(os.getenv("MARKET_DATA_SEARCH_CACHE_DAYS", "14")),
     "REGION_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_CACHE_DAYS", "14")),
     # Regional culinary profile: one grounded OpenAI web-search call per town, shared by every restaurant there.
+    "FOOD_TRENDS_CACHE_DAYS": int(os.getenv("MARKET_DATA_FOOD_TRENDS_CACHE_DAYS", "30")),
+    "FOOD_TRENDS_SCHEDULED": os.getenv("MARKET_DATA_FOOD_TRENDS_SCHEDULED", "true").lower() == "true",
+    "FOOD_TRENDS_SEARCH_CONTEXT": os.getenv("MARKET_DATA_FOOD_TRENDS_SEARCH_CONTEXT", "medium"),
+    "FOOD_TRENDS_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_FOOD_TRENDS_MAX_OUTPUT_TOKENS", "12000")),
     "REGION_PROFILE_CACHE_DAYS": int(os.getenv("MARKET_DATA_REGION_PROFILE_CACHE_DAYS", "90")),
     "REGION_PROFILE_SEARCH_CONTEXT": os.getenv("MARKET_DATA_REGION_PROFILE_SEARCH_CONTEXT", "medium"),
     "REGION_PROFILE_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_REGION_PROFILE_MAX_OUTPUT_TOKENS", "16000")),

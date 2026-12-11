@@ -49,9 +49,6 @@ def overview(request):
             tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
     _flag_missing_data(tools, restaurant, badge)
     items = data_check.checks(restaurant) if restaurant else {}
-    for tool in tools:
-        if tool["key"] in data_check.TOOL_NEEDS and items:
-            tool["check"] = data_check.for_tool(items, tool["key"])
     return render(request, "workspace/overview.html", _context(
         request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
         data_items=list(items.values()), data_summary=data_check.summary(items) if items else None,

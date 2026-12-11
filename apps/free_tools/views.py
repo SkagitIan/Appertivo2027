@@ -86,24 +86,50 @@ FAQ = [
 ]
 
 
-def delivery_autopilot(request):
+def _product_jsonld(url_name, name, description, faq):
     import json
 
     from django.conf import settings
     from django.urls import reverse
 
     site = settings.SITE_URL.rstrip("/")
-    url = site + reverse("product-delivery")
-    jsonld = [
-        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Delivery Menu Autopilot", "url": url, "applicationCategory": "BusinessApplication",
-         "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "description": "A free tool that ranks a restaurant's dishes for delivery by estimated margin, guest favorites and how well they travel, and suggests new delivery dishes made from ingredients the kitchen already has.",
+    url = site + reverse(url_name)
+    return json.dumps([
+        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": name, "url": url, "applicationCategory": "BusinessApplication",
+         "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": description,
          "publisher": {"@type": "Organization", "name": "Appertivo", "url": site}},
         {"@context": "https://schema.org", "@type": "FAQPage",
-         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Appertivo", "item": site + "/"},
             {"@type": "ListItem", "position": 2, "name": "Free tools", "item": site + reverse("free-tools-index")},
-            {"@type": "ListItem", "position": 3, "name": "Delivery Menu Autopilot", "item": url}]},
-    ]
-    return render(request, "free_tools/delivery_autopilot.html", {"faq": FAQ, "jsonld": json.dumps(jsonld)})
+            {"@type": "ListItem", "position": 3, "name": name, "item": url}]},
+    ])
+
+
+def delivery_autopilot(request):
+    jsonld = _product_jsonld("product-delivery", "Delivery Menu Autopilot",
+                             "A free tool that ranks a restaurant's dishes for delivery by estimated margin, guest favorites and how well they travel, and suggests new delivery dishes made from ingredients the kitchen already has.", FAQ)
+    return render(request, "free_tools/delivery_autopilot.html", {"faq": FAQ, "jsonld": jsonld})
+
+
+SPECIALS_FAQ = [
+    ("Is Generate Specials really free?",
+     "Yes. It is free in a free Appertivo account. There is nothing to buy and no card to enter. To keep costs fair we limit how many searches each restaurant can run per day."),
+    ("Why does it give me one special instead of a list?",
+     "A list of ten ideas still leaves you to decide. It brainstorms several candidates, then a second review scores each one on margin, how well it uses your stock, how easily your kitchen can run it, fit with your concept, local and trend fit, and how likely guests are to order it. You get the winner, the reasons, and what else it considered."),
+    ("Does it know my real food costs?",
+     "No. Margin is a judgment from the ingredients and the price, not your measured cost. The tool says so on every result. Cost the plate and taste it before it goes on the board."),
+    ("What does it use besides the ingredients I list?",
+     "Your menu and prices, what your area is known for and grows, a monthly brief of what is trending in US restaurants, the date, and your earlier thumbs and saved specials. It never repeats a dish already on your menu."),
+    ("Can I keep the specials I like?",
+     "Yes. Save any result, tag it (for example seafood or winter) and search your saved specials by tag. What you save also helps the next search suggest more like it."),
+    ("Will it work for a steakhouse or fine dining restaurant?",
+     "Yes. It reads what Google says about your restaurant and your own menu, so a steakhouse gets steakhouse specials, not tacos."),
+]
+
+
+def specials_product(request):
+    jsonld = _product_jsonld("product-specials", "Generate Specials",
+                             "A free tool that recommends one menu special from the ingredients a restaurant has on hand, scored for margin, stock use, kitchen effort, concept fit and local and national food trends.", SPECIALS_FAQ)
+    return render(request, "free_tools/specials_product.html", {"faq": SPECIALS_FAQ, "jsonld": jsonld})

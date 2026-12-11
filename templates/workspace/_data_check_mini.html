@@ -1,3 +1,0 @@
-<ul class="dc-mini" aria-label="What this tool reads">
-  {% for i in tool.check.rows %}<li class="is-{{ i.state }}"><span class="material-symbols-rounded" aria-hidden="true">{% if i.state == "good" %}check_circle{% elif i.state == "pending" %}hourglass_top{% else %}error{% endif %}</span>{{ i.label }}{% if i.state != "good" and i.detail %}<small> · {{ i.detail }}</small>{% endif %}</li>{% endfor %}
-</ul>
