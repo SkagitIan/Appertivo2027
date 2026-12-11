@@ -7,6 +7,8 @@
     <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
   </div></div>
 
+  {% if data_summary %}{% include "workspace/_data_check.html" %}{% endif %}
+
   <section class="tools-section" aria-labelledby="tools-heading">
     <p class="eyebrow">Your Appertivo tools</p>
     <h2 id="tools-heading">Start where it helps most.</h2>
@@ -20,6 +22,7 @@
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
+        {% if tool.check %}{% include "workspace/_data_check_mini.html" %}{% endif %}
         <a class="tool-tile-cta" href="{{ tool.url }}">{{ tool.cta }} <span aria-hidden="true">→</span></a>
       </article>
       {% endfor %}

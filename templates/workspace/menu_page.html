@@ -1,0 +1,49 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if reading %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block title %}Your menu | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Your menu</span></div>
+  <div class="ft-head"><div>
+    <p class="eyebrow">Your menu</p>
+    <h1>Add your menu once. Every tool uses it.</h1>
+    <p>Upload photos, a PDF or a text file, or paste it. We read the dishes and prices into a structured menu you can check below. Your newest upload replaces the one we read from your website.</p>
+  </div></div>
+
+  {% if reading %}
+  <section class="ft-card"><h2>Reading your menu…</h2><p>This page refreshes by itself. It usually takes a minute or two.</p></section>
+  {% elif failed %}
+  <section class="ft-card"><p class="ft-note"><span class="material-symbols-rounded">error</span> {{ failed.error }}</p></section>
+  {% endif %}
+
+  <section class="ft-card">
+    <h2>{% if menu_count %}Replace or update your menu{% else %}Add your menu{% endif %}</h2>
+    {% if not has_venue %}
+    <p class="ft-note"><span class="material-symbols-rounded">info</span> Finish setting up your restaurant first, then come back to add your menu.</p>
+    {% else %}
+    <form method="post" action="{% url 'app-menu-upload' %}" enctype="multipart/form-data">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="ft-field"><span>Photos or a PDF (up to {{ max_files }} files, {{ max_mb }} MB each)</span>
+        <input type="file" name="menu_files" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.txt,.csv,.md"></label>
+      <label class="ft-field"><span>Or paste your menu</span><textarea name="menu_text" rows="7" placeholder="Burgers&#10;Last Call Burger - $16&#10;Grilled onion, cheddar, house sauce"></textarea></label>
+      <button class="button button-green" type="submit"><span class="material-symbols-rounded">upload_file</span> Read my menu</button>
+      <p class="ft-hint">Reading uses one AI pass. We keep the structured menu, not your files, and never share it with other restaurants.</p>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if menu_count %}
+  <section class="ft-card">
+    <h2>Your menu now</h2>
+    <p>{{ menu_count }} dishes, {% if menu.source == "owner" %}from what you submitted{% else %}read from your website{% endif %}. A few from each section:</p>
+    <div class="ft-grid">
+      {% for s in sections %}<article class="ft-idea"><h3>{{ s.name }} <span class="ft-hint">{{ s.count }}</span></h3>
+        {% for i in s.items %}<p class="desc">{{ i.name }}{% if i.price %} <strong>${{ i.price|floatformat:"-2" }}</strong>{% endif %}</p>{% endfor %}</article>{% endfor %}
+    </div>
+    <p class="ft-note"><span class="material-symbols-rounded">info</span> AI reads can miss or misread a dish. If something is wrong, upload a clearer photo or paste the text.</p>
+  </section>
+  {% endif %}
+  {% if next %}<p><a class="button" href="{{ next }}">Back to where you were</a></p>{% endif %}
+</main>
+{% endblock %}

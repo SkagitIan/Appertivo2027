@@ -197,12 +197,20 @@ def _prompt(run, facts, coverage, menu_facts=()):
                        "menu_facts": [{k: f[k] for k in ("fact_id", "kind", "label", "numbers", "partly_inferred")} for f in menu_facts]}, ensure_ascii=False)
 
 
+def _feedback_note(run):
+    """The owner's thumbs, labeled, appended to the system prompt (empty when there are none)."""
+    from apps.workspace.feedback import feedback_text
+
+    block = feedback_text(run.organization) if run.organization_id else ""
+    return "\n\n" + block if block else ""
+
+
 def _gateway_call(run):
     def call(prompt):
         from apps.ai_engine.services.gateway import AIGateway
         reserve_ai_call(run)
         result = AIGateway().generate(
-            prompt, task_category="structured", system_instruction=REVIEW_MARKET_SYSTEM, response_schema=MARKET_SCHEMA,
+            prompt, task_category="structured", system_instruction=REVIEW_MARKET_SYSTEM + _feedback_note(run), response_schema=MARKET_SCHEMA,
             provider=run.review_provider or "openai", organization=run.organization, user=run.initiated_by,
             max_output_tokens=settings.REVIEW_EXTRACTION_MAX_OUTPUT_TOKENS)
         output = result.get("structured_output")

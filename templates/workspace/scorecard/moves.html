@@ -1,6 +1,6 @@
-{% if card.moves %}
+{% load thumbs %}{% if card.moves %}
 <div class="sc-card">
-  <h2 class="sc-h2">Market moves</h2>
+  <h2 class="sc-h2">Market moves {% thumbs "competitive" "report section" "market moves" card.run.pk %}</h2>
   <div class="sc-sub">Openings, closings and changes our local research found. The date is when the source reported it.</div>
   <div class="sc-punch">{{ card.moves_punch }}</div>
   <div class="sc-scroll"><div class="sc-timeline">

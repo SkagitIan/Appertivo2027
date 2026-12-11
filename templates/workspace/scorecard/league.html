@@ -1,5 +1,5 @@
-<section class="sc-card sc-league" id="league">
-  <div style="padding:0 20px 12px"><h2 class="sc-h2">Leaderboard</h2><div class="sc-sub sc-hint">Tap a column to rank by it.</div>{% if card.league_punch %}<div class="sc-punch">{{ card.league_punch }}</div>{% endif %}</div>
+{% load thumbs %}<section class="sc-card sc-league" id="league">
+  <div style="padding:0 20px 12px"><h2 class="sc-h2">Leaderboard {% thumbs "competitive" "report section" "the leaderboard" card.run.pk %}</h2><div class="sc-sub sc-hint">Tap a column to rank by it.</div>{% if card.league_punch %}<div class="sc-punch">{{ card.league_punch }}</div>{% endif %}</div>
   <div class="sc-lrow is-head">
     <div class="sc-th" style="text-align:left">#</div><div class="sc-th" style="text-align:left">Restaurant</div>
     {% for hd in card.league_heads %}<div><a class="sc-th{% if hd.on %} on{% endif %}" href="?sort={{ hd.key }}#league">{{ hd.label }}{% if hd.on %} ↓{% endif %}</a></div>{% endfor %}

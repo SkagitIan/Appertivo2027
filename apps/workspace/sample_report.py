@@ -97,7 +97,7 @@ def sample_report(request):
     if built is None:
         raise Http404("No sample report is published.")
     card, cards, replacements, hosts = built
-    inner = render_to_string("workspace/scorecard/_report.html", {"card": card, "wow": cards, "request": request}, request=request)
+    inner = render_to_string("workspace/scorecard/_report.html", {"card": card, "wow": cards, "request": request, "no_thumbs": True}, request=request)
     inner = anonymize(inner, replacements, hosts)
     return render(request, "site/sample_report.html", {"report": mark_safe(inner), "city": card["city"]})
 

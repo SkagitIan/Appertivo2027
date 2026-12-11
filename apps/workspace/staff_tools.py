@@ -134,8 +134,8 @@ def perform(request, restaurant, name):
     elif name == "menu-ai":
         _queue_menu_ai(request, venues)
     elif name == "synthesis-preview":
-        info = synthesis_runner.plan(subject, competitors)
-        other = synthesis_runner.plan(subject, competitors, provider=synthesis_runner.compare_settings()[0], model=synthesis_runner.compare_settings()[1])
+        info = synthesis_runner.plan(subject, competitors, organization=restaurant.organization)
+        other = synthesis_runner.plan(subject, competitors, provider=synthesis_runner.compare_settings()[0], model=synthesis_runner.compare_settings()[1], organization=restaurant.organization)
         _show_preview(request, "Full-context pack: no calls were made", [
             f"About {info['approx_input_tokens']:,} tokens (limit {info['token_cap']:,}); estimate only, the real count is saved after a call.",
             *[f"{n.split(' ', 1)[1].capitalize()}: {v['rows']:,} rows, about {v['approx_tokens']:,} tokens" for n, v in info["sections"].items()],
@@ -145,7 +145,7 @@ def perform(request, restaurant, name):
     elif name in ("synthesis", "synthesis-compare", "synthesis-open"):
         provider, model = synthesis_runner.compare_settings() if name == "synthesis-compare" else (None, None)
         open_prompt = name == "synthesis-open"
-        info = synthesis_runner.plan(subject, competitors, provider=provider, model=model, open_prompt=open_prompt)
+        info = synthesis_runner.plan(subject, competitors, provider=provider, model=model, open_prompt=open_prompt, organization=restaurant.organization)
         if not competitors:
             messages.error(request, "Full-context run not started: no competitors yet.")
         elif not info["within_cap"]:

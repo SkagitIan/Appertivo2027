@@ -60,3 +60,19 @@
 .db-steps{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none}
 .db-steps li{display:flex;gap:10px;align-items:flex-start;color:#111416}
 @media (max-width:640px){.db-dish{grid-template-columns:28px 1fr}.db-dish .db-price{grid-column:2}}
+
+/* Thumbs up/down on results (see static/site/js/thumbs.js) */
+.thumbs{display:inline-flex;gap:2px;vertical-align:middle;margin-left:6px}
+.thumb{border:0;background:transparent;color:#9aa3a6;border-radius:8px;width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.thumb .material-symbols-rounded{font-size:18px}
+.thumb:hover{background:#f3f5f5;color:#111416}
+.thumb.is-on{background:#fff0ec;color:#d94318}
+.thumb:focus-visible{outline:2px solid #ff5b35;outline-offset:1px}
+.thumbs-dialog{border:1px solid #e4e7e7;border-radius:16px;padding:22px;max-width:440px;width:calc(100% - 32px);box-shadow:0 22px 60px #1114162b}
+.thumbs-dialog::backdrop{background:#11141680}
+.thumbs-dialog h2{margin:0 0 4px;font-size:20px}
+.thumbs-reasons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.thumbs-reasons .ft-chip{cursor:pointer;border:0;font:inherit}
+.thumbs-subject{font-weight:600}
+.thumbs-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.ft-rate{display:flex;align-items:center;gap:8px;color:#697176;font-size:14px}

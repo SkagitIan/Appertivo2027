@@ -73,7 +73,7 @@ def synthesize(run_id):
 
     run = AcquisitionRun.objects.select_related("subject", "restaurant").get(pk=run_id, owner_review=True)
     competitors = review_runner.competitors_for_restaurant(run.restaurant)
-    info = runner.plan(run.subject, competitors, open_prompt=True)
+    info = runner.plan(run.subject, competitors, open_prompt=True, organization=run.organization)
     if not info["within_cap"]:
         return {"queued": False, "reason": "data pack is over the input limit"}
     if info["already_analyzed"]:

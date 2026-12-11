@@ -1,25 +1,31 @@
 """Where the free tools read a restaurant's menu and local context. Reads stored data only; never calls a provider."""
+from datetime import timedelta
 from decimal import Decimal
+
+from django.utils import timezone
 
 from apps.market_data.models import ExtractedMenu, RegionalFinding, RegionalProfile
 
 
 def restaurant_menu(restaurant):
-    """The menu to work from: what the owner submitted, else the one read from their website at signup.
+    """The menu to work from: the newest thing the owner gave us (pasted/uploaded), else the one read from their website.
 
-    Returns {"source": "owner"|"website"|"", "items": [{"name", "category", "description", "price"}]}."""
+    Returns {"source": "owner"|"website"|"", "items": [{"name", "category", "description", "price"}], "updated": datetime|None}."""
+    candidates = []
     owner_menu = restaurant.intelligence_menus.filter(sales_channel="owner_submitted").first()
     if owner_menu:
         items = [{"name": i.original_name, "category": i.section or i.normalized_category, "description": i.description, "price": i.base_price}
                  for i in owner_menu.items.all()]
         if items:
-            return {"source": "owner", "items": items}
+            candidates.append({"source": "owner", "items": items, "updated": owner_menu.observed_at})
     if restaurant.venue_id:
-        website = ExtractedMenu.current_for(restaurant.venue, usable_only=True)
-        if website:
-            return {"source": "website", "items": [{"name": i.name, "category": i.category, "description": i.description, "price": _price(i)}
-                                                   for i in website.items.all()]}
-    return {"source": "", "items": []}
+        extracted = ExtractedMenu.current_for(restaurant.venue, usable_only=True)
+        if extracted:
+            items = [{"name": i.name, "category": i.category, "description": i.description, "price": _price(i)} for i in extracted.items.all()]
+            candidates.append({"source": "owner" if extracted.origin == "owner" else "website", "items": items, "updated": extracted.extracted_at})
+    if not candidates:
+        return {"source": "", "items": [], "updated": None}
+    return max(candidates, key=lambda c: c["updated"] or timezone.now() - timedelta(days=36500))
 
 
 def _price(item):

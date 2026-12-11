@@ -24,7 +24,7 @@
   <div id="landing">
     <header class="site-header">
       <a href="{% url 'home' %}" class="brand wordmark">appertivo<span class="wordmark-spark">✦</span></a>
-      <nav class="main-nav"><a href="{% url 'home' %}#tools">Restaurant tools</a><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'resources-index' %}">Resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
+      <nav class="main-nav" aria-label="Main"><a href="{% url 'home' %}#tools">Restaurant tools</a><div class="nav-drop"><a href="{% url 'free-tools-index' %}">Free tools</a><div class="nav-drop-menu"><a href="{% url 'product-delivery' %}">Delivery Menu Autopilot<small>Rank your menu for delivery</small></a><a href="{% url 'free-tools-index' %}#specials">Generate Specials<small>Ideas from what you have</small></a><a href="{% url 'free-tools-index' %}#links">Track Links<small>QR codes and visit counts</small></a><a href="{% url 'free-delivery-calculator' %}">Delivery Fee Calculator<small>What you keep per order</small></a><a href="{% url 'free-menu-price-calculator' %}">Menu Price Calculator<small>Plate cost and food cost %</small></a></div></div><a href="{% url 'home' %}#how-it-works">How it works</a><a href="{% url 'resources-index' %}">Resources</a><a href="{% url 'home' %}#pricing">Pricing</a></nav>
       <div class="header-actions">
         {% if user.is_authenticated %}
         <a class="button button-green" href="{% url 'app-overview' %}">Open your workspace</a>
@@ -36,6 +36,7 @@
     </header>
     {% block content %}{% endblock %}
     <footer class="site-footer" style="padding:32px 24px;text-align:center;font-size:14px;color:#6b7478;">
+      <nav aria-label="Free tools" class="footer-tools"><strong>Free tools:</strong><a href="{% url 'product-delivery' %}">Delivery Menu Autopilot</a><a href="{% url 'free-tools-index' %}#specials">Generate Specials</a><a href="{% url 'free-tools-index' %}#links">Track Links</a><a href="{% url 'free-delivery-calculator' %}">Delivery Fee Calculator</a><a href="{% url 'free-menu-price-calculator' %}">Menu Price Calculator</a></nav>
       <nav aria-label="Footer" style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
         <a href="{% url 'resources-index' %}">Resource center</a><a href="{% url 'free-tools-index' %}">Free tools</a><a href="{% url 'home' %}#pricing">Pricing</a><a href="{% url 'contact' %}">Contact</a><a href="{% url 'login' %}">Log in</a><a href="{% url 'about' %}">About us</a><a href="{% url 'privacy' %}">Privacy policy</a><a href="{% url 'terms' %}">Terms &amp; conditions</a>
       </nav>

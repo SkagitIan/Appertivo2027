@@ -1,26 +1,34 @@
 {% extends "site/base.html" %}
 {% load static %}
-{% block title %}Free Restaurant Tools and Calculators | Appertivo{% endblock %}
-{% block description %}Free tools for independent restaurants: delivery fee and menu price calculators with no account, plus specials, link tracking and delivery menu tools in a free Appertivo account.{% endblock %}
-{% block og_title %}Free restaurant tools and calculators | Appertivo{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block title %}Free Restaurant Tools to Grow Your Business | Appertivo{% endblock %}
+{% block description %}Free tools for independent restaurants: a delivery menu planner, special ideas, link tracking, and delivery fee and food cost calculators. No card needed.{% endblock %}
+{% block og_title %}Free restaurant tools to grow your business | Appertivo{% endblock %}
 {% block content %}
-<main class="section ft-public">
-  <p class="eyebrow">Free tools</p>
-  <h1>Free tools for restaurant owners.</h1>
-
-  <h2>Calculators: no account needed</h2>
-  <p class="ft-hint">Your numbers are used to work out the answer on the page and are not saved.</p>
-  <div class="ft-grid">
-    {% for t in tools %}<article class="ft-idea"><h3><a href="{% url t.url_name %}">{{ t.title }}</a></h3><p class="desc">{{ t.description }}</p></article>{% endfor %}
+<main id="top" class="pp">
+<section class="hero homepage-hero pp-hero">
+  <div class="hero-copy">
+    <p class="eyebrow light">Free tools for restaurant owners</p>
+    <h1>Free tools that help your restaurant succeed.</h1>
+    <p class="hero-intro">Practical answers to everyday restaurant questions: which dishes to sell on delivery, what to run as a special, whether a campaign works, and what a delivery order really leaves you. Two need no account at all.</p>
+    <div class="hero-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account <span>→</span></a><a class="ghost-light" href="#delivery-fee-calculator">Try a calculator now</a></div>
+    <p class="hero-note">Free means free: no card, no trial clock.</p>
   </div>
+  <div class="hero-image pp-hero-art"><img src="{% static 'site/img/delivery-menu-mark.svg' %}" width="420" height="280" alt="A ranked menu list with margin coins and a dotted delivery route"></div>
+</section>
 
-  <h2 style="margin-top:36px">In your free account</h2>
-  <p class="ft-hint">These use your restaurant's details, so they need a free account.</p>
-  <div class="ft-grid">
-    {% for t in account_tools %}<article class="ft-idea"><h3>{{ t.title }}</h3><p class="desc">{{ t.description }}</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account</a>{% if t.key == "delivery" %} <a href="{% url 'product-delivery' %}">How it works</a>{% endif %}</article>{% endfor %}
+{% for t in sections %}
+<section class="pp-feature section{% if forloop.counter|divisibleby:2 %} is-alt{% endif %}" id="{{ t.key }}">
+  <div class="pp-feature-copy">
+    <p class="eyebrow">{{ t.title }} · {{ t.tag }}</p>
+    <h2>{{ t.headline }}</h2>
+    <p>{{ t.body }}</p>
+    <ul class="check-list">{% for point in t.points %}<li>{{ point }}</li>{% endfor %}</ul>
+    <p class="pp-feature-links"><a class="button button-green" href="{% url t.url_name %}" data-track="cta_click">{{ t.link_text }} <span>→</span></a>{% if t.needs_account and t.url_name != "signup" %}<a class="pp-textlink" href="{% url 'signup' %}">Create a free account</a>{% endif %}</p>
   </div>
+  <div class="pp-feature-art"><img src="{% static 'site/img/' %}{{ t.art }}" width="360" height="240" alt="" loading="lazy"></div>
+</section>
+{% endfor %}
 
-  <p style="margin-top:32px;">Looking for guides? Visit the <a href="{% url 'resources-index' %}">resource center</a>.</p>
+<section class="cta"><h2>Start with one tool. Keep the answers.</h2><p>A free account gives you the Delivery Menu Autopilot, Generate Specials and Track Links. The calculators work without one.</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account <span>→</span></a><a class="button outline-button" href="{% url 'resources-index' %}">Read the guides</a></section>
 </main>
 {% endblock %}

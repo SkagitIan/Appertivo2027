@@ -13,6 +13,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.ai_engine.services.gateway import AIGateway
+from apps.workspace.feedback import feedback_text
 from apps.workspace.menu_source import local_context, restaurant_menu
 
 from .models import SpecialRequest
@@ -40,8 +41,9 @@ def clean_ingredients(text):
     return re.sub(r"\s+", " ", (text or "").replace("\x00", "")).strip()
 
 
-def input_hash(ingredients, notes):
-    return hashlib.sha256(f"{PROMPT_VERSION}|{ingredients.lower()}|{notes.lower()}".encode()).hexdigest()
+def input_hash(ingredients, notes, feedback=""):
+    """Identical asks are answered from the saved result; new thumbs change the hash so the next ask can use them."""
+    return hashlib.sha256(f"{PROMPT_VERSION}|{ingredients.lower()}|{notes.lower()}|{feedback}".encode()).hexdigest()
 
 
 def requests_today(organization):
@@ -49,7 +51,7 @@ def requests_today(organization):
     return SpecialRequest.objects.filter(restaurant__organization=organization, created_at__gte=since).exclude(ai_request_id="").count()
 
 
-def build_prompt(restaurant, ingredients, notes, menu, local):
+def build_prompt(restaurant, ingredients, notes, menu, local, feedback=""):
     items = menu["items"][:MAX_MENU_ITEMS_IN_PROMPT]
     menu_lines = "\n".join(f"- {i['name']}" + (f" (${i['price']})" if i["price"] else "") for i in items) or "(menu not available)"
     prices = sorted(float(i["price"]) for i in menu["items"] if i["price"])
@@ -63,6 +65,8 @@ def build_prompt(restaurant, ingredients, notes, menu, local):
     parts.append(f"Their current menu:\n{menu_lines}\n{price_hint}")
     if local:
         parts.append("Regional profile: what this area is known for, grows and eats (from sourced research); fit the specials to where the restaurant is: " + "; ".join(local))
+    if feedback:
+        parts.append(feedback)
     parts.append("Suggest 3 specials the kitchen could run tonight. Build each mainly from the ingredients on hand, and do not repeat a dish already on the menu. "
                  "For each: a short name, a one or two sentence menu description a guest would read, a suggested price in dollars in line with the menu (null if unknown), "
                  "the owner's ingredients it uses, and one sentence on why it should sell. Do not invent ingredients the owner did not list beyond pantry basics (oil, salt, butter, flour, stock).")
@@ -95,8 +99,8 @@ def preview(restaurant, ingredients, notes=""):
     """Everything a call would send, with no spending."""
     ingredients, notes = clean_ingredients(ingredients), clean_ingredients(notes)[:300]
     menu = restaurant_menu(restaurant)
-    prompt = build_prompt(restaurant, ingredients, notes, menu, local_context(restaurant))
-    existing = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=input_hash(ingredients, notes)).exclude(ideas=[]).first()
+    prompt = build_prompt(restaurant, ingredients, notes, menu, local_context(restaurant), feedback_text(restaurant.organization))
+    existing = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=input_hash(ingredients, notes, feedback_text(restaurant.organization))).exclude(ideas=[]).first()
     return {"prompt_chars": len(prompt), "menu_source": menu["source"], "menu_items": len(menu["items"]), "cached": existing is not None,
             "ai_calls": 0 if existing else 1, "used_today": requests_today(restaurant.organization), "daily_cap": _limit("MAX_PER_DAY", 10)}
 
@@ -108,14 +112,14 @@ def generate_specials(restaurant, ingredients, notes="", *, user=None, gateway=N
         raise SpecialsRefused("List a few ingredients you have on hand.")
     if len(ingredients) > MAX_INGREDIENTS_CHARS:
         raise SpecialsRefused(f"Keep the ingredient list under {MAX_INGREDIENTS_CHARS} characters.")
-    digest = input_hash(ingredients, notes)
+    digest = input_hash(ingredients, notes, feedback_text(restaurant.organization))
     existing = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=digest).exclude(ideas=[]).first()
     if existing:
         return existing, True
     if requests_today(restaurant.organization) >= _limit("MAX_PER_DAY", 10):
         raise SpecialsRefused("You've used today's special drafts. Try again tomorrow.")
     menu = restaurant_menu(restaurant)
-    prompt = build_prompt(restaurant, ingredients, notes, menu, local_context(restaurant))
+    prompt = build_prompt(restaurant, ingredients, notes, menu, local_context(restaurant), feedback_text(restaurant.organization))
     result = (gateway or AIGateway()).generate(
         prompt, task_category="structured", response_schema=SCHEMA, max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 1500),
         system_instruction="You are a pragmatic restaurant chef helping an independent owner. Be specific and realistic. Never invent facts about the restaurant.",

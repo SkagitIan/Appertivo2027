@@ -1,0 +1,14 @@
+<section class="dc" aria-labelledby="dc-title">
+  <div class="dc-head">
+    <div><h2 id="dc-title">Data check</h2><p class="dc-msg{% if data_summary.good %} is-good{% endif %}">{{ data_summary.message }}</p></div>
+    {% if data_summary.todo %}<a class="button button-green" href="{{ data_summary.todo.url }}">{{ data_summary.todo.cta }}</a>{% endif %}
+  </div>
+  <ul class="dc-list">
+    {% for i in data_items %}
+    <li class="dc-row is-{{ i.state }}"><span class="material-symbols-rounded" aria-hidden="true">{% if i.state == "good" %}check_circle{% elif i.state == "soon" %}schedule{% elif i.state == "pending" %}hourglass_top{% else %}error{% endif %}</span>
+      <span class="dc-label">{{ i.label }}</span><span class="dc-detail">{{ i.detail }}</span>
+      {% if i.url and i.state != "good" %}<a class="dc-cta" href="{{ i.url }}">{{ i.cta }}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p class="dc-foot">Appertivo only reads what is stored here. <a href="{% url 'app-menu' %}">Update your menu</a></p>
+</section>

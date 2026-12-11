@@ -1,6 +1,6 @@
-{% if card.signatures %}
+{% load thumbs %}{% if card.signatures %}
 <section class="sc-card">
-  <h2 class="sc-h2">Local foods &amp; dining trends · who's on them</h2>
+  <h2 class="sc-h2">Local foods &amp; dining trends · who's on them {% thumbs "competitive" "report section" "the local foods and trends chart" card.run.pk %}</h2>
   <div class="sc-sub">Dishes per menu. Hover a number to see them. ✓ = Google's listing says so though the website menu doesn't show it.</div>
   <div class="sc-punch">{{ card.signatures.punch }}</div>
   <div class="sc-board" style="grid-template-columns:minmax(130px,1.2fr) repeat({{ card.signatures.columns|length }},minmax(44px,1fr))">

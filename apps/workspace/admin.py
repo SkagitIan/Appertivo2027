@@ -11,7 +11,7 @@ class ToolSelectionAdmin(admin.ModelAdmin):
 
 @admin.register(Feedback)
 class FeedbackAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "tool_key", "verdict", "organization", "ref", "note")
+    list_display = ("created_at", "tool_key", "verdict", "organization", "area", "subject", "note")
     list_filter = ("verdict", "tool_key")
     search_fields = ("note", "ref", "organization__name")
     readonly_fields = ("organization", "user", "tool_key", "ref", "verdict", "note", "created_at")

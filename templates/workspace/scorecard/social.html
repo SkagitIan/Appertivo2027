@@ -1,5 +1,5 @@
-<div class="sc-card">
-  <h2 class="sc-h2">Online presence</h2>
+{% load thumbs %}<div class="sc-card">
+  <h2 class="sc-h2">Online presence {% thumbs "competitive" "report section" "the online presence chart" card.run.pk %}</h2>
   <div class="sc-sub">Where a guest can find each restaurant: social accounts, and what shows on page one when they Google its name and town.</div>
   <div class="sc-punch">{{ card.social.punch }}</div>
   <div class="sc-matrix" style="grid-template-columns:minmax(120px,1fr) repeat({{ card.social.cols|length }},minmax(52px,72px));margin-top:18px;overflow-x:auto">

@@ -78,7 +78,7 @@ class OverviewTests(TestCase):
         response = self.client.get("/app/")
         self.assertContains(response, "Needs your menu", count=2)  # Specials and Delivery
         self.assertContains(response, "Needs your profile", count=1)
-        self.assertContains(response, 'href="/app/delivery/">Add your menu')
+        self.assertContains(response, 'href="/app/menu/">Add your menu')
 
     def test_overview_is_a_plain_left_aligned_page_without_banners(self):
         response = self.client.get("/app/")

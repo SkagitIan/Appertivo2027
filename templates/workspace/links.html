@@ -42,6 +42,7 @@
     <div class="ft-empty">No links yet. Create your first one above.</div>
     {% endif %}
   </section>
+{% include "workspace/_feedback.html" with feedback_tool="links" feedback_subject="Track Links" feedback_ref="" %}
 </main>
 <script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
 {% endblock %}

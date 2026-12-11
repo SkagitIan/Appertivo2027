@@ -81,3 +81,10 @@ Read this before you add or change any page. The goal: every tool looks like the
 
 - Public product pages use `pp-*` classes (`static/site/css/product-page.css`) inside a `.pp` wrapper. Links inside `.pp` are orange except `.button`.
 - `static/site/img/delivery-menu-mark.svg` is the Delivery tool mark: hero visual, and subtle tile background via `.tool-tile[data-tool="delivery"]`. Add other tools' marks the same way.
+
+## Thumbs, data check and public layout
+
+- Put `{% thumbs "<tool>" "<kind of thing>" subject ref %}` (load `thumbs`) next to anything a tool produced. Never put it inside a `<button>`; flip cards get a `.sc-rate-row` under them. Use `_feedback.html` once per page for the whole-page thumb.
+- Every tool page that reads stored data starts with `{% tool_data_check "<tool>" %}` (load `datacheck`) and its tile shows the same list. Update `TOOL_NEEDS` in `apps/workspace/data_check.py`.
+- Public marketing pages copy the home page layout: dark `hero homepage-hero`, `problem-section`, `insight-section`, `how-it-works-visual`, `faq-section`, orange `cta`. A tool's mark is an SVG in `static/site/img/`.
+

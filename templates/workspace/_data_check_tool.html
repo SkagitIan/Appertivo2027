@@ -1,0 +1,5 @@
+{% if check %}<section class="dc dc-tool" aria-label="What this tool reads">
+  <div class="dc-head"><div><h2>Data check</h2><p class="dc-msg{% if check.ready %} is-good{% endif %}">{% if check.ready %}Good to go. Everything this tool reads is in place.{% else %}{{ check.todo.label }}: {{ check.todo.detail|lower }}.{% endif %}</p></div>
+    {% if check.todo %}<a class="button button-green" href="{{ check.todo.url }}">{{ check.todo.cta }}</a>{% endif %}</div>
+  <ul class="dc-list">{% for i in check.rows %}<li class="dc-row is-{{ i.state }}"><span class="material-symbols-rounded" aria-hidden="true">{% if i.state == "good" %}check_circle{% elif i.state == "pending" %}hourglass_top{% else %}error{% endif %}</span><span class="dc-label">{{ i.label }}</span><span class="dc-detail">{{ i.detail }}</span></li>{% endfor %}</ul>
+</section>{% endif %}

@@ -1,6 +1,6 @@
-{% if card.talk %}
+{% load thumbs %}{% if card.talk %}
 <div class="sc-card">
-  <h2 class="sc-h2">What guests talk about: you vs. the rivals</h2>
+  <h2 class="sc-h2">What guests talk about: you vs. the rivals {% thumbs "competitive" "report section" "what guests talk about" card.run.pk %}</h2>
   <div class="sc-sub">Share of last-{{ card.notes.window_days }}-day reviews that mention each topic. Your {{ card.talk.you_n }} reviews against the rivals' {{ card.talk.them_n }}.</div>
   <div class="sc-punch">{{ card.talk.punch }}</div>
   {% for t in card.talk.rows %}

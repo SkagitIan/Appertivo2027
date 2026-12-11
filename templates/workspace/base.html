@@ -1,4 +1,5 @@
 {% extends "site/base.html" %}
+{% load static %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block shell %}
 {% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}
@@ -25,4 +26,5 @@
     {% block app_content %}{% endblock %}
   </div>
 </div>
+<script src="{% static 'site/js/thumbs.js' %}" defer></script>
 {% endblock %}

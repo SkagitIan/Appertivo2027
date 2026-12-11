@@ -144,6 +144,15 @@ def start_menu_prep(restaurant, *, user=None):
     return run
 
 
+def start_owner_menu_run(restaurant, *, user=None):
+    """A finished, task-less PREP run that holds one owner menu upload (files + the read job), so uploads work outside a report.
+    Raises ValueError when the restaurant has no Google place yet."""
+    venue = ensure_subject_venue(restaurant)
+    return AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user,
+                                         kind=AcquisitionRun.Kind.PREP, status=AcquisitionRun.Status.COMPLETE, finished_at=timezone.now(),
+                                         budget_usd=_run_budget(None))
+
+
 def confirm_competitors(run, keep_venue_ids, *, user=None):
     """The owner confirmed the list: remember what they left out, then start collecting data on the rest."""
     from apps.market_data.models import CompetitorChoice

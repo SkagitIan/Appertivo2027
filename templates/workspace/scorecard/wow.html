@@ -1,3 +1,4 @@
+{% load thumbs %}<div class="sc-rate-wrap">
 <button type="button" class="sc-wow tone-{{ w.tone }}" aria-pressed="false" aria-label="{{ w.headline }}: show details">
   <span class="sc-wow-in">
     <span class="sc-wow-face sc-wow-front">
@@ -15,3 +16,5 @@
     </span>
   </span>
 </button>
+<div class="sc-rate-row">{% thumbs "competitive" "finding" w.headline card.run.pk %}</div>
+</div>

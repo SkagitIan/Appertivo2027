@@ -66,7 +66,10 @@ def context_from(source, *, restaurant_id=None, synthesis_run_id=None, text=""):
             raise LabBlocked("That restaurant has no linked venue yet, so there is no data pack to build.")
         competitors = competitors_for_restaurant(restaurant)
         pack = build_pack(restaurant.venue, competitors)
-        return {"text": pack["text"], "source": f"data pack for {restaurant.name} ({len(competitors)} competitors, built now)", "venue": restaurant.venue, "competitor_ids": [v.pk for v in competitors]}
+        from apps.workspace.feedback import with_feedback
+
+        text = with_feedback(pack["text"], restaurant.organization)
+        return {"text": text, "source": f"data pack for {restaurant.name} ({len(competitors)} competitors, built now)", "venue": restaurant.venue, "competitor_ids": [v.pk for v in competitors]}
     if source == "run":
         run = SynthesisRun.objects.select_related("subject").get(pk=synthesis_run_id)
         if not run.pack_text:
@@ -124,7 +127,7 @@ def _check(run, output):
     from apps.market_synthesis.services.validate import validate_findings
 
     pack = _pack_for(run.venue, run.competitor_ids)
-    if pack["hash"] != hashlib.sha256(run.context_text.encode()).hexdigest() and pack["text"] != run.context_text:
+    if pack["hash"] != hashlib.sha256(run.context_text.encode()).hexdigest() and not run.context_text.startswith(pack["text"]):
         return {"skipped": "The stored data changed since this context was built, so row ids cannot be checked."}
     kept, dropped = validate_findings(output, pack)
     return {"kept": kept, "dropped": dropped}

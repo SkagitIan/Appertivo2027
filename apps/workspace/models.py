@@ -68,13 +68,17 @@ class Feedback(models.Model):
     class Verdict(models.TextChoices):
         HELPFUL = "helpful", "Helpful"
         WRONG = "wrong", "Something looks wrong"
+        UP = "up", "Thumbs up"
+        DOWN = "down", "Thumbs down"
 
     organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE, related_name="feedback")
     user = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL, related_name="+")
     tool_key = models.SlugField(max_length=40)
     ref = models.CharField(max_length=60, blank=True, help_text="What it was about, e.g. the run id")
     verdict = models.CharField(max_length=10, choices=Verdict.choices)
-    note = models.CharField(max_length=500, blank=True)
+    area = models.CharField(max_length=60, blank=True, help_text="Kind of thing rated, e.g. launch idea, pricing chart")
+    subject = models.CharField(max_length=200, blank=True, help_text="What the thumb was about, e.g. a dish name or a report section")
+    note = models.CharField(max_length=500, blank=True, help_text="Why, in the owner's words (optional)")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

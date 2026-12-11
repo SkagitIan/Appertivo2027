@@ -4,18 +4,13 @@ from decimal import Decimal
 from django.shortcuts import render
 
 from . import calculators as calc
-from .catalog import FREE_TOOLS
+from .catalog import FREE_TOOLS, SECTIONS
 
 HUNDRED = Decimal("100")
 
 
 def index(request):
-    from django.urls import reverse
-
-    from apps.workspace.tool_catalog import TOOLS
-
-    account_tools = [{**t, "url": reverse(t["url_name"])} for t in TOOLS if t["free"] and t["available"]]
-    return render(request, "free_tools/index.html", {"tools": FREE_TOOLS, "account_tools": account_tools})
+    return render(request, "free_tools/index.html", {"sections": SECTIONS, "tools": FREE_TOOLS})
 
 
 def _read(request, name, errors, default=None, minimum=Decimal("0"), maximum=Decimal("100000")):

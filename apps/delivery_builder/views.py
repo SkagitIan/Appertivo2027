@@ -3,7 +3,6 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.ratelimit import rate_limit
-from apps.menu_acquisition.services import acquire_menu
 from apps.workspace.access import owner_app
 from apps.workspace.menu_source import restaurant_menu
 from apps.workspace.navigation import nav_context
@@ -53,30 +52,4 @@ def build(request):
         return redirect("app-delivery")
     service.start(record)
     messages.success(request, "Here are your results again." if record.status == DeliveryBuild.Status.COMPLETE else "Building your delivery menu. This takes a minute or two; you can leave this page open.")
-    return redirect("app-delivery")
-
-
-@owner_app
-@require_POST
-@rate_limit("menu_import", 20, 3600)
-def import_menu(request):
-    restaurant = primary_restaurant(request.user)
-    if restaurant is None:
-        return redirect("onboarding")
-    raw_text = request.POST.get("menu_text", "")
-    uploaded = request.FILES.get("menu_file")
-    if uploaded:
-        if uploaded.size > 5 * 1024 * 1024:
-            messages.error(request, "Keep menu files under 5 MB.")
-            return redirect("app-delivery")
-        raw_text = uploaded.read().decode("utf-8", errors="ignore")
-    if len(raw_text.strip()) < 10:
-        messages.error(request, "Paste your menu or upload a text-based menu file first.")
-        return redirect("app-delivery")
-    try:
-        acquire_menu(restaurant, raw_text, source_kind="upload" if uploaded else "manual", source_name=uploaded.name if uploaded else "Pasted menu", user=request.user, organization=restaurant.organization)
-    except Exception as exc:
-        messages.error(request, f"We couldn't read that menu yet: {str(exc)[:180]}")
-    else:
-        messages.success(request, "Menu saved. Now build your delivery menu.")
     return redirect("app-delivery")

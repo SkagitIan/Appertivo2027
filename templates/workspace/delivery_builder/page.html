@@ -1,5 +1,5 @@
 {% extends "workspace/base.html" %}
-{% load static %}
+{% load static thumbs datacheck %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="12">{% endif %}{% endblock %}
 {% block title %}Delivery Menu Builder | Appertivo{% endblock %}
 {% block app_content %}
@@ -11,15 +11,13 @@
     <p>We read your menu, what guests say about each dish, and what nearby restaurants sell. You get a ranked delivery menu with the reason for every pick, plus new dishes to try.</p>
   </div></div>
 
+  {% tool_data_check "delivery" %}
+
   {% if not menu_count %}
   <section class="ft-card">
     <h2>First, add your menu</h2>
-    <p>Paste it or upload a text file. We'll read it once and keep it.</p>
-    <form method="post" action="{% url 'app-delivery-menu' %}" enctype="multipart/form-data">{% csrf_token %}
-      <label class="ft-field"><span>Paste your menu</span><textarea name="menu_text" rows="8" placeholder="Burgers&#10;Last Call Burger - $16&#10;..."></textarea></label>
-      <label class="ft-field"><span>Or upload a menu file (TXT, CSV, Markdown or HTML, up to 5 MB)</span><input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label>
-      <button class="button button-green" type="submit"><span class="material-symbols-rounded">upload_file</span> Save my menu</button>
-    </form>
+    <p>Upload photos or a PDF of your menu, or paste it. We read it once and every tool uses it.</p>
+    <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-delivery' %}"><span class="material-symbols-rounded">upload_file</span> Add my menu</a>
   </section>
   {% elif working %}
   <section class="ft-card">
@@ -37,10 +35,7 @@
     <form method="post" action="{% url 'app-delivery-build' %}">{% csrf_token %}
       <button class="button button-green" type="submit"><span class="material-symbols-rounded">delivery_dining</span> Build my delivery menu</button>
     </form>{% endif %}
-    {% if menu_source == "owner" %}{% else %}<details style="margin-top:14px"><summary>Use a different menu</summary>
-      <form method="post" action="{% url 'app-delivery-menu' %}" enctype="multipart/form-data" style="margin-top:10px">{% csrf_token %}
-        <label class="ft-field"><span>Paste your menu</span><textarea name="menu_text" rows="6"></textarea></label>
-        <button class="button" type="submit">Save my menu</button></form></details>{% endif %}
+    <p class="ft-hint" style="margin-top:12px"><a href="{% url 'app-menu' %}?next={% url 'app-delivery' %}">Upload or replace your menu</a></p>
   </section>
   {% endif %}
 
@@ -52,7 +47,7 @@
     <article class="db-dish">
       <div class="db-rank">{{ dish.rank }}</div>
       <div>
-        <h3>{{ dish.name }}{% if dish.best_margin %}<span class="db-badge"><span class="material-symbols-rounded" style="font-size:14px">attach_money</span>Best margin</span>{% endif %}</h3>
+        <h3>{{ dish.name }}{% if dish.best_margin %}<span class="db-badge"><span class="material-symbols-rounded" style="font-size:14px">attach_money</span>Best margin</span>{% endif %}{% thumbs "delivery" "delivery menu pick" dish.name build.pk %}</h3>
         <p>{{ dish.why }}</p>
         <div class="db-meta"><span class="ft-chip">Margin: {{ dish.margin }}</span>{% if dish.guest_praise %}<span class="ft-chip green">Guest favorite</span>{% endif %}<span class="ft-chip {% if dish.travels == 'great' %}green{% endif %}">Travels: {{ dish.travels }}</span></div>
       </div>
@@ -71,7 +66,7 @@
     <div class="ft-grid">
       {% for idea in result.ideas %}
       <article class="ft-idea">
-        <h3>{{ idea.name }}</h3>
+        <h3>{{ idea.name }}{% thumbs "delivery" "launch idea" idea.name build.pk %}</h3>
         <p class="desc">{{ idea.description }}</p>
         {% if idea.price %}<div class="price">${{ idea.price }} <span class="ft-hint">{{ idea.price_basis }}</span></div>{% endif %}
         <div>{% for item in idea.built_from %}<span class="ft-chip green">{{ item }}</span> {% endfor %}</div>
@@ -86,7 +81,7 @@
   {% if result.gaps %}
   <section class="ft-card">
     <h2>What nearby menus have that yours doesn't</h2>
-    {% for gap in result.gaps %}<p><strong>{{ gap.headline }}.</strong> {{ gap.detail }}</p>{% endfor %}
+    {% for gap in result.gaps %}<p><strong>{{ gap.headline }}.</strong> {{ gap.detail }}{% thumbs "delivery" "menu gap" gap.headline build.pk %}</p>{% endfor %}
     {% if not result.competitors %}<p class="ft-note"><span class="material-symbols-rounded">info</span> We haven't compared you with nearby restaurants yet. Run Competitive Analysis to add that.</p>{% endif %}
   </section>
   {% endif %}
@@ -94,7 +89,7 @@
   {% if result.off %}
   <section class="ft-card">
     <details><summary><strong>Dishes we'd leave off delivery ({{ result.off|length }})</strong></summary>
-      {% for dish in result.off %}<p><strong>{{ dish.name }}</strong>: {{ dish.why }}</p>{% endfor %}
+      {% for dish in result.off %}<p><strong>{{ dish.name }}</strong>: {{ dish.why }}{% thumbs "delivery" "leave-off call" dish.name build.pk %}</p>{% endfor %}
     </details>
   </section>
   {% endif %}
@@ -102,7 +97,7 @@
   {% if result.notes %}
   <section class="ft-card"><h2>Things to know</h2><ul>{% for note in result.notes %}<li>{{ note }}</li>{% endfor %}</ul></section>
   {% endif %}
-  {% include "workspace/_feedback.html" with feedback_tool="delivery" feedback_ref=build.pk %}
+  {% include "workspace/_feedback.html" with feedback_tool="delivery" feedback_subject="this delivery menu" feedback_ref=build.pk %}
   {% endif %}
 </main>
 <script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>

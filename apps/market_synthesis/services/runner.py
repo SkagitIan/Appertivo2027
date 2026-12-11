@@ -1,3 +1,4 @@
+import hashlib
 """Plan (free) and run (one paid call) a full-context synthesis. Cap checked before the call; identical packs are never re-sent."""
 from django.conf import settings
 from django.utils import timezone
@@ -6,6 +7,7 @@ from apps.ai_engine.services.gateway import AIGateway
 from apps.market_synthesis.models import SynthesisRun
 from apps.market_synthesis.prompts import OPEN_PROMPT_VERSION, PROMPT_VERSION, for_version
 from apps.market_synthesis.services.pack import approx_tokens, build_pack
+from apps.workspace.feedback import with_feedback
 from apps.market_synthesis.services.validate import validate_categories, validate_findings, validate_workings
 
 
@@ -21,9 +23,12 @@ def estimate(pack, version=PROMPT_VERSION):
     return approx_tokens(pack["text"]) + approx_tokens(for_version(version)[0])
 
 
-def plan(subject, competitors, *, provider=None, model=None, open_prompt=False):
+def plan(subject, competitors, *, provider=None, model=None, open_prompt=False, organization=None):
     """Free preview: section sizes, token estimate against the cap, and whether an identical pack was already analyzed."""
     pack = build_pack(subject, competitors)
+    if organization is not None:
+        pack = {**pack, "text": with_feedback(pack["text"], organization)}
+        pack["hash"] = hashlib.sha256(pack["text"].encode()).hexdigest()
     version = OPEN_PROMPT_VERSION if open_prompt else PROMPT_VERSION
     tokens = estimate(pack, version)
     provider, model = provider or config()["PROVIDER"], model if model is not None else config()["MODEL"]
@@ -63,6 +68,9 @@ def run_synthesis(run, *, caller=None):
     run.status, run.started_at = SynthesisRun.Status.RUNNING, timezone.now()
     run.save()
     pack = build_pack(run.subject, list(run.competitors.all()))
+    if run.organization_id:  # the owner's thumbs ride along, and change the hash so new feedback is never answered from an old result
+        pack = {**pack, "text": with_feedback(pack["text"], run.organization)}
+        pack["hash"] = hashlib.sha256(pack["text"].encode()).hexdigest()
     run.pack_text, run.pack_sections, run.pack_hash = pack["text"], pack["sections"], pack["hash"]
     run.estimated_input_tokens = estimate(pack, run.prompt_version)
     run.save()

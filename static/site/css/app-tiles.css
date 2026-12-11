@@ -92,3 +92,29 @@
 .app-main-v2 > .dashboard-heading { margin-bottom: 24px; }
 .tool-tile-status.is-needs { color: #8a5a00; background: #fff4d6; }
 .tool-tile.needs-info { border-color: #f0d9a0; }
+
+/* Data check: what Appertivo can see, on the overview (.dc) and at the top of each tool tile (.dc-mini). */
+.dc { background: #fff; border: 1px solid #e4e7e7; border-radius: 12px; padding: 18px 22px; margin: 0 0 26px; }
+.dc-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.dc h2 { font-size: 17px; margin: 0 0 2px; letter-spacing: -.02em; color: #111416; }
+.dc-msg { margin: 0; font-size: 14px; color: #8a4a00; }
+.dc-msg.is-good { color: #2f6b27; font-weight: 600; }
+.dc-list { list-style: none; margin: 12px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
+.dc-row { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 30px; flex-wrap: wrap; }
+.dc-row .material-symbols-rounded { font-size: 19px; flex: 0 0 auto; }
+.dc-row.is-good .material-symbols-rounded { color: #3f8f35; }
+.dc-row.is-thin .material-symbols-rounded, .dc-row.is-missing .material-symbols-rounded { color: #d94318; }
+.dc-row.is-pending .material-symbols-rounded, .dc-row.is-soon .material-symbols-rounded { color: #9aa3a6; }
+.dc-label { font-weight: 600; color: #111416; }
+.dc-detail { color: #697176; }
+.dc-cta { font-weight: 600; color: #d94318; text-decoration: none; margin-left: auto; }
+.dc-cta:hover { text-decoration: underline; }
+.dc-foot { margin: 0; font-size: 12.5px; color: #8a9296; }
+.dc-mini { list-style: none; margin: 0 0 14px; padding: 10px 12px; background: #f6f8f8; border-radius: 10px; display: grid; gap: 4px; font-size: 13px; color: #111416; }
+.dc-mini li { display: block; line-height: 1.5; }
+.dc-mini .material-symbols-rounded { font-size: 16px; vertical-align: -3px; margin-right: 6px; }
+.dc-mini li.is-good .material-symbols-rounded { color: #3f8f35; }
+.dc-mini li.is-thin .material-symbols-rounded, .dc-mini li.is-missing .material-symbols-rounded { color: #d94318; }
+.dc-mini li.is-pending .material-symbols-rounded { color: #9aa3a6; }
+.dc-mini small { color: #697176; font-size: 12px; }
+@media (max-width: 640px) { .dc-list { grid-template-columns: 1fr; } }

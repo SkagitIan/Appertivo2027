@@ -1,0 +1,4 @@
+{% if show %}<span class="thumbs" data-tool="{{ tool }}" data-area="{{ area }}" data-subject="{{ subject }}" data-ref="{{ ref }}" role="group" aria-label="Rate {{ subject }}">
+  <button type="button" class="thumb{% if vote == 'up' %} is-on{% endif %}" data-verdict="up" aria-label="Good: {{ subject }}" aria-pressed="{% if vote == 'up' %}true{% else %}false{% endif %}"><span class="material-symbols-rounded">thumb_up</span></button>
+  <button type="button" class="thumb{% if vote == 'down' %} is-on{% endif %}" data-verdict="down" aria-label="Not good: {{ subject }}" aria-pressed="{% if vote == 'down' %}true{% else %}false{% endif %}"><span class="material-symbols-rounded">thumb_down</span></button>
+</span>{% endif %}

@@ -1,11 +1,2 @@
-<form class="ft-card ft-feedback" method="post" action="{% url 'app-feedback' %}">
-  {% csrf_token %}
-  <input type="hidden" name="tool" value="{{ feedback_tool }}">
-  <input type="hidden" name="ref" value="{{ feedback_ref }}">
-  <input type="hidden" name="next" value="{{ request.path }}">
-  <strong>Was this useful?</strong>
-  <p class="ft-hint">Tell us if something looks wrong. We read every note.</p>
-  <label class="ft-field"><span>Anything we should know? (optional)</span><input name="note" maxlength="500" placeholder="For example: a restaurant listed here closed last year"></label>
-  <button class="button" name="verdict" value="helpful" type="submit">Helpful</button>
-  <button class="button" name="verdict" value="wrong" type="submit">Something looks wrong</button>
-</form>
+{% load thumbs %}
+<section class="ft-card ft-rate"><strong>Was this useful?</strong>{% thumbs feedback_tool "overall" feedback_subject feedback_ref %}<span class="ft-hint">Your thumbs shape what we suggest next.</span></section>

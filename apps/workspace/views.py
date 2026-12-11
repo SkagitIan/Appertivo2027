@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.urls import reverse
@@ -9,6 +9,8 @@ from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
 from .menu_source import restaurant_menu
 from django.utils.http import url_has_allowed_host_and_scheme
+from . import data_check
+from .feedback import record as record_feedback
 from .models import Feedback
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
@@ -46,8 +48,13 @@ def overview(request):
         if tool["key"] == "competitive" and badge:
             tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
     _flag_missing_data(tools, restaurant, badge)
+    items = data_check.checks(restaurant) if restaurant else {}
+    for tool in tools:
+        if tool["key"] in data_check.TOOL_NEEDS and items:
+            tool["check"] = data_check.for_tool(items, tool["key"])
     return render(request, "workspace/overview.html", _context(
         request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
+        data_items=list(items.values()), data_summary=data_check.summary(items) if items else None,
         greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant),
     ))
 
@@ -63,27 +70,33 @@ def _flag_missing_data(tools, restaurant, badge):
             continue
         if tool["key"] in ("specials", "delivery") and no_menu:
             tool.update(needs="menu", description="Add your menu so this starts from your real dishes and prices.",
-                        cta="Add your menu", url=reverse("app-delivery"))
+                        cta="Add your menu", url=reverse("app-menu"))
         elif tool["key"] == "competitive" and not badge and no_profile:
             tool.update(needs="profile", description="Add your address and cuisine so we compare you with the right restaurants.",
                         cta="Complete your profile", url=reverse("app-restaurant"))
         elif tool["key"] == "competitive" and not badge and no_menu:
             tool.update(needs="menu", description="Add your menu so the report can compare your dishes and prices.",
-                        cta="Add your menu", url=reverse("app-delivery"))
+                        cta="Add your menu", url=reverse("app-menu"))
 
 
 @owner_app
 @require_POST
-@rate_limit("feedback", 30, 3600)
+@rate_limit("feedback", 120, 3600)
 def feedback(request):
+    """Thumbs up/down (and the older helpful/wrong form). Answers JSON for the thumbs script, a redirect for plain forms."""
     restaurant = primary_restaurant(request.user)
     verdict = request.POST.get("verdict")
     tool = (request.POST.get("tool") or "")[:40]
     keys = {t["key"] for t in TOOLS}
     if restaurant is None or tool not in keys or verdict not in Feedback.Verdict.values:
         raise Http404("Unknown feedback")
-    Feedback.objects.create(organization=restaurant.organization, user=request.user, tool_key=tool,
-                            ref=(request.POST.get("ref") or "")[:60], verdict=verdict, note=(request.POST.get("note") or "").strip()[:500])
+    thumb = verdict in (Feedback.Verdict.UP, Feedback.Verdict.DOWN)
+    if thumb and not (request.POST.get("subject") or "").strip():
+        raise Http404("Unknown feedback")
+    record_feedback(restaurant.organization, request.user, tool=tool, verdict=verdict, area=request.POST.get("area", ""),
+                    subject=request.POST.get("subject", ""), note=(request.POST.get("note") or "").strip(), ref=request.POST.get("ref") or "")
+    if request.headers.get("x-requested-with") == "fetch":
+        return JsonResponse({"ok": True, "verdict": verdict})
     messages.success(request, "Thanks. We read every note.")
     target = request.POST.get("next") or ""
     return redirect(target if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}) and target.startswith("/app/") else "app-overview")

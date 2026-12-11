@@ -67,7 +67,7 @@ def plan(restaurant):
     match_menus([subject, *competitors])
     menu_calls, _ = menu_ai_plan([subject, *competitors])
     reviews = review_plan(subject, competitors)
-    synthesis = synthesis_runner.plan(subject, competitors, open_prompt=True)
+    synthesis = synthesis_runner.plan(subject, competitors, open_prompt=True, organization=restaurant.organization)
     steps = [
         {"step": "Match menus", "ai_calls": 0, "note": "free, code only"},
         {"step": "Menu AI pass", "ai_calls": menu_calls, "note": f"cap {settings.MENU_ANALYSIS_MAX_AI_CALLS}"},
@@ -190,7 +190,7 @@ def _run_steps(run):
         _stage(run, "reviews", "Review analysis skipped: no competitors.")
 
     _stage(run, "synthesis")
-    info = synthesis_runner.plan(subject, competitors, open_prompt=True)
+    info = synthesis_runner.plan(subject, competitors, open_prompt=True, organization=run.organization)
     if not info["within_cap"] or used + info["planned_ai_calls"] > ceiling:
         _stage(run, "synthesis", "Standout findings skipped: the data pack is over the input limit or the chain ceiling.")
     else:

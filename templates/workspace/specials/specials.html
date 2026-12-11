@@ -1,5 +1,5 @@
 {% extends "workspace/base.html" %}
-{% load static %}
+{% load static thumbs datacheck %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}Generate Specials | Appertivo{% endblock %}
 {% block app_content %}
@@ -12,6 +12,7 @@
       <p>List what's in the walk-in. You get three ideas written the way they'd appear on your menu, priced in line with your current menu.</p>
     </div>
   </div>
+  {% tool_data_check "specials" %}
 
   <section class="ft-card">
     <h2>What do you have on hand?</h2>
@@ -29,7 +30,7 @@
     <p class="ft-note"><span class="material-symbols-rounded">menu_book</span>
       {% if menu_source == "owner" %}Checked against the {{ menu_count }} items on the menu you submitted.
       {% elif menu_source == "website" %}Checked against {{ menu_count }} items we read from your website.
-      {% else %}We don't have your menu yet, so prices are suggestions only. Add it in Delivery Menu Autopilot for better matches.{% endif %}</p>
+      {% else %}We don't have your menu yet, so prices are suggestions only. <a href="{% url 'app-menu' %}?next={% url 'app-specials' %}">Add your menu</a> for better matches.{% endif %}</p>
   </section>
 
   {% if current %}
@@ -39,7 +40,7 @@
     <div class="ft-grid">
       {% for idea in current.ideas %}
       <article class="ft-idea">
-        <h3>{{ idea.name }}</h3>
+        <h3>{{ idea.name }}{% thumbs "specials" "special idea" idea.name current.pk %}</h3>
         <p class="desc">{{ idea.description }}</p>
         {% if idea.price %}<div class="price">${{ idea.price }}</div>{% endif %}
         {% if idea.uses %}<div>{% for use in idea.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}</div>{% endif %}
@@ -61,6 +62,6 @@
     {% endfor %}
   </section>
   {% endif %}
-  {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_ref=current.pk %}{% endif %}
+  {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this set of special ideas" feedback_ref=current.pk %}{% endif %}
 </main>
 {% endblock %}

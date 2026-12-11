@@ -236,3 +236,9 @@
 .sc-wow-foot{font-size:11px;color:#8a9296;margin-top:auto}
 @media(prefers-reduced-motion:reduce){.sc-wow-in{transition:none}.sc-wow-mix i{animation:none}}
 @media print{.sc-wow-in{transform:none!important}.sc-wow-face{backface-visibility:visible}.sc-wow-back{display:none}}
+
+/* Thumbs under flip cards (the card itself is a button, so the thumbs sit outside it) */
+.sc-rate-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc-rate-wrap>.sc-wow,.sc-rate-wrap>.sc-flip{flex:1}
+.sc-rate-row{display:flex;justify-content:flex-end}
+.sc-h2 .thumbs{margin-left:4px}

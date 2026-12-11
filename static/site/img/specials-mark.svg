@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" role="img" aria-label="Ingredient chips turning into a menu special card">
+  <title>Tonight's special</title>
+  <g>
+    <rect x="22" y="34" width="86" height="28" rx="14" fill="#2f6b27" opacity=".22"/><rect x="22" y="78" width="104" height="28" rx="14" fill="#111416" opacity=".12"/>
+    <rect x="22" y="122" width="72" height="28" rx="14" fill="#2f6b27" opacity=".16"/><rect x="22" y="166" width="96" height="28" rx="14" fill="#111416" opacity=".09"/>
+    <path d="M140 120 C 168 120, 168 120, 196 120" stroke="#ff5b35" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".6"/>
+    <path d="M190 112 l12 8 l-12 8" stroke="#ff5b35" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+    <rect x="212" y="40" width="130" height="160" rx="16" fill="#fff" stroke="#111416" stroke-opacity=".12"/>
+    <rect x="228" y="60" width="78" height="14" rx="7" fill="#ff5b35" opacity=".92"/>
+    <rect x="228" y="88" width="98" height="9" rx="4.5" fill="#111416" opacity=".14"/><rect x="228" y="106" width="84" height="9" rx="4.5" fill="#111416" opacity=".10"/><rect x="228" y="124" width="92" height="9" rx="4.5" fill="#111416" opacity=".10"/>
+    <circle cx="314" cy="176" r="14" fill="#ff5b35"/><text x="314" y="182" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">$</text>
+    <path d="M232 170 l5 -10 l5 10 l-10 0 z" fill="#ff5b35" opacity=".5"/>
+  </g>
+</svg>

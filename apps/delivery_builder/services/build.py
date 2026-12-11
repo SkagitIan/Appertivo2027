@@ -21,6 +21,7 @@ from apps.delivery_builder import prompts
 from apps.delivery_builder.models import DeliveryBuild
 from apps.market_synthesis.services.pack import approx_tokens, build_pack
 from apps.review_analysis.services.runner import competitors_for_restaurant
+from apps.workspace.feedback import with_feedback
 from apps.workspace.menu_source import restaurant_menu
 
 ADDON_CATEGORIES = {"add-ons", "add ons", "addons", "extras", "sauces", "modifiers", "add-ons & extras"}
@@ -135,6 +136,7 @@ def context_for(restaurant):
             rows.append(f"O{number} | {item['name']} | {item['category'] or ''} | {price} | {(item['description'] or '')[:300]}")
         text += "\n\nOWNER'S CURRENT MENU (O rows; the SUBJECT's own dishes):\n" + "\n".join(rows)
         ids |= {f"O{n}" for n in range(1, len(menu["items"]) + 1)}
+    text = with_feedback(text, restaurant.organization)
     return {"text": text, "ids": ids, "menu": menu, "competitors": len(competitors)}
 
 

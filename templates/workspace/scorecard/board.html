@@ -1,7 +1,7 @@
-{% if card.board %}
+{% load thumbs %}{% if card.board %}
 <section class="sc-card" data-tabs>
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
-    <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals</h2><div class="sc-sub">{{ card.board_count }}</div></div>
+    <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals {% thumbs "competitive" "report section" "the price board" card.run.pk %}</h2><div class="sc-sub">{{ card.board_count }}</div></div>
     <div class="sc-legend" style="margin:0"><span><span class="sc-swatch" style="background:#3f8f35"></span>You're cheaper</span><span><span class="sc-swatch" style="background:#ff5b35"></span>You're pricier</span></div>
   </div>
   <div class="sc-punch">{{ card.board_punch }}</div>
