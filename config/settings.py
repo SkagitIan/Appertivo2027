@@ -305,10 +305,17 @@ SITE_NAME = "Appertivo"
 # Transactional email. With no EMAIL_HOST the console backend prints messages (local development only).
 # Any SMTP provider works; the provider is the product owner's choice.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
-EMAIL_BACKEND = os.getenv(
-    "EMAIL_BACKEND",
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
-)
+CLOUDFLARE_API_KEY = os.getenv("CLOUDFLARE_API_KEY", "")
+CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
+# Order: explicit EMAIL_BACKEND, else Cloudflare's REST API when a Cloudflare key is set (many hosts, Railway included,
+# block outbound SMTP), else SMTP when EMAIL_HOST is set, else print to the console.
+if CLOUDFLARE_API_KEY:
+    _default_email_backend = "apps.accounts.cloudflare_email.EmailBackend"
+elif EMAIL_HOST:
+    _default_email_backend = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    _default_email_backend = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", _default_email_backend)
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "465" if EMAIL_HOST == "smtp.mx.cloudflare.net" else "587"))
 # Cloudflare Email Service over SMTP: the username is the literal "api_token" and the password is the API token,
 # so with CLOUDFLARE_API_KEY set no separate user or password variables are needed.

@@ -128,3 +128,38 @@ class CloudflareMailSettingsTests(TestCase):
             r = importlib.reload(cfg)
             self.assertEqual((r.EMAIL_PORT, r.EMAIL_HOST_USER, r.EMAIL_HOST_PASSWORD, r.EMAIL_USE_SSL), (465, "api_token", "tok", True))
         importlib.reload(cfg)
+
+
+class CloudflareRestBackendTests(TestCase):
+    def message(self):
+        from django.core.mail import EmailMultiAlternatives
+        m = EmailMultiAlternatives("Hi", "plain", "Appertivo <hello@appertivo.com>", ["a@example.com"])
+        m.attach_alternative("<p>html</p>", "text/html")
+        return m
+
+    def test_payload_carries_text_html_and_named_sender(self):
+        from apps.accounts.cloudflare_email import build_payload
+        payload = build_payload(self.message())
+        self.assertEqual(payload["from"], {"address": "hello@appertivo.com", "name": "Appertivo"})
+        self.assertEqual((payload["to"], payload["text"], payload["html"]), (["a@example.com"], "plain", "<p>html</p>"))
+
+    def test_posts_to_the_account_endpoint_with_the_bearer_token(self):
+        from unittest import mock
+        from django.test import override_settings
+        from apps.accounts.cloudflare_email import EmailBackend
+        ok = mock.Mock(ok=True, status_code=200)
+        with override_settings(CLOUDFLARE_API_KEY="tok", CLOUDFLARE_ACCOUNT_ID="acc1"), mock.patch("requests.post", return_value=ok) as post:
+            self.assertEqual(EmailBackend().send_messages([self.message()]), 1)
+        self.assertTrue(post.call_args.args[0].endswith("/accounts/acc1/email/sending/send"))
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer tok")
+
+    def test_api_error_is_raised_with_status_and_never_the_token(self):
+        from unittest import mock
+        from django.test import override_settings
+        from apps.accounts.cloudflare_email import CloudflareEmailError, EmailBackend
+        bad = mock.Mock(ok=False, status_code=403, text="denied")
+        with override_settings(CLOUDFLARE_API_KEY="tok", CLOUDFLARE_ACCOUNT_ID="acc1"), mock.patch("requests.post", return_value=bad):
+            with self.assertRaises(CloudflareEmailError) as ctx:
+                EmailBackend().send_messages([self.message()])
+        self.assertIn("403", str(ctx.exception))
+        self.assertNotIn("tok", str(ctx.exception))
