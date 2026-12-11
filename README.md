@@ -49,20 +49,11 @@ All model requests go through `apps.ai_engine.services.gateway.AIGateway`. Provi
 
 Google Places API (New) supports restaurant autocomplete, Place Details, and bounded Text Search with configurable field masks, snapshots, request logs, and cache expiry. Outscraper supports bounded review retrieval and normalized review records without retaining reviewer names or new raw payloads. Calls are made from service classes, never from page rendering.
 
-For local Phase 1 work, `APPERTIVO_INTERNAL_TOOL_MODE=true` and `PLACES_STORE_RAW_RESPONSES=true` allow the internal staff tool to save the Google Places response for inspection. The exact autocomplete, Text Search, and Place Details masks are documented in [the Phase 1 notes](docs/competitive_analysis_phase_1.md). Set internal mode to `false` before production and create reviewed provider policies in Django admin.
+The Google Places field masks are documented in [the Phase 1 notes](docs/competitive_analysis_phase_1.md). Create reviewed provider policies with `python manage.py ensure_google_places_policy` and `ensure_market_data_policies`.
 
-## Restaurant intelligence Phase 1
+## Where things are documented
 
-The staff research workspace is at `/staff/research/`. Its workflows use the existing restaurant, provider, AI, and activity infrastructure. Provider content permissions are managed in Django admin under **Provider data policies** and default to blocked. Storing provider content requires an explicit retention period; research jobs also require a finite budget and known cost configuration.
-
-```powershell
-python manage.py run_research_job <job-id>       # dry run
-python manage.py run_research_job <job-id> --live
-python manage.py test_live_acceptance             # Skagit River Brewery dry run
-python manage.py purge_expired_intelligence
-```
-
-See [Phase 1 implementation notes](docs/competitive_analysis_phase_1.md) for the current workflow boundaries, data model, provider safeguards, and known gaps. No live acceptance run is made automatically.
+See `AGENTS.md` (structure and rules), `docs/DESIGN_GUIDE.md` (UI), `docs/RUNBOOK.md` (operations) and `docs/GO_TO_MARKET_PLAN.md`.
 
 ## Checks
 
@@ -72,7 +63,7 @@ python manage.py test
 python manage.py makemigrations --check --dry-run
 ```
 
-The project test suite currently covers foundational behavior only; integrations require credentials for live requests, and automated tests must use mocked HTTP/provider clients.
+The suite runs serially (about 25 seconds); integrations require credentials for live requests, and automated tests must use mocked HTTP/provider clients.
 
 ## Later Railway deployment
 

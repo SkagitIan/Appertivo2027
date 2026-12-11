@@ -12,6 +12,8 @@
     <li><strong>Account information:</strong> your name, email address, and password (stored only as a salted hash), and the organization your account belongs to.</li>
     <li><strong>Restaurant information:</strong> the restaurant you select during onboarding, and public business details we retrieve from Google Places for it, such as name, address, hours, and ratings.</li>
     <li><strong>Your choices in the app:</strong> tools you select and settings you save.</li>
+    <li><strong>What you give our tools:</strong> menus you upload or paste (text, PDFs or photos), ingredients and notes you type into Generate Specials, and the destination and labels of Track Links you create. For a tracked link we store the time of each visit and your optional label, and nothing about the visitor. Menu files are deleted after we read them; the text we extract stays with your account.</li>
+    <li><strong>Abuse protection:</strong> a short-lived count of requests per account or network address, used to limit sign-in attempts and costly actions.</li>
     <li><strong>Usage events:</strong> limited events from elements we explicitly mark for tracking, such as clicks on sign-up buttons. We record an event name and a non-sensitive element identifier. We do not record what you type into forms, passwords, or other page text.</li>
     <li><strong>Technical logs:</strong> request records for calls to our data and AI providers, including timing, status, and estimated cost.</li>
   </ul>
@@ -35,7 +37,7 @@
   <p>We do not sell your personal information. We share it only with the service providers described above, when required by law, or to protect the service and its users.</p>
 
   <h2>Retention and your choices</h2>
-  <p>We keep account information while your account is active. You can ask us to access, correct, or delete your information{% if contact_email %} by emailing <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}. Some records, such as security and cost logs, may be kept for a limited time where needed.</p>
+  <p>We keep account information while your account is active. You can download your data or delete your account yourself from Settings. You can also ask us to access, correct, or delete your information{% if contact_email %} by emailing <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}. Some records, such as security and cost logs, may be kept for a limited time where needed.</p>
 
   <h2>Security</h2>
   <p>We use access controls, HTTPS in production, and keep provider credentials out of the database and source code. No system is perfectly secure, so we cannot guarantee absolute security.</p>

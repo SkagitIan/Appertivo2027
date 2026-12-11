@@ -5,17 +5,17 @@ Builds on `docs/GO_TO_MARKET_CHECKLIST.md`. Two columns of work: what Claude can
 ## Phase 1: Safe to show real people (about 1 week)
 
 ### Claude can do
-- [ ] Production settings audit in code (`DEBUG`, cookies, HTTPS, allowed hosts, CSRF origins) and a list of env vars to set.
-- [ ] Rate limits on login, signup, password reset, Specials and menu upload (no new infrastructure; DB-backed).
-- [ ] Sentry-style error tracking wiring (needs a DSN from you) and a `/healthz` endpoint for Railway.
-- [ ] Account basics: change email, delete account and data, export my data.
-- [ ] Terms, privacy and cookie pages as drafts (you must have them reviewed, see below).
-- [ ] Support/contact page and a "report a wrong result" button on reports and Specials.
-- [ ] Competitive analysis regression set as automated tests (thin menu, bot-blocked chain, few text reviews, needs-menu, Firecrawl-needed).
-- [ ] Retention jobs: purge provider raw responses and expired data on schedule.
-- [ ] Mobile and accessibility pass on all owner pages, with screenshots.
-- [ ] Staff runbook (`docs/RUNBOOK.md`): resume a chain, retry crawls, read API responses, what a stuck run looks like.
-- [ ] Clean up orphan job 1574 and stale "started" request rows.
+- [x] Production settings audit in code (`DEBUG`, cookies, HTTPS, allowed hosts, CSRF origins) and a list of env vars to set.
+- [x] Rate limits on login, signup, password reset, Specials and menu upload (no new infrastructure; DB-backed).
+- [ ] Sentry-style error tracking wiring (needs a DSN from you) and a `/healthz` endpoint for Railway. (healthz done; error tracking needs your DSN, not wired)
+- [x] Account basics: change email, delete account and data, export my data.
+- [x] Terms, privacy and cookie pages as drafts (you must have them reviewed, see below).
+- [ ] Support/contact page and a "report a wrong result" button on reports and Specials. (contact page done; no "report a wrong result" button yet)
+- [x] Competitive analysis regression set as automated tests (thin menu, bot-blocked chain, few text reviews, needs-menu, Firecrawl-needed).
+- [x] Retention jobs: purge provider raw responses and expired data on schedule.
+- [ ] Mobile and accessibility pass on all owner pages, with screenshots. (not done: needs a browser pass; design guide and page alignment done)
+- [x] Staff runbook (`docs/RUNBOOK.md`): resume a chain, retry crawls, read API responses, what a stuck run looks like.
+- [ ] Clean up orphan job 1574 and stale "started" request rows. (not done: needs production access to clean rows)
 
 ### You need to do
 - [ ] Set email on Railway: `EMAIL_HOST`, port, user, password, from address. Verify the sending domain (SPF, DKIM, DMARC) with your DNS host. I can't see whether this is set today.
@@ -45,13 +45,13 @@ Builds on `docs/GO_TO_MARKET_CHECKLIST.md`. Two columns of work: what Claude can
 ## Phase 3: First customers (weeks 2 to 4)
 
 ### Claude can do
-- [ ] Sample report page labeled as an example, for the public site.
+- [x] Sample report page labeled as an example, for the public site.
 - [ ] Privacy-safe product analytics (signup, onboarding, first tool use) using the existing opt-in tracking.
 - [ ] Onboarding emails: first-tool nudge, "your report is ready" (exists), week-one check-in.
 - [ ] One-question feedback prompt after each report and each Specials draft, stored and shown in admin.
 - [ ] Tune Specials, menu prep and report prompts against the real restaurants you test with, using the ops console.
-- [ ] Landing-page copy and a pricing page that matches the catalog and says "Coming soon" for unbuilt tools.
-- [ ] Resource articles and free-tool pages for SEO (no invented statistics).
+- [x] Landing-page copy and a pricing page that matches the catalog and says "Coming soon" for unbuilt tools.
+- [x] Resource articles and free-tool pages for SEO (no invented statistics).
 
 ### You need to do
 - [ ] Pick the first 10 to 20 restaurants and reach out in person, by phone or email. This is the step only you can do.

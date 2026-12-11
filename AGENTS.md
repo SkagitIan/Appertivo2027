@@ -11,6 +11,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 ## Explicit non-goals
 
 - Tools, owner-facing or internal-only, are built when the product owner asks for them. An owner-facing tool that is not built stays labeled "Coming soon"; `apps/workspace/tool_catalog.py` is the source of truth for what exists.
+- Read `docs/DESIGN_GUIDE.md` before UI work.
 - Do not add billing, subscriptions, payment collection, marketplace purchases, native mobile apps, React, or an SPA. The public site may show planned tool pricing as marketing copy only (approved); nothing may take payment or imply a purchase flow exists.
 - Do not add Celery, Redis, containers, or a separate MCP server. Background jobs use Procrastinate on the existing PostgreSQL (approved); the worker runs in the same Railway service as the web server (`bin/start.sh`).
 - Railway deploys the `development` branch. Do not add other deployment automation (CI/CD pipelines, infrastructure-as-code) without asking.
@@ -40,7 +41,7 @@ The platform engine is reviewed and approved. It includes: Django project config
 - `apps/menu_acquisition/`: owner menu intake. Takes the menu an owner submits and extracts it into the canonical menu tables (`competitive_analysis.Menu`/`MenuItem`).
 - `apps/delivery_menu/`: the free Delivery Menu Autopilot tool. Reads an owner's canonical menu (submitted text, or the menu read from their website at signup, imported with no AI call as `sales_channel=website_imported`) and stores delivery recommendations and plans. Commission, food cost and packaging are editable and drive the math (`clean_assumptions`, limits in `LIMITS`; defaults are common figures, not measurements).
 - `apps/specials/`: the free Generate Specials tool (`/app/specials/`). One short AI call through `AIGateway` per new ask (a sync call from the view, the one exception to "provider work runs as jobs"), capped by `SPECIALS['MAX_PER_DAY']` per organization (10), 1200 input characters, and identical asks are answered from the saved `SpecialRequest`. Context (menu names and prices, local ingredients) comes from `apps/workspace/menu_source.py`. Preview/run: `python manage.py draft_specials --restaurant <id> --ingredients "..." [--run]`.
-- `apps/competitive_analysis/`: the older research and analysis pipeline (staff pages under `/staff/research/`, `run_analysis` command). Superseded by `market_data` + `review_analysis`; owners never reach it. **Do not delete the app yet:** its `Menu`, `MenuItem` and `EvidenceRecord` tables are the canonical store for owner-submitted menus and are used by `menu_acquisition` and `delivery_menu`. Note the two menu stores: owner-submitted menus live here; menus extracted from a venue's website live in `market_data.ExtractedMenu`.
+- `apps/competitive_analysis/`: now only the canonical owner-menu store: `Menu`, `MenuItem`, `EvidenceRecord` (and a slim admin). The old research pipeline, `/staff/research/` pages, `run_analysis` command and demo pages were removed (their tables were empty in production). Used by `menu_acquisition` and `delivery_menu`. Menus extracted from a venue's website live in `market_data.ExtractedMenu`. Provider data policies live in `apps/integrations/services/policies.py`.
 - `templates/`, `static/`: maintainable Django templates and site CSS. `templates/site/` is the shared public layout, `templates/auth/` login/signup, `templates/workspace/` the signed-in app, `templates/pwa/` the service worker and offline page. `static/site/css/appertivo.css` is the exported design's CSS concatenated in its original cascade order; `static/site/css/django-compat.css` holds Django-specific overrides. Staff research pages and the two demo pages still use the older `workspace_base.html` shell.
 - `docs/API_INTEGRATIONS.md`: official provider API references checked during implementation.
 - `manage.py`: Django management entry point.
@@ -191,3 +192,13 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 ## Building tools
 
 The foundation was reviewed and approved by the product owner on 2026-12-09, and tools are built on it as the owner asks. What every tool keeps working (not a checklist to weaken, just the baseline): schema and migrations checked in, organization scoping, all AI through the gateway with mocked tests, caching and provenance for provider data, safe document handling, admin visibility with cost and error summaries, and a reproducible local setup. Currently built: Delivery Menu Autopilot, Track Links and Competitive Analysis (owner-started, with a competitor review step); see `tool_catalog.py` for the full list and status.
+
+
+## Added overnight 2026-12-11
+
+- **Design:** read `docs/DESIGN_GUIDE.md` before touching any page. Tool pages use `ft-*` classes in `static/site/css/free-tools-app.css`.
+- **Sample report:** `/sample-report/` (`apps/workspace/sample_report.py`) clones a finished run's report with venue names and hosts replaced and competitor names blurred. Off (404) until `SAMPLE_REPORT_RUN_ID` is set; staff must read it first. `/tools/restaurant-competitive-analysis/` and `/tools/menu-profit/` redirect there when on, else home.
+- **Rate limits:** `apps/accounts/ratelimit.py` (`@rate_limit(scope, limit, window_seconds)`, DB-backed `RateLimitHit`, 429 with Retry-After) on login, signup, password reset, Specials generate, Delivery import, menu upload, export and delete.
+- **Account data:** Settings has "Download my data" (`export_account`) and "Delete my account" (`delete_account`: sole-member organizations are removed; needs password and typing DELETE; staff cannot self-delete). Code in `apps/accounts/account_data.py`.
+- **Ops:** `/healthz` (200/503), `/contact/`, `python manage.py purge_expired` and the nightly Procrastinate task `market_data.nightly_housekeeping`. Staff runbook: `docs/RUNBOOK.md`; regression map: `docs/COMPETITIVE_REGRESSION.md`.
+- **Tests** run serially (`--parallel` fails to pickle); a fast password hasher is used under the test runner.
