@@ -203,7 +203,7 @@ SPECIALS = {
     "MAX_INPUT_CHARS": int(os.getenv("SPECIALS_MAX_INPUT_CHARS", "40000")),
     "TIMEOUT": int(os.getenv("SPECIALS_TIMEOUT", "300")),
     "IMAGES": os.getenv("SPECIALS_IMAGES", "true").lower() == "true",  # one photo per recommended special
-    "IMAGE_MODEL": os.getenv("SPECIALS_IMAGE_MODEL", "gpt-image-1.5"),
+    "IMAGE_MODEL": os.getenv("SPECIALS_IMAGE_MODEL", "gpt-image-2"),
     "IMAGE_SIZE": os.getenv("SPECIALS_IMAGE_SIZE", "1536x1024"),
     "IMAGE_QUALITY": os.getenv("SPECIALS_IMAGE_QUALITY", "medium"),
     "DISPATCH": os.getenv("SPECIALS_DISPATCH", "queue"),  # "inline" runs in the web process (tests, local)
