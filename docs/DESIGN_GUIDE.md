@@ -13,7 +13,7 @@ Read this before you add or change any page. The goal: every tool looks like the
 | Overview tiles | `app-tiles.css` (`tool-tile*`) |
 | Competitive report | `scorecard.css` (`sc-*`), partials in `templates/workspace/scorecard/` |
 | Public site layout | `templates/site/base.html`; page CSS is `appertivo.css` (an export, avoid editing; put overrides in `django-compat.css`) |
-| Do not use | `static/site/css/delivery_menu.css` (legacy, kept only for the `.decision-*` chips) |
+| Delivery builder list | `db-*` classes at the end of `free-tools-app.css` (ranked dishes, badge) |
 
 ## Tokens (the signed-in app)
 

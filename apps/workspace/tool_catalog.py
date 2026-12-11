@@ -27,8 +27,8 @@ TOOLS = [
      "description": "See which campaigns actually bring guests back.",
      "cta": "Create a tracking link", "status": "Early version", "url_name": "app-links"},
     {"key": "delivery", "free": True, "price": Decimal("0"), "icon": "delivery_dining", "title": "Delivery Menu Autopilot", "available": True,
-     "description": "Find the menu items worth putting on delivery.",
-     "cta": "Analyze your menu", "status": "Ready", "url_name": "app-delivery"},
+     "description": "Find the dishes worth putting on delivery, and new ones to launch.",
+     "cta": "Build my delivery menu", "status": "Ready", "url_name": "app-delivery"},
 ]
 
 # Pages for tools that are not built yet. Each explains the first step honestly.

@@ -117,6 +117,28 @@ def lab_run(params):
     return {"queued": True, "id": str(run.pk), "approx_input_tokens": info["approx_input_tokens"], "identical_run_exists": info["already_run"] is not None}
 
 
+def delivery_build(params):
+    """Preview (default) or queue the delivery menu builder for a restaurant, with the same caps and cache as the owner page."""
+    from apps.delivery_builder.services import build as service
+    from apps.restaurants.models import Restaurant
+
+    restaurant = Restaurant.objects.get(pk=params["restaurant_id"])
+    try:
+        info = service.estimate(restaurant)
+    except service.BuildRefused as refusal:
+        return {"queued": False, "reason": str(refusal)}
+    summary = {"approx_input_tokens": info["approx_input_tokens"], "competitors": info["competitors"], "menu_source": info["menu_source"],
+               "builds_left_today": info["builds_left_today"], "planned_ai_calls": info["planned_ai_calls"]}
+    if not params.get("run"):
+        return {"queued": False, "preview": summary}
+    try:
+        record = service.create_build(restaurant)
+    except service.BuildRefused as refusal:
+        return {"queued": False, "reason": str(refusal), "preview": summary}
+    service.start(record)
+    return {"queued": True, "id": record.pk, "status": record.status, **summary}
+
+
 INTERRUPTED = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
 
 
@@ -148,6 +170,8 @@ def query(request):
             return JsonResponse({"result": free_crawl_probe(body.get("url"))})
         if body.get("action") == "outscraper_summary":
             return JsonResponse({"result": outscraper_summary(body.get("request_id"))})
+        if body.get("action") == "delivery_build":
+            return JsonResponse({"result": delivery_build(body.get("params") or {})})
         if body.get("action") == "lab_run":
             return JsonResponse({"result": lab_run(body.get("params") or {})})
         if body.get("action") == "synthesize":

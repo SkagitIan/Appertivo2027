@@ -111,4 +111,12 @@ def lab_show(lab_id, **_):
             "usage": r.usage, "reused_identical_run": r.cached_from_id is not None, "answer": presentation.plain_text(r) if r.status == "complete" else None}
 
 
-PRESETS = {"lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+def delivery_show(build_id, **_):
+    """A delivery menu build: status, usage, and the checked result."""
+    from apps.delivery_builder.models import DeliveryBuild
+
+    b = DeliveryBuild.objects.get(pk=build_id)
+    return {"id": b.pk, "restaurant": b.restaurant.name, "status": b.status, "error": b.error, "ai_calls": b.ai_calls, "reused": b.reused_from_id is not None, "usage": b.usage, "result": b.result}
+
+
+PRESETS = {"delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}

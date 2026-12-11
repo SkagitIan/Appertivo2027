@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.staff_console.apps.StaffConsoleConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -365,6 +365,15 @@ if SENTRY_DSN and "test" not in sys.argv:
 LIFECYCLE_EMAILS_ENABLED = os.getenv("LIFECYCLE_EMAILS_ENABLED", "true").lower() == "true"
 LIFECYCLE_EMAILS_SINCE = os.getenv("LIFECYCLE_EMAILS_SINCE", "2026-12-12")
 LIFECYCLE_EMAILS_MAX_PER_RUN = int(os.getenv("LIFECYCLE_EMAILS_MAX_PER_RUN", "50"))
+
+# Delivery menu builder: one capped call per build, run as a job. Identical builds are answered from the saved one.
+DELIVERY_BUILDER = {
+    "MAX_PER_DAY": int(os.getenv("DELIVERY_BUILDER_MAX_PER_DAY", "3")),  # per organization
+    "MAX_INPUT_TOKENS": int(os.getenv("DELIVERY_BUILDER_MAX_INPUT_TOKENS", "120000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("DELIVERY_BUILDER_MAX_OUTPUT_TOKENS", "16000")),
+    "TIMEOUT": int(os.getenv("DELIVERY_BUILDER_TIMEOUT", "600")),
+    "DISPATCH": os.getenv("DELIVERY_BUILDER_DISPATCH", "queue"),  # "inline" only in tests
+}
 
 # Staff prompt lab: one capped call per experiment, run as a job. Identical experiments are answered from the saved run.
 PROMPT_LAB = {

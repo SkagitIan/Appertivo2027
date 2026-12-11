@@ -1,0 +1,109 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="12">{% endif %}{% endblock %}
+{% block title %}Delivery Menu Builder | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Delivery Menu Builder</span></div>
+  <div class="ft-head"><div>
+    <p class="eyebrow">Delivery Menu Builder · Free</p>
+    <h1>Which dishes belong on delivery, and what to launch next.</h1>
+    <p>We read your menu, what guests say about each dish, and what nearby restaurants sell. You get a ranked delivery menu with the reason for every pick, plus new dishes to try.</p>
+  </div></div>
+
+  {% if not menu_count %}
+  <section class="ft-card">
+    <h2>First, add your menu</h2>
+    <p>Paste it or upload a text file. We'll read it once and keep it.</p>
+    <form method="post" action="{% url 'app-delivery-menu' %}" enctype="multipart/form-data">{% csrf_token %}
+      <label class="ft-field"><span>Paste your menu</span><textarea name="menu_text" rows="8" placeholder="Burgers&#10;Last Call Burger - $16&#10;..."></textarea></label>
+      <label class="ft-field"><span>Or upload a menu file (TXT, CSV, Markdown or HTML, up to 5 MB)</span><input type="file" name="menu_file" accept=".txt,.csv,.md,.html"></label>
+      <button class="button button-green" type="submit"><span class="material-symbols-rounded">upload_file</span> Save my menu</button>
+    </form>
+  </section>
+  {% elif working %}
+  <section class="ft-card">
+    <h2>Building your delivery menu…</h2>
+    <p>Reading {{ menu_count }} dishes against guest reviews and nearby menus. This page refreshes on its own; it usually takes a minute or two.</p>
+  </section>
+  {% else %}
+  <section class="ft-card">
+    <h2>{% if result %}Build it again{% else %}Ready when you are{% endif %}</h2>
+    <p>{% if menu_source == "owner" %}Using the {{ menu_count }} dishes on the menu you submitted.{% else %}Using the {{ menu_count }} dishes we read from your website.{% endif %}
+      This uses one AI analysis, so it is limited to {{ builds_left }} more build{{ builds_left|pluralize }} today.</p>
+    {% if build and build.status == "failed" %}<p class="ft-note"><span class="material-symbols-rounded">error</span> The last try didn't finish. Nothing was lost; try again in a minute.</p>{% endif %}
+    {% if not has_venue %}<p class="ft-note"><span class="material-symbols-rounded">info</span> Finish setting up your restaurant first so we can compare it with nearby menus.</p>
+    {% else %}
+    <form method="post" action="{% url 'app-delivery-build' %}">{% csrf_token %}
+      <button class="button button-green" type="submit"><span class="material-symbols-rounded">delivery_dining</span> Build my delivery menu</button>
+    </form>{% endif %}
+    {% if menu_source == "owner" %}{% else %}<details style="margin-top:14px"><summary>Use a different menu</summary>
+      <form method="post" action="{% url 'app-delivery-menu' %}" enctype="multipart/form-data" style="margin-top:10px">{% csrf_token %}
+        <label class="ft-field"><span>Paste your menu</span><textarea name="menu_text" rows="6"></textarea></label>
+        <button class="button" type="submit">Save my menu</button></form></details>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if result %}
+  <section class="ft-card">
+    <h2>Your delivery menu, best margin first</h2>
+    <p>Ranked by how much each dish is likely to earn after ingredients, then by how well it travels. The <span class="db-badge">$ Best margin</span> badge marks the strongest earners. This is our estimate from your menu, not your measured food cost.</p>
+    {% for dish in result.menu %}
+    <article class="db-dish">
+      <div class="db-rank">{{ dish.rank }}</div>
+      <div>
+        <h3>{{ dish.name }}{% if dish.best_margin %}<span class="db-badge"><span class="material-symbols-rounded" style="font-size:14px">attach_money</span>Best margin</span>{% endif %}</h3>
+        <p>{{ dish.why }}</p>
+        <div class="db-meta"><span class="ft-chip">Margin: {{ dish.margin }}</span><span class="ft-chip {% if dish.travels == 'great' %}green{% endif %}">Travels: {{ dish.travels }}</span></div>
+      </div>
+      {% if dish.price %}<div class="db-price">${{ dish.price }}</div>{% endif %}
+    </article>
+    {% endfor %}
+    <h3 style="margin:18px 0 4px">Copy-ready list</h3>
+    <textarea class="db-copy" rows="6" readonly>{{ copy_text }}</textarea>
+    <button class="ft-copy ft-chip" type="button" data-copy="{{ copy_text }}">Copy</button>
+  </section>
+
+  {% if result.ideas %}
+  <section class="ft-card">
+    <h2>New dishes to launch</h2>
+    <p>Made from ingredients you already buy, with a high margin and built to travel.{% if not result.priced %} Your menu doesn't list prices, so we haven't suggested any.{% endif %}</p>
+    <div class="ft-grid">
+      {% for idea in result.ideas %}
+      <article class="ft-idea">
+        <h3>{{ idea.name }}</h3>
+        <p class="desc">{{ idea.description }}</p>
+        {% if idea.price %}<div class="price">${{ idea.price }} <span class="ft-hint">{{ idea.price_basis }}</span></div>{% endif %}
+        <div>{% for item in idea.built_from %}<span class="ft-chip green">{{ item }}</span> {% endfor %}</div>
+        <div class="why"><strong>Why it earns:</strong> {{ idea.why_margin }}<br><strong>Why it travels:</strong> {{ idea.why_travels }}<br><strong>Why here:</strong> {{ idea.why_here }}</div>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="ft-note"><span class="material-symbols-rounded">info</span> These are AI drafts. Cost each one out and taste it before it goes on a menu.</p>
+  </section>
+  {% endif %}
+
+  {% if result.gaps %}
+  <section class="ft-card">
+    <h2>What nearby menus have that yours doesn't</h2>
+    {% for gap in result.gaps %}<p><strong>{{ gap.headline }}.</strong> {{ gap.detail }}</p>{% endfor %}
+    {% if not result.competitors %}<p class="ft-note"><span class="material-symbols-rounded">info</span> We haven't compared you with nearby restaurants yet. Run Competitive Analysis to add that.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if result.off %}
+  <section class="ft-card">
+    <details><summary><strong>Dishes we'd leave off delivery ({{ result.off|length }})</strong></summary>
+      {% for dish in result.off %}<p><strong>{{ dish.name }}</strong>: {{ dish.why }}</p>{% endfor %}
+    </details>
+  </section>
+  {% endif %}
+
+  {% if result.notes %}
+  <section class="ft-card"><h2>Things to know</h2><ul>{% for note in result.notes %}<li>{{ note }}</li>{% endfor %}</ul></section>
+  {% endif %}
+  {% include "workspace/_feedback.html" with feedback_tool="delivery" feedback_ref=build.pk %}
+  {% endif %}
+</main>
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
+{% endblock %}
