@@ -7,13 +7,13 @@ Builds on `docs/GO_TO_MARKET_CHECKLIST.md`. Two columns of work: what Claude can
 ### Claude can do
 - [x] Production settings audit in code (`DEBUG`, cookies, HTTPS, allowed hosts, CSRF origins) and a list of env vars to set.
 - [x] Rate limits on login, signup, password reset, Specials and menu upload (no new infrastructure; DB-backed).
-- [ ] Sentry-style error tracking wiring (needs a DSN from you) and a `/healthz` endpoint for Railway. (healthz done; error tracking needs your DSN, not wired)
+- [x] Error tracking wired (set `SENTRY_DSN`) and `/healthz` done.
 - [x] Account basics: change email, delete account and data, export my data.
 - [x] Terms, privacy and cookie pages as drafts (you must have them reviewed, see below).
-- [ ] Support/contact page and a "report a wrong result" button on reports and Specials. (contact page done; no "report a wrong result" button yet)
+- [x] Contact page and a "Was this useful? / Something looks wrong" form on the report and Specials (admin → Feedback).
 - [x] Competitive analysis regression set as automated tests (thin menu, bot-blocked chain, few text reviews, needs-menu, Firecrawl-needed).
 - [x] Retention jobs: purge provider raw responses and expired data on schedule.
-- [ ] Mobile and accessibility pass on all owner pages, with screenshots. (not done: needs a browser pass; design guide and page alignment done)
+- [x] Mobile and accessibility pass at 390px on owner and public pages (fixed table overflow, unlabeled fields, tap targets). No screen-reader or color-contrast audit yet.
 - [x] Staff runbook (`docs/RUNBOOK.md`): resume a chain, retry crawls, read API responses, what a stuck run looks like.
 - [ ] Clean up orphan job 1574 and stale "started" request rows. (not done: needs production access to clean rows)
 

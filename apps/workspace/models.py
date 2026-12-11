@@ -60,3 +60,23 @@ class LinkClick(models.Model):
     class Meta:
         indexes = [models.Index(fields=["link", "clicked_at"])]
         ordering = ["-clicked_at"]
+
+
+class Feedback(models.Model):
+    """One owner reaction to a result (a report or a set of special ideas): helpful, or something looks wrong."""
+
+    class Verdict(models.TextChoices):
+        HELPFUL = "helpful", "Helpful"
+        WRONG = "wrong", "Something looks wrong"
+
+    organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE, related_name="feedback")
+    user = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL, related_name="+")
+    tool_key = models.SlugField(max_length=40)
+    ref = models.CharField(max_length=60, blank=True, help_text="What it was about, e.g. the run id")
+    verdict = models.CharField(max_length=10, choices=Verdict.choices)
+    note = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "feedback"

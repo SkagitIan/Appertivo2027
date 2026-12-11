@@ -8,6 +8,8 @@ from django.utils import timezone
 from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
 from .menu_source import restaurant_menu
+from django.utils.http import url_has_allowed_host_and_scheme
+from .models import Feedback
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
 from .scorecard import report_badge
@@ -68,6 +70,23 @@ def _flag_missing_data(tools, restaurant, badge):
         elif tool["key"] == "competitive" and not badge and no_menu:
             tool.update(needs="menu", description="Add your menu so the report can compare your dishes and prices.",
                         cta="Add your menu", url=reverse("app-delivery"))
+
+
+@owner_app
+@require_POST
+@rate_limit("feedback", 30, 3600)
+def feedback(request):
+    restaurant = primary_restaurant(request.user)
+    verdict = request.POST.get("verdict")
+    tool = (request.POST.get("tool") or "")[:40]
+    keys = {t["key"] for t in TOOLS}
+    if restaurant is None or tool not in keys or verdict not in Feedback.Verdict.values:
+        raise Http404("Unknown feedback")
+    Feedback.objects.create(organization=restaurant.organization, user=request.user, tool_key=tool,
+                            ref=(request.POST.get("ref") or "")[:60], verdict=verdict, note=(request.POST.get("note") or "").strip()[:500])
+    messages.success(request, "Thanks. We read every note.")
+    target = request.POST.get("next") or ""
+    return redirect(target if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}) and target.startswith("/app/") else "app-overview")
 
 
 @owner_app

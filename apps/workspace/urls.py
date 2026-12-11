@@ -6,6 +6,7 @@ from apps.specials import views as specials_views
 
 urlpatterns = [
     path("", views.overview, name="app-overview"),
+    path("feedback/", views.feedback, name="app-feedback"),
     path("competitive-analysis/", competitive.page, name="app-competitive"),
     path("competitive-analysis/start/", competitive.start, name="app-competitive-start"),
     path("competitive-analysis/status/", competitive.status, name="app-competitive-status"),

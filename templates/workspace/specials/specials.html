@@ -61,5 +61,6 @@
     {% endfor %}
   </section>
   {% endif %}
+  {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_ref=current.pk %}{% endif %}
 </main>
 {% endblock %}

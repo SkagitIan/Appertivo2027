@@ -338,3 +338,29 @@ class OnboardingTests(TestCase):
         self.confirm_place()
         self.assertRedirects(self.client.get("/app/onboarding/"), "/app/", fetch_redirect_response=False)
 
+
+
+class FeedbackTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant = make_owner("f@example.com", "Casa Uno")
+        self.client.force_login(self.user)
+
+    def test_owner_can_leave_feedback_and_lands_back_on_the_page(self):
+        from .models import Feedback
+        response = self.client.post("/app/feedback/", {"tool": "specials", "ref": "5", "verdict": "wrong", "note": "Closed last year", "next": "/app/specials/"})
+        self.assertRedirects(response, "/app/specials/", fetch_redirect_response=False)
+        item = Feedback.objects.get()
+        self.assertEqual((item.organization, item.verdict, item.note), (self.restaurant.organization, "wrong", "Closed last year"))
+
+    def test_bad_tool_or_verdict_is_404_and_outside_redirects_are_ignored(self):
+        from .models import Feedback
+        self.assertEqual(self.client.post("/app/feedback/", {"tool": "nope", "verdict": "wrong"}).status_code, 404)
+        self.assertEqual(self.client.post("/app/feedback/", {"tool": "specials", "verdict": "bad"}).status_code, 404)
+        response = self.client.post("/app/feedback/", {"tool": "specials", "verdict": "helpful", "next": "https://evil.example/"})
+        self.assertRedirects(response, "/app/", fetch_redirect_response=False)
+        self.assertEqual(Feedback.objects.count(), 1)
+
+    def test_signed_out_and_get_are_refused(self):
+        self.assertEqual(self.client.get("/app/feedback/").status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.client.post("/app/feedback/", {"tool": "specials", "verdict": "helpful"}).status_code, 302)

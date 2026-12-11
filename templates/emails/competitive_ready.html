@@ -4,7 +4,7 @@
 {% block body %}
 {% if ready %}
 <p style="margin:0 0 14px;">{% if findings_ready %}The standout findings for <strong>{{ restaurant }}</strong> are ready.{% else %}Your competitive analysis for <strong>{{ restaurant }}</strong> is ready.{% endif %}</p>
-{% if needs_menu %}<p style="margin:0 0 14px;padding:12px 14px;background:#f7f4ec;border-radius:8px;font-size:15px;">One thing would make it better: we couldn&rsquo;t read a full menu for {{ restaurant }} from your website. Upload your menu (a PDF or photos work) and we&rsquo;ll add the standout findings.</p>{% endif %}
+{% if needs_menu %}<p style="margin:0 0 14px;padding:12px 14px;background:#f3f5f5;border-radius:8px;font-size:15px;">One thing would make it better: we couldn&rsquo;t read a full menu for {{ restaurant }} from your website. Upload your menu (a PDF or photos work) and we&rsquo;ll add the standout findings.</p>{% endif %}
 {% include "emails/_button.html" with url=app_url label="See your report" %}
 {% else %}
 <p style="margin:0 0 14px;">Your competitive analysis for <strong>{{ restaurant }}</strong> stopped before it finished. We can see what went wrong and will look into it.</p>

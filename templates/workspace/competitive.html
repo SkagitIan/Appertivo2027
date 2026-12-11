@@ -1,7 +1,7 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block title %}Competitive Analysis | Appertivo{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}"><link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block app_content %}
 {% if not card %}
 <main class="app-main-v2 detail-main">
@@ -42,5 +42,6 @@
 </main>
 {% else %}
 {% include "workspace/scorecard/_report.html" %}
+{% include "workspace/_feedback.html" with feedback_tool="competitive" feedback_ref=card.run.pk %}
 {% endif %}
 {% endblock %}

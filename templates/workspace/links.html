@@ -15,8 +15,8 @@
     <h2>Create a link</h2>
     <form method="post" novalidate>{% csrf_token %}
       {% if form.non_field_errors %}<div class="errorlist">{{ form.non_field_errors }}</div>{% endif %}
-      <div class="ft-field"><span>{{ form.name.label }}</span>{{ form.name }}{{ form.name.errors }}</div>
-      <div class="ft-field"><span>{{ form.destination_url.label }}</span>{{ form.destination_url }}{{ form.destination_url.errors }}</div>
+      <div class="ft-field"><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}</div>
+      <div class="ft-field"><label for="{{ form.destination_url.id_for_label }}">{{ form.destination_url.label }}</label>{{ form.destination_url }}{{ form.destination_url.errors }}</div>
       <button class="button button-green" type="submit">Create link</button>
     </form>
     <p class="ft-note"><span class="material-symbols-rounded">tips_and_updates</span> Each link gets a QR code and ready-made variants for flyers, receipts, table cards and more, so you can see which one works.</p>

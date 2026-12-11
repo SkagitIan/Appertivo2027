@@ -7,7 +7,7 @@
 .ft-card h2{margin:0 0 6px;font-size:20px;color:#111416}
 .ft-card>p,.ft-hint{color:#697176;font-size:14px;margin:0 0 14px}
 .ft-field{display:block;margin-bottom:14px}
-.ft-field>span{display:block;font-weight:600;font-size:14px;color:#111416;margin-bottom:6px}
+.ft-field>span,.ft-field>label{display:block;font-weight:600;font-size:14px;color:#111416;margin-bottom:6px}
 .ft-field textarea,.ft-field input[type=text],.ft-field input[type=url],.ft-field input[type=number],.ft-field select{width:100%;box-sizing:border-box;border:1px solid #e4e7e7;border-radius:10px;padding:10px 12px;font:inherit;background:#fff}
 .ft-field textarea:focus,.ft-field input:focus,.ft-field select:focus{outline:2px solid #ff5b35;outline-offset:0;border-color:#ff5b35}
 .ft-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -45,3 +45,6 @@
 .ft-public{max-width:960px;margin:0 auto;padding:48px 24px}
 .ft-public h1{font-size:34px;margin:6px 0 24px}
 .ft-public h2{margin:0 0 4px}
+.ft-feedback{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:20px}.ft-feedback p{flex-basis:100%;margin:0}.ft-feedback .ft-field{flex:1 1 280px}
+.ft-card{overflow-x:auto}.ft-table code,.ft-table td{overflow-wrap:anywhere}@media (max-width:640px){.ft-card{padding:18px}.ft-table{font-size:14px}}
+@media (max-width:640px){.ft-main .button,.ft-main button,.ft-feedback .button{min-height:40px}}
