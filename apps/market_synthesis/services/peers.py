@@ -9,6 +9,15 @@ from apps.menu_analysis import api as menu_api
 PRICE_ORDER = {"free": 0, "inexpensive": 1, "moderate": 2, "expensive": 3, "very_expensive": 4}
 MIN_PROTEIN_OVERLAP = 0.5
 PEER, ADJACENT = "peer", "adjacent"
+# Google primary types that name a specific cuisine or format. A rival of another cuisine is adjacent however many meats its menu shares.
+OTHER_CUISINES = {"italian", "mexican", "japanese", "chinese", "thai", "indian", "korean", "vietnamese", "french", "spanish", "greek", "mediterranean",
+                  "middle_eastern", "pizza", "sushi", "ramen", "pub", "bar", "brewpub", "brewery", "sports_bar", "cafe", "bakery", "diner", "fast_food"}
+
+
+def cuisine(venue):
+    """The specific cuisine or format Google names for the venue, or '' for generic types (restaurant, steak_house, american, seafood...)."""
+    kind = (venue.primary_type or "").removesuffix("_restaurant")
+    return kind if kind in OTHER_CUISINES else ""
 
 
 def price_rank(venue):
@@ -42,14 +51,16 @@ def classify(subject, competitors):
             theirs = menu_api.main_protein_names(venue)
             their_price = price_rank(venue)
             close_price = mine_price is None or their_price is None or abs(mine_price - their_price) <= 1
-            if occasion == CompetitorEntry.Occasion.DATE_NIGHT and mine and theirs is not None and close_price:
+            same_cuisine = cuisine(venue) in ("", cuisine(subject))
+            if occasion == CompetitorEntry.Occasion.DATE_NIGHT and mine and theirs is not None and close_price and same_cuisine:
                 overlap = len(mine & theirs) / len(mine)
                 if overlap >= MIN_PROTEIN_OVERLAP:
                     out[venue.pk] = {"tier": PEER, "why": f"date-night rival; {overlap * 100:.0f}% of your main proteins are on its menu, similar price band"}
                     continue
                 out[venue.pk] = {"tier": ADJACENT, "why": f"competes for {label}; only {overlap * 100:.0f}% of your main proteins are on its menu"}
             else:
-                out[venue.pk] = {"tier": ADJACENT, "why": f"competes for {label}" + ("; no menu to compare" if theirs is None else "")}
+                extra = f"; {cuisine(venue).replace('_', ' ')} cuisine" if not same_cuisine else ("; no menu to compare" if theirs is None else "")
+                out[venue.pk] = {"tier": ADJACENT, "why": f"competes for {label}{extra}"}
     return out
 
 

@@ -456,10 +456,13 @@ class PeerTests(TestCase):
         self.date_italian = venue("dateitalian", [("Entrees", "Spaghetti", "pasta", Decimal("20"))])
         self.casual = venue("casual", [("Entrees", "Burger", "beef", Decimal("15"))])
         self.owner_added = venue("owneradded")
+        self.bolognese = venue("bolognese", [("Entrees", "Bolognese", "beef", Decimal("24")), ("Entrees", "Salmon", "salmon", Decimal("26"))])
+        self.bolognese.primary_type = "italian_restaurant"
+        self.bolognese.save()
         competitor_set = CompetitorSet.objects.create(subject=self.subject, status="resolved")
-        for rank, (v, occasion) in enumerate([(self.direct, "direct"), (self.date_steak, "date_night"), (self.date_italian, "date_night"), (self.casual, "family_casual")], 1):
+        for rank, (v, occasion) in enumerate([(self.direct, "direct"), (self.date_steak, "date_night"), (self.date_italian, "date_night"), (self.casual, "family_casual"), (self.bolognese, "date_night")], 1):
             CompetitorEntry.objects.create(competitor_set=competitor_set, rank=rank, ai_name=v.name, occasion=occasion, match_status="matched", venue=v)
-        self.rivals = [self.direct, self.date_steak, self.date_italian, self.casual, self.owner_added]
+        self.rivals = [self.direct, self.date_steak, self.date_italian, self.casual, self.owner_added, self.bolognese]
         from apps.menu_analysis.models import DishIngredient
 
         for item in MenuItem.objects.select_related("menu__venue"):  # what the menu matcher would have linked
@@ -470,7 +473,8 @@ class PeerTests(TestCase):
 
         tiers = peers.classify(self.subject, self.rivals)
         self.assertEqual({v.name: tiers[v.pk]["tier"] for v in self.rivals},
-                         {"DIRECT": "peer", "DATESTEAK": "peer", "DATEITALIAN": "adjacent", "CASUAL": "adjacent", "OWNERADDED": "peer"})
+                         {"DIRECT": "peer", "DATESTEAK": "peer", "DATEITALIAN": "adjacent", "CASUAL": "adjacent", "OWNERADDED": "peer", "BOLOGNESE": "adjacent"})
+        self.assertIn("italian cuisine", tiers[self.bolognese.pk]["why"])  # shares the meats and fish, but another cuisine
         self.assertIn("100%", tiers[self.date_steak.pk]["why"])
         self.assertIn("only 0%", tiers[self.date_italian.pk]["why"])
         self.assertEqual(peers.peers_of(self.subject, self.rivals, tiers), [self.direct, self.date_steak, self.owner_added])
