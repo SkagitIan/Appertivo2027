@@ -20,6 +20,10 @@ class CloudflareEmailError(Exception):
 
 
 def _headers():
+    """An API token goes in a Bearer header. The legacy Global API Key is not a token: Cloudflare wants it with the
+    account email in X-Auth-Email / X-Auth-Key, so it is used that way when CLOUDFLARE_AUTH_EMAIL is set."""
+    if settings.CLOUDFLARE_AUTH_EMAIL:
+        return {"X-Auth-Email": settings.CLOUDFLARE_AUTH_EMAIL, "X-Auth-Key": settings.CLOUDFLARE_API_KEY, "Content-Type": "application/json"}
     return {"Authorization": f"Bearer {settings.CLOUDFLARE_API_KEY}", "Content-Type": "application/json"}
 
 

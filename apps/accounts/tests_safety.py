@@ -176,3 +176,13 @@ class SentryDebugTests(TestCase):
         self.client.force_login(staff)
         self.client.raise_request_exception = False
         self.assertEqual(self.client.get("/sentry-debug/").status_code, 500)
+
+
+class CloudflareGlobalKeyTests(TestCase):
+    def test_global_key_uses_email_and_key_headers_instead_of_bearer(self):
+        from django.test import override_settings
+        from apps.accounts.cloudflare_email import _headers
+        with override_settings(CLOUDFLARE_API_KEY="k", CLOUDFLARE_AUTH_EMAIL="me@example.com"):
+            headers = _headers()
+        self.assertEqual((headers["X-Auth-Email"], headers["X-Auth-Key"]), ("me@example.com", "k"))
+        self.assertNotIn("Authorization", headers)

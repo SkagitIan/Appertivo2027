@@ -307,6 +307,7 @@ SITE_NAME = "Appertivo"
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 CLOUDFLARE_API_KEY = os.getenv("CLOUDFLARE_API_KEY", "")
 CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
+CLOUDFLARE_AUTH_EMAIL = os.getenv("CLOUDFLARE_AUTH_EMAIL", "")  # only for a legacy Global API Key
 # Order: explicit EMAIL_BACKEND, else Cloudflare's REST API when a Cloudflare key is set (many hosts, Railway included,
 # block outbound SMTP), else SMTP when EMAIL_HOST is set, else print to the console.
 if CLOUDFLARE_API_KEY:
