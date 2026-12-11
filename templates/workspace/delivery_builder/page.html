@@ -47,14 +47,14 @@
   {% if result %}
   <section class="ft-card">
     <h2>Your delivery menu, best margin first</h2>
-    <p>Ranked by how much each dish is likely to earn after ingredients, then by how well it travels. The <span class="db-badge">$ Best margin</span> badge marks the strongest earners. This is our estimate from your menu, not your measured food cost.</p>
+    <p>Ranked by estimated margin, with guest favorites moved up and dishes that travel well ahead of those that don't. The <span class="db-badge">$ Best margin</span> badge marks the strongest earners. This is our estimate from your menu, not your measured food cost.</p>
     {% for dish in result.menu %}
     <article class="db-dish">
       <div class="db-rank">{{ dish.rank }}</div>
       <div>
         <h3>{{ dish.name }}{% if dish.best_margin %}<span class="db-badge"><span class="material-symbols-rounded" style="font-size:14px">attach_money</span>Best margin</span>{% endif %}</h3>
         <p>{{ dish.why }}</p>
-        <div class="db-meta"><span class="ft-chip">Margin: {{ dish.margin }}</span><span class="ft-chip {% if dish.travels == 'great' %}green{% endif %}">Travels: {{ dish.travels }}</span></div>
+        <div class="db-meta"><span class="ft-chip">Margin: {{ dish.margin }}</span>{% if dish.guest_praise %}<span class="ft-chip green">Guest favorite</span>{% endif %}<span class="ft-chip {% if dish.travels == 'great' %}green{% endif %}">Travels: {{ dish.travels }}</span></div>
       </div>
       {% if dish.price %}<div class="db-price">${{ dish.price }}</div>{% endif %}
     </article>

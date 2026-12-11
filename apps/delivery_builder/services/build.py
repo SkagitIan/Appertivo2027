@@ -23,10 +23,10 @@ from apps.market_synthesis.services.pack import approx_tokens, build_pack
 from apps.review_analysis.services.runner import competitors_for_restaurant
 from apps.workspace.menu_source import restaurant_menu
 
-MARGIN_ORDER = {"high": 0, "medium": 1, "low": 2}
-TRAVEL_ORDER = {"great": 0, "ok": 1, "risky": 2}
 ADDON_CATEGORIES = {"add-ons", "add ons", "addons", "extras", "sauces", "modifiers", "add-ons & extras"}
 ADDON_NAME = re.compile(r"^(add|extra|side of|sub)\b", re.I)
+MARGIN_POINTS = {"high": 3, "medium": 2, "low": 1}
+FORMAT_WORDS = {"baked", "bake", "bowl", "wrap", "cup", "tray", "soup", "salad", "pasta", "box", "kit", "bites", "tart", "toast", "stew", "plate", "and", "with", "the", "a", "of"}
 
 
 class BuildRefused(Exception):
@@ -44,6 +44,21 @@ def _limit(name, default):
 def _norm(name):
     name = re.sub(r"\s*[—–-]\s*\$?\d[\d.,]*\s*$", "", name or "")  # "Last Call Burger — $16" -> "Last Call Burger"
     return re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
+
+
+def _words(name):
+    return {w for w in re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).split() if w not in FORMAT_WORDS and len(w) > 2}
+
+
+def repeats_a_dish(idea_name, dish_names):
+    """A "new" idea that shares two or more key words with an existing dish is that dish in a new format, not a new dish."""
+    words = _words(idea_name)
+    return any(len(words & _words(dish)) >= 2 for dish in dish_names)
+
+
+def score(entry):
+    """Delivery ranking: margin signal, guest favorites (a strong reason to carry a dish), and how well it travels."""
+    return MARGIN_POINTS.get(entry["margin"], 0) + (3 if entry["guest_praise"] else 0) + {"great": 1, "ok": 0}.get(entry["travels"], 0)
 
 
 def is_addon(name, category=""):
@@ -195,18 +210,21 @@ def check(output, context):
         if row.get("travels") == "risky":
             decision = "off"  # a dish that does not survive the trip is never "on"
         entry = {"name": item["name"], "category": item["category"] or "", "price": _money(item["price"]), "margin": row.get("margin_signal"),
-                 "travels": row.get("travels"), "why": (row.get("why") or "")[:400], "evidence": _good_ids(row.get("evidence_ids"), known)}
+                 "travels": row.get("travels"), "guest_praise": bool(row.get("guest_praise")), "why": (row.get("why") or "")[:400], "evidence": _good_ids(row.get("evidence_ids"), known)}
         (on if decision == "on" else off).append(entry)
     if not on and not off:
         raise ValueError("None of the dishes in the answer matched your menu.")
-    on.sort(key=lambda e: (MARGIN_ORDER.get(e["margin"], 3), TRAVEL_ORDER.get(e["travels"], 3), -(Decimal(e["price"]) if e["price"] else Decimal(0))))
+    on.sort(key=lambda e: (-score(e), -(Decimal(e["price"]) if e["price"] else Decimal(0))))
     for rank, entry in enumerate(on, start=1):
         entry["rank"], entry["best_margin"] = rank, entry["margin"] == "high"
     prices = [Decimal(str(i["price"])) for i in context["menu"]["items"] if i["price"] and not is_addon(i["name"], i["category"])]
     low, high = (min(prices), max(prices) * Decimal("1.25")) if prices else (None, None)
-    ideas = []
+    ideas, repeated = [], 0
     for idea in (output.get("launch_ideas") or [])[:6]:
         if not idea.get("name") or not idea.get("built_from"):
+            continue
+        if repeats_a_dish(idea["name"], [i["name"] for i in context["menu"]["items"]]):
+            repeated += 1
             continue
         price = idea.get("suggested_price")
         if price is None or low is None:
@@ -220,6 +238,8 @@ def check(output, context):
     gaps = [{"headline": g["headline"][:120], "detail": (g.get("detail") or "")[:300], "evidence": _good_ids(g.get("evidence_ids"), known)}
             for g in (output.get("gaps") or [])[:5] if g.get("headline")]
     notes = [str(n)[:300] for n in (output.get("data_notes") or [])[:5]]
+    if repeated:
+        notes.append(f"{repeated} launch idea(s) were left out because they repeated a dish already on your menu.")
     if unmatched:
         notes.append(f"{unmatched} dish name(s) in the analysis were not on your menu and were left out.")
     return {"menu": on, "off": off, "ideas": ideas, "gaps": gaps, "notes": notes, "competitors": context["competitors"], "priced": bool(prices)}

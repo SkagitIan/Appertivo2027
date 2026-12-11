@@ -26,11 +26,11 @@ def make_menu(restaurant, items=MENU):
 def answer(**over):
     base = {
         "delivery_menu": [
-            {"name": "Fish & Chips", "decision": "on", "margin_signal": "high", "travels": "risky", "why": "Crisp fries soften.", "evidence_ids": ["I1"]},
-            {"name": "Chili Mac", "decision": "on", "margin_signal": "medium", "travels": "great", "why": "Holds heat.", "evidence_ids": ["R1", "ZZ9"]},
-            {"name": "Brisket Bowl — $16", "decision": "on", "margin_signal": "high", "travels": "great", "why": "Guests praise it.", "evidence_ids": ["R2"]},
-            {"name": "Add Bacon", "decision": "on", "margin_signal": "high", "travels": "great", "why": "x", "evidence_ids": []},
-            {"name": "Mystery Dish", "decision": "on", "margin_signal": "high", "travels": "great", "why": "x", "evidence_ids": []},
+            {"name": "Fish & Chips", "decision": "on", "margin_signal": "high", "travels": "risky", "guest_praise": False, "why": "Crisp fries soften.", "evidence_ids": ["I1"]},
+            {"name": "Chili Mac", "decision": "on", "margin_signal": "medium", "travels": "great", "guest_praise": False, "why": "Holds heat.", "evidence_ids": ["R1", "ZZ9"]},
+            {"name": "Brisket Bowl — $16", "decision": "on", "margin_signal": "high", "travels": "great", "guest_praise": False, "why": "Guests praise it.", "evidence_ids": ["R2"]},
+            {"name": "Add Bacon", "decision": "on", "margin_signal": "high", "travels": "great", "guest_praise": False, "why": "x", "evidence_ids": []},
+            {"name": "Mystery Dish", "decision": "on", "margin_signal": "high", "travels": "great", "guest_praise": False, "why": "x", "evidence_ids": []},
         ],
         "launch_ideas": [
             {"name": "Brisket Mac Bake", "description": "Baked.", "built_from": ["brisket", "mac"], "why_margin": "a", "why_travels": "b", "why_here": "c", "suggested_price": 90, "price_basis": "like the $16 bowl", "evidence_ids": ["R2"]},
@@ -63,6 +63,21 @@ class CheckTests(TestCase):
         self.assertEqual([d["rank"] for d in result["menu"]], [1, 2])
         self.assertTrue(result["menu"][0]["best_margin"] and not result["menu"][1]["best_margin"])
         self.assertEqual(result["menu"][0]["price"], "16.00")  # the owner's own menu price, not the model's text
+
+    def test_guest_favorites_rise_above_a_higher_margin_dish_that_nobody_names(self):
+        output = answer(delivery_menu=[
+            {"name": "Brisket Bowl", "decision": "on", "margin_signal": "high", "travels": "great", "guest_praise": False, "why": "a", "evidence_ids": []},
+            {"name": "Chili Mac", "decision": "on", "margin_signal": "low", "travels": "great", "guest_praise": True, "why": "b", "evidence_ids": ["R1"]}])
+        result = self.check(output)
+        self.assertEqual([d["name"] for d in result["menu"]], ["Chili Mac", "Brisket Bowl"])
+        self.assertTrue(result["menu"][1]["best_margin"] and not result["menu"][0]["best_margin"])
+
+    def test_a_launch_idea_that_repeats_an_existing_dish_is_dropped(self):
+        ideas = [{"name": "Chili Mac Bake", "description": "", "built_from": ["mac"], "why_margin": "", "why_travels": "", "why_here": "", "suggested_price": 14, "price_basis": "x", "evidence_ids": []},
+                 {"name": "Brisket Mac Bake", "description": "", "built_from": ["brisket"], "why_margin": "", "why_travels": "", "why_here": "", "suggested_price": 15, "price_basis": "y", "evidence_ids": []}]
+        result = self.check(answer(launch_ideas=ideas))
+        self.assertEqual([i["name"] for i in result["ideas"]], ["Brisket Mac Bake"])
+        self.assertTrue(any("repeated a dish" in n for n in result["notes"]))
 
     def test_risky_dishes_are_never_on_and_addons_and_unknown_names_are_dropped(self):
         result = self.check()
