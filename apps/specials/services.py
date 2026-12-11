@@ -280,7 +280,7 @@ def execute(request_id, *, gateway=None):
         usage = {}
         record.ai_calls = 1  # counted before the call so a failure still shows the attempt
         record.save(update_fields=["ai_calls"])
-        payload, usage["ideate"] = _call(gateway, ctx["text"], prompts.IDEATE_INSTRUCTION, prompts.IDEATE_SYSTEM, prompts.CANDIDATES_SCHEMA, record, _limit("MAX_OUTPUT_TOKENS", 6000))
+        payload, usage["ideate"] = _call(gateway, ctx["text"], prompts.IDEATE_INSTRUCTION, prompts.IDEATE_SYSTEM, prompts.CANDIDATES_SCHEMA, record, _limit("MAX_OUTPUT_TOKENS", 16000))
         candidates = clean_candidates(payload, ctx["menu"], previous_names(record.restaurant))
         judged = {}
         if len(candidates) > 1:
@@ -288,7 +288,7 @@ def execute(request_id, *, gateway=None):
             record.save(update_fields=["ai_calls"])
             listing = json.dumps([{k: c[k] for k in ("name", "description", "price", "uses", "extras", "why", "kitchen_note", "fit")} for c in candidates], ensure_ascii=False)
             try:
-                judged, usage["judge"] = _call(gateway, ctx["text"] + "\n\nCANDIDATES:\n" + listing, prompts.JUDGE_INSTRUCTION, prompts.JUDGE_SYSTEM, prompts.JUDGE_SCHEMA, record, _limit("MAX_OUTPUT_TOKENS", 6000))
+                judged, usage["judge"] = _call(gateway, ctx["text"] + "\n\nCANDIDATES:\n" + listing, prompts.JUDGE_INSTRUCTION, prompts.JUDGE_SYSTEM, prompts.JUDGE_SCHEMA, record, _limit("MAX_OUTPUT_TOKENS", 16000))
             except Exception as exc:  # the brainstorm is still worth showing; the first candidate is recommended
                 record.error = f"Judge pass failed ({type(exc).__name__}); showing the chef's first pick."[:500]
                 judged = {}

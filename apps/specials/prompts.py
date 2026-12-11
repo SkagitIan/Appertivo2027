@@ -31,7 +31,7 @@ IDEATE_INSTRUCTION = """Brainstorm 6 distinct candidate specials for tonight. Fo
 - kitchen_note: one sentence on how it runs (station, time, what can be prepped ahead).
 - fit: one sentence on why it suits this restaurant, naming the local or seasonal or trend angle only if one genuinely applies.
 - tags: 2 to 4 short lower-case tags (for example "seafood", "comfort", "cold-weather", "uses trim").
-- image_prompt: a detailed prompt for an image model to make a PHOTOGRAPH of this exact plated dish as a food photographer would shoot it for a menu: name every component as it sits on the plate, the vessel and surface, garnish, sauce and portion, camera angle (for example 45 degrees, overhead), lens and depth of field, natural window or warm restaurant lighting, realistic texture and steam where it fits. No text, no people or hands, no logos, no menu, no cartoon or illustration.
+- image_prompt: a detailed prompt for an image model to make a PHOTOGRAPH of this exact plated dish as a food photographer would shoot it for a menu: name every component as it sits on the plate, the vessel and surface, garnish, sauce and portion, camera angle (for example 45 degrees, overhead), lens and depth of field, natural window or warm restaurant lighting, realistic texture and steam where it fits. Keep it under 90 words. No text, no people or hands, no logos, no menu, no cartoon or illustration.
 
 If the owner did not list ingredients, assume everything on the current menu's ingredient list is on hand and build from the menu's own ingredients."""
 

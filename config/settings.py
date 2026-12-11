@@ -199,7 +199,7 @@ OPS_TOKEN = os.environ.get("OPS_TOKEN", "")
 # Generate Specials: one short AI call per new ask, capped per organization per rolling day.
 SPECIALS = {
     "MAX_PER_WEEK": int(os.getenv("SPECIALS_MAX_PER_WEEK", "20")),
-    "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "6000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "16000")),
     "MAX_INPUT_CHARS": int(os.getenv("SPECIALS_MAX_INPUT_CHARS", "40000")),
     "TIMEOUT": int(os.getenv("SPECIALS_TIMEOUT", "300")),
     "IMAGES": os.getenv("SPECIALS_IMAGES", "true").lower() == "true",  # one photo per recommended special
