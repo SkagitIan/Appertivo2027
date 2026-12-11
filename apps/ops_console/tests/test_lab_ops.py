@@ -26,3 +26,10 @@ class LabOpsTests(TestCase):
             result = views.lab_run({"text": "x" * 400, "system": "s"})
         self.assertFalse(result["queued"])
         self.assertEqual(LabRun.objects.count(), 0)
+
+    def test_append_adds_rows_after_the_parent_context(self):
+        with mock.patch("apps.prompt_lab.services.lab._call", side_effect=lambda run, c: setattr(run, "output_text", "ok")):
+            one = views.lab_run({"text": "DATA", "system": "A"})
+            two = views.lab_run({"parent": one["id"], "append": "P1 | extra row"})
+        text = LabRun.objects.get(pk=two["id"]).context_text
+        self.assertTrue(text.startswith("DATA") and text.endswith("P1 | extra row"))

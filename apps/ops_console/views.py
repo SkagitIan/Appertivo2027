@@ -86,7 +86,7 @@ def synthesize(run_id):
 def lab_run(params):
     """Start one prompt-lab experiment from the terminal (same caps and cache as the staff page). `params`: label, note, system or
     start (open/full/blank), instruction, schema_key, provider, model, max_output_tokens, and one context: restaurant_id,
-    synthesis_run_id, text, or parent (a lab run id whose exact context is reused)."""
+    synthesis_run_id, text, or parent (a lab run id whose exact context is reused); `append` adds extra text after the context."""
     from apps.prompt_lab.models import LabRun
     from apps.prompt_lab.services import lab
 
@@ -99,6 +99,8 @@ def lab_run(params):
         context = lab.context_from("run", synthesis_run_id=params["synthesis_run_id"])
     else:
         context = lab.context_from("text", text=params.get("text", ""))
+    if params.get("append"):  # extra rows (e.g. synthetic test data) added after the real pack; the saved context keeps them
+        context = {**context, "text": context["text"].rstrip() + "\n\n" + params["append"], "source": context["source"] + " + appended test rows"}
     start = lab.starting_prompts().get(params.get("start") or "")
     system = params["system"] if "system" in params else (start["system"] if start else (parent.system_prompt if parent else ""))
     schema_key = params.get("schema_key") or (start["schema_key"] if start else (parent.schema_key if parent else "none"))
