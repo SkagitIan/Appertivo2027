@@ -35,6 +35,7 @@
     <ul class="check-list">
       <li>One recommended special, written the way it would appear on your menu</li>
       <li>Why it earns, how it runs in the kitchen, and what to check first</li>
+      <li>An AI-generated photo of the dish, ready to look at</li>
       <li>Ask again for a fresh one; it never repeats an earlier or saved special</li>
       <li>Save the ones you like, tag them and search by tag</li>
     </ul>
@@ -47,12 +48,23 @@
 </section>
 <p id="pp-example-note" class="example-note pp-note">Example output for a made-up restaurant, Harbor Table (a neighborhood seafood spot). It is not a real business and not a promise of results. Yours comes from your own menu and what you have on hand.</p>
 
+{% if recent %}
+<section class="faq-section section" id="recent">
+  <p class="eyebrow">Fresh from other kitchens</p><h2>See what owners are making.</h2>
+  <p class="pp-intro">The latest specials generated with the tool. Dish, price and an AI-made image only; no restaurant names. The photos are AI-generated.</p>
+  <div class="pp-gallery">{% for item in recent %}
+    <article class="pp-gcard"><img src="{% url 'product-specials-photo' item.id %}" alt="AI-generated image of {{ item.name }}" loading="lazy" width="600" height="400">
+      <div><h3>{{ item.name }}</h3><p>{{ item.description|truncatechars:120 }}</p><span>{% if item.price %}${{ item.price }} · {% endif %}{{ item.when|timesince }} ago</span></div></article>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="how-it-works how-it-works-visual section" id="how-it-works">
   <div class="how-intro"><p class="eyebrow">How it works</p><h2>From your walk-in to one recommendation.</h2><p>Type a list. We already hold the rest.</p></div>
   <div class="visual-steps">
     <article class="visual-step"><div class="visual-panel sources-panel"><span class="visual-number">01</span><div class="source-orbit"><span class="source-chip chip-menu"><i class="material-symbols-rounded">restaurant_menu</i>Your menu</span><span class="source-chip chip-reviews"><i class="material-symbols-rounded">trending_up</i>Food trends</span><span class="source-chip chip-web"><i class="material-symbols-rounded">kitchen</i>On hand</span><span class="source-chip chip-map"><i class="material-symbols-rounded">location_on</i>Your region</span><div class="source-center"><i class="material-symbols-rounded">auto_awesome</i><strong>Your restaurant</strong><small>menu, area, trends</small></div></div></div><div class="visual-copy"><h3>We gather the context</h3><p>Your menu and prices, what your area grows and eats, a monthly brief of what is trending in US restaurants, the date, what you have on hand, and the thumbs and saved specials from before.</p><div class="visual-output"><strong>One picture of tonight</strong><span>Menu · Region · Trends · Stock</span></div></div></article>
     <article class="visual-step"><div class="visual-panel signals-panel"><span class="visual-number">02</span><div class="signal-grid"><div class="signal-tile"><span>Margin</span><div class="mini-bars"><b></b><b></b><b></b><b></b><b></b></div><em>estimated, per plate</em></div><div class="signal-tile"><span>Kitchen</span><strong>easy</strong><em>one station</em></div><div class="signal-tile wide"><span>Fit</span><div class="mini-line"><i></i></div><em>concept, area, trends</em></div></div></div><div class="visual-copy"><h3>A chef brainstorms, a second review judges</h3><p>Behind the scenes it weighs several candidates, each scored on margin, using your stock, kitchen ease, concept fit, local and trend fit and sellability. The totals and the winner are worked out by code, not left to chance.</p><div class="visual-output"><strong>A ranked shortlist</strong><span>Margin · Stock · Effort · Fit</span></div></div></article>
-    <article class="visual-step"><div class="visual-panel moves-panel"><span class="visual-number">03</span><div class="moves-window"><div class="moves-header"><i class="material-symbols-rounded">auto_awesome</i><strong>Recommended special</strong><span>1 of 6</span></div><div class="move-row"><i class="material-symbols-rounded">star</i><span><strong>Tomato &amp; Crab Bisque</strong><small>Moves stock · high margin</small></span><b>$12</b></div><div class="move-row"><i class="material-symbols-rounded">bookmark_add</i><span><strong>Save and tag it</strong><small>seafood · soup · winter</small></span><b></b></div></div></div><div class="visual-copy"><h3>You get the one to run</h3><p>The special, the reasons it won, and a watch-out to check first. Thumbs up or down anything; the next search learns from it.</p><div class="visual-output"><strong>Something you can put on the board</strong><span>Winner · Reasons · Saved</span></div></div></article>
+    <article class="visual-step"><div class="visual-panel moves-panel"><span class="visual-number">03</span><div class="moves-window"><div class="moves-header"><i class="material-symbols-rounded">auto_awesome</i><strong>Recommended special</strong><span>1 of 6</span></div><div class="move-row"><i class="material-symbols-rounded">star</i><span><strong>Tomato &amp; Crab Bisque</strong><small>Moves stock · high margin</small></span><b>$12</b></div><div class="move-row"><i class="material-symbols-rounded">bookmark_add</i><span><strong>Save and tag it</strong><small>seafood · soup · winter</small></span><b></b></div></div></div><div class="visual-copy"><h3>You get the one to run</h3><p>The special with an AI-made photo, written as it would sit on your menu, with a Save button. Thumbs up or down anything; the next search learns from it.</p><div class="visual-output"><strong>Something you can put on the board</strong><span>Winner · Photo · Saved</span></div></div></article>
   </div>
   <div class="simple-bottom"><strong>Save the specials you like, tag them and search by tag.</strong><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Find my best special, free <span>→</span></a></div>
 </section>

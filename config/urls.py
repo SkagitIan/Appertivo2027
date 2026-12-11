@@ -14,6 +14,7 @@ urlpatterns = [
     path("market-data/", include("apps.market_data.urls")),
     path("tools/delivery-menu-autopilot/", free_tools_views.delivery_autopilot, name="product-delivery"),
     path("tools/generate-specials/", free_tools_views.specials_product, name="product-specials"),
+    path("tools/generate-specials/photo/<int:request_id>.jpg", free_tools_views.specials_public_photo, name="product-specials-photo"),
     path("tools/restaurant-competitive-analysis/", sample_report.legacy_demo, name="product-demo"),
     path("sample-report/", sample_report.sample_report, name="sample-report"),
     path("tools/menu-profit/", sample_report.legacy_demo, name="menu-profit-preview"),

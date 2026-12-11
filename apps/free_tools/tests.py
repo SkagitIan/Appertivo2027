@@ -105,3 +105,35 @@ class SpecialsProductPageTests(TestCase):
         self.assertContains(self.client.get("/sitemap.xml"), "/tools/generate-specials/")
         self.assertContains(self.client.get("/free-tools/"), "/tools/generate-specials/")
         self.assertContains(self.client.get("/"), "/tools/generate-specials/")
+
+
+class SpecialsPublicGalleryTests(TestCase):
+    def setUp(self):
+        from apps.workspace.tests import make_owner
+
+        _, self.restaurant = make_owner("g@example.com", "Casa Uno")
+
+    def _make(self, name, status="ready", dismissed=False, text="Nice."):
+        from apps.specials.models import SpecialRequest
+
+        return SpecialRequest.objects.create(
+            restaurant=self.restaurant, ingredients="", input_hash=name, status="complete", image=b"\xff\xd8jpg" if status == "ready" else None, image_status=status,
+            dismissed=dismissed, ideas=[{"name": name, "description": text, "price": "12.00", "uses": [], "tags": []}])
+
+    def test_gallery_shows_only_eligible_specials_without_the_restaurant(self):
+        shown, hidden, gone, leaky, nophoto = (self._make("Tomato Bisque"), self._make("Hidden Soup", dismissed=True), self._make("Deleted"),
+                                               self._make("Casa Uno Special"), self._make("No Photo", status="failed"))
+        r = self.client.get("/tools/generate-specials/")
+        self.assertContains(r, "Tomato Bisque")
+        self.assertContains(r, f"/tools/generate-specials/photo/{shown.pk}.jpg")
+        for text in ("Hidden Soup", "Casa Uno", "No Photo"):
+            self.assertNotContains(r, text)
+        self.assertEqual(self.client.get(f"/tools/generate-specials/photo/{shown.pk}.jpg")["Content-Type"], "image/jpeg")
+        for bad in (hidden, leaky, nophoto):
+            self.assertEqual(self.client.get(f"/tools/generate-specials/photo/{bad.pk}.jpg").status_code, 404)
+
+    def test_repeated_names_show_once_and_empty_gallery_is_hidden(self):
+        self.assertNotContains(self.client.get("/tools/generate-specials/"), "Fresh from other kitchens")
+        self._make("Same Dish")
+        self._make("Same Dish")
+        self.assertContains(self.client.get("/tools/generate-specials/"), "Same Dish", count=2)  # card title + image alt, once each

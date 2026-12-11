@@ -74,7 +74,7 @@
     </div>
   </section>
   {% endif %}
-  {% if best %}<p class="ft-note" style="margin-top:20px"><span class="material-symbols-rounded">info</span> AI suggestion and AI-made photo. Cost out the plate and taste it before it goes on the board; margin here is a judgment, not your food cost.</p>{% endif %}
+  {% if best %}<p class="ft-note" style="margin-top:20px"><span class="material-symbols-rounded">info</span> AI suggestion and AI-made photo. Cost out the plate and taste it before it goes on the board; margin here is a judgment, not your food cost. Specials you generate can appear, without your restaurant's name, in the gallery on our public Generate Specials page; Delete removes one from it.</p>{% endif %}
   {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this special search" feedback_ref=current.pk %}{% endif %}
 </main>
 <script src="{% static 'site/js/special-image.js' %}" defer></script>
