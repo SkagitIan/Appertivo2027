@@ -120,12 +120,10 @@ class ReadingTests(Base):
         self.assertTrue(mu.menu_is_weak(venue))
         menu = ExtractedMenu.objects.create(venue=venue, input_hash="h", status=ExtractedMenu.Status.PARTIAL)
         MenuItem.objects.bulk_create([MenuItem(menu=menu, name=f"d{n}") for n in range(40)])
-        self.assertTrue(mu.menu_is_weak(venue))  # partial
-        menu.status = ExtractedMenu.Status.COMPLETE
-        menu.save()
-        self.assertFalse(mu.menu_is_weak(venue))
+        self.assertFalse(mu.menu_is_weak(venue))  # partial, but 40 items is enough
         menu.items.filter(name__in=[f"d{n}" for n in range(35)]).delete()
-        self.assertTrue(mu.menu_is_weak(venue))  # complete but only 5 items
+        self.assertTrue(mu.menu_is_weak(venue))  # only 5 items
+
 
 
 class PageFlowTests(Base):

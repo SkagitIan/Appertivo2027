@@ -28,11 +28,11 @@ def limit(name):
 
 
 def menu_is_weak(venue):
-    """True when we have no solid menu for this venue: nothing usable, a partial read, or only a handful of items."""
+    """True when we have no solid menu for this venue: nothing usable, or fewer than MIN_ITEMS items. A partial read with enough items is fine."""
     menu = ExtractedMenu.current_for(venue, usable_only=True)
     if menu is None:
         return True
-    return menu.status != ExtractedMenu.Status.COMPLETE or menu.items.count() < limit("MIN_ITEMS")
+    return menu.items.count() < limit("MIN_ITEMS")
 
 
 def sniff(name, data):
