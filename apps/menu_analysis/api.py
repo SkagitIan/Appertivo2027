@@ -51,6 +51,15 @@ def menu_ingredient_names(venue):
     return {name for names in dish_ingredients(venue).values() for name in names}
 
 
+def main_protein_names(venue):
+    """Meat, poultry, fish and shellfish ingredient names (parents included) on the venue's newest food menu, or None with no menu."""
+    names = menu_ingredient_names(venue)
+    if names is None:
+        return None
+    wanted = {Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD}
+    return set(Ingredient.objects.filter(name__in=names, category__in=wanted).values_list("name", flat=True))
+
+
 def local_term_groups(venue):
     """The town's local ingredients, favorites and interests: [{title, section, basis, terms, months}]."""
     from apps.menu_analysis.services.regional import local_terms

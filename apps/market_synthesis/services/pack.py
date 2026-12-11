@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.market_data.models import VenueReview
-from apps.market_synthesis.services import insights, signals
+from apps.market_synthesis.services import insights, peers, signals
 from apps.menu_analysis import api as menu_api
 
 NUMBER = re.compile(r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?:(?=\W|$)|(?=(?:oz|lbs?|pcs?|ml|g)\b))")  # "14oz" counts; the 13 in "13moons" does not
@@ -56,14 +56,16 @@ def hours_text(places):
     return ", ".join(f"{DAYS[d % 7]} {'/'.join(by_day[d])}" if d in by_day else f"{DAYS[d % 7]} closed" for d in [1, 2, 3, 4, 5, 6, 0])
 
 
-def _overview(subject, competitors):
+def _overview(subject, competitors, tiers):
     """Returns (text, {venue pk: numbers printed on its lines})."""
-    lines, nums = ["Venues. Role | id | name | Google rating (count) | Google price level | type | city | regular hours"], {}
-    for role, venue in [("SUBJECT", subject)] + [("competitor", v) for v in competitors]:
+    lines, nums = ["Roles: peer = the same kind of place (same concept and price band), compare prices and menus against peers; adjacent = competes for the same guests another way (different cuisine, format or occasion), use for reviews, occasions and trends, not for price comparison.",
+                   "Venues. Role | id | name | Google rating (count) | Google price level | type | city | regular hours | why this role"], {}
+    for role, venue in [("SUBJECT", subject)] + [(tiers.get(v.pk, {}).get("tier", "peer"), v) for v in competitors]:
         p = venue.places_normalized or {}
         rating = f"{p.get('rating')} ({p.get('user_rating_count')})" if p.get("rating") else "unknown"
         level = str(p.get("price_level") or "unknown").replace("PRICE_LEVEL_", "").lower()
-        line = f"{role} | {venue_label(venue)} | {venue.name} | {rating} | {level} | {venue.primary_type or 'unknown'} | {venue.city or 'unknown'} | {hours_text(p)}"
+        why = tiers.get(venue.pk, {}).get("why", "")
+        line = f"{role} | {venue_label(venue)} | {venue.name} | {rating} | {level} | {venue.primary_type or 'unknown'} | {venue.city or 'unknown'} | {hours_text(p)}" + (f" | {why}" if why else "")
         nums[venue.pk] = row_numbers(line)
         lines.append(line)
     return "\n".join(lines), nums
@@ -136,7 +138,7 @@ NUMBER_KEYS = ("subject_items", "subject_share", "competitor_median_share", "com
                "subject_median_price", "competitor_median_price", "venues_with_price", "price_position")
 
 
-def _numbers(subject, competitors, reviews_data):
+def _numbers(subject, competitors, reviews_data, peers=()):
     """Code-calculated numbers, one id per row (N1...). The model may quote these but never calculate its own."""
     market = menu_api.menu_market_numbers(subject, competitors)
     rows = []
@@ -150,6 +152,15 @@ def _numbers(subject, competitors, reviews_data):
         competitors_without_prices=", ".join(cov.get("competitors_without_prices") or []) or "none")
     overall = market.get("overall_price") or {}
     add("overall food menu price (starting prices, main-course items only: starters, sides, desserts and kids items left out)", subject_median=overall.get("subject_median"), competitor_median=overall.get("competitor_median"))
+    if peers and len(peers) < len(competitors):  # same numbers against like-for-like peers only
+        peer_market = menu_api.menu_market_numbers(subject, peers)
+        peer_cov = peer_market.get("price_coverage") or {}
+        peer_overall = peer_market.get("overall_price") or {}
+        add(f"LIKE-FOR-LIKE PEERS ONLY ({len(peers)} peers): overall food menu price, main-course items only", subject_median=peer_overall.get("subject_median"),
+            peer_median=peer_overall.get("competitor_median"), peers_with_prices=peer_cov.get("competitors_with_prices"), peers_total=peer_cov.get("competitors_total"))
+        for r in peer_market.get("proteins", []):
+            if r.get("subject_median_price") or r.get("competitor_median_price"):
+                add(f"LIKE-FOR-LIKE PEERS ONLY: protein price: {r['name']}", **{k: r[k] for k in NUMBER_KEYS if k in r and r[k] is not None})
     tier = market.get("price_tier") or {}
     if tier.get("available"):
         add("Google price level (1-4)", subject_level=tier["subject_level"], competitor_median_level=tier["competitor_median_level"], competitors_with_level=tier["competitors_with_tier"])
@@ -224,11 +235,12 @@ def build_pack(subject, competitors):
     """Return {text, sections, index, hash}. `index` maps every row id to its venue and the numbers printed on the row."""
     competitors = [v for v in competitors if v.pk != subject.pk]
     venues = [subject, *competitors]
-    overview, venue_numbers = _overview(subject, competitors)
+    tiers = peers.classify(subject, competitors)
+    overview, venue_numbers = _overview(subject, competitors, tiers)
     menus, menu_ids, with_menu, items_by_venue = _menus(subject, competitors)
     reviews, review_ids, reviews_data = _reviews(subject, competitors)
     regional, regional_ids = _regional(subject)
-    numbers, number_ids = _numbers(subject, competitors, reviews_data)
+    numbers, number_ids = _numbers(subject, competitors, reviews_data, peers.peers_of(subject, competitors, tiers))
     mentions, mention_ids = _dish_mentions(items_by_venue, reviews_data)
     named, named_ids = _named_venues(venues, reviews_data)
     timeline, timeline_ids = insights.timeline(venues, venue_label_by_id, row_numbers)
