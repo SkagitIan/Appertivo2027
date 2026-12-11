@@ -46,6 +46,8 @@ def main(argv):
         body = {"action": "trends_refresh", "params": {"run": "--run" in argv[1:], "force": "--force" in argv[1:]}}
     elif argv[0] == "specials_run":  # specials_run <restaurant id> "ingredients" [--run]
         body = {"action": "specials_run", "params": {"restaurant_id": int(argv[1]), "ingredients": argv[2], "run": "--run" in argv[3:]}}
+    elif argv[0] == "specials_photo":  # specials_photo <request id> [--run]: retry a failed photo
+        body = {"action": "specials_photo", "params": {"request_id": int(argv[1]), "run": "--run" in argv[2:]}}
     elif argv[0] == "sql":
         body = {"sql": argv[1]}
     else:

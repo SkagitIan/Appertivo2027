@@ -191,7 +191,8 @@ class AIGateway:
                                      json={"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1, "output_format": output_format})
             if response.status_code == 401:
                 raise AIProviderUnavailable("OpenAI rejected the API credentials (401).")
-            response.raise_for_status()
+            if not response.ok:  # keep the provider's own reason (it holds no secrets) so a bad model or parameter is visible
+                raise ValueError(f"OpenAI image request failed ({response.status_code}): {response.text[:400]}")
             encoded = (response.json().get("data") or [{}])[0].get("b64_json")
             if not encoded:
                 raise ValueError("The image response had no image data.")

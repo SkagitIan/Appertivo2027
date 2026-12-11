@@ -155,6 +155,22 @@ def trends_refresh(params):
     return {"queued": True, **summary}
 
 
+def specials_photo(params):
+    """Retry the photo for one Generate Specials request whose photo failed (one image call; the request must be complete)."""
+    from apps.specials.models import SpecialRequest
+    from apps.specials import services
+
+    record = SpecialRequest.objects.defer("image").get(pk=params["request_id"])
+    if record.status != "complete" or record.image_status not in ("failed", "") or not record.image_prompt:
+        return {"queued": False, "reason": "Only a completed request without a photo (and with an image prompt) can be retried.", "image_status": record.image_status}
+    if not params.get("run"):
+        return {"queued": False, "preview": {"image_calls": 1, "model": services._limit("IMAGE_MODEL", "")}}
+    record.image_status = "pending"
+    record.save(update_fields=["image_status"])
+    services.start_image(record)
+    return {"queued": True, "id": record.pk}
+
+
 def specials_run(params):
     """Preview (default) or queue one Generate Specials search for a restaurant, with the same caps and cache as the owner page."""
     from apps.restaurants.models import Restaurant
@@ -208,6 +224,8 @@ def query(request):
             return JsonResponse({"result": delivery_build(body.get("params") or {})})
         if body.get("action") == "trends_refresh":
             return JsonResponse({"result": trends_refresh(body.get("params") or {})}, json_dumps_params={"default": str})
+        if body.get("action") == "specials_photo":
+            return JsonResponse({"result": specials_photo(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "specials_run":
             return JsonResponse({"result": specials_run(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "lab_run":
