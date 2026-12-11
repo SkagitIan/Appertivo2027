@@ -22,6 +22,10 @@ def sitemap_entries():
     entries = [(reverse("home"), None), (reverse("resources-index"), None), (reverse("free-tools-index"), None)]
     entries += [(reverse("resources-article", args=[a["slug"]]), a["updated"]) for a in ARTICLES]
     entries += [(reverse(t["url_name"]), None) for t in FREE_TOOLS if t.get("public")]
+    from apps.workspace.sample_report import sample_run
+
+    if sample_run() is not None:
+        entries.append((reverse("sample-report"), None))
     return entries
 
 

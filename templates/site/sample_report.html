@@ -1,0 +1,17 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Sample Competitive Analysis Report | Appertivo{% endblock %}
+{% block description %}See a real Appertivo competitive analysis with the restaurant names hidden: leaderboard, price board, local trends and recommended actions.{% endblock %}
+{% block og_title %}Sample competitive analysis report | Appertivo{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}"><link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block content %}
+<div class="sample-banner">
+  <div><strong>Sample report.</strong> This is a real Appertivo analysis for a restaurant in {{ city }}. Restaurant names are hidden. Your report uses your own restaurant and the competitors you confirm.</div>
+  <a class="button button-green" href="{% url 'signup' %}?tool=competitive" data-track="cta_click">Get your own report</a>
+</div>
+{{ report }}
+<div class="sample-banner sample-foot">
+  <div>Want this for your restaurant? Create a free account, find your restaurant, and add Competitive Analysis.</div>
+  <a class="button button-green" href="{% url 'signup' %}?tool=competitive" data-track="cta_click">Get started free</a>
+</div>
+{% endblock %}

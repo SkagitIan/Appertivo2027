@@ -37,3 +37,11 @@
 .ft-copy{cursor:pointer}
 .ft-qr svg{width:120px;height:120px;display:block}
 .ft-empty{text-align:center;color:#697176;padding:28px 12px}
+
+/* Public sample report: hidden names are placeholders shown blurred. */
+.sample-blur{filter:blur(5px);user-select:none;-webkit-user-select:none;display:inline-block}
+.sample-banner{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:1180px;margin:16px auto;padding:14px 20px;background:#fff4ef;border:1px solid #ffd9cc;border-radius:12px;color:#111416;font-size:15px}
+.sample-foot{margin-bottom:40px}
+.ft-public{max-width:960px;margin:0 auto;padding:48px 24px}
+.ft-public h1{font-size:34px;margin:6px 0 24px}
+.ft-public h2{margin:0 0 4px}

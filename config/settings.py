@@ -295,6 +295,8 @@ MARKET_DATA = {
 }
 
 # Public base URL, used in emails, canonical links, and the sitemap. No trailing slash.
+# Public sample report: id of a finished AcquisitionRun to show with names hidden. Blank = no sample page.
+SAMPLE_REPORT_RUN_ID = os.getenv("SAMPLE_REPORT_RUN_ID", "").strip()
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
 SITE_NAME = "Appertivo"
 

@@ -47,6 +47,12 @@ def _workspace_context(active_app):
 
 
 def demo_report(request):
+    from django.shortcuts import redirect
+
+    from apps.workspace.sample_report import sample_run
+
+    if sample_run() is not None:
+        return redirect("sample-report")
     return render(request, "competitive_analysis/demo_report.html", _workspace_context("competitive"))
 
 

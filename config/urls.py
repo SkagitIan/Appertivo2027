@@ -6,11 +6,13 @@ from apps.activity.views import track_event
 from apps.workspace import pwa
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
+from apps.workspace import sample_report
 
 urlpatterns = [
     path("staff/research/", include("apps.competitive_analysis.urls")),
     path("market-data/", include("apps.market_data.urls")),
     path("tools/restaurant-competitive-analysis/", demo_report, name="product-demo"),
+    path("sample-report/", sample_report.sample_report, name="sample-report"),
     path("tools/menu-profit/", menu_profit_preview, name="menu-profit-preview"),
     path("", home, name="home"),
     path("about/", about, name="about"),

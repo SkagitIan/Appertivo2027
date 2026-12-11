@@ -1,0 +1,68 @@
+{% load static %}
+<main class="app-main-v2 sc">
+<div class="sc-wrap">
+
+  <header class="sc-band">
+    <div>
+      <small>{{ card.city }} scorecard · {{ card.as_of|date:"F Y" }}</small>
+      <h1>{{ card.subject }} vs. {{ card.rival_count }} local restaurants</h1>
+    </div>
+    <div class="sc-band-side">
+      <p>Google listings and reviews, website menus, Google search{% if card.has_region %}, sourced local food research{% endif %}<br>Collected {{ card.as_of|date:"M j, Y" }}</p>
+      <button type="button" class="sc-print" data-print><span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>Save as PDF</button>
+    </div>
+  </header>
+
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>What stood out</h2><span class="sc-hint">Tap a card for the details and a next step.</span></div>
+    {% if wow %}
+    <div class="sc-wows">{% for w in wow %}{% include "workspace/scorecard/wow.html" %}{% endfor %}</div>
+    <p class="sc-fine">Written by AI from the collected menus, prices and reviews, then checked in code against that data. Treat each next step as something to try.</p>
+    {% elif needs_menu and menu_reading %}
+    <p class="sc-fine">Reading your menu now. This page will show your standout findings once they're built; we'll email you too.</p>
+    {% elif needs_menu %}
+    <div class="sc-card sc-menu-ask">
+      <h3 class="sc-h2">We couldn't read a full menu from your website</h3>
+      <p class="sc-sub">Your standout findings compare your dishes and prices with your rivals', so we need your menu. Upload a PDF or photos of it (or paste the text) and we'll read it with AI. We keep the dishes and prices, not the file.</p>
+      {% for u in menu_uploads %}{% if u.status == "failed" %}<p class="sc-fine">{{ u.original_name }}: {{ u.error }}</p>{% endif %}{% endfor %}
+      <form method="post" action="{% url 'app-competitive-menu' %}" enctype="multipart/form-data">{% csrf_token %}
+        <p><input type="file" name="menu_files" multiple accept="application/pdf,image/jpeg,image/png,image/webp,.txt,.md,.csv"></p>
+        <p><textarea name="menu_text" rows="4" placeholder="Or paste your menu here" style="width:100%"></textarea></p>
+        <button class="button button-green" type="submit">Use this menu</button>
+      </form>
+      <form method="post" action="{% url 'app-competitive-menu-skip' %}" style="margin-top:10px">{% csrf_token %}<button class="link-button" type="submit">Continue without it</button></form>
+    </div>
+    {% elif writing %}
+    <p class="sc-fine">We're writing your standout findings now. Reload this page in a few minutes; we'll email you when they're ready.</p>
+    {% else %}
+    <p class="sc-fine">No standout findings yet. They appear here once a deeper analysis of your market has been run.</p>
+    {% endif %}
+  </section>
+
+  <section class="sc-sec">{% include "workspace/scorecard/league.html" %}</section>
+
+  {% if card.board %}<section class="sc-sec">{% include "workspace/scorecard/board.html" %}</section>{% endif %}
+
+  {% if card.signatures %}<section class="sc-sec">{% include "workspace/scorecard/signatures.html" %}</section>{% endif %}
+
+  <section class="sc-sec">
+    <div class="sc-grid2">{% if card.moves %}{% include "workspace/scorecard/moves.html" %}{% endif %}</div>
+    {% include "workspace/scorecard/social.html" %}
+  </section>
+
+  {% if card.talk %}<section class="sc-sec">{% include "workspace/scorecard/talk.html" %}</section>{% endif %}
+
+  {% if card.actions %}
+  <section class="sc-sec">
+    <div class="sc-sec-head"><h2>Recommended actions</h2><span>Every move we found, best first.</span></div>
+    <div class="sc-moves">
+      {% for a in card.actions %}{% include "workspace/scorecard/action.html" %}{% endfor %}
+    </div>
+    <p class="sc-fine">Suggestions built from this month's figures; you know your kitchen and guests best.</p>
+  </section>
+  {% endif %}
+
+</div>
+</main>
+<script src="{% static 'site/js/scorecard.js' %}" defer></script>
+<script src="{% static 'site/js/tabs.js' %}" defer></script>
