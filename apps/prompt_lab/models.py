@@ -26,7 +26,7 @@ class LabRun(models.Model):
     note = models.TextField(blank=True)  # what was changed and why
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     # Context: where the text came from. venue + competitor_ids let the answer be checked against the pack's row ids.
-    context_source = models.CharField(max_length=60, blank=True)
+    context_source = models.CharField(max_length=200, blank=True)
     venue = models.ForeignKey("market_data.Venue", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     competitor_ids = models.JSONField(default=list, blank=True)
     context_text = models.TextField(blank=True)
