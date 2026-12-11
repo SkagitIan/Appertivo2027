@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 
 from apps.menu_acquisition.services import acquire_menu
 
+from apps.accounts.ratelimit import rate_limit
 from apps.workspace.access import owner_app
 from apps.workspace.navigation import nav_context
 from apps.workspace.services import primary_restaurant
@@ -30,6 +31,7 @@ def page(request):
 
 @owner_app
 @require_POST
+@rate_limit("menu_import", 20, 3600)
 def import_menu(request):
     restaurant = primary_restaurant(request.user)
     raw_text = request.POST.get("menu_text", "")

@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from apps.accounts.models import Organization, OrganizationMembership
-from apps.competitive_analysis.models import ResearchJob
+from apps.specials.models import SpecialRequest
 from apps.restaurants.models import Restaurant
 
 User = get_user_model()
@@ -24,12 +24,12 @@ class AppAccessTests(TestCase):
             response = self.client.get(path)
             self.assertRedirects(response, f"/login/?next={path}", fetch_redirect_response=False, msg_prefix=path)
 
-    def test_owner_login_does_not_grant_staff_research_tools(self):
+    def test_owner_login_does_not_grant_staff_tools(self):
         user, _ = make_owner("owner@example.com", "Casa Uno")
         self.client.force_login(user)
-        response = self.client.get("/staff/research/")
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin/login/", response["Location"])
+        self.assertEqual(self.client.get("/staff/research/").status_code, 404)  # the old research pages are gone
+        self.assertEqual(self.client.post("/app/staff/preview/").status_code, 404)
+        self.assertIn("/admin/login/", self.client.get("/admin/")["Location"])
 
 
 class OverviewTests(TestCase):
@@ -74,19 +74,19 @@ class OverviewTests(TestCase):
             self.assertIn(tool, nav)
         self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
 
-    def test_overview_lists_users_research_jobs(self):
-        ResearchJob.objects.create(subject=self.restaurant, status=ResearchJob.Status.COMPLETED)
+    def test_overview_lists_recent_activity_from_the_tools(self):
+        SpecialRequest.objects.create(restaurant=self.restaurant, ingredients="halibut", input_hash="h", ideas=[{"name": "Dish"}])
         response = self.client.get("/app/")
-        self.assertContains(response, "Casa Uno: completed.")
+        self.assertContains(response, "Drafted 1 special ideas")
         self.assertNotContains(response, "Nothing yet.")
 
     def test_users_never_see_another_organizations_data(self):
         other_user, other_restaurant = make_owner("b@example.com", "Other Diner")
-        ResearchJob.objects.create(subject=other_restaurant, status=ResearchJob.Status.FAILED)
+        SpecialRequest.objects.create(restaurant=other_restaurant, ingredients="secret", input_hash="o", ideas=[{"name": "Other Diner special"}])
         for path in ["/app/", "/app/competitive-analysis/", "/app/restaurant/"]:
             response = self.client.get(path)
             self.assertNotContains(response, "Other Diner", msg_prefix=path)
-            self.assertNotContains(response, "Failed", msg_prefix=path)
+            self.assertNotContains(response, "Drafted 1 special", msg_prefix=path)
 
 
 class RestaurantAndSettingsTests(TestCase):
@@ -132,9 +132,9 @@ class RestaurantAndSettingsTests(TestCase):
         self.assertEqual(self.client.get("/app/tools/nope/").status_code, 404)
         self.assertEqual(self.client.get("/app/tools/free/").status_code, 404)
 
-    def test_competitive_page_links_sample_report_and_explains_no_self_serve(self):
+    def test_competitive_page_explains_no_self_serve_and_links_sample_only_when_published(self):
         response = self.client.get("/app/competitive-analysis/")
-        self.assertContains(response, "/tools/restaurant-competitive-analysis/")
+        self.assertNotContains(response, "/sample-report/")
         self.assertContains(response, "Add Competitive Analysis to your tools to get your report.")
 
 

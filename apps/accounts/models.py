@@ -29,3 +29,13 @@ class OrganizationMembership(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["organization", "user"], name="unique_organization_member")]
 
+
+
+class RateLimitHit(models.Model):
+    """One counted attempt at a rate-limited action (see ratelimit.py). Old rows are purged by the retention command."""
+    scope = models.CharField(max_length=40)
+    key = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["scope", "key", "created_at"])]

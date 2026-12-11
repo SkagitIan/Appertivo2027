@@ -1,24 +1,25 @@
 from django.contrib import admin
 from django.urls import include, path
-from apps.accounts.views import about, home, privacy, terms
-from apps.competitive_analysis.views import demo_report, menu_profit_preview
+from apps.accounts.views import about, contact, home, privacy, terms
 from apps.activity.views import track_event
+from config.health import healthz
 from apps.workspace import pwa
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
 from apps.workspace import sample_report
 
 urlpatterns = [
-    path("staff/research/", include("apps.competitive_analysis.urls")),
     path("market-data/", include("apps.market_data.urls")),
-    path("tools/restaurant-competitive-analysis/", demo_report, name="product-demo"),
+    path("tools/restaurant-competitive-analysis/", sample_report.legacy_demo, name="product-demo"),
     path("sample-report/", sample_report.sample_report, name="sample-report"),
-    path("tools/menu-profit/", menu_profit_preview, name="menu-profit-preview"),
+    path("tools/menu-profit/", sample_report.legacy_demo, name="menu-profit-preview"),
     path("", home, name="home"),
     path("about/", about, name="about"),
     path("privacy/", privacy, name="privacy"),
     path("terms/", terms, name="terms"),
     path("l/<str:code>/", link_views.follow, name="link-follow"),
+    path("healthz", healthz, name="healthz"),
+    path("contact/", contact, name="contact"),
     path("robots.txt", seo_views.robots, name="robots"),
     path("sitemap.xml", seo_views.sitemap, name="sitemap"),
     path("resources/", include("apps.resources.urls")),

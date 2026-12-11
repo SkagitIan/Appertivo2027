@@ -15,5 +15,20 @@
     </form>
     <p class="install-hint">Add Appertivo to your phone's home screen from your browser's menu to open it like an app.</p>
   </section>
+  <section class="simple-page-card">
+    <h2>Your data</h2>
+    <p>Download everything we hold about your account: restaurant details, special drafts, delivery plans, tracked links and their visit counts.</p>
+    <p><a class="button" href="{% url 'app-account-export' %}">Download my data (JSON)</a></p>
+  </section>
+  <section class="simple-page-card">
+    <h2>Delete my account</h2>
+    <p>This permanently deletes your account and, if you are its only member, your organization, restaurant record, tracked links and saved drafts. It can't be undone. Tracked links stop working. Public business data we collected about other restaurants is not personal and stays.</p>
+    {% if user.is_staff %}<p><em>Staff accounts can't be deleted here.</em></p>{% else %}
+    <form class="app-form" method="post" action="{% url 'app-account-delete' %}">{% csrf_token %}
+      <label for="del-password">Password</label><input id="del-password" type="password" name="password" autocomplete="current-password" required>
+      <label for="del-confirm">Type DELETE to confirm</label><input id="del-confirm" type="text" name="confirm" autocomplete="off" required>
+      <button class="button" type="submit">Delete my account</button>
+    </form>{% endif %}
+  </section>
 </main>
 {% endblock %}

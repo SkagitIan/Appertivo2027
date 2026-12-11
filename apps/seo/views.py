@@ -19,7 +19,7 @@ def sitemap_entries():
     from apps.free_tools.catalog import FREE_TOOLS
     from apps.resources.content import ARTICLES
 
-    entries = [(reverse("home"), None), (reverse("resources-index"), None), (reverse("free-tools-index"), None)]
+    entries = [(reverse("home"), None), (reverse("about"), None), (reverse("contact"), None), (reverse("privacy"), None), (reverse("terms"), None), (reverse("resources-index"), None), (reverse("free-tools-index"), None)]
     entries += [(reverse("resources-article", args=[a["slug"]]), a["updated"]) for a in ARTICLES]
     entries += [(reverse(t["url_name"]), None) for t in FREE_TOOLS if t.get("public")]
     from apps.workspace.sample_report import sample_run

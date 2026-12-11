@@ -34,6 +34,10 @@ def about(request):
     return render(request, "site/about.html")
 
 
+def contact(request):
+    return render(request, "site/contact.html", {"contact_email": settings.CONTACT_EMAIL})
+
+
 def privacy(request):
     return render(request, "site/privacy.html", {"contact_email": settings.CONTACT_EMAIL})
 

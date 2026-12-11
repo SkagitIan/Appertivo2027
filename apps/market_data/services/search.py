@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.competitive_analysis.services.policies import require_provider_permission
+from apps.integrations.services.policies import require_provider_permission
 from apps.integrations.services.serpapi import SerpApiService
 from apps.market_data.models import AcquisitionTask, SearchResult
 from apps.market_data.services.outcomes import CostTally, Done

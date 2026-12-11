@@ -124,7 +124,7 @@ class GooglePlacesService:
         return headers
 
     def autocomplete(self, query, session_token=None, region_codes=None):
-        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.services.policies import require_provider_permission
 
         require_provider_permission("google_places", "allow_query")
         require_provider_permission("google_places", "allow_customer_display")
@@ -173,7 +173,7 @@ class GooglePlacesService:
 
     def search_text(self, query, *, max_results=10):
         """Search Places API (New) with an explicit, bounded response field mask."""
-        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.services.policies import require_provider_permission
 
         policy = require_provider_permission("google_places", "allow_query")
         require_provider_permission("google_places", "allow_store_content")
@@ -228,7 +228,7 @@ class GooglePlacesService:
         return identity
 
     def get_details(self, restaurant, place_id, fields=None, force_refresh=False, session_token=None):
-        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.services.policies import require_provider_permission
 
         require_provider_permission("google_places", "allow_query")
         policy = require_provider_permission("google_places", "allow_store_content")
@@ -311,7 +311,7 @@ def search_text_near(query, *, latitude=None, longitude=None, radius_meters=3000
     (PLACES_TEXT_SEARCH_FIELDS) already includes status, website and location, so no Details call is
     needed to decide whether a candidate is usable.
     """
-    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.policies import require_provider_permission
     from apps.integrations.services.provider_errors import configured_cost, error_from_exception, finish_log, start_log
 
     require_provider_permission("google_places", "allow_query")
@@ -347,7 +347,7 @@ def search_text_near(query, *, latitude=None, longitude=None, radius_meters=3000
 
 def fetch_place_details(place_id, *, fields=None, api_key=None, timeout=15):
     """Place Details for a shared venue (no organization). Returns (normalized, raw, fields, IntegrationRequest)."""
-    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.policies import require_provider_permission
     from apps.integrations.services.provider_errors import configured_cost, error_from_exception, finish_log, start_log
 
     require_provider_permission("google_places", "allow_query")

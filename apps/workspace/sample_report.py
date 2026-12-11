@@ -100,3 +100,10 @@ def sample_report(request):
     inner = render_to_string("workspace/scorecard/_report.html", {"card": card, "wow": cards, "request": request}, request=request)
     inner = anonymize(inner, replacements, hosts)
     return render(request, "site/sample_report.html", {"report": mark_safe(inner), "city": card["city"]})
+
+
+def legacy_demo(request):
+    """Old demo URLs: the sample report when one is published, else the home page."""
+    from django.shortcuts import redirect
+
+    return redirect("sample-report" if sample_run() is not None else "home")

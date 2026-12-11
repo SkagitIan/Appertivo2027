@@ -1,7 +1,6 @@
 from django.contrib import admin
-from .models import DataSource, EnrichmentRule, IntegrationRequest, ProviderDataPolicy
+from .models import EnrichmentRule, IntegrationRequest, ProviderDataPolicy
 
-admin.site.register(DataSource)
 admin.site.register(IntegrationRequest)
 admin.site.register(EnrichmentRule)
 

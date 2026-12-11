@@ -1,0 +1,87 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+
+from apps.accounts.models import Organization, RateLimitHit
+from apps.restaurants.models import Restaurant
+from apps.specials.models import SpecialRequest
+from apps.workspace.models import LinkClick, TrackedLink
+from apps.workspace.tests import make_owner
+
+User = get_user_model()
+
+
+class RateLimitTests(TestCase):
+    def test_login_is_limited_per_address(self):
+        for _ in range(15):
+            self.assertNotEqual(self.client.post("/login/", {"username": "x", "password": "y"}).status_code, 429)
+        response = self.client.post("/login/", {"username": "x", "password": "y"})
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response)
+
+    def test_get_requests_are_not_counted(self):
+        for _ in range(30):
+            self.assertEqual(self.client.get("/login/").status_code, 200)
+        self.assertEqual(RateLimitHit.objects.count(), 0)
+
+    def test_limits_are_per_client(self):
+        for _ in range(15):
+            self.client.post("/login/", {"username": "x", "password": "y"}, HTTP_X_FORWARDED_FOR="1.1.1.1")
+        self.assertEqual(self.client.post("/login/", {"username": "x", "password": "y"}, HTTP_X_FORWARDED_FOR="1.1.1.1").status_code, 429)
+        self.assertNotEqual(self.client.post("/login/", {"username": "x", "password": "y"}, HTTP_X_FORWARDED_FOR="2.2.2.2").status_code, 429)
+
+
+class HealthTests(TestCase):
+    def test_healthz_reports_ok_and_leaks_nothing(self):
+        response = self.client.get("/healthz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"ok": True})
+
+    def test_contact_and_sitemap_pages(self):
+        self.assertEqual(self.client.get("/contact/").status_code, 200)
+        self.assertIn("/contact/", self.client.get("/sitemap.xml").content.decode())
+
+
+class AccountDataTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant = make_owner("me@example.com", "Casa Uno")
+        self.org = self.restaurant.organization
+        link = TrackedLink.objects.create(organization=self.org, code="abc2345", name="Flyer", destination_url="https://casa.example")
+        LinkClick.objects.create(link=link, source="flyer")
+        SpecialRequest.objects.create(restaurant=self.restaurant, ingredients="halibut", input_hash="h", ideas=[{"name": "Dish"}])
+        self.user.set_password("pw12345!")
+        self.user.save()
+        self.client.force_login(self.user)
+
+    def test_export_contains_own_data_only(self):
+        other_user, other = make_owner("other@example.com", "Other Place")
+        body = self.client.get("/app/settings/export/").json()
+        text = str(body)
+        self.assertIn("Casa Uno", text)
+        self.assertIn("halibut", text)
+        self.assertIn("flyer", text)
+        self.assertNotIn("Other Place", text)
+
+    def test_delete_requires_password_and_confirmation(self):
+        self.client.post("/app/settings/delete/", {"password": "wrong", "confirm": "DELETE"})
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+        self.client.post("/app/settings/delete/", {"password": "pw12345!", "confirm": "nope"})
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_delete_removes_account_and_sole_organization(self):
+        self.user.set_password("pw12345!")
+        self.user.save()
+        self.client.force_login(self.user)
+        response = self.client.post("/app/settings/delete/", {"password": "pw12345!", "confirm": "delete"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        self.assertFalse(Organization.objects.filter(pk=self.org.pk).exists())
+        self.assertFalse(Restaurant.objects.filter(pk=self.restaurant.pk).exists())
+        self.assertFalse(TrackedLink.objects.exists())
+
+    def test_staff_cannot_self_delete(self):
+        self.user.is_staff = True
+        self.user.set_password("pw12345!")
+        self.user.save()
+        self.client.force_login(self.user)
+        self.client.post("/app/settings/delete/", {"password": "pw12345!", "confirm": "delete"})
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())

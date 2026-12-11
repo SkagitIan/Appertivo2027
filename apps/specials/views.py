@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.accounts.ratelimit import rate_limit
 from apps.workspace.access import owner_app
 from apps.workspace.menu_source import restaurant_menu
 from apps.workspace.navigation import nav_context
@@ -27,6 +28,7 @@ def page(request):
 
 @owner_app
 @require_POST
+@rate_limit("specials", 30, 3600)
 def generate(request):
     restaurant = primary_restaurant(request.user)
     if restaurant is None:

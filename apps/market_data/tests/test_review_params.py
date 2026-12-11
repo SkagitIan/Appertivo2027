@@ -8,7 +8,7 @@ from apps.integrations.services import outscraper
 
 class ReviewParamTests(SimpleTestCase):
     def test_submit_asks_outscraper_to_skip_empty_reviews(self):
-        with patch("apps.competitive_analysis.services.policies.require_provider_permission"), \
+        with patch("apps.integrations.services.policies.require_provider_permission"), \
                 patch.object(outscraper, "submit_request", return_value=("id", None)) as submit:
             outscraper.submit_venue_reviews("p", limit=50, start_date=date(2026, 1, 1))
             self.assertEqual(submit.call_args.args[1]["ignoreEmpty"], "true")

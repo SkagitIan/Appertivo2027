@@ -17,7 +17,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.competitive_analysis.services.policies import DataPolicyBlocked
+from apps.integrations.services.policies import DataPolicyBlocked
 from apps.integrations.services.places import GooglePlacesService, IntegrationNotConfigured
 
 from .forms import ManualRestaurantForm

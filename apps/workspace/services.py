@@ -13,8 +13,7 @@ from django.utils.crypto import get_random_string
 from django.utils.text import slugify
 
 from apps.accounts.models import Organization, OrganizationMembership
-from apps.competitive_analysis.models import ResearchJob
-from apps.competitive_analysis.services.policies import DataPolicyBlocked
+from apps.integrations.services.policies import DataPolicyBlocked
 from apps.integrations.models import ProviderDataPolicy
 from apps.integrations.services.places import GooglePlacesService, IntegrationNotConfigured
 from apps.restaurants.models import ExternalBusinessIdentity, Restaurant
@@ -32,14 +31,6 @@ def user_restaurants(user):
 
 def primary_restaurant(user):
     return user_restaurants(user).first()
-
-
-def recent_research_jobs(user, limit=5):
-    return (
-        ResearchJob.objects.filter(subject__organization__memberships__user=user)
-        .select_related("subject")
-        .order_by("-created_at")[:limit]
-    )
 
 
 class RestaurantAlreadyClaimed(Exception):
@@ -126,6 +117,25 @@ def load_foundation(restaurant, session_token=None):
         logger.warning("Foundation data load failed for restaurant %s (%s)", restaurant.pk, type(exc).__name__)
         return False, FOUNDATION_FAILED
     return True, "Foundation data saved."
+
+
+def recent_activity(restaurant, limit=5):
+    """What the owner did lately across the tools, newest first: [{"when", "text", "url_name"}]. Database reads only."""
+    if restaurant is None:
+        return []
+    events = []
+    for draft in restaurant.special_requests.exclude(ideas=[])[:limit]:
+        events.append((draft.created_at, f"Drafted {len(draft.ideas)} special ideas", "app-specials"))
+    for plan in restaurant.delivery_menu_plans.all()[:limit]:
+        events.append((plan.approved_at, "Saved a delivery menu", "app-delivery"))
+    for link in restaurant.organization.tracked_links.all()[:limit]:
+        events.append((link.created_at, f"Created link \u201c{link.name}\u201d", "app-links"))
+    from apps.market_data.models import AcquisitionRun
+
+    for run in restaurant.acquisition_runs.filter(kind=AcquisitionRun.Kind.FULL, status__in=["complete", "partial"], finished_at__isnull=False)[:limit]:
+        events.append((run.finished_at, "Competitive report finished", "app-competitive"))
+    events.sort(key=lambda e: e[0], reverse=True)
+    return [{"when": when, "text": text, "url_name": url} for when, text, url in events[:limit]]
 
 
 def tool_statuses(organization):

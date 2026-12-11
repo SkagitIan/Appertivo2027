@@ -17,11 +17,13 @@ from apps.market_data.services.runner import active_run, confirm_competitors, ow
 from apps.market_data.services.venues import subject_place_id
 from apps.market_synthesis.api import wow_moments
 
+from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
 from .onboarding import PLACE_ID_PATTERN
 from .report_chain import ACTIVE_STAGES
 from .scorecard import latest_run, scorecard_for
-from .services import primary_restaurant, recent_research_jobs, tool_statuses
+from .sample_report import sample_run
+from .services import primary_restaurant, tool_statuses
 from .views import _context
 
 Kind = AcquisitionTask.Kind
@@ -105,8 +107,8 @@ def page(request):
     return render(request, "workspace/competitive.html", _context(
         request, "competitive", card=card, wow=wow_moments(card["run"].subject) if card else [], writing=bool(card) and card["run"].report_stage in ACTIVE_STAGES,
         needs_menu=bool(card) and card["run"].report_stage == "needs_menu", menu_uploads=list(card["run"].menu_uploads.all()) if card else [],
-        menu_reading=bool(card) and card["run"].menu_uploads.filter(status="pending").exists(), jobs=[] if card else list(recent_research_jobs(request.user, 10)),
-        purchased=purchased, runs_left=owner_runs_left(restaurant.organization) if restaurant else 0))
+        menu_reading=bool(card) and card["run"].menu_uploads.filter(status="pending").exists(),
+        sample_available=sample_run() is not None, purchased=purchased, runs_left=owner_runs_left(restaurant.organization) if restaurant else 0))
 
 
 @owner_app
@@ -181,6 +183,7 @@ def _menu_run(restaurant):
 
 @owner_app
 @require_POST
+@rate_limit("menu_upload", 12, 3600)
 def menu_upload(request):
     """Save the owner's menu files and queue the background read. Nothing is read or sent to AI inside this request."""
     from apps.market_data.services.menu_upload import UploadProblem, save_uploads

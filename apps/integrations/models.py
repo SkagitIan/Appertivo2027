@@ -1,19 +1,5 @@
 from django.db import models
 
-class DataSource(models.Model):
-    key = models.SlugField(unique=True)
-    name = models.CharField(max_length=120)
-    kind = models.CharField(max_length=40)
-    is_enabled = models.BooleanField(default=True)
-    attribution = models.CharField(max_length=300, blank=True)
-    retention_days = models.PositiveIntegerField(null=True, blank=True)
-    configuration = models.JSONField(default=dict, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return self.name
-
-
 class ProviderDataPolicy(models.Model):
     """Explicit permissions for retaining and reusing provider content."""
     provider = models.CharField(max_length=60, unique=True)

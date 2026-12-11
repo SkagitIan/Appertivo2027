@@ -5,11 +5,12 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
 from .scorecard import report_badge
-from .services import foundation_status, load_foundation, primary_restaurant, recent_research_jobs, tool_statuses
+from .services import foundation_status, load_foundation, primary_restaurant, recent_activity, tool_statuses
 from .tool_catalog import SOON_PAGES, TOOLS
 
 
@@ -33,7 +34,6 @@ def _greeting():
 
 @owner_app
 def overview(request):
-    jobs = list(recent_research_jobs(request.user))
     first_name = (request.user.display_name.split() or [""])[0]
     restaurant = primary_restaurant(request.user)
     picked = tool_statuses(restaurant.organization) if restaurant else {}
@@ -44,7 +44,7 @@ def overview(request):
             tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
     return render(request, "workspace/overview.html", _context(
         request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
-        greeting=_greeting(), first_name=first_name, jobs=jobs, latest_job=jobs[0] if jobs else None, tools=tools,
+        greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant),
     ))
 
 
@@ -93,3 +93,38 @@ def settings_page(request):
         messages.success(request, "Settings saved.")
         return redirect("app-settings")
     return render(request, "workspace/settings.html", _context(request, "settings", form=form))
+
+
+@owner_app
+@rate_limit("account_export", 10, 3600, methods=("GET",))
+def account_export(request):
+    import json
+
+    from django.http import HttpResponse
+
+    from apps.accounts.account_data import export_account
+
+    response = HttpResponse(json.dumps(export_account(request.user), indent=2), content_type="application/json")
+    response["Content-Disposition"] = 'attachment; filename="appertivo-account-data.json"'
+    return response
+
+
+@owner_app
+@require_POST
+@rate_limit("account_delete", 5, 3600)
+def account_delete(request):
+    from django.contrib.auth import logout
+
+    from apps.accounts.account_data import delete_account
+
+    if request.user.is_staff:
+        messages.error(request, "Staff accounts can't be deleted here.")
+        return redirect("app-settings")
+    if not request.user.check_password(request.POST.get("password", "")) or request.POST.get("confirm", "").strip().lower() != "delete":
+        messages.error(request, "Enter your password and type DELETE to confirm. Nothing was deleted.")
+        return redirect("app-settings")
+    user = request.user
+    logout(request)
+    delete_account(user)
+    messages.success(request, "Your account and its data have been deleted.")
+    return redirect("home")

@@ -230,7 +230,7 @@ class PolicyCommandTests(TestCase):
 
         from django.core.management import call_command
 
-        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.services.policies import require_provider_permission
         from apps.integrations.models import ProviderDataPolicy
 
         ProviderDataPolicy.objects.create(provider="serpapi", allow_query=True, allow_store_content=True, retention_days=7)

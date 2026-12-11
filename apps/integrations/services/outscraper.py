@@ -19,7 +19,7 @@ class OutscraperService:
 
     def get_reviews(self, restaurant, place_id, limit=50, sort="newest", force_refresh=False, start_date=None, end_date=None):
         from datetime import timedelta
-        from apps.competitive_analysis.services.policies import require_provider_permission
+        from apps.integrations.services.policies import require_provider_permission
 
         policy = require_provider_permission("outscraper", "allow_store_content")
         limit = min(max(1, int(limit)), settings.RESEARCH_MAX_REVIEWS)
@@ -119,7 +119,7 @@ def submit_venue_reviews(place_id, *, limit, start_date, api_key=None, timeout=N
     ignore_empty asks Outscraper (ignoreEmpty) to return only reviews that have text.
     """
     from datetime import datetime, time as dt_time, timezone as dt_timezone
-    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.policies import require_provider_permission
 
     require_provider_permission("outscraper", "allow_store_content")
     cutoff = int(datetime.combine(start_date, dt_time.min, tzinfo=dt_timezone.utc).timestamp())
@@ -192,7 +192,7 @@ def _api_key(api_key):
 
 def submit_request(path, params, operation, *, api_key=None, timeout=None):
     """Queue an Outscraper request. Returns (request ID, IntegrationRequest). The log carries the estimated cost."""
-    from apps.competitive_analysis.services.policies import require_provider_permission
+    from apps.integrations.services.policies import require_provider_permission
     from apps.integrations.services.provider_errors import ProviderError, configured_cost, error_from_exception, error_from_response, finish_log, start_log
 
     require_provider_permission("outscraper", "allow_query")

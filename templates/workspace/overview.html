@@ -49,7 +49,7 @@
   <section class="activity-strip-v2">
     <p class="eyebrow">Recent activity</p>
     <div>
-      {% for job in jobs %}<span>✓ {{ job.subject.name }} · {{ job.get_status_display }} · {{ job.created_at|date:"M j" }}</span>{% empty %}<span>Nothing yet. Activity from your tools will show up here.</span>{% endfor %}
+      {% for item in activity %}<span>✓ <a href="{% url item.url_name %}">{{ item.text }}</a> · {{ item.when|date:"M j" }}</span>{% empty %}<span>Nothing yet. Activity from your tools will show up here.</span>{% endfor %}
     </div>
   </section>
 </main>

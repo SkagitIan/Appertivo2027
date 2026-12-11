@@ -13,7 +13,7 @@ from django.db import connection, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.competitive_analysis.services.policies import require_provider_permission
+from apps.integrations.services.policies import require_provider_permission
 from apps.integrations.services.firecrawl import FirecrawlService
 from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, WebPage

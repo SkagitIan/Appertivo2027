@@ -13,7 +13,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.ai_engine.services.gateway import AIProviderUnavailable, BackgroundResponseFailed
-from apps.competitive_analysis.services.policies import DataPolicyBlocked
+from apps.integrations.services.policies import DataPolicyBlocked
 from apps.integrations.services.places import IntegrationNotConfigured
 from apps.integrations.services.provider_errors import BLOCKING_PHRASES, ProviderError, bounded_text, error_from_exception
 from apps.market_data.models import AcquisitionRun, AcquisitionTask, ExtractedMenu

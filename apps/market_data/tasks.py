@@ -42,3 +42,15 @@ def process_menu_upload(run_id):
         finish_menu_upload(run_id)
     finally:
         close_old_connections()
+
+
+@app.periodic(cron="17 4 * * *")
+@app.task(name="market_data.nightly_housekeeping", queue="default")
+def nightly_housekeeping(timestamp=None):
+    from apps.market_data.maintenance import purge_expired
+
+    close_old_connections()
+    try:
+        purge_expired()
+    finally:
+        close_old_connections()

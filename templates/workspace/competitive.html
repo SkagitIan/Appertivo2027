@@ -12,28 +12,26 @@
       <h1>See where {{ restaurant_name }} stands.</h1>
       <p>Compare your restaurant with nearby competitors across menus, pricing, reviews, and positioning.</p>
     </div>
-    <a class="button button-green" href="{% url 'product-demo' %}">View a sample report</a>
+    {% if sample_available %}<a class="button button-green" href="{% url 'sample-report' %}">View a sample report</a>{% endif %}
   </div>
 
   <section class="analysis-start-card">
     <div class="analysis-start-icon material-symbols-rounded">travel_explore</div>
     <div>
-      <h2>{% if jobs %}Your analyses{% else %}No analyses yet.{% endif %}</h2>
-      {% if jobs %}
-      <ul class="status-list">{% for job in jobs %}<li><span>{{ job.subject.name }}</span><small>{{ job.get_status_display }} · {{ job.created_at|date:"M j, Y" }}</small></li>{% endfor %}</ul>
-      {% elif purchased and runs_left %}
+      <h2>No analyses yet.</h2>
+      {% if purchased and runs_left %}
       <p>We'll find your nearby competitors, let you check the list, then build your report. It runs in the background: watch it here, or leave and we'll email you when it's ready.</p>
       <form method="post" action="{% url 'app-competitive-start' %}" style="margin-top:14px">{% csrf_token %}<button class="button button-green" type="submit">Start my competitive analysis</button></form>
       {% elif purchased %}
       <p>You've used this month's competitive analysis. A new one opens 30 days after the last.</p>
       {% else %}
-      <p>Add Competitive Analysis to your tools to get your report. The sample report shows what a finished analysis looks like, using fictional restaurants.</p>
+      <p>Add Competitive Analysis to your tools to get your report.{% if sample_available %} The sample report shows what a finished analysis looks like, from a real analysis with the restaurant names hidden.{% endif %}</p>
       {% endif %}
     </div>
   </section>
 
   <section class="data-bundle-section">
-    <div class="section-title-v2"><div><p class="eyebrow">Data collected</p><h2>What Appertivo analyzes</h2></div><span class="status-pill">{% if jobs %}{{ jobs.0.get_status_display }}{% else %}No analysis yet{% endif %}</span></div>
+    <div class="section-title-v2"><div><p class="eyebrow">Data collected</p><h2>What Appertivo analyzes</h2></div><span class="status-pill">No analysis yet</span></div>
     <div class="data-grid">
       <div><span class="material-symbols-rounded">storefront</span><strong>{{ restaurant_name }}</strong><small>Restaurant profile and location</small></div>
       <div><span class="material-symbols-rounded">location_city</span><strong>Nearby competitors</strong><small>Local restaurants to compare</small></div>

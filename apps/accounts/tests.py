@@ -37,20 +37,9 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(response, 'rel="manifest"')
         self.assertContains(response, 'name="theme-color"')
 
-    def test_product_demo_and_menu_profit_preview_share_workspace_navigation(self):
-        report = self.client.get("/tools/restaurant-competitive-analysis/")
-        self.assertEqual(report.status_code, 200)
-        self.assertContains(report, "DEMO REPORT · SAMPLE CONTENT")
-        self.assertContains(report, "Competitors")
-        self.assertContains(report, "Guest feedback")
-        self.assertContains(report, "Local presence")
-        self.assertContains(report, "All restaurants, ratings, findings, and comparisons on this page are fictional sample content.")
-
-        menu_preview = self.client.get("/tools/menu-profit/")
-        self.assertEqual(menu_preview.status_code, 200)
-        self.assertContains(menu_preview, "COMING SOON")
-        self.assertContains(menu_preview, "Back to Competitive Analysis")
-        self.assertContains(menu_preview, "Marketplace")
+    def test_old_demo_urls_go_to_the_home_page_until_a_sample_report_is_published(self):
+        for path in ("/tools/restaurant-competitive-analysis/", "/tools/menu-profit/"):
+            self.assertRedirects(self.client.get(path), "/", fetch_redirect_response=False)
 
 
 class PublicInfoPageTests(SimpleTestCase):

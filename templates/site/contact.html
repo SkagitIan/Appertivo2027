@@ -1,0 +1,18 @@
+{% extends "site/base.html" %}
+{% block title %}Contact | Appertivo{% endblock %}
+{% block description %}Contact the Appertivo team: questions, feedback, or a result that looks wrong.{% endblock %}
+{% block content %}
+<main class="legal-page">
+  <p class="eyebrow">Contact</p>
+  <h1>Talk to a person.</h1>
+  {% if contact_email %}
+  <p>Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> for questions, feedback, billing or data requests.</p>
+  {% else %}
+  <p>Email contact for Appertivo is being set up. Until then, use the form in your account if you have one.</p>
+  {% endif %}
+  <h2>If a result looks wrong</h2>
+  <p>Tell us the restaurant, the tool, and what you expected. Reports and special ideas are written by AI from public data and the details you give us, so a second look from you is part of using them. We read every note.</p>
+  <h2>Delete your data</h2>
+  <p>Signed-in owners can download or delete their account data from Settings. Otherwise email us from the address on your account.</p>
+</main>
+{% endblock %}

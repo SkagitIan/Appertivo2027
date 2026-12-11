@@ -27,8 +27,8 @@ class SampleReportViewTests(TestCase):
     def test_404_until_a_run_is_chosen(self):
         self.assertEqual(self.client.get("/sample-report/").status_code, 404)
 
-    def test_demo_link_still_shows_the_fictional_demo_when_off(self):
-        self.assertEqual(self.client.get("/tools/restaurant-competitive-analysis/").status_code, 200)
+    def test_old_demo_link_goes_home_when_off(self):
+        self.assertRedirects(self.client.get("/tools/restaurant-competitive-analysis/"), "/", fetch_redirect_response=False)
 
     def test_published_sample_hides_real_names(self):
         user, restaurant = make_owner("a@example.com", "Casa Secreta")

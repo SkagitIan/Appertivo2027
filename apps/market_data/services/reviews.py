@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from apps.competitive_analysis.services.policies import require_provider_permission
+from apps.integrations.services.policies import require_provider_permission
 from apps.integrations.services.outscraper import parse_venue_reviews, submit_venue_reviews
 from apps.market_data.models import AcquisitionTask, VenueReview
 from apps.market_data.services import outscraper_jobs
