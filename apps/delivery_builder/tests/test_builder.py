@@ -209,3 +209,18 @@ class ContextTests(TestCase):
             info = service.estimate(restaurant)
         gateway.assert_not_called()
         self.assertEqual((info["planned_ai_calls"], info["builds_left_today"]), (1, 2))
+
+
+class ProfileTests(TestCase):
+    def test_profile_says_what_kind_of_restaurant_it_is(self):
+        from apps.market_data.models import Venue
+
+        _, restaurant = make_owner("p@example.com", "Casa Uno")
+        restaurant.venue = Venue.objects.create(google_place_id="p-9", name="Casa Uno", primary_type="steak_house", places_normalized={
+            "primary_type_display_name": {"text": "Steak House"}, "types": ["steak_house", "bar", "point_of_interest"], "price_level": "PRICE_LEVEL_MODERATE",
+            "price_range": {"startPrice": {"units": "20"}, "endPrice": {"units": "70"}}, "rating": 4.5, "user_rating_count": 100,
+            "editorial_summary": {"text": "Surf n turf in a lodgelike room."}, "service_attributes": {"dineIn": True, "takeout": True, "delivery": False, "liveMusic": False}})
+        text = service.profile_text(restaurant)
+        for expected in ("Steak House", "steak house, bar", "$20 to $70", "Surf n turf", "dine-in, takeout", "Does not offer: delivery"):
+            self.assertIn(expected, text)
+        self.assertNotIn("point of interest", text)
