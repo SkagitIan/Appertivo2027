@@ -1,10 +1,11 @@
 {% extends "emails/_base.html" %}
+{% block preheader %}{% if reminder %}Your competitor list is waiting.{% else %}One minute to check the restaurants we found.{% endif %}{% endblock %}
+{% block heading %}{% if reminder %}Your competitor list is waiting{% else %}Check your competitor list{% endif %}{% endblock %}
 {% block body %}
-<p>Hi,</p>
 {% if reminder %}
-<p>Your competitor list for {{ restaurant }} is still waiting for you. Your report starts building as soon as you confirm it.</p>
+<p style="margin:0 0 14px;">Your competitor list for <strong>{{ restaurant }}</strong> is still waiting. Your report starts building as soon as you confirm it.</p>
 {% else %}
-<p>We found the restaurants that compete with {{ restaurant }}. Check the list before we collect their data: untick any that don't belong and add any we missed. It takes about a minute.</p>
+<p style="margin:0 0 14px;">We found the restaurants that compete with <strong>{{ restaurant }}</strong>. Before we collect their data, untick any that don&rsquo;t belong and add any we missed. It takes about a minute.</p>
 {% endif %}
-<p><a href="{{ app_url }}" style="display:inline-block;background:#2f9e6b;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Check my list</a></p>
+{% include "emails/_button.html" with url=app_url label="Check my list" %}
 {% endblock %}

@@ -85,3 +85,33 @@ class AccountDataTests(TestCase):
         self.client.force_login(self.user)
         self.client.post("/app/settings/delete/", {"password": "pw12345!", "confirm": "delete"})
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+
+class EmailTemplateTests(TestCase):
+    CONTEXTS = {
+        "welcome": {"first_name": "Ana", "app_url": "https://x.test/app/"},
+        "password_reset": {"reset_url": "https://x.test/reset/abc/"},
+        "competitive_list": {"restaurant": "Casa Uno", "app_url": "https://x.test/app/", "reminder": False},
+        "competitive_ready": {"restaurant": "Casa Uno", "app_url": "https://x.test/app/", "ready": True, "findings_ready": True, "needs_menu": True},
+    }
+
+    def test_every_email_renders_html_and_text_with_its_link(self):
+        from django.template.loader import render_to_string
+        for name, context in self.CONTEXTS.items():
+            context = {"site_url": "https://x.test", **context}
+            html = render_to_string(f"emails/{name}.html", context)
+            text = render_to_string(f"emails/{name}.txt", context)
+            link = context.get("app_url") or context.get("reset_url")
+            self.assertIn(link, html, name)
+            self.assertIn(link, text, name)
+            self.assertIn("appertivo", html)
+
+    def test_port_465_uses_implicit_tls_not_starttls(self):
+        import importlib, os
+        from unittest import mock
+        from config import settings as cfg
+        with mock.patch.dict(os.environ, {"EMAIL_PORT": "465", "EMAIL_HOST": "smtp.example.com"}):
+            reloaded = importlib.reload(cfg)
+            self.assertTrue(reloaded.EMAIL_USE_SSL)
+            self.assertFalse(reloaded.EMAIL_USE_TLS)
+        importlib.reload(cfg)
