@@ -8,9 +8,11 @@ from apps.workspace import pwa
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
 from apps.workspace import sample_report
+from apps.free_tools import views as free_tools_views
 
 urlpatterns = [
     path("market-data/", include("apps.market_data.urls")),
+    path("tools/delivery-menu-autopilot/", free_tools_views.delivery_autopilot, name="product-delivery"),
     path("tools/restaurant-competitive-analysis/", sample_report.legacy_demo, name="product-demo"),
     path("sample-report/", sample_report.sample_report, name="sample-report"),
     path("tools/menu-profit/", sample_report.legacy_demo, name="menu-profit-preview"),

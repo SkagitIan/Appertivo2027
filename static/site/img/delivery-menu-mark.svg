@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" role="img" aria-label="A ranked menu list with margin coins and a dotted delivery route">
+  <title>Ranked delivery menu</title>
+  <g fill="none">
+    <path d="M296 214 C 340 190, 340 120, 300 96 S 250 40, 292 18" stroke="#ff5b35" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" opacity=".55"/>
+    <circle cx="292" cy="16" r="8" fill="#ff5b35" opacity=".85"/>
+    <circle cx="292" cy="16" r="3" fill="#fff"/>
+  </g>
+  <g>
+    <circle cx="34" cy="48" r="13" fill="#111416" opacity=".10"/><rect x="62" y="40" width="190" height="16" rx="8" fill="#ff5b35" opacity=".92"/>
+    <circle cx="274" cy="48" r="14" fill="#ff5b35"/><text x="274" y="54" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">$</text>
+
+    <circle cx="34" cy="92" r="13" fill="#111416" opacity=".10"/><rect x="62" y="84" width="156" height="16" rx="8" fill="#111416" opacity=".16"/>
+    <circle cx="240" cy="92" r="14" fill="#ff5b35" opacity=".75"/><text x="240" y="98" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" fill="#fff">$</text>
+
+    <circle cx="34" cy="136" r="13" fill="#111416" opacity=".10"/><rect x="62" y="128" width="122" height="16" rx="8" fill="#111416" opacity=".12"/>
+    <rect x="196" y="127" width="36" height="18" rx="9" fill="#2f6b27" opacity=".22"/>
+
+    <circle cx="34" cy="180" r="13" fill="#111416" opacity=".10"/><rect x="62" y="172" width="86" height="16" rx="8" fill="#111416" opacity=".09"/>
+
+    <circle cx="34" cy="224" r="13" fill="#111416" opacity=".07"/><rect x="62" y="216" width="54" height="16" rx="8" fill="#111416" opacity=".06"/>
+  </g>
+</svg>

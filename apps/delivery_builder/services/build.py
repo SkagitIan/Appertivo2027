@@ -86,6 +86,9 @@ def profile_text(restaurant):
     venue = restaurant.venue
     p = (venue.places_normalized if venue else None) or {}
     lines = [f"Name: {restaurant.name}"]
+    place = ", ".join(x for x in (restaurant.city, restaurant.region) if x) or (venue.city if venue else "")
+    if place:
+        lines.append(f"Location: {place}")
     if restaurant.cuisine:
         lines.append(f"Cuisine (owner-entered): {restaurant.cuisine}")
     kind = _text(p.get("primary_type_display_name")) or (venue.primary_type if venue else "")

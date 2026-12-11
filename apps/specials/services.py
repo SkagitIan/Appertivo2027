@@ -55,14 +55,14 @@ def build_prompt(restaurant, ingredients, notes, menu, local):
     prices = sorted(float(i["price"]) for i in menu["items"] if i["price"])
     price_hint = f"Their menu prices run from ${prices[0]:.0f} to ${prices[-1]:.0f}; the median is ${prices[len(prices) // 2]:.0f}." if prices else "No menu prices are known; use null for price."
     parts = [
-        f"Restaurant: {restaurant.name}" + (f", {restaurant.cuisine} cuisine" if restaurant.cuisine else "") + (f", in {restaurant.city}" if restaurant.city else ""),
+        f"Restaurant: {restaurant.name}" + (f", {restaurant.cuisine} cuisine" if restaurant.cuisine else "") + (f", in {', '.join(x for x in (restaurant.city, restaurant.region) if x)}" if restaurant.city else ""),
         f"Ingredients on hand (written by the owner):\n{ingredients}",
     ]
     if notes:
         parts.append(f"Owner's note: {notes}")
     parts.append(f"Their current menu:\n{menu_lines}\n{price_hint}")
     if local:
-        parts.append("Local and seasonal context for the town (from sourced research): " + "; ".join(local))
+        parts.append("Regional profile: what this area is known for, grows and eats (from sourced research); fit the specials to where the restaurant is: " + "; ".join(local))
     parts.append("Suggest 3 specials the kitchen could run tonight. Build each mainly from the ingredients on hand, and do not repeat a dish already on the menu. "
                  "For each: a short name, a one or two sentence menu description a guest would read, a suggested price in dollars in line with the menu (null if unknown), "
                  "the owner's ingredients it uses, and one sentence on why it should sell. Do not invent ingredients the owner did not list beyond pantry basics (oil, salt, butter, flour, stock).")

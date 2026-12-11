@@ -73,3 +73,42 @@ def menu_price_calculator(request):
         if not errors:
             result = calc.menu_pricing(calc.plate_cost(ingredients), price, target)
     return render(request, "free_tools/menu_price.html", {"rows": rows, "values": values, "errors": errors, "result": result})
+
+
+FAQ = [
+    ("Is the Delivery Menu Autopilot really free?",
+     "Yes. It is free in a free Appertivo account. There is nothing to buy and no card to enter. To keep costs fair we limit it to a few builds per day per restaurant."),
+    ("Does it connect to DoorDash, Uber Eats or Grubhub?",
+     "No. It does not log in to or change anything on a delivery platform. It gives you a ranked list with reasons and a copy-ready version, and you enter your choices on whichever platforms you use."),
+    ("How does it know which dishes make the most money?",
+     "It judges each dish from its ingredients and its price: simple, low-cost ingredients at a solid price score higher than premium proteins at a modest price. That is an informed estimate, not your real food cost, so check the top and bottom of the list against your own numbers."),
+    ("Where does the data come from?",
+     "Your menu (read from your website or pasted by you), what guests say about your dishes in their reviews, what nearby restaurants sell and charge, and what your area is known for. It does not collect anything from delivery apps."),
+    ("What if my menu has no prices?",
+     "The ranking still works. We just won't suggest prices for new dishes, because we don't invent a price without a printed price to anchor it to."),
+    ("Will it work for a steakhouse or fine dining restaurant?",
+     "Yes, and it is built to respect the concept. It uses what Google says about your restaurant, so a steakhouse gets steakhouse-style launch ideas, and it will keep delicate or must-be-eaten-now dishes off the delivery menu."),
+]
+
+
+def delivery_autopilot(request):
+    import json
+
+    from django.conf import settings
+    from django.urls import reverse
+
+    site = settings.SITE_URL.rstrip("/")
+    url = site + reverse("product-delivery")
+    jsonld = [
+        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Delivery Menu Autopilot", "url": url, "applicationCategory": "BusinessApplication",
+         "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+         "description": "A free tool that ranks a restaurant's dishes for delivery by estimated margin, guest favorites and how well they travel, and suggests new delivery dishes made from ingredients the kitchen already has.",
+         "publisher": {"@type": "Organization", "name": "Appertivo", "url": site}},
+        {"@context": "https://schema.org", "@type": "FAQPage",
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Appertivo", "item": site + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Free tools", "item": site + reverse("free-tools-index")},
+            {"@type": "ListItem", "position": 3, "name": "Delivery Menu Autopilot", "item": url}]},
+    ]
+    return render(request, "free_tools/delivery_autopilot.html", {"faq": FAQ, "jsonld": json.dumps(jsonld)})

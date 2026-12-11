@@ -123,7 +123,8 @@ def _regional(subject):
     terms = menu_api.local_term_groups(subject)
     if not terms:
         return "Regional profile: none stored for this town.", {}
-    lines, ids = ["Regional profile (basis: sourced = backed by a source; inferred = a guess). id | section | basis | title | local terms | months"], {}
+    where = ", ".join(x for x in (subject.city, getattr(subject, "region", "")) if x) or "this town"
+    lines, ids = [f"Regional profile for {where}: what the area is known for and eats, so you know where the SUBJECT is (basis: sourced = backed by a source; inferred = a guess). id | section | basis | title | local terms | months"], {}
     for n, t in enumerate(terms, start=1):
         line = f"G{n} | {t['section']} | {t['basis']} | {_clean(t['title'], 120)} | {', '.join(t['terms'])} | {', '.join(map(str, t['months'])) or '-'}"
         ids[f"G{n}"] = {"venue": None, "numbers": row_numbers(line)}

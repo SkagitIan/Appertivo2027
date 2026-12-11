@@ -18,7 +18,7 @@
   <h2 style="margin-top:36px">In your free account</h2>
   <p class="ft-hint">These use your restaurant's details, so they need a free account.</p>
   <div class="ft-grid">
-    {% for t in account_tools %}<article class="ft-idea"><h3>{{ t.title }}</h3><p class="desc">{{ t.description }}</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account</a></article>{% endfor %}
+    {% for t in account_tools %}<article class="ft-idea"><h3>{{ t.title }}</h3><p class="desc">{{ t.description }}</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Create a free account</a>{% if t.key == "delivery" %} <a href="{% url 'product-delivery' %}">How it works</a>{% endif %}</article>{% endfor %}
   </div>
 
   <p style="margin-top:32px;">Looking for guides? Visit the <a href="{% url 'resources-index' %}">resource center</a>.</p>

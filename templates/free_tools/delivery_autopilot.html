@@ -1,0 +1,114 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Delivery Menu Autopilot: pick the best dishes for delivery | Appertivo{% endblock %}
+{% block description %}Free tool for restaurant owners: see which dishes belong on your delivery menu, ranked by margin, guest favorites and how well they travel, plus new dishes to launch from ingredients you already buy.{% endblock %}
+{% block og_title %}Delivery Menu Autopilot: which dishes belong on delivery?{% endblock %}
+{% block og_description %}A free, ranked delivery menu with the reason for every pick, plus new dishes to launch. Built for independent restaurants.{% endblock %}
+{% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/product-page.css' %}">{% endblock %}
+{% block content %}
+<main class="pp">
+  <nav class="pp-small" aria-label="Breadcrumb"><a href="{% url 'free-tools-index' %}">Free tools</a> / Delivery Menu Autopilot</nav>
+
+  <section class="pp-hero">
+    <div>
+      <p class="eyebrow">Delivery Menu Autopilot · Free</p>
+      <h1>Which dishes should your restaurant sell on delivery?</h1>
+      <p class="pp-lede">Press one button. We read your menu, what guests say about your dishes, and what nearby restaurants sell, then give you a ranked delivery menu with the reason for every pick, plus new dishes you can launch from ingredients you already buy.</p>
+      <div class="pp-cta">
+        <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Build my delivery menu, free</a>
+        <span class="pp-free">Free account. No card. No settings to fiddle with.</span>
+      </div>
+    </div>
+    <div class="pp-art"><img src="{% static 'site/img/delivery-menu-mark.svg' %}" width="360" height="240" alt="A ranked menu list with margin coins and a dotted delivery route"></div>
+  </section>
+
+  <section>
+    <h2>Your dine-in menu is not a delivery menu</h2>
+    <p>A dish that is a star in your dining room can be a poor delivery order. Crisp things go soft in a box. Delicate plates arrive tired. Premium proteins can eat the whole margin once a delivery platform takes its commission. And a menu with eighty items is harder to prepare, pack and keep consistent at the pace of delivery orders.</p>
+    <p>Most owners choose the delivery menu by gut, copy the whole menu over, or never get around to it. The Delivery Menu Autopilot does that work for you: it looks at every dish the way a delivery-savvy consultant would, and tells you what to keep, what to leave off, and what to try next.</p>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="pp-steps">
+      <div class="pp-card"><span class="num">1</span><h3>We read what we already know</h3><p>Your menu (from your website, or pasted by you), the reviews guests wrote about your dishes, what your nearby competitors sell and charge, what Google says your restaurant is, and what your area is known for.</p></div>
+      <div class="pp-card"><span class="num">2</span><h3>We judge every dish</h3><p>Estimated margin from ingredients and price. How well it holds for a 20 to 30 minute trip. Whether guests already love it. How it compares with similar dishes nearby.</p></div>
+      <div class="pp-card"><span class="num">3</span><h3>You get a plan, in plain words</h3><p>A ranked list, each pick with its reason; a $ badge on the best earners; a copy-ready list; and new dishes to launch with a suggested price when your menu has prices.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What you get</h2>
+    <ul class="pp-list">
+      <li><strong>A ranked delivery menu.</strong> Best estimated margin first, with guest favorites moved up and dishes that travel well ahead of those that don't.</li>
+      <li><strong>The reason for every dish</strong>, in one plain sentence, so you can agree or overrule it in seconds.</li>
+      <li><strong>Dishes to leave off delivery</strong>, with the reason: soggy in transit, thin margin with no guest love, or not what guests praise.</li>
+      <li><strong>5 or 6 new dishes to launch</strong> made from ingredients already on your menu, high margin, built to travel, in the style of your restaurant and your region, each with a suggested price tied to your own printed prices.</li>
+      <li><strong>A gap check:</strong> things nearby menus sell that yours doesn't, and where your prices sit against the local range.</li>
+      <li><strong>A copy-ready list</strong> to paste into whichever delivery platform you use.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Example output</h2>
+    <p>This is an example for a made-up restaurant, not a real business and not a promise of results. Your results come from your own menu and your own guests.</p>
+    <div class="pp-example">
+      <span class="tag">Example: Harbor Table, a made-up neighborhood seafood restaurant</span>
+      <div class="pp-dish"><div class="pp-rank">1</div><div><strong>Chowder Bowl</strong><span class="pp-badge">$ Best margin</span><span class="pp-badge">Guest favorite</span><p>Simple, low-cost base at a solid price, reheats well in a sealed cup, and several reviews call it the reason they come back.</p><span class="pp-chip">Margin: high</span><span class="pp-chip">Travels: great</span></div><div class="pp-price">$9.00</div></div>
+      <div class="pp-dish"><div class="pp-rank">2</div><div><strong>Fish Tacos (3)</strong><span class="pp-badge">$ Best margin</span><p>Fillings and tortillas pack separately, so they arrive fresh, and nearby menus sell a similar plate for about the same price.</p><span class="pp-chip">Margin: high</span><span class="pp-chip">Travels: great</span></div><div class="pp-price">$16.00</div></div>
+      <div class="pp-dish"><div class="pp-rank">3</div><div><strong>Baked Mac &amp; Crab</strong><p>Pasta is the bulk of the dish and baked pasta holds its shape for the trip.</p><span class="pp-chip">Margin: medium</span><span class="pp-chip">Travels: great</span></div><div class="pp-price">$19.00</div></div>
+      <div class="pp-dish"><div class="pp-rank">!</div><div><strong>Left off: Fried Calamari</strong><p>Premium seafood, and the crisp coating softens on the way. Guests love it in the dining room, so keep it there.</p></div><div></div></div>
+      <h3>New dish to launch: Smoked Salmon Rice Bowl, $17.00</h3>
+      <p>Built from salmon, rice and pickled cucumber you already buy. High margin signal, travels well, and it fits what the region is known for. Priced in line with your $16 Fish Tacos.</p>
+      <h3>Gap: no vegetarian main</h3>
+      <p>Two nearby menus list a vegetable main; yours lists none.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Best practices for a delivery menu</h2>
+    <p>These are general guidelines that the tool builds in. They are good habits even if you never use it.</p>
+    <div class="pp-cols">
+      <div class="pp-card"><h3>Sell fewer dishes</h3><p>A shorter menu is easier to cook well, pack quickly and keep consistent. Pick the dishes that do well in a box and let the rest stay in the dining room.</p></div>
+      <div class="pp-card"><h3>Choose dishes that travel</h3><p>Braises, bowls, burgers, pastas, wrapped sandwiches, soups and curries tend to hold up. Fried, crisp or delicate dishes tend not to. Pack sauces and dressings separately.</p></div>
+      <div class="pp-card"><h3>Price for the commission</h3><p>Delivery platforms take a cut of every order, and your plan's rate is on your statement. Decide dish by dish whether to charge more on the app. Our guide <a href="{% url 'resources-article' 'menu-markup-for-delivery' %}">Should you charge more on delivery apps?</a> walks through it, and the free <a href="{% url 'free-delivery-calculator' %}">Delivery Fee Calculator</a> shows what you keep from an order.</p></div>
+      <div class="pp-card"><h3>Lead with your favorites</h3><p>Guests scroll quickly. Put the dishes your regulars already rave about at the top, and write each description for someone who can't see your room.</p></div>
+      <div class="pp-card"><h3>Order your own food</h3><p>Place a delivery order to your home once. You will learn more about packaging, timing and temperature in one trip than from any report.</p></div>
+      <div class="pp-card"><h3>Bundle and add on</h3><p>Pair a main with a side or dessert, or sell a family set. Bundles often raise order size without adding a new dish to the line.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why use the Delivery Menu Autopilot</h2>
+    <ul class="pp-list">
+      <li><strong>It replaces guesswork with a ranked list.</strong> You see which dishes to push first and which to leave off, with the reason.</li>
+      <li><strong>It uses your guests' own words.</strong> A dish people already praise by name earns its spot even when margin is modest.</li>
+      <li><strong>It knows your neighborhood.</strong> It compares your dishes and prices with nearby menus and uses what your area is known for when suggesting new dishes.</li>
+      <li><strong>It respects your concept.</strong> It reads what Google says about your restaurant, so a steakhouse gets steakhouse ideas, not sandwich-shop ideas.</li>
+      <li><strong>It is honest about its limits.</strong> Margin is an estimate from ingredients and price, not your real food cost. Check the top and bottom of the list against your own numbers before you commit.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Who it is good for</h2>
+    <div class="pp-cols">
+      <div class="pp-card"><h3>A strong fit</h3><ul class="pp-list"><li>Restaurants about to start delivery and unsure which dishes to list</li><li>Restaurants already on delivery that want to trim and re-rank their menu</li><li>Steakhouses, bar and grills, family restaurants, pizzerias, taquerias, Asian kitchens, cafes and bakeries</li><li>Owners who have a menu on their website or can paste one</li></ul></div>
+      <div class="pp-card"><h3>Less of a fit</h3><ul class="pp-list"><li>Tasting-menu or dine-in-only concepts with nothing that travels</li><li>Restaurants with no menu in text form yet (paste it in and it works)</li><li>Anyone looking for a tool that publishes to delivery apps for them; this one plans, you publish</li></ul></div>
+    </div>
+  </section>
+
+  <section class="pp-faq">
+    <h2>Questions owners ask</h2>
+    {% for question, answer in faq %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  </section>
+
+  <section class="pp-band">
+    <h2>See your delivery menu in about a minute</h2>
+    <p>Create a free account, confirm your restaurant, and press the button.</p>
+    <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Build my delivery menu, free</a>
+  </section>
+
+  <p class="pp-small" style="margin-top:28px">More free tools: <a href="{% url 'free-tools-index' %}">all free tools</a> · <a href="{% url 'free-delivery-calculator' %}">Delivery Fee Calculator</a> · <a href="{% url 'resources-article' 'delivery-app-fees' %}">What delivery apps really cost a restaurant</a></p>
+</main>
+{% endblock %}

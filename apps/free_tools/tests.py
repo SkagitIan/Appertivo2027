@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from . import calculators as calc
 
@@ -70,3 +70,20 @@ class FreeToolPageTests(SimpleTestCase):
     def test_menu_price_needs_an_ingredient(self):
         r = self.client.get("/free-tools/menu-price-calculator/", {"price": "14"})
         self.assertContains(r, "Add at least one ingredient cost.")
+
+
+class DeliveryProductPageTests(TestCase):
+    def test_public_page_is_indexable_and_has_structured_data(self):
+        r = self.client.get("/tools/delivery-menu-autopilot/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "<title>Delivery Menu Autopilot")
+        self.assertContains(r, 'rel="canonical"')
+        self.assertContains(r, "SoftwareApplication")
+        self.assertContains(r, "FAQPage")
+        self.assertContains(r, "made-up restaurant")  # the example is labeled
+        self.assertNotContains(r, 'content="noindex')
+        self.assertContains(r, "/static/site/img/delivery-menu-mark.svg")
+
+    def test_page_is_in_the_sitemap_and_linked_from_free_tools(self):
+        self.assertContains(self.client.get("/sitemap.xml"), "/tools/delivery-menu-autopilot/")
+        self.assertContains(self.client.get("/free-tools/"), "/tools/delivery-menu-autopilot/")

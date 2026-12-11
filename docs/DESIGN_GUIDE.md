@@ -76,3 +76,8 @@ Read this before you add or change any page. The goal: every tool looks like the
 - [ ] Empty, error and "limit reached" states exist
 - [ ] Tests cover the view (permissions, org scoping) and any cost cap
 - [ ] Looked at it in a browser at desktop and 390px (Playwright screenshot is fine)
+
+## Product pages and tool artwork
+
+- Public product pages use `pp-*` classes (`static/site/css/product-page.css`) inside a `.pp` wrapper. Links inside `.pp` are orange except `.button`.
+- `static/site/img/delivery-menu-mark.svg` is the Delivery tool mark: hero visual, and subtle tile background via `.tool-tile[data-tool="delivery"]`. Add other tools' marks the same way.
