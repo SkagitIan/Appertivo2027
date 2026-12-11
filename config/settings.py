@@ -329,3 +329,7 @@ LOGGING = {
 # Public contact address shown on legal pages. Leave blank to omit.
 CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "")
 
+
+# Tests create many users and log in often; a fast hasher keeps the suite quick. Never used outside the test runner.
+if "test" in sys.argv:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

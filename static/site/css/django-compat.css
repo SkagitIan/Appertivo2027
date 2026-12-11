@@ -86,3 +86,9 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .staff-modal ul{margin:0 0 1rem;padding-left:1.1rem}
 .staff-modal li{margin:.25rem 0}
 .staff-modal button{background:#1f2937;color:#fff;border:0;border-radius:6px;padding:.4rem 1rem;font:inherit;cursor:pointer}
+
+/* Align the older simple pages (My restaurant, Settings, "Coming soon") with the free-tool pages (free-tools-app.css). */
+.simple-page{max-width:980px}
+.simple-page h1{font-size:32px;line-height:1.1;margin:4px 0 8px;color:#111416}
+.simple-page-card{max-width:none;border:1px solid #e4e7e7;border-radius:16px;padding:24px;margin-bottom:20px}
+.simple-page-card h2{margin:0 0 6px;font-size:20px;color:#111416}

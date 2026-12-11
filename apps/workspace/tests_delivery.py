@@ -57,7 +57,13 @@ class DeliveryMenuTests(TestCase):
         self.assertEqual(str(plan_item.final_price), "7.00")
 
 
-class DeliveryFromWebsiteTests(DeliveryMenuTests):
+class DeliveryFromWebsiteTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant = make_owner("w@example.com", "Casa Uno")
+        self.client.force_login(self.user)
+
+    make_menu = DeliveryMenuTests.make_menu
+
     def website_menu(self):
         from apps.market_data.models import ExtractedMenu, MenuItem as ExtractedItem, Venue
 
