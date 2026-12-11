@@ -333,7 +333,7 @@ def make_image(request_id, *, gateway=None):
     record.save(update_fields=["image_status"])
     try:
         result = (gateway or AIGateway()).generate_image(
-            record.image_prompt, model=_limit("IMAGE_MODEL", "gpt-image-1-mini"), size=_limit("IMAGE_SIZE", "1536x1024"), quality=_limit("IMAGE_QUALITY", "medium"),
+            record.image_prompt, model=_limit("IMAGE_MODEL", "gpt-image-1.5"), size=_limit("IMAGE_SIZE", "1536x1024"), quality=_limit("IMAGE_QUALITY", "medium"),
             organization=record.restaurant.organization, restaurant=record.restaurant, user=record.created_by)
         if not isinstance(result.get("bytes"), (bytes, bytearray)) or not result["bytes"]:
             raise ValueError("No image data.")
