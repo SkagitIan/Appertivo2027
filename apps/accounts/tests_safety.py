@@ -115,3 +115,16 @@ class EmailTemplateTests(TestCase):
             self.assertTrue(reloaded.EMAIL_USE_SSL)
             self.assertFalse(reloaded.EMAIL_USE_TLS)
         importlib.reload(cfg)
+
+
+class CloudflareMailSettingsTests(TestCase):
+    def test_cloudflare_host_fills_in_port_user_and_password_from_the_api_key(self):
+        import importlib, os
+        from unittest import mock
+        from config import settings as cfg
+        env = {"EMAIL_HOST": "smtp.mx.cloudflare.net", "CLOUDFLARE_API_KEY": "tok", "EMAIL_PORT": "", "EMAIL_HOST_PASSWORD": ""}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop("EMAIL_PORT"); os.environ.pop("EMAIL_HOST_PASSWORD")
+            r = importlib.reload(cfg)
+            self.assertEqual((r.EMAIL_PORT, r.EMAIL_HOST_USER, r.EMAIL_HOST_PASSWORD, r.EMAIL_USE_SSL), (465, "api_token", "tok", True))
+        importlib.reload(cfg)

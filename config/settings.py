@@ -309,9 +309,12 @@ EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
     "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
 )
-EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "465" if EMAIL_HOST == "smtp.mx.cloudflare.net" else "587"))
+# Cloudflare Email Service over SMTP: the username is the literal "api_token" and the password is the API token,
+# so with CLOUDFLARE_API_KEY set no separate user or password variables are needed.
+_CLOUDFLARE_SMTP = EMAIL_HOST == "smtp.mx.cloudflare.net"
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "api_token" if _CLOUDFLARE_SMTP else "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD") or (os.getenv("CLOUDFLARE_API_KEY", "") if _CLOUDFLARE_SMTP else "")
 # Port 465 is implicit TLS (Cloudflare Email Service, many others); 587 uses STARTTLS. Django allows only one of the two.
 EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "true" if EMAIL_PORT == 465 else "false").lower() == "true"
 EMAIL_USE_TLS = (not EMAIL_USE_SSL) and os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
