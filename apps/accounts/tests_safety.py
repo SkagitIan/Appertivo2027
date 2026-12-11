@@ -158,7 +158,7 @@ class CloudflareRestBackendTests(TestCase):
         from django.test import override_settings
         from apps.accounts.cloudflare_email import CloudflareEmailError, EmailBackend
         bad = mock.Mock(ok=False, status_code=403, text="denied")
-        with override_settings(CLOUDFLARE_API_KEY="tok", CLOUDFLARE_ACCOUNT_ID="acc1"), mock.patch("requests.post", return_value=bad):
+        with override_settings(CLOUDFLARE_API_KEY="tok", CLOUDFLARE_ACCOUNT_ID="acc1"), mock.patch("requests.post", return_value=bad), mock.patch("requests.get", side_effect=OSError):
             with self.assertRaises(CloudflareEmailError) as ctx:
                 EmailBackend().send_messages([self.message()])
         self.assertIn("403", str(ctx.exception))

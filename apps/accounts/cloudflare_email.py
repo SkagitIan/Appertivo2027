@@ -72,4 +72,23 @@ class EmailBackend(BaseEmailBackend):
         url = f"{API}/accounts/{account_id()}/email/sending/send"
         response = requests.post(url, json=build_payload(message), headers=_headers(), timeout=settings.EMAIL_TIMEOUT)
         if not response.ok:
-            raise CloudflareEmailError(f"Cloudflare Email returned HTTP {response.status_code}: {response.text[:300]}")
+            detail = f"Cloudflare Email returned HTTP {response.status_code}: {response.text[:300]}"
+            if response.status_code in (401, 403):
+                detail += " | " + self._diagnose()
+            raise CloudflareEmailError(detail)
+
+    def _diagnose(self):
+        """Say which checks the token passes (status codes only, never the token) so a 401 can be traced."""
+        parts = []
+        try:
+            accounts = requests.get(f"{API}/accounts", headers=_headers(), timeout=settings.EMAIL_TIMEOUT)
+            parts.append(f"list accounts HTTP {accounts.status_code}")
+            result = (accounts.json().get("result") or []) if accounts.ok else []
+            parts.append(f"{len(result)} account(s) visible; sending to account id from {'CLOUDFLARE_ACCOUNT_ID' if settings.CLOUDFLARE_ACCOUNT_ID else 'lookup'}")
+            if result:
+                verify = requests.get(f"{API}/accounts/{result[0]['id']}/tokens/verify", headers=_headers(), timeout=settings.EMAIL_TIMEOUT)
+                status = (verify.json().get("result") or {}).get("status") if verify.ok else None
+                parts.append(f"account token verify HTTP {verify.status_code} status={status}")
+        except Exception as error:
+            parts.append(f"diagnosis failed: {type(error).__name__}")
+        return "; ".join(parts)
