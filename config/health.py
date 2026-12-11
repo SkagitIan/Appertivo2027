@@ -12,3 +12,12 @@ def healthz(request):
     except Exception:
         return JsonResponse({"ok": False}, status=503)
     return JsonResponse({"ok": True})
+
+
+def sentry_debug(request):
+    """Staff only: raises on purpose so the error tracker can be checked end to end. 404 for everyone else."""
+    from django.http import Http404
+
+    if not (request.user.is_authenticated and request.user.is_staff):
+        raise Http404
+    1 / 0

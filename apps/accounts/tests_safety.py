@@ -163,3 +163,16 @@ class CloudflareRestBackendTests(TestCase):
                 EmailBackend().send_messages([self.message()])
         self.assertIn("403", str(ctx.exception))
         self.assertNotIn("tok", str(ctx.exception))
+
+
+class SentryDebugTests(TestCase):
+    def test_only_staff_can_trigger_the_test_error(self):
+        self.assertEqual(self.client.get("/sentry-debug/").status_code, 404)
+        User = get_user_model()
+        owner = User.objects.create_user(username="o@example.com", email="o@example.com", password="pw12345!")
+        self.client.force_login(owner)
+        self.assertEqual(self.client.get("/sentry-debug/").status_code, 404)
+        staff = User.objects.create_user(username="s@example.com", email="s@example.com", password="pw12345!", is_staff=True)
+        self.client.force_login(staff)
+        self.client.raise_request_exception = False
+        self.assertEqual(self.client.get("/sentry-debug/").status_code, 500)

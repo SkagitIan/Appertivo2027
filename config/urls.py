@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 from apps.accounts.views import about, contact, home, privacy, terms
 from apps.activity.views import track_event
-from config.health import healthz
+from config.health import healthz, sentry_debug
 from apps.workspace import pwa
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
@@ -19,6 +19,7 @@ urlpatterns = [
     path("terms/", terms, name="terms"),
     path("l/<str:code>/", link_views.follow, name="link-follow"),
     path("healthz", healthz, name="healthz"),
+    path("sentry-debug/", sentry_debug, name="sentry-debug"),
     path("contact/", contact, name="contact"),
     path("robots.txt", seo_views.robots, name="robots"),
     path("sitemap.xml", seo_views.sitemap, name="sitemap"),

@@ -345,3 +345,16 @@ CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "")
 # Tests create many users and log in often; a fast hasher keeps the suite quick. Never used outside the test runner.
 if "test" in sys.argv:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Error tracking. Set SENTRY_DSN on the host to turn it on; blank (and always under the test runner) = off.
+# send_default_pii stays False: no cookies, IP addresses or user details are attached to events.
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+if SENTRY_DSN and "test" not in sys.argv:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=os.getenv("SENTRY_ENVIRONMENT", "production"),
+        send_default_pii=False,
+        traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0")),
+    )
