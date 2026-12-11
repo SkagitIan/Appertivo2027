@@ -80,3 +80,14 @@ class Feedback(models.Model):
     class Meta:
         ordering = ["-created_at"]
         verbose_name_plural = "feedback"
+
+
+class LifecycleEmail(models.Model):
+    """A getting-started email that was sent to a user. One row per user and kind keeps each one-time."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="lifecycle_emails")
+    kind = models.SlugField(max_length=30)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "kind"], name="one_lifecycle_email_per_kind")]

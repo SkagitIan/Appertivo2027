@@ -1,0 +1,16 @@
+{% extends "site/base.html" %}
+{% block title %}Getting-started emails | Appertivo{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:560px;">
+  {% if done %}
+  <h1>You are unsubscribed.</h1>
+  <p>We will not send you getting-started emails. You will still get account emails such as password resets and report notifications.</p>
+  {% elif user_found %}
+  <h1>Unsubscribe from getting-started emails?</h1>
+  <form method="post">{% csrf_token %}<button class="button button-green" type="submit">Yes, unsubscribe me</button></form>
+  {% else %}
+  <h1>This link is not valid.</h1>
+  <p>It may be incomplete. Reply to any email from us and we will take you off the list.</p>
+  {% endif %}
+</div></section>
+{% endblock %}

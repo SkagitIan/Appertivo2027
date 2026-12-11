@@ -1,0 +1,17 @@
+{% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
+
+It has been a week since you joined Appertivo.
+{% if activity %}
+So far you have:{% for line in activity %}
+- {{ line }}{% endfor %}
+{% else %}
+You have not tried a tool yet. The free ones take a few minutes: Generate Specials, Track Links and Delivery Menu Autopilot.
+{% endif %}
+What would make Appertivo more useful to you? Just reply to this email. A real person reads every answer.
+
+{{ app_url }}
+
+- Appertivo
+
+Unsubscribe from these getting-started emails: {{ unsubscribe_url }}
+{% endautoescape %}

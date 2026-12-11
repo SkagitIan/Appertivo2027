@@ -1,0 +1,15 @@
+{% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
+
+Your Appertivo account is ready.
+{% if has_restaurant %}
+Three free things to try in a few minutes:
+- Generate Specials: {{ specials_url }}
+- Track Links: {{ links_url }}
+- Delivery Menu Autopilot: {{ delivery_url }}
+{% else %}
+First, find your restaurant so the tools can start from your real menu and location: {{ onboarding_url }}
+{% endif %}
+- Appertivo
+
+Unsubscribe from these getting-started emails: {{ unsubscribe_url }}
+{% endautoescape %}

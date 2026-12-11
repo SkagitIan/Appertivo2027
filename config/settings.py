@@ -359,3 +359,9 @@ if SENTRY_DSN and "test" not in sys.argv:
         send_default_pii=False,
         traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0")),
     )
+
+# Getting-started emails (first-tool nudge after 1 day, check-in after 7). Only accounts created on or after
+# LIFECYCLE_EMAILS_SINCE get them, so turning this on never mails people who signed up earlier.
+LIFECYCLE_EMAILS_ENABLED = os.getenv("LIFECYCLE_EMAILS_ENABLED", "true").lower() == "true"
+LIFECYCLE_EMAILS_SINCE = os.getenv("LIFECYCLE_EMAILS_SINCE", "2026-12-12")
+LIFECYCLE_EMAILS_MAX_PER_RUN = int(os.getenv("LIFECYCLE_EMAILS_MAX_PER_RUN", "50"))

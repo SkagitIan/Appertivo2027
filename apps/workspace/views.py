@@ -169,3 +169,18 @@ def account_delete(request):
     delete_account(user)
     messages.success(request, "Your account and its data have been deleted.")
     return redirect("home")
+
+
+def lifecycle_unsubscribe(request, token):
+    """Public, signed link from getting-started emails. GET asks, POST unsubscribes (mail scanners open links)."""
+    from .lifecycle import user_from_token
+
+    user = user_from_token(token)
+    done = False
+    if user and request.method == "POST":
+        user.lifecycle_emails_off = True
+        user.save(update_fields=["lifecycle_emails_off"])
+        done = True
+    response = render(request, "site/unsubscribe.html", {"user_found": user is not None, "done": done})
+    response["X-Robots-Tag"] = "noindex"
+    return response

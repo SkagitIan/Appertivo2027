@@ -8,12 +8,12 @@ from django.template.loader import render_to_string
 logger = logging.getLogger(__name__)
 
 
-def send_templated_email(to_email, subject, template, context=None):
+def send_templated_email(to_email, subject, template, context=None, headers=None):
     """Render emails/<template>.txt and .html and send. Returns True when handed to the mail backend."""
     context = {"site_url": settings.SITE_URL, "site_name": settings.SITE_NAME, **(context or {})}
     text_body = render_to_string(f"emails/{template}.txt", context)
     html_body = render_to_string(f"emails/{template}.html", context)
-    message = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, [to_email])
+    message = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, [to_email], headers=headers)
     message.attach_alternative(html_body, "text/html")
     try:
         message.send()

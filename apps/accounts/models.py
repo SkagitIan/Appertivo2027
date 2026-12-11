@@ -3,6 +3,8 @@ from django.db import models
 
 class User(AbstractUser):
     display_name = models.CharField(max_length=160, blank=True)
+    # Set from the unsubscribe link in onboarding emails. Account emails (password reset, report ready) always send.
+    lifecycle_emails_off = models.BooleanField(default=False)
 
     def __str__(self):
         return self.display_name or self.get_username()

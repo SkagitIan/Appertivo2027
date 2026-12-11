@@ -12,3 +12,19 @@ def build_report_job(run_id):
         build(run_id)
     finally:
         close_old_connections()
+
+
+@app.periodic(cron="23 * * * *")
+@app.task(name="workspace.lifecycle_emails", queue="default")
+def lifecycle_emails(timestamp=None):
+    from django.conf import settings
+
+    from apps.workspace.lifecycle import send_due
+
+    if not settings.LIFECYCLE_EMAILS_ENABLED:
+        return
+    close_old_connections()
+    try:
+        send_due()
+    finally:
+        close_old_connections()

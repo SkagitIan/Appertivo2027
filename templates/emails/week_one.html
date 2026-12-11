@@ -1,0 +1,14 @@
+{% extends "emails/_base.html" %}
+{% block preheader %}A quick check-in after your first week.{% endblock %}
+{% block heading %}How is Appertivo going?{% endblock %}
+{% block body %}
+<p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, it has been a week since you joined.</p>
+{% if activity %}
+<p style="margin:0 0 6px;">So far you have:</p>
+<ul style="margin:0 0 14px;padding-left:20px;">{% for line in activity %}<li>{{ line }}</li>{% endfor %}</ul>
+{% else %}
+<p style="margin:0 0 14px;">You have not tried a tool yet. The free ones take a few minutes: Generate Specials, Track Links and Delivery Menu Autopilot.</p>
+{% endif %}
+<p style="margin:0 0 14px;"><strong>What would make Appertivo more useful to you?</strong> Just reply to this email. A real person reads every answer.</p>
+{% include "emails/_button.html" with url=app_url label="Open Appertivo" %}
+{% endblock %}
