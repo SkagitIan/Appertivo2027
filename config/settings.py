@@ -128,6 +128,7 @@ AI_COST_PER_MILLION_TOKENS = {
 # Rates for a specific model win over the provider-level rates above. gpt-6-luna: $0.10 input / $0.50 output per million tokens (product owner, 2026-12-10).
 AI_COST_PER_MILLION_TOKENS_BY_MODEL = {"gpt-6-luna": {"input": "0.1", "output": "0.5"}}
 # OpenAI web search tool calls carry a per-call fee on top of tokens. Blank means "unknown".
+OPENAI_IMAGE_COST_USD = os.getenv("OPENAI_IMAGE_COST_USD", "")  # per generated image; blank = cost shown as unknown
 OPENAI_WEB_SEARCH_COST_PER_CALL_USD = os.getenv("OPENAI_WEB_SEARCH_COST_PER_CALL_USD", "")
 PLACES_API_KEY = os.getenv("GOOGLE_PLACES_API_KEY") or os.getenv("GOOGLE_MAPS_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
 PLACES_API_BASE_URL = os.getenv("PLACES_API_BASE_URL", "https://places.googleapis.com/v1")
@@ -201,6 +202,10 @@ SPECIALS = {
     "MAX_OUTPUT_TOKENS": int(os.getenv("SPECIALS_MAX_OUTPUT_TOKENS", "6000")),
     "MAX_INPUT_CHARS": int(os.getenv("SPECIALS_MAX_INPUT_CHARS", "40000")),
     "TIMEOUT": int(os.getenv("SPECIALS_TIMEOUT", "300")),
+    "IMAGES": os.getenv("SPECIALS_IMAGES", "true").lower() == "true",  # one photo per recommended special
+    "IMAGE_MODEL": os.getenv("SPECIALS_IMAGE_MODEL", "gpt-image-1-mini"),
+    "IMAGE_SIZE": os.getenv("SPECIALS_IMAGE_SIZE", "1536x1024"),
+    "IMAGE_QUALITY": os.getenv("SPECIALS_IMAGE_QUALITY", "medium"),
     "DISPATCH": os.getenv("SPECIALS_DISPATCH", "queue"),  # "inline" runs in the web process (tests, local)
 }
 

@@ -175,6 +175,41 @@ class AIGateway:
             return exc.response.status_code in {408, 409, 429} or exc.response.status_code >= 500
         return False
 
+    def generate_image(self, prompt, *, model, size="1536x1024", quality="medium", output_format="jpeg", user=None, organization=None, restaurant=None, timeout=180, task_category="image"):
+        """One OpenAI image (Images API `/images/generations`, GPT Image models return base64). Returns {"request_id", "model", "bytes", "content_type", "estimated_cost_usd"}.
+
+        The prompt text and image bytes are not stored on the AIRequest (only a length summary); callers keep the bytes. The cost is only
+        estimated when `OPENAI_IMAGE_COST_USD` (per image) is configured, otherwise it stays unknown."""
+        request_id = str(uuid.uuid4())
+        if len(prompt) > 4000:
+            raise ValueError("The image prompt is too long.")
+        config, _ = self._provider_config("openai")
+        record = AIRequest.objects.create(request_id=request_id, user=user, organization=organization, restaurant=restaurant, provider="openai", model=model, task_category=task_category, input_summary=f"Image prompt length: {len(prompt)} characters, {size}, {quality}")
+        started = time.monotonic()
+        try:
+            response = requests.post(f"{config['base_url'].rstrip('/')}/images/generations", headers=self._openai_headers(config), timeout=timeout,
+                                     json={"model": model, "prompt": prompt, "size": size, "quality": quality, "n": 1, "output_format": output_format})
+            if response.status_code == 401:
+                raise AIProviderUnavailable("OpenAI rejected the API credentials (401).")
+            response.raise_for_status()
+            encoded = (response.json().get("data") or [{}])[0].get("b64_json")
+            if not encoded:
+                raise ValueError("The image response had no image data.")
+            data = base64.b64decode(encoded)
+        except Exception as exc:
+            record.status, record.error_message = AIRequest.Status.FAILED, str(exc)[:4000]
+            record.duration_ms, record.completed_at = int((time.monotonic() - started) * 1000), timezone.now()
+            record.save()
+            raise
+        try:
+            cost = Decimal(str(getattr(settings, "OPENAI_IMAGE_COST_USD", "")))
+        except (InvalidOperation, TypeError):
+            cost = None
+        record.status, record.estimated_cost_usd = AIRequest.Status.SUCCEEDED, cost
+        record.duration_ms, record.completed_at = int((time.monotonic() - started) * 1000), timezone.now()
+        record.save()
+        return {"request_id": request_id, "model": model, "bytes": data, "content_type": f"image/{output_format}", "estimated_cost_usd": str(cost) if cost is not None else None}
+
     def _estimate_cost(self, provider, input_tokens, output_tokens, db_config, tool_calls=0, model=None):
         prices = settings.AI_COST_PER_MILLION_TOKENS_BY_MODEL.get(model)  # a rate for this exact model is the most specific
         if not prices:

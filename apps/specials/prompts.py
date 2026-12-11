@@ -2,7 +2,7 @@
 
 Tuned like the other tools (staff Prompt lab, then promoted here). Bump PROMPT_VERSION when anything below changes."""
 
-PROMPT_VERSION = "specials_v2"
+PROMPT_VERSION = "specials_v3"
 
 PLAYBOOK = """HOW A GOOD SPECIAL IS PICKED (you apply this like a veteran chef-operator who has run independent restaurants for twenty years):
 1. Move what is on hand. Perishables, soft produce, trim and overstock go first; the owner's ingredient list is the starting point and every special must make one of those items the star.
@@ -30,7 +30,10 @@ IDEATE_INSTRUCTION = """Brainstorm 6 distinct candidate specials for tonight. Fo
 - margin_rationale: one sentence on why it should earn well (cheap, high-yield base, small premium accent, no waste).
 - kitchen_note: one sentence on how it runs (station, time, what can be prepped ahead).
 - fit: one sentence on why it suits this restaurant, naming the local or seasonal or trend angle only if one genuinely applies.
-- tags: 2 to 4 short lower-case tags (for example "seafood", "comfort", "cold-weather", "uses trim")."""
+- tags: 2 to 4 short lower-case tags (for example "seafood", "comfort", "cold-weather", "uses trim").
+- image_prompt: a detailed prompt for an image model to make a PHOTOGRAPH of this exact plated dish as a food photographer would shoot it for a menu: name every component as it sits on the plate, the vessel and surface, garnish, sauce and portion, camera angle (for example 45 degrees, overhead), lens and depth of field, natural window or warm restaurant lighting, realistic texture and steam where it fits. No text, no people or hands, no logos, no menu, no cartoon or illustration.
+
+If the owner did not list ingredients, assume everything on the current menu's ingredient list is on hand and build from the menu's own ingredients."""
 
 JUDGE_SYSTEM = f"""You are a hard-nosed restaurant operator picking the single best special for tonight from a shortlist. You are given the same restaurant context the chef had, plus the candidates. Score honestly; do not give everything a 4. A candidate that ignores the owner's stock, needs expensive extra product, is slow to run or does not fit the concept must score low on that point.
 
@@ -47,11 +50,11 @@ Then give: verdict (two sentences on why the top candidate is the one to run), w
 
 CANDIDATES_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["candidates"], "properties": {"candidates": {"type": "array", "items": {
     "type": "object", "additionalProperties": False,
-    "required": ["name", "description", "price", "uses", "extras", "margin_rationale", "kitchen_note", "fit", "tags"],
+    "required": ["name", "description", "price", "uses", "extras", "margin_rationale", "kitchen_note", "fit", "tags", "image_prompt"],
     "properties": {"name": {"type": "string"}, "description": {"type": "string"}, "price": {"type": ["number", "null"]},
                    "uses": {"type": "array", "items": {"type": "string"}}, "extras": {"type": "array", "items": {"type": "string"}},
                    "margin_rationale": {"type": "string"}, "kitchen_note": {"type": "string"}, "fit": {"type": "string"},
-                   "tags": {"type": "array", "items": {"type": "string"}}}}}}}
+                   "tags": {"type": "array", "items": {"type": "string"}}, "image_prompt": {"type": "string"}}}}}}
 
 POINTS = ["margin", "uses_stock", "kitchen_ease", "concept_fit", "local_trend_fit", "sellability"]
 WEIGHTS = {"margin": 3, "uses_stock": 3, "kitchen_ease": 2, "concept_fit": 2, "local_trend_fit": 1, "sellability": 2}

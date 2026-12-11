@@ -2,7 +2,7 @@ import re
 
 from django.contrib import messages
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -30,19 +30,46 @@ def page(request):
     restaurant = primary_restaurant(request.user)
     if restaurant is None:
         return redirect("onboarding")
-    latest = restaurant.special_requests.first()
+    requests_qs = restaurant.special_requests.defer("image")
+    latest = requests_qs.first()
     working = bool(latest and latest.status in ACTIVE)
-    current = latest if latest and latest.status == "complete" and latest.ideas else None
-    history = list(restaurant.special_requests.filter(status="complete").exclude(ideas=[]).exclude(pk=current.pk if current else None)[:5])
+    current = latest if latest and latest.status == "complete" and latest.ideas and not latest.dismissed else None
     saved_names = set(restaurant.saved_specials.values_list("name", flat=True))
+    past = [r for r in requests_qs.filter(status="complete", dismissed=False).exclude(ideas=[])[:24] if not current or r.pk != current.pk]
     menu = restaurant_menu(restaurant)
     return render(request, "workspace/specials/specials.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "latest": latest, "working": working,
-        "current": current, "best": current.ideas[0] if current else None, "history": history,
+        "current": current, "best": current.ideas[0] if current else None, "past": past,
         "saved_names": saved_names, "saved_count": len(saved_names), "menu_source": menu["source"], "menu_count": len(menu["items"]),
         "drafts_left": max(0, _limit("MAX_PER_WEEK", 20) - requests_this_week(restaurant.organization)),
         "prefill": request.session.pop("specials_prefill", "") or (latest.ingredients if latest and latest.status == "failed" else ""), **nav_context("specials"),
     })
+
+
+@owner_app
+def image(request, request_id):
+    """The generated photo, only for the owner's own restaurant."""
+    record = get_object_or_404(SpecialRequest, pk=request_id, restaurant=_restaurant(request), image_status="ready")
+    response = HttpResponse(bytes(record.image), content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
+@owner_app
+def image_status(request, request_id):
+    record = get_object_or_404(SpecialRequest.objects.defer("image"), pk=request_id, restaurant=_restaurant(request))
+    return JsonResponse({"status": record.image_status or "none"})
+
+
+@owner_app
+@require_POST
+@rate_limit("special_edit", 120, 3600)
+def dismiss(request, request_id):
+    """Remove one from the owner's list. It still counts as already suggested, so it is not offered again."""
+    record = get_object_or_404(SpecialRequest.objects.defer("image"), pk=request_id, restaurant=_restaurant(request))
+    record.dismissed = True
+    record.save(update_fields=["dismissed"])
+    return redirect(_back(request, "app-specials"))
 
 
 @owner_app
@@ -81,7 +108,7 @@ def _tags_from(text):
 @rate_limit("special_save", 60, 3600)
 def save(request, request_id, index):
     restaurant = _restaurant(request)
-    record = get_object_or_404(SpecialRequest, pk=request_id, restaurant=restaurant)
+    record = get_object_or_404(SpecialRequest.objects.defer("image"), pk=request_id, restaurant=restaurant)
     if not (0 <= index < len(record.ideas)):
         raise Http404
     idea = record.ideas[index]
@@ -115,7 +142,7 @@ def saved(request):
     if query:
         qs = qs.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(tags__icontains=query))
     return render(request, "workspace/specials/saved.html", {
-        "restaurant": restaurant, "restaurant_name": restaurant.name, "items": qs, "tag_counts": sorted(counts.items(), key=lambda t: (-t[1], t[0])),
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "items": qs.select_related("request").defer("request__image"), "tag_counts": sorted(counts.items(), key=lambda t: (-t[1], t[0])),
         "active_tag": tag, "query": query, "total": len(everything), **nav_context("specials")})
 
 

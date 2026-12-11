@@ -106,7 +106,8 @@ def context_for(restaurant, ingredients, notes=""):
     prices = sorted(float(i["price"]) for i in menu["items"] if i["price"])
     hint = f"Menu prices run from ${prices[0]:.0f} to ${prices[-1]:.0f}; the median is ${prices[len(prices) // 2]:.0f}." if prices else "No menu prices are known; use null for price."
     parts.append(f"CURRENT MENU (do not repeat any of these dishes):\n{menu_lines}\n{hint}")
-    parts.append(f"ON HAND (written by the owner):\n{ingredients}" + (f"\nOwner's note for tonight: {notes}" if notes else ""))
+    on_hand = f"ON HAND (written by the owner):\n{ingredients}" if ingredients else "ON HAND: the owner listed nothing, so assume everything on the current menu's ingredient list is on hand."
+    parts.append(on_hand + (f"\nOwner's note for tonight: {notes}" if notes else ""))
     local = local_context(restaurant)
     if local:
         parts.append("LOCAL AND SEASONAL (sourced regional research for this town): " + "; ".join(local))
@@ -133,15 +134,13 @@ def preview(restaurant, ingredients, notes=""):
     ctx = context_for(restaurant, ingredients, notes)
     existing = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=input_hash(ctx["key_text"]), status="complete").exclude(ideas=[]).first()
     return {"prompt_chars": len(ctx["text"]), "menu_source": ctx["menu"]["source"], "menu_items": len(ctx["menu"]["items"]),
-            "trend_period": ctx["trend_period"], "cached": existing is not None, "ai_calls": 0 if existing else 2,
+            "trend_period": ctx["trend_period"], "cached": existing is not None, "ai_calls": 0 if existing else 2, "image_calls": 0 if existing or not _limit("IMAGES", True) else 1,
             "used_this_week": requests_this_week(restaurant.organization), "weekly_cap": _limit("MAX_PER_WEEK", 20)}
 
 
 def create_request(restaurant, ingredients, notes="", *, user=None):
     """Checks every cap before anything is queued. Returns (request, reused)."""
     ingredients, notes = clean_ingredients(ingredients), clean_ingredients(notes)[:300]
-    if len(ingredients) < 3:
-        raise SpecialsRefused("List a few ingredients you have on hand.")
     if len(ingredients) > MAX_INGREDIENTS_CHARS:
         raise SpecialsRefused(f"Keep the ingredient list under {MAX_INGREDIENTS_CHARS} characters.")
     ctx = context_for(restaurant, ingredients, notes)
@@ -153,7 +152,9 @@ def create_request(restaurant, ingredients, notes="", *, user=None):
                 menu_source=ctx["menu"]["source"], trend_period=ctx["trend_period"], estimated_input_chars=len(ctx["text"]))
     earlier = SpecialRequest.objects.filter(restaurant=restaurant, input_hash=digest, status="complete").exclude(ideas=[]).first()
     if earlier:
-        return SpecialRequest.objects.create(**base, status="complete", ideas=earlier.ideas, judge=earlier.judge, finished_at=timezone.now()), True
+        ready = earlier.image_status == "ready"
+        return SpecialRequest.objects.create(**base, status="complete", ideas=earlier.ideas, judge=earlier.judge, finished_at=timezone.now(),
+                                             image=earlier.image if ready else None, image_status="ready" if ready else "", image_prompt=earlier.image_prompt), True
     if requests_this_week(restaurant.organization) >= _limit("MAX_PER_WEEK", 20):
         raise SpecialsRefused("You've used this week's special searches. Try again in a few days.")
     return SpecialRequest.objects.create(**base), False
@@ -236,7 +237,8 @@ def clean_candidates(payload, menu, exclude=frozenset()):
                     "uses": [str(u).strip()[:60] for u in (c.get("uses") or []) if str(u).strip()][:10],
                     "extras": [str(u).strip()[:60] for u in (c.get("extras") or []) if str(u).strip()][:6],
                     "why": str(c.get("margin_rationale", "")).strip()[:300], "kitchen_note": str(c.get("kitchen_note", "")).strip()[:300],
-                    "fit": str(c.get("fit", "")).strip()[:300], "tags": _tags(c.get("tags"))})
+                    "fit": str(c.get("fit", "")).strip()[:300], "tags": _tags(c.get("tags")),
+                    "image_prompt": str(c.get("image_prompt", "")).strip()[:1500]})
     if not out:
         raise ValueError("The response had no new candidates (all were repeats of your menu, saved or earlier specials).")
     return out
@@ -295,9 +297,49 @@ def execute(request_id, *, gateway=None):
         record.usage = usage
         record.ai_request_id = str((usage.get("ideate") or {}).get("request_id") or "")[:64]
         record.status = SpecialRequest.Status.COMPLETE
+        record.image_prompt = record.ideas[0].get("image_prompt", "")
+        if _limit("IMAGES", True) and record.image_prompt:
+            record.image_status = "pending"
     except Exception as exc:
         record.error = f"{type(exc).__name__}: {exc}"[:500]
         record.status = SpecialRequest.Status.FAILED
     record.finished_at = timezone.now()
     record.save()
+    if record.image_status == "pending":
+        start_image(record, gateway=gateway)
+    return record
+
+
+def start_image(record, *, gateway=None):
+    """Queue the photo job so the recommendation shows right away and the image is filled in when ready."""
+    if _limit("DISPATCH", "queue") == "inline":
+        return make_image(record.pk, gateway=gateway)
+
+    def defer():
+        from apps.specials.tasks import run_image_job
+
+        run_image_job.defer(request_id=record.pk)
+
+    transaction.on_commit(defer)
+    return record
+
+
+def make_image(request_id, *, gateway=None):
+    """Job body: ONE image for ONE request (never a second one), from the prompt the chef wrote. A failure leaves the card without a photo."""
+    record = SpecialRequest.objects.select_related("restaurant").get(pk=request_id)
+    if record.image_status != "pending" or not record.image_prompt:
+        return record
+    record.image_status = "generating"
+    record.save(update_fields=["image_status"])
+    try:
+        result = (gateway or AIGateway()).generate_image(
+            record.image_prompt, model=_limit("IMAGE_MODEL", "gpt-image-1-mini"), size=_limit("IMAGE_SIZE", "1536x1024"), quality=_limit("IMAGE_QUALITY", "medium"),
+            organization=record.restaurant.organization, restaurant=record.restaurant, user=record.created_by)
+        if not isinstance(result.get("bytes"), (bytes, bytearray)) or not result["bytes"]:
+            raise ValueError("No image data.")
+        record.image, record.image_status = bytes(result["bytes"]), "ready"
+    except Exception as exc:
+        record.image_status = "failed"
+        record.error = (record.error + f" Photo failed ({type(exc).__name__}).").strip()[:500]
+    record.save(update_fields=["image", "image_status", "error"])
     return record

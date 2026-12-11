@@ -30,6 +30,10 @@ class SpecialRequest(models.Model):
     usage = models.JSONField(default=dict, blank=True)
     estimated_input_chars = models.PositiveIntegerField(default=0)
     error = models.CharField(max_length=500, blank=True)
+    dismissed = models.BooleanField(default=False)  # the owner removed it from their list; still counts as "already suggested"
+    image = models.BinaryField(null=True, blank=True, editable=False)  # one generated photo of the recommended special
+    image_status = models.CharField(max_length=10, blank=True)  # "" none yet / pending / ready / failed
+    image_prompt = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 

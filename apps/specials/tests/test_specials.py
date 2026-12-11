@@ -9,9 +9,9 @@ from apps.workspace.tests import make_owner
 
 CANDIDATES = {"candidates": [
     {"name": "Halibut cheeks & leek cream", "description": "Seared cheeks over leek cream.", "price": 24, "uses": ["halibut cheeks", "leeks"], "extras": [],
-     "margin_rationale": "Cheap leeks carry it.", "kitchen_note": "One pan.", "fit": "Pacific Northwest.", "tags": ["Seafood", "comfort", "seafood"]},
+     "margin_rationale": "Cheap leeks carry it.", "kitchen_note": "One pan.", "fit": "Pacific Northwest.", "tags": ["Seafood", "comfort", "seafood"], "image_prompt": "Photo of seared halibut cheeks"},
     {"name": "Soft tomato bisque", "description": "Roasted tomato soup.", "price": None, "uses": ["tomatoes"], "extras": ["basil"],
-     "margin_rationale": "Moves soft tomatoes.", "kitchen_note": "Batch.", "fit": "Fits.", "tags": ["soup"]},
+     "margin_rationale": "Moves soft tomatoes.", "kitchen_note": "Batch.", "fit": "Fits.", "tags": ["soup"], "image_prompt": "Photo of tomato bisque"},
     {"name": "Bad price", "description": "x", "price": 9999, "uses": [], "extras": [], "margin_rationale": "y", "kitchen_note": "", "fit": "", "tags": []},
 ]}
 
@@ -30,9 +30,11 @@ def fake_gateway(candidates=CANDIDATES, judged=JUDGED):
         {"request_id": "req-1", "structured_output": candidates, "text": ""},
         {"request_id": "req-2", "structured_output": judged, "text": ""},
     ]
+    gateway.generate_image.return_value = {"request_id": "img-1", "bytes": b"\xff\xd8jpegbytes", "content_type": "image/jpeg"}
     return gateway
 
 
+@override_settings(SPECIALS={"MAX_PER_WEEK": 20, "DISPATCH": "inline"})
 class SpecialsServiceTests(TestCase):
     def setUp(self):
         self.user, self.restaurant = make_owner("s@example.com", "Casa Uno")
@@ -133,8 +135,9 @@ class SpecialsServiceTests(TestCase):
         self.assertEqual(gateway.generate.call_count, 2)
 
     def test_rejects_empty_and_oversized_input(self):
-        with self.assertRaises(SpecialsRefused):
-            create_request(self.restaurant, " ")
+        record, _ = create_request(self.restaurant, " ")  # ingredients are optional: everything on the menu is assumed on hand
+        self.assertEqual(record.ingredients, "")
+        record.delete()
         with self.assertRaises(SpecialsRefused):
             create_request(self.restaurant, "x" * 2000)
         self.assertEqual(SpecialRequest.objects.count(), 0)
@@ -149,6 +152,36 @@ class SpecialsServiceTests(TestCase):
         self.assertEqual(info["ai_calls"], 2)
         self.assertFalse(info["cached"])
         self.assertEqual(SpecialRequest.objects.count(), 0)
+
+    def test_blank_ingredients_assume_the_menu_is_on_hand(self):
+        gateway = fake_gateway()
+        generate_specials(self.restaurant, "", gateway=gateway)
+        self.assertIn("assume everything on the current menu", gateway.generate.call_args_list[0].args[0])
+
+    def test_one_photo_is_made_from_the_winners_prompt(self):
+        cands = {"candidates": [dict(CANDIDATES["candidates"][1], image_prompt="Overhead photo of a red tomato bisque in a white bowl")]
+                 + [dict(CANDIDATES["candidates"][0], image_prompt="loser")]}
+        gateway = fake_gateway(cands)
+        record, _ = generate_specials(self.restaurant, "tomatoes", gateway=gateway)
+        record.refresh_from_db()
+        self.assertEqual(record.image_status, "ready")
+        self.assertEqual(bytes(record.image)[:2], b"\xff\xd8")
+        gateway.generate_image.assert_called_once()
+        self.assertIn("tomato bisque", gateway.generate_image.call_args.args[0])
+
+    @override_settings(SPECIALS={"MAX_PER_WEEK": 20, "DISPATCH": "inline", "IMAGES": False})
+    def test_images_can_be_turned_off(self):
+        gateway = fake_gateway()
+        record, _ = generate_specials(self.restaurant, "tomatoes", gateway=gateway)
+        gateway.generate_image.assert_not_called()
+        self.assertEqual(record.image_status, "")
+
+    def test_a_failed_photo_leaves_the_special(self):
+        gateway = fake_gateway()
+        gateway.generate_image.side_effect = RuntimeError("no")
+        record, _ = generate_specials(self.restaurant, "tomatoes", gateway=gateway)
+        record.refresh_from_db()
+        self.assertEqual((record.status, record.image_status), ("complete", "failed"))
 
     def test_prompt_weights_cover_every_point(self):
         self.assertEqual(set(prompts.WEIGHTS), set(prompts.POINTS))
@@ -174,10 +207,10 @@ class SpecialsViewTests(TestCase):
         self.client.force_login(self.user)
         self.assertRedirects(self._run(), "/app/specials/", fetch_redirect_response=False)
         page = self.client.get("/app/specials/")
-        self.assertContains(page, "Recommended special")
         self.assertContains(page, "Soft tomato bisque")
-        self.assertContains(page, "Taste the tomatoes first.")
+        self.assertNotContains(page, "Taste the tomatoes first.")  # only the menu-style card is shown
         self.assertNotContains(page, "Also considered")
+        self.assertContains(page, "/image.jpg")
 
     def test_pending_request_shows_working_state_and_blocks_a_second(self):
         self.client.force_login(self.user)
@@ -207,6 +240,35 @@ class SpecialsViewTests(TestCase):
         self.assertEqual(saved.tags, ["soup"])
         self.client.post(f"/app/specials/saved/{saved.pk}/edit/", {"action": "delete"})
         self.assertEqual(SavedSpecial.objects.count(), 0)
+
+    def test_image_is_served_to_the_owner_only_and_dismiss_hides_but_keeps_the_name(self):
+        self.client.force_login(self.user)
+        self._run()
+        record = SpecialRequest.objects.get()
+        photo = self.client.get(f"/app/specials/{record.pk}/image.jpg")
+        self.assertEqual((photo.status_code, photo["Content-Type"]), (200, "image/jpeg"))
+        self.assertEqual(self.client.get(f"/app/specials/{record.pk}/image-status/").json(), {"status": "ready"})
+        name = record.ideas[0]["name"]
+        self.client.post(f"/app/specials/{record.pk}/dismiss/")
+        self.assertNotContains(self.client.get("/app/specials/"), "Previous specials")
+        from apps.specials.services import previous_names
+        self.assertIn(name.lower(), previous_names(self.restaurant))  # still never offered again
+        self.client.logout()
+        other_user, _ = make_owner("p@example.com", "Other")
+        self.client.force_login(other_user)
+        self.assertEqual(self.client.get(f"/app/specials/{record.pk}/image.jpg").status_code, 404)
+        self.assertEqual(self.client.post(f"/app/specials/{record.pk}/dismiss/").status_code, 404)
+
+    def test_previous_specials_grid_marks_saved(self):
+        self.client.force_login(self.user)
+        for n, name in enumerate(["Old Chowder", "Newer Soup"]):
+            SpecialRequest.objects.create(restaurant=self.restaurant, ingredients="", input_hash=f"o{n}", status="complete",
+                                          ideas=[{"name": name, "description": "d", "price": "9.00", "uses": [], "tags": []}])
+        SavedSpecial.objects.create(restaurant=self.restaurant, name="Old Chowder")
+        page = self.client.get("/app/specials/")
+        self.assertContains(page, "Previous specials")
+        self.assertContains(page, "Old Chowder")
+        self.assertContains(page, "is-saved")
 
     def test_other_orgs_specials_are_not_reachable(self):
         other_user, other = make_owner("o@example.com", "Other")

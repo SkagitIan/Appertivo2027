@@ -1,81 +1,81 @@
 {% extends "workspace/base.html" %}
 {% load static thumbs datacheck %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
 {% block title %}Generate Specials | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Generate Specials</span></div>
-  <div class="ft-head">
-    <div>
-      <p class="eyebrow">Generate Specials · Free</p>
-      <h1>Your best special for tonight.</h1>
-      <p>Tell us what needs to move. We weigh your menu, your area, what is trending nationally and what you have liked before, then recommend one special. Ask again for a different one.</p>
-    </div>
-    <a class="button button-secondary" href="{% url 'app-specials-saved' %}"><span class="material-symbols-rounded">bookmark</span> Saved specials{% if saved_count %} ({{ saved_count }}){% endif %}</a>
+  <div class="ft-head sp-head-row">
+    <div><p class="eyebrow">Generate Specials · Free</p><h1>Your best special for tonight.</h1></div>
+    <a class="sp-saved-link{% if saved_count %} has{% endif %}" href="{% url 'app-specials-saved' %}"><span class="material-symbols-rounded">bookmark</span> Saved specials{% if saved_count %} · {{ saved_count }}{% endif %}</a>
   </div>
   {% tool_data_check "specials" %}
 
   {% if working %}
-  <section class="ft-card">
-    <h2>Finding your best special…</h2>
-    <p>We are brainstorming several options, then scoring each on margin, using what you have, how easily the kitchen runs it and fit with your restaurant. This page refreshes on its own; it usually takes a minute or two.</p>
+  <section class="ft-card sp-work" role="status" aria-live="polite">
+    <div class="sp-spinner" aria-hidden="true"></div>
+    <div><h2 style="margin:0">Finding your best special<span class="sp-dots"><span>.</span><span>.</span><span>.</span></span></h2>
+      <p style="margin:4px 0 0">Usually about a minute. This page updates by itself.</p></div>
   </section>
-  {% else %}
-  <section class="ft-card">
-    <h2>What do you have on hand?</h2>
-    <p>Separate with commas or lines. Mention what needs to move first.</p>
-    {% if latest and latest.status == "failed" %}<p class="ft-note"><span class="material-symbols-rounded">error</span> The last try didn't finish. Your list is still here; try again in a minute.</p>{% endif %}
-    <form method="post" action="{% url 'app-specials-generate' %}">{% csrf_token %}
-      <label class="ft-field"><span>Ingredients</span>
-        <textarea name="ingredients" rows="5" maxlength="1200" required placeholder="Halibut cheeks, 10 lb Yukon golds, leeks, a case of tomatoes getting soft, heavy cream">{{ prefill }}</textarea></label>
-      <label class="ft-field"><span>Anything else? (optional)</span>
-        <input type="text" name="notes" maxlength="300" placeholder="Happy hour crowd, no fryer tonight, need to use it by Friday"></label>
-      <div class="ft-row">
-        <button class="button button-green" type="submit"><span class="material-symbols-rounded">auto_awesome</span> Find my best special</button>
-        <span class="ft-hint">{{ drafts_left }} search{{ drafts_left|pluralize:"es" }} left this week. Each one gives you a new special, never a repeat.</span>
+  {% elif best %}
+  <article class="sp-card{% if best.name in saved_names %} is-saved{% endif %}">
+    {% include "workspace/specials/_photo.html" with req=current name=best.name %}
+    <div class="sp-body">
+      {% if best.name in saved_names %}<span class="sp-badge"><span class="material-symbols-rounded" style="font-size:14px">bookmark_added</span> SAVED</span>{% endif %}
+      <h2>{{ best.name }}</h2>
+      <p class="desc">{{ best.description }}</p>
+      {% if best.price %}<div class="sp-price">${{ best.price }}</div>{% endif %}
+      <div class="sp-actions">
+        {% if best.name not in saved_names %}<form method="post" action="{% url 'app-specials-save' current.pk 0 %}">{% csrf_token %}<button class="button button-green" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save</button></form>{% endif %}
+        {% thumbs "specials" "special idea" best.name current.pk %}
       </div>
-    </form>
-    <p class="ft-note"><span class="material-symbols-rounded">menu_book</span>
-      {% if menu_source == "owner" %}Checked against the {{ menu_count }} items on the menu you submitted.
-      {% elif menu_source == "website" %}Checked against {{ menu_count }} items we read from your website.
-      {% else %}We don't have your menu yet, so prices are suggestions only. <a href="{% url 'app-menu' %}?next={% url 'app-specials' %}">Add your menu</a> for better matches.{% endif %}</p>
-  </section>
-  {% endif %}
-
-  {% if best and not working %}
-  <section class="ft-card ft-best">
-    <p class="eyebrow">Recommended special</p>
-    <h2>{{ best.name }}{% thumbs "specials" "special idea" best.name current.pk %}</h2>
-    <p class="desc">{{ best.description }}</p>
-    {% if best.price %}<div class="price">${{ best.price }}</div>{% endif %}
-    <div>{% for use in best.uses %}<span class="ft-chip green">{{ use }}</span> {% endfor %}{% for tag in best.tags %}<span class="ft-chip">{{ tag }}</span> {% endfor %}</div>
-    <ul class="ft-why">
-      {% if best.why %}<li><strong>Why it earns:</strong> {{ best.why }}</li>{% endif %}
-      {% if best.kitchen_note %}<li><strong>In the kitchen:</strong> {{ best.kitchen_note }}</li>{% endif %}
-      {% if best.fit %}<li><strong>Why it fits you:</strong> {{ best.fit }}</li>{% endif %}
-      {% if best.extras %}<li><strong>Also needs:</strong> {{ best.extras|join:", " }}</li>{% endif %}
-      {% if current.judge.verdict %}<li><strong>Why this one won:</strong> {{ current.judge.verdict }}</li>{% endif %}
-      {% if current.judge.watch_out %}<li><strong>Check before it goes on the board:</strong> {{ current.judge.watch_out }}</li>{% endif %}
-    </ul>
-    <div class="ft-row">
-      {% if best.name in saved_names %}<span class="ft-chip green"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:-3px">bookmark_added</span> Saved</span>
-      {% else %}<form method="post" action="{% url 'app-specials-save' current.pk 0 %}">{% csrf_token %}<button class="button button-green" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save this special</button></form>{% endif %}
     </div>
-    <p class="ft-note"><span class="material-symbols-rounded">info</span> These are AI suggestions. Margin is a judgment from the ingredients and price, not your measured food cost. Cost out the plate and taste it before it goes on the board.</p>
-  </section>
-
+  </article>
   {% endif %}
 
-  {% if history and not working %}
-  <section class="ft-card">
-    <h2>Earlier searches</h2>
-    {% for entry in history %}
-    <details><summary>{{ entry.created_at|date:"M j" }} · {{ entry.ingredients|truncatechars:80 }}</summary>
-      <ul>{% for idea in entry.ideas %}<li><strong>{{ idea.name }}</strong>{% if idea.price %} · ${{ idea.price }}{% endif %}{% if forloop.first %} (recommended){% endif %}: {{ idea.description }}</li>{% endfor %}</ul>
+  <section class="ft-card sp-form">
+    <details{% if not best and not working %} open{% endif %}>
+      <summary><span class="material-symbols-rounded">auto_awesome</span> {% if best %}Find another special{% else %}Find my best special{% endif %}</summary>
+      <div style="margin-top:14px">
+        {% if latest and latest.status == "failed" %}<p class="ft-note"><span class="material-symbols-rounded">error</span> The last try didn't finish. Try again in a minute.</p>{% endif %}
+        <form method="post" action="{% url 'app-specials-generate' %}">{% csrf_token %}
+          <label class="ft-field"><span>Need to move something? (optional)</span>
+            <textarea name="ingredients" rows="3" maxlength="1200" placeholder="Leave blank to use anything on your menu. Or list it: halibut cheeks, leeks, a case of soft tomatoes">{{ prefill }}</textarea></label>
+          <label class="ft-field"><span>Anything else? (optional)</span>
+            <input type="text" name="notes" maxlength="300" placeholder="Happy hour crowd, no fryer tonight"></label>
+          <div class="ft-row">
+            <button class="button button-green" type="submit"{% if working %} disabled{% endif %}><span class="material-symbols-rounded">auto_awesome</span> Find my best special</button>
+            <span class="ft-hint">{{ drafts_left }} left this week. Always a new one.</span>
+          </div>
+        </form>
+        {% if not menu_count %}<p class="ft-note"><span class="material-symbols-rounded">menu_book</span> We don't have your menu yet. <a href="{% url 'app-menu' %}?next={% url 'app-specials' %}">Add your menu</a> for better matches.</p>{% endif %}
+      </div>
     </details>
-    {% endfor %}
+  </section>
+
+  {% if past %}
+  <section>
+    <h2 style="margin:24px 0 12px">Previous specials</h2>
+    <div class="sp-grid">
+      {% for req in past %}{% with idea=req.ideas.0 %}
+      <article class="sp-mini{% if idea.name in saved_names %} is-saved{% endif %}">
+        {% include "workspace/specials/_photo.html" with req=req name=idea.name %}
+        <div class="sp-mbody">
+          {% if idea.name in saved_names %}<span class="sp-badge">SAVED</span>{% endif %}
+          <h3>{{ idea.name }}</h3>
+          <p class="desc">{{ idea.description|truncatechars:110 }}</p>
+          {% if idea.price %}<div class="sp-price" style="font-size:16px">${{ idea.price }}</div>{% endif %}
+          <div class="sp-actions">
+            {% if idea.name not in saved_names %}<form method="post" action="{% url 'app-specials-save' req.pk 0 %}">{% csrf_token %}<button class="button button-secondary" type="submit"><span class="material-symbols-rounded">bookmark_add</span> Save</button></form>{% endif %}
+            <form method="post" action="{% url 'app-specials-dismiss' req.pk %}" onsubmit="return confirm('Remove this special from your list?')">{% csrf_token %}<button class="sp-link" type="submit">Delete</button></form>
+          </div>
+        </div>
+      </article>{% endwith %}{% endfor %}
+    </div>
   </section>
   {% endif %}
-  {% if current and not working %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this special search" feedback_ref=current.pk %}{% endif %}
+  {% if best %}<p class="ft-note" style="margin-top:20px"><span class="material-symbols-rounded">info</span> AI suggestion and AI-made photo. Cost out the plate and taste it before it goes on the board; margin here is a judgment, not your food cost.</p>{% endif %}
+  {% if current %}{% include "workspace/_feedback.html" with feedback_tool="specials" feedback_subject="this special search" feedback_ref=current.pk %}{% endif %}
 </main>
+<script src="{% static 'site/js/special-image.js' %}" defer></script>
 {% endblock %}

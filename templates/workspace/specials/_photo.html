@@ -1,0 +1,4 @@
+<div class="sp-photo{% if req.image_status == 'pending' or req.image_status == 'generating' %} is-loading{% elif req.image_status != 'ready' %} is-empty{% endif %}" data-special-photo data-status="{{ req.image_status|default:'none' }}"
+  data-status-url="{% url 'app-specials-image-status' req.pk %}" data-image-url="{% url 'app-specials-image' req.pk %}" data-alt="{{ name }}">
+  {% if req.image_status == "ready" %}<img src="{% url 'app-specials-image' req.pk %}" alt="{{ name }}" loading="lazy">{% endif %}
+</div>
