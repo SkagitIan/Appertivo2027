@@ -1,0 +1,55 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}New experiment{% endblock %}
+{% block staff_content %}
+<div class="detail-breadcrumb"><a href="{% url 'lab-home' %}">Prompt lab</a><span>/</span><span>{% if form.parent %}Edit &amp; rerun{% else %}New experiment{% endif %}</span></div>
+<div class="ft-head"><div>
+  <p class="eyebrow">Staff · Prompt lab</p>
+  <h1>{% if form.parent %}Change the prompt, run it again.{% else %}Set up an experiment.{% endif %}</h1>
+  {% if form.parent %}<p>Starting from <a href="{% url 'lab-detail' form.parent.pk %}">{{ form.parent }}</a>. The same context is reused, so any difference in the answer comes from your change.</p>{% endif %}
+</div></div>
+{% if estimate %}
+<div class="lab-estimate">
+  <b>Preview, no call made.</b> Context: {{ estimate.context_source }} ({{ estimate.context_chars|floatformat:0 }} characters).
+  About <b>{{ estimate.approx_input_tokens }}</b> input tokens (limit {{ estimate.token_cap }}) · {{ estimate.provider }} / {{ estimate.model }} · {{ estimate.calls_left_today }} calls left today.
+  {% if not estimate.within_cap %}<br><b>Over the limit: this will not run.</b>{% endif %}
+  {% if estimate.already_run %}<br>An identical run exists: <a href="{% url 'lab-detail' estimate.already_run.pk %}">open it</a>. Running again reuses it, no call.{% endif %}
+</div>
+{% endif %}
+<form method="post" class="ft-card">
+  {% csrf_token %}
+  {% if form.parent %}<input type="hidden" name="parent_id" value="{{ form.parent.pk }}">{% endif %}
+  <div class="row-2">
+    <label class="ft-field"><span>Name (so you can find it)</span><input type="text" name="label" value="{{ form.label }}" maxlength="120" placeholder="e.g. Shorter headlines v2"></label>
+    <label class="ft-field"><span>What did you change? (optional)</span><input type="text" name="note" value="{{ form.note }}" placeholder="e.g. banned the word 'consider'"></label>
+  </div>
+  <h2>1. Context</h2>
+  <p class="ft-hint">The data the model reads. Building a restaurant's pack reads stored data only and costs nothing.</p>
+  {% if form.parent %}<label><input type="radio" name="context_source" value="same" {% if form.context_source == 'same' %}checked{% endif %}> Same context as the earlier run ({{ form.parent.context_source }})</label><br>{% endif %}
+  <label><input type="radio" name="context_source" value="restaurant" {% if form.context_source == 'restaurant' %}checked{% endif %}> A restaurant's data pack, built now</label>
+  <label class="ft-field"><span class="ft-hint">Restaurant</span><select name="restaurant_id"><option value="">Choose…</option>{% for r in restaurants %}<option value="{{ r.pk }}" {% if form.restaurant_id|stringformat:"s" == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+  <label><input type="radio" name="context_source" value="run" {% if form.context_source == 'run' %}checked{% endif %}> The saved pack of an earlier synthesis run</label>
+  <label class="ft-field"><span class="ft-hint">Synthesis run</span><select name="synthesis_run_id"><option value="">Choose…</option>{% for s in synthesis_runs %}<option value="{{ s.pk }}">{{ s.subject.name }} · {{ s.created_at|date:"M j H:i" }} · {{ s.estimated_input_tokens }} tokens</option>{% endfor %}</select></label>
+  <label><input type="radio" name="context_source" value="text" {% if form.context_source == 'text' %}checked{% endif %}> Paste text</label>
+  <label class="ft-field"><span class="ft-hint">Pasted context</span><textarea class="mono" name="context_text">{{ form.context_text }}</textarea></label>
+
+  <h2>2. Prompt</h2>
+  <label class="ft-field"><span>System prompt (who the model is, the rules)</span><textarea class="mono tall" name="system">{{ form.system }}</textarea></label>
+  <label class="ft-field"><span>Instruction (optional). The context is added after it, or put <code>{context}</code> where it should go.</span><textarea class="mono" name="instruction">{{ form.instruction }}</textarea></label>
+
+  <h2>3. Answer format and model</h2>
+  <div class="row-3">
+    <label class="ft-field"><span>Format</span><select name="schema_key">
+      <option value="none" {% if form.schema_key == 'none' %}selected{% endif %}>Free text</option>
+      <option value="open" {% if form.schema_key == 'open' %}selected{% endif %}>Open findings (report cards)</option>
+      <option value="full" {% if form.schema_key == 'full' %}selected{% endif %}>Full analysis</option>
+      <option value="custom" {% if form.schema_key == 'custom' %}selected{% endif %}>Custom JSON schema</option></select></label>
+    <label class="ft-field"><span>Provider</span><select name="provider"><option value="">Default</option><option value="openai" {% if form.provider == 'openai' %}selected{% endif %}>OpenAI</option><option value="gemini" {% if form.provider == 'gemini' %}selected{% endif %}>Gemini</option></select></label>
+    <label class="ft-field"><span>Model (blank = provider default)</span><input type="text" name="model" value="{{ form.model }}"></label>
+  </div>
+  <label class="ft-field"><span>Max output tokens</span><input type="number" name="max_output_tokens" value="{{ form.max_output_tokens }}" min="500"></label>
+  <label class="ft-field"><span class="ft-hint">Custom JSON schema (only for “Custom”)</span><textarea class="mono" name="custom_schema">{{ form.custom_schema }}</textarea></label>
+
+  <button class="button" type="submit" name="action" value="estimate">Preview size (free)</button>
+  <button class="button button-green" type="submit" name="action" value="run">Run (one AI call)</button>
+</form>
+{% endblock %}

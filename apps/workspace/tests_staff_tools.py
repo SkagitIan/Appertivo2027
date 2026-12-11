@@ -32,12 +32,12 @@ class StaffBarTests(TestCase):
         user, *_ = make_world(staff=True)
         self.client.force_login(user)
         page = self.client.get(reverse("app-overview"))
-        self.assertContains(page, "Staff tools")
-        self.assertContains(page, "Run analysis")
+        self.assertContains(page, "Staff console")
+        self.assertContains(page, "This customer's tools")
         self.client.logout()
         owner, *_ = make_world(staff=False)
         self.client.force_login(owner)
-        self.assertNotContains(self.client.get(reverse("app-overview")), "Staff tools")
+        self.assertNotContains(self.client.get(reverse("app-overview")), "Staff console")
 
     def test_owner_cannot_use_actions(self):
         owner, *_ = make_world(staff=False)

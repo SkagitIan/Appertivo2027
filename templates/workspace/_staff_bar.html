@@ -1,22 +1,10 @@
-<div class="staff-bar" role="region" aria-label="Staff tools">
-  <strong>Staff tools</strong>
-  <span class="staff-bar-note">{{ staff_bar.restaurant|default:"no restaurant" }}{% if staff_bar.venue_id %} · {{ staff_bar.competitors }} competitor{{ staff_bar.competitors|pluralize }}{% else %} · no linked venue yet{% endif %}{% if staff_bar.latest_run %} · last review run: {{ staff_bar.latest_run.status }}{% endif %}</span>
-  <form method="post" action="{% url 'app-staff-action' 'preview' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Show planned AI calls and caps. Makes no calls.">Preview</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'match' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Free: match every menu to ingredients with code.">Match menus</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'refresh' %}" onsubmit="return confirm('Refresh market data? This makes paid provider requests.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Refresh data</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'menu-ai' %}" onsubmit="return confirm('Queue the menu AI pass? Paid, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Menu AI</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'reviews' %}" onsubmit="return confirm('Queue a review analysis? Paid, capped. Run Preview first to see the call count.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Review analysis</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'synthesis-preview' %}"><input type="hidden" name="next" value="{{ request.path }}">{% csrf_token %}<button type="submit" title="Experiment: size of the full-context pack. Makes no calls.">Full-context preview</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'synthesis' %}" onsubmit="return confirm('Queue a full-context analysis? One paid call, capped. Run the preview first.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Full-context run</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'backfill-reviews' %}" onsubmit="return confirm('Backfill this restaurant\'s Google reviews with text for the last 120 days? One paid Outscraper request, capped. Run Preview first.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Paid: one capped Outscraper request for this restaurant only.">Backfill reviews</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'synthesis-open' %}" onsubmit="return confirm('Queue the open-ended analysis (12 candidates, each rated for surprise)? One paid call, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Minimal direction: 12 candidate moments, each rated for surprise.">Full-context run (open prompt)</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'synthesis-compare' %}" onsubmit="return confirm('Queue the same full-context analysis on the comparison model (Gemini by default)? One paid call, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" title="Same pack and prompt on the comparison model, to compare findings.">Full-context run (compare model)</button></form>
-  <form method="post" action="{% url 'app-staff-action' 'all' %}" onsubmit="return confirm('Match menus, queue the menu AI pass and a review analysis? Paid, capped.')">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit" class="staff-bar-primary">Run analysis</button></form>
+<div class="staff-bar" role="region" aria-label="Staff">
+  <strong>Staff</strong>
+  <span class="staff-bar-note">{{ staff_bar.restaurant|default:"no restaurant" }}{% if staff_bar.venue_id %} · {{ staff_bar.competitors }} competitor{{ staff_bar.competitors|pluralize }}{% else %} · no linked venue yet{% endif %}</span>
   <span class="staff-bar-links">
-    <a href="{% url 'admin:menu_analysis_overview' %}{% if staff_bar.venue_id %}?venue={{ staff_bar.venue_id }}{% endif %}">Menu analysis</a>
-    <a href="{% url 'admin:review_analysis_reviewanalysisrun_changelist' %}">Review runs</a>
-    {% if staff_bar.latest_run %}<a href="{% url 'admin:review_analysis_reviewanalysisrun_export' staff_bar.latest_run.pk %}">Latest JSON</a>{% endif %}
-    <a href="{% url 'admin:index' %}">Admin</a>
+    {% if staff_bar.restaurant_id %}<a href="{% url 'staff-customer' staff_bar.restaurant_id %}">This customer's tools</a>{% endif %}
+    <a href="{% url 'staff-home' %}">Staff console</a>
+    <a href="{% url 'lab-home' %}">Prompt lab</a>
   </span>
 </div>
 {% if staff_bar.preview %}

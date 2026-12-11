@@ -1,0 +1,39 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}{{ run }}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if working %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block staff_content %}
+<div class="detail-breadcrumb"><a href="{% url 'lab-home' %}">Prompt lab</a><span>/</span><span>{{ run }}</span></div>
+<div class="ft-head"><div>
+  <p class="eyebrow">Experiment · <span class="lab-status {{ run.status }}">{{ run.get_status_display }}</span></p>
+  <h1>{{ run }}</h1>
+  <p>{{ run.context_source }} · {{ run.provider }}{% if run.model %} / {{ run.model }}{% endif %} · {{ run.get_schema_key_display }} · {{ run.created_at|date:"M j, H:i" }}{% if run.cached_from_id %} · <b>reused an identical earlier answer (no call)</b>{% endif %}</p>
+  {% if run.note %}<p class="ft-hint">{{ run.note|linebreaksbr }}</p>{% endif %}
+  {% if run.parent %}<p class="ft-hint">Edited from <a href="{% url 'lab-detail' run.parent.pk %}">{{ run.parent }}</a> · <a href="{% url 'lab-compare' %}?a={{ run.parent.pk }}&b={{ run.pk }}">compare with it</a></p>{% endif %}
+  <p><a class="button button-green" href="{% url 'lab-new' %}?from={{ run.pk }}">Edit prompt &amp; rerun on the same context</a></p>
+</div></div>
+
+{% if working %}<div class="lab-estimate">Working on it. This page refreshes by itself. Big contexts can take a few minutes.</div>{% endif %}
+{% if run.status == 'failed' %}<div class="lab-estimate"><b>It did not finish.</b> {{ run.error }}</div>{% endif %}
+
+{% if shown %}
+<section class="ft-card">
+  <h2>Result</h2>
+  {% if shown.kind == 'findings' %}
+    <p class="ft-hint">{{ shown.blocks.summary.returned }} findings returned{% if shown.blocks.summary.kept is not None %}; <b>{{ shown.blocks.summary.kept }}</b> passed the same checks the report uses, <b>{{ shown.blocks.summary.dropped }}</b> dropped{% endif %}.{% if shown.blocks.summary.skipped %} {{ shown.blocks.summary.skipped }}{% endif %}</p>
+    {% for card in shown.blocks.cards %}{{ card }}{% empty %}<div class="ft-empty">Nothing passed the checks.</div>{% endfor %}
+    {% if shown.blocks.dropped %}<details><summary><b>Dropped by the checks ({{ shown.blocks.dropped|length }})</b>, and why</summary>{% for card in shown.blocks.dropped %}{{ card }}{% endfor %}</details>{% endif %}
+    {% for key, html in shown.blocks.other.items %}<h3>{{ key }}</h3>{{ html }}{% endfor %}
+  {% else %}{{ shown.blocks.html }}{% endif %}
+</section>
+{% endif %}
+
+<section class="ft-card">
+  <h2>Details</h2>
+  <p class="ft-hint">Input about {{ run.estimated_input_tokens }} tokens · {{ run.ai_calls }} AI call{{ run.ai_calls|pluralize }}{% if run.usage %} · tokens in/out: {{ run.usage.input_tokens }}/{{ run.usage.output_tokens }}{% if run.usage.estimated_cost_usd %} · cost ${{ run.usage.estimated_cost_usd }}{% endif %}{% if run.usage.finish_reason %} · finish: {{ run.usage.finish_reason }}{% endif %}{% endif %}</p>
+  <details class="lab-raw"><summary>The prompt that was used</summary><pre class="lab-pre">{{ run.system_prompt }}</pre>{% if run.instruction %}<pre class="lab-pre">{{ run.instruction }}</pre>{% endif %}</details>
+  <details class="lab-raw"><summary>Raw answer</summary><pre class="lab-pre">{{ raw }}</pre></details>
+  <details class="lab-raw"><summary>The context that was sent ({{ run.context_text|length }} characters)</summary><pre class="lab-pre">{{ run.context_text|truncatechars:30000 }}</pre></details>
+  {% if children %}<h3>Edits made from this run</h3><ul>{% for c in children %}<li><a href="{% url 'lab-detail' c.pk %}">{{ c }}</a> · <a href="{% url 'lab-compare' %}?a={{ run.pk }}&b={{ c.pk }}">compare</a></li>{% endfor %}</ul>{% endif %}
+  {% if recent %}<form method="get" action="{% url 'lab-compare' %}"><input type="hidden" name="a" value="{{ run.pk }}"><label class="ft-field"><span>Compare with another run</span><select name="b">{% for r in recent %}<option value="{{ r.pk }}">{{ r }} · {{ r.created_at|date:"M j H:i" }}</option>{% endfor %}</select></label><button class="button" type="submit">Compare</button></form>{% endif %}
+</section>
+{% endblock %}

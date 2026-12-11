@@ -26,6 +26,12 @@ python scripts/ops.py probe <url>             # free check: can we read this sit
 
 Do not deploy while a chain is running: check for `doing` jobs first (ignore stale job 1574). A deploy kills the worker; the watchdogs resume the chain 20 and 60 minutes later.
 
+## Prompt lab and staff console
+
+- `/staff/` lists customers and what looks off about each; open one for action cards that explain what each button does and whether it is worth pressing.
+- `/staff/lab/` tests a prompt on real data. Start from the report-cards prompt, pick a restaurant, "Preview size (free)", then "Run". Use "Edit & rerun" to change the prompt on the same context, and "Compare" for a side-by-side.
+- From a terminal: write a JSON file such as `{"label": "v1", "start": "open", "restaurant_id": 5}`, run `python scripts/ops.py lab_run file.json`, then `python scripts/ops.py lab_show <id>`. Change the prompt with `{"parent": "<id>", "system": "..."}` to rerun on the same context.
+
 ## Sample report
 
 1. Pick a finished run id (`ops.py runs`).

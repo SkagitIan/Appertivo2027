@@ -1,0 +1,48 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}{{ restaurant.name }}{% endblock %}
+{% block staff_content %}
+<div class="detail-breadcrumb"><a href="{% url 'staff-home' %}">Customers</a><span>/</span><span>{{ restaurant.name }}</span></div>
+<div class="ft-head"><div>
+  <p class="eyebrow">Staff · Customer</p>
+  <h1>{{ restaurant.name }}</h1>
+  <p>{% for u in owners %}{{ u.email }}{% if u.last_login %} (last sign-in {{ u.last_login|date:"M j" }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %} · joined {{ restaurant.created_at|date:"M j, Y" }}{% if restaurant.address %} · {{ restaurant.address }}{% endif %}</p>
+</div></div>
+
+{% if preview %}<section class="ft-card"><h2>{{ preview.title }}</h2><ul>{% for line in preview.lines %}<li>{{ line }}</li>{% endfor %}</ul></section>{% endif %}
+
+<section class="ft-stats">
+  <div class="ft-stat"><b>{{ f.competitors }}</b><span>competitors</span></div>
+  <div class="ft-stat"><b>{{ f.menu_items }}</b><span>menu items{% if f.menu_origin %} ({{ f.menu_origin }}){% endif %}</span></div>
+  <div class="ft-stat"><b>{{ f.reviews_90d }}</b><span>reviews with text, 90 days</span></div>
+  <div class="ft-stat"><b>{{ f.reviews_total }}</b><span>reviews with text, all</span></div>
+</section>
+
+<h2>What you can do</h2>
+<p class="ft-hint">Free actions run at once. Paid ones ask first, are capped, and say what they will spend. The note under each says whether it is worth doing for this customer right now.</p>
+{% for c in cards %}
+<div class="action-card">
+  <div>
+    <h3>{{ c.title }}<span class="cost-tag {{ c.cost }}">{{ c.cost }}</span></h3>
+    <p>{{ c.description }}</p>
+    <p class="hint {{ c.hint.tone }}">{{ c.hint.text }}</p>
+  </div>
+  <form method="post" action="{% url 'staff-do' restaurant.pk c.key %}"{% if c.confirm %} onsubmit="return confirm('{{ c.confirm|escapejs }}')"{% endif %}>{% csrf_token %}<button class="button {% if c.cost == 'paid' %}{% else %}button-green{% endif %}" type="submit">{% if c.cost == 'paid' %}Run (paid){% else %}Run (free){% endif %}</button></form>
+</div>
+{% endfor %}
+<div class="action-card">
+  <div><h3>Test a prompt on this restaurant's data<span class="cost-tag">lab</span></h3><p>Opens the Prompt lab with this restaurant's data pack, so you can edit a prompt and see the answer without running the pipeline.</p></div>
+  <a class="button" href="{% url 'lab-new' %}?start=open&restaurant={{ restaurant.pk }}">Open lab</a>
+</div>
+
+<h2>Customer service</h2>
+<div class="action-card">
+  <div><h3>Send a password reset email<span class="cost-tag">free</span></h3><p>Emails the owner the same reset link they get from the login page. Use when they say they are locked out.</p></div>
+  <form method="post" action="{% url 'staff-reset' restaurant.pk %}">{% csrf_token %}<button class="button" type="submit">Send</button></form>
+</div>
+<section class="ft-card"><h2>Recent runs</h2>
+  {% for r in runs %}<p><span class="lab-status {{ r.status }}">{{ r.status }}</span> {{ r.started_at|date:"M j, H:i" }} · {{ r.kind }}{% if r.report_stage %} · stage {{ r.report_stage }}{% endif %}{% if r.report_note %} · {{ r.report_note|truncatechars:120 }}{% endif %} · <a href="/admin/market_data/acquisitionrun/{{ r.pk }}/change/">in admin</a></p>{% empty %}<div class="ft-empty">No runs yet.</div>{% endfor %}
+</section>
+<section class="ft-card"><h2>Feedback from this customer</h2>
+  {% for item in feedback %}<p><b>{{ item.get_verdict_display }}</b> on {{ item.tool_key }} · {{ item.created_at|date:"M j" }}{% if item.note %}: “{{ item.note }}”{% endif %}</p>{% empty %}<div class="ft-empty">None yet.</div>{% endfor %}
+</section>
+{% endblock %}

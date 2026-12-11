@@ -31,7 +31,7 @@ def staff_bar(request):
         return {}
     restaurant = primary_restaurant(user)
     preview = request.session.pop("staff_preview", None)  # shown once, in a modal, so it does not vanish like a toast
-    bar = {"preview": preview, "restaurant": restaurant.name if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
+    bar = {"preview": preview, "restaurant": restaurant.name if restaurant else None, "restaurant_id": restaurant.pk if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
     if restaurant and restaurant.venue_id:
         bar["venue_id"] = restaurant.venue_id
         bar["competitors"] = len(review_runner.competitors_for_restaurant(restaurant))
@@ -49,8 +49,7 @@ def _venues(restaurant):
     return subject, (review_runner.competitors_for_restaurant(restaurant) if subject else [])
 
 
-def _need_venue(request):
-    restaurant = primary_restaurant(request.user)
+def _need_venue(request, restaurant):
     subject, competitors = _venues(restaurant)
     if subject is None:
         messages.error(request, "This restaurant has no linked venue yet. Use Refresh data first.")
@@ -95,10 +94,10 @@ def staff_only(view):
     return wrapped
 
 
-@staff_only
-@require_POST
-def action(request, name):
-    restaurant, subject, competitors = _need_venue(request) if name != "refresh" else (primary_restaurant(request.user), None, [])
+def perform(request, restaurant, name):
+    """Run one staff operation for `restaurant` (used by the staff console and the legacy /app/staff/ endpoint).
+    Reports through Django messages or the one-time preview modal; never raises for ordinary refusals."""
+    restaurant, subject, competitors = _need_venue(request, restaurant) if name != "refresh" else (restaurant, None, [])
     venues = [subject, *competitors] if subject else []
     if name == "refresh":
         if restaurant is None:
@@ -163,4 +162,10 @@ def action(request, name):
         _queue_review_analysis(request, request.user, restaurant, subject, competitors)
     else:
         raise Http404
+
+
+@staff_only
+@require_POST
+def action(request, name):
+    perform(request, primary_restaurant(request.user), name)
     return redirect(request.POST.get("next") if (request.POST.get("next") or "").startswith("/app/") else reverse("app-overview"))

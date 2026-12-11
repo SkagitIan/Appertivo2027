@@ -1,0 +1,26 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}{% block staff_title %}Staff{% endblock %} | Appertivo staff{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/staff.css' %}">{% endblock %}
+{% block shell %}
+<div id="app-shell" class="app-shell">
+  <header class="app-header-v2">
+    <a class="app-header-logo" href="{% url 'staff-home' %}"><span class="app-logo-wordmark">appertivo<span>✦</span> <em class="staff-badge">staff</em></span></a>
+    <div class="app-header-right">
+      <a href="{% url 'app-overview' %}">Back to the app</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Log out</button></form>
+    </div>
+  </header>
+  <div class="app-layout-v2">
+    <aside class="app-sidebar-v2">
+      <nav aria-label="Staff">
+        <a class="app-nav-item {% if nav == 'customers' %}selected{% endif %}" href="{% url 'staff-home' %}"><span class="material-symbols-rounded">groups</span><span>Customers</span></a>
+        <a class="app-nav-item {% if nav == 'lab' %}selected{% endif %}" href="{% url 'lab-home' %}"><span class="material-symbols-rounded">science</span><span>Prompt lab</span></a>
+        <a class="app-nav-item" href="/admin/"><span class="material-symbols-rounded">admin_panel_settings</span><span>Django admin</span></a>
+      </nav>
+    </aside>
+    <main class="app-main-v2 ft-main">{% block staff_content %}{% endblock %}</main>
+  </div>
+</div>
+{% endblock %}

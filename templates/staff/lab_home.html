@@ -1,0 +1,27 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Prompt lab{% endblock %}
+{% block staff_content %}
+<div class="ft-head"><div>
+  <p class="eyebrow">Staff · Prompt lab</p>
+  <h1>Test a prompt without running the pipeline.</h1>
+  <p>Pick a context (a restaurant's data pack, a saved pack, or pasted text), write or edit a prompt, and run it once. Read the answer as cards, tweak the prompt and run it again on the same data. Each run is one capped AI call; an identical run is answered from the saved one.</p>
+</div></div>
+<section class="ft-card">
+  <a class="button button-green" href="{% url 'lab-new' %}?start=open">New experiment from the report-cards prompt</a>
+  <a class="button" href="{% url 'lab-new' %}?start=full">From the full-analysis prompt</a>
+  <a class="button" href="{% url 'lab-new' %}?start=blank">From scratch</a>
+  <p class="ft-hint">Calls used in the last 24 hours: {{ calls_today }} of {{ calls_cap }}.</p>
+</section>
+<section class="ft-card">
+  <h2>Recent experiments</h2>
+  {% if runs %}
+  <table class="ft-table"><thead><tr><th>When</th><th>Name</th><th>Context</th><th>Model</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for r in runs %}<tr>
+    <td>{{ r.created_at|date:"M j, H:i" }}</td><td><a href="{% url 'lab-detail' r.pk %}">{{ r }}</a>{% if r.parent_id %} <span class="ft-hint">(from an earlier run)</span>{% endif %}</td>
+    <td>{{ r.context_source|truncatechars:48 }}</td><td>{{ r.provider }}{% if r.model %} / {{ r.model }}{% endif %}</td>
+    <td><span class="lab-status {{ r.status }}">{{ r.get_status_display }}</span></td>
+    <td><a href="{% url 'lab-new' %}?from={{ r.pk }}">Edit &amp; rerun</a></td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="ft-empty">No experiments yet. Start one above.</div>{% endif %}
+</section>
+{% endblock %}

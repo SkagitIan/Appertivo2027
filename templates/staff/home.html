@@ -1,0 +1,21 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Customers{% endblock %}
+{% block staff_content %}
+<div class="ft-head"><div>
+  <p class="eyebrow">Staff · Customers</p>
+  <h1>Who needs something?</h1>
+  <p>Every restaurant on Appertivo, with what looks off about its data. Open one to see what to do about it, with a plain-language note on each action and what it costs.</p>
+</div></div>
+<section class="ft-card">
+  {% if rows %}
+  <table class="ft-table"><thead><tr><th>Restaurant</th><th>Owner</th><th>Competitors</th><th>Menu items</th><th>Reviews (90 d)</th><th>Latest run</th><th>Needs attention</th></tr></thead><tbody>
+  {% for r in rows %}<tr>
+    <td><a href="{% url 'staff-customer' r.restaurant.pk %}"><b>{{ r.restaurant.name }}</b></a><br><span class="ft-hint">joined {{ r.restaurant.created_at|date:"M j" }}</span></td>
+    <td>{% for u in r.owners %}{{ u.email }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{{ r.facts.competitors }}</td><td>{{ r.facts.menu_items }}</td><td>{{ r.facts.reviews_90d }}</td>
+    <td>{% if r.facts.run %}<span class="lab-status {{ r.facts.run.status }}">{{ r.facts.run.status }}</span>{% if r.facts.run.report_stage %}<br><span class="ft-hint">{{ r.facts.run.report_stage }}</span>{% endif %}{% else %}<span class="ft-hint">none</span>{% endif %}</td>
+    <td>{% for flag in r.flags %}<span class="ft-chip">{{ flag }}</span> {% empty %}<span class="ft-chip green">looks fine</span>{% endfor %}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="ft-empty">No customers yet.</div>{% endif %}
+</section>
+{% endblock %}

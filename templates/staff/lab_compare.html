@@ -1,0 +1,14 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Compare{% endblock %}
+{% block staff_content %}
+<div class="detail-breadcrumb"><a href="{% url 'lab-home' %}">Prompt lab</a><span>/</span><span>Compare</span></div>
+<div class="ft-head"><div><p class="eyebrow">Staff · Prompt lab</p><h1>Compare two runs.</h1>
+  <p>{% if same_context %}Same context, so differences come from the prompt or model.{% else %}<b>Different contexts</b>: the answers are not directly comparable.{% endif %}</p></div></div>
+<section class="ft-card"><h2>Prompt changes</h2><div style="overflow-x:auto">{{ diff|safe }}</div></section>
+<div class="lab-grid">
+  <section class="ft-card"><h2><a href="{% url 'lab-detail' a.pk %}">{{ a }}</a></h2><p class="ft-hint">{{ a.provider }} {{ a.model }}</p>
+    {% if shown_a %}{% if shown_a.kind == 'findings' %}{% for c in shown_a.blocks.cards %}{{ c }}{% endfor %}{% else %}{{ shown_a.blocks.html }}{% endif %}{% else %}<div class="ft-empty">{{ a.get_status_display }}</div>{% endif %}</section>
+  <section class="ft-card"><h2><a href="{% url 'lab-detail' b.pk %}">{{ b }}</a></h2><p class="ft-hint">{{ b.provider }} {{ b.model }}</p>
+    {% if shown_b %}{% if shown_b.kind == 'findings' %}{% for c in shown_b.blocks.cards %}{{ c }}{% endfor %}{% else %}{{ shown_b.blocks.html }}{% endif %}{% else %}<div class="ft-empty">{{ b.get_status_display }}</div>{% endif %}</section>
+</div>
+{% endblock %}

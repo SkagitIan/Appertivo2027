@@ -83,6 +83,37 @@ def synthesize(run_id):
     return {"queued": True, "synthesis": str(synthesis.pk), "ai_calls": info["planned_ai_calls"], "approx_input_tokens": info["approx_input_tokens"]}
 
 
+def lab_run(params):
+    """Start one prompt-lab experiment from the terminal (same caps and cache as the staff page). `params`: label, note, system or
+    start (open/full/blank), instruction, schema_key, provider, model, max_output_tokens, and one context: restaurant_id,
+    synthesis_run_id, text, or parent (a lab run id whose exact context is reused)."""
+    from apps.prompt_lab.models import LabRun
+    from apps.prompt_lab.services import lab
+
+    parent = LabRun.objects.get(pk=params["parent"]) if params.get("parent") else None
+    if parent and not (params.get("restaurant_id") or params.get("synthesis_run_id") or params.get("text")):
+        context = {"text": parent.context_text, "source": parent.context_source, "venue": parent.venue, "competitor_ids": parent.competitor_ids}
+    elif params.get("restaurant_id"):
+        context = lab.context_from("restaurant", restaurant_id=params["restaurant_id"])
+    elif params.get("synthesis_run_id"):
+        context = lab.context_from("run", synthesis_run_id=params["synthesis_run_id"])
+    else:
+        context = lab.context_from("text", text=params.get("text", ""))
+    start = lab.starting_prompts().get(params.get("start") or "")
+    system = params["system"] if "system" in params else (start["system"] if start else (parent.system_prompt if parent else ""))
+    schema_key = params.get("schema_key") or (start["schema_key"] if start else (parent.schema_key if parent else "none"))
+    common = dict(system=system, instruction=params.get("instruction", parent.instruction if parent else ""), schema_key=schema_key, custom_schema=params.get("custom_schema"),
+                  provider=params.get("provider", ""), model=params.get("model", ""), max_output_tokens=int(params.get("max_output_tokens") or 16000))
+    info = lab.estimate(context_text=context["text"], **common)
+    if not info["within_cap"]:
+        return {"queued": False, "reason": f"about {info['approx_input_tokens']} tokens; limit {info['token_cap']}"}
+    if info["calls_left_today"] <= 0 and info["already_run"] is None:
+        return {"queued": False, "reason": "daily lab call limit reached"}
+    run = lab.create_run(None, label=params.get("label", ""), note=params.get("note", ""), parent=parent, context=context, **common)
+    lab.start(run)
+    return {"queued": True, "id": str(run.pk), "approx_input_tokens": info["approx_input_tokens"], "identical_run_exists": info["already_run"] is not None}
+
+
 INTERRUPTED = ("queued", "topup", "matching", "menu_ai", "reviews", "synthesis")
 
 
@@ -114,6 +145,8 @@ def query(request):
             return JsonResponse({"result": free_crawl_probe(body.get("url"))})
         if body.get("action") == "outscraper_summary":
             return JsonResponse({"result": outscraper_summary(body.get("request_id"))})
+        if body.get("action") == "lab_run":
+            return JsonResponse({"result": lab_run(body.get("params") or {})})
         if body.get("action") == "synthesize":
             return JsonResponse({"result": synthesize(body.get("run_id"))})
         if "preset" in body:

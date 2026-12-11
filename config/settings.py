@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -365,3 +365,12 @@ if SENTRY_DSN and "test" not in sys.argv:
 LIFECYCLE_EMAILS_ENABLED = os.getenv("LIFECYCLE_EMAILS_ENABLED", "true").lower() == "true"
 LIFECYCLE_EMAILS_SINCE = os.getenv("LIFECYCLE_EMAILS_SINCE", "2026-12-12")
 LIFECYCLE_EMAILS_MAX_PER_RUN = int(os.getenv("LIFECYCLE_EMAILS_MAX_PER_RUN", "50"))
+
+# Staff prompt lab: one capped call per experiment, run as a job. Identical experiments are answered from the saved run.
+PROMPT_LAB = {
+    "MAX_RUNS_PER_DAY": int(os.getenv("PROMPT_LAB_MAX_RUNS_PER_DAY", "40")),
+    "MAX_INPUT_TOKENS": int(os.getenv("PROMPT_LAB_MAX_INPUT_TOKENS", "250000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("PROMPT_LAB_MAX_OUTPUT_TOKENS", "48000")),
+    "TIMEOUT": int(os.getenv("PROMPT_LAB_TIMEOUT", "900")),
+    "DISPATCH": os.getenv("PROMPT_LAB_DISPATCH", "queue"),  # "inline" only in tests
+}

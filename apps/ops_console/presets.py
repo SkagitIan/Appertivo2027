@@ -94,4 +94,21 @@ def ai_response(request_pk, max_chars=15000, **_):
             "error": a.error_message[:1000], "input_summary": a.input_summary, "output": out[: int(max_chars)], "output_chars": len(out)}
 
 
-PRESETS = {"api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+def lab_list(limit=10, **_):
+    from apps.prompt_lab.models import LabRun
+
+    return [{"id": str(r.pk), "label": r.label, "status": r.status, "context": r.context_source, "model": f"{r.provider}/{r.model}", "created": _time(r.created_at),
+             "parent": str(r.parent_id) if r.parent_id else None} for r in LabRun.objects.all()[: int(limit)]]
+
+
+def lab_show(lab_id, **_):
+    """A prompt-lab run: status, usage, and the answer read as plain text (findings are listed, dropped ones with the reason)."""
+    from apps.prompt_lab import presentation
+    from apps.prompt_lab.models import LabRun
+
+    r = LabRun.objects.get(pk=lab_id)
+    return {"id": str(r.pk), "label": r.label, "status": r.status, "error": r.error, "context": r.context_source, "model": f"{r.provider}/{r.model}",
+            "usage": r.usage, "reused_identical_run": r.cached_from_id is not None, "answer": presentation.plain_text(r) if r.status == "complete" else None}
+
+
+PRESETS = {"lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}

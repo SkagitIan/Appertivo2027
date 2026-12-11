@@ -34,5 +34,6 @@ urlpatterns = [
     path("offline/", pwa.offline, name="pwa-offline"),
     path("events/track/", track_event, name="track-event"),
     path("ops/", include("apps.ops_console.urls")),
+    path("staff/", include("apps.staff_console.urls")),
     path("admin/", admin.site.urls),
 ]
