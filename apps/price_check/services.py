@@ -96,7 +96,7 @@ def add_competitor(restaurant, name, user=None):
     for place in places:
         found = (place.get("displayName") or {}).get("text", "")
         if place.get("businessStatus") == "OPERATIONAL" and place.get("id") != subject.google_place_id:
-            scored.append((SequenceMatcher(None, name.lower(), found.lower()).ratio(), place))
+            scored.append((max(SequenceMatcher(None, name.lower(), found.lower()).ratio(), 0.9 if name.lower().strip() in found.lower() else 0), place))
     if not scored or max(scored, key=lambda x: x[0])[0] < 0.45:
         raise ValueError(f"No open Google place close to the name \"{name}\" near {subject.city or 'the restaurant'}.")
     place = max(scored, key=lambda x: x[0])[1]

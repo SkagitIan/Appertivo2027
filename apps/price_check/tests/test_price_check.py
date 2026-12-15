@@ -224,3 +224,12 @@ class LaneTests(TestCase):
         prompt = discovery_prompt(subject, 45, by_menu=True)
         self.assertIn("burgers", prompt)
         self.assertIn("ANY type", prompt)
+
+
+class ShortNameTests(TestCase):
+    def test_a_short_name_matches_the_longer_official_name(self):
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        restaurant = make_restaurant(subject)
+        place = {"id": "g1", "displayName": {"text": "Il Granaio Authentic Italian Restaurant"}, "businessStatus": "OPERATIONAL"}
+        with mock.patch("apps.integrations.services.places.search_text_near", return_value=([place], mock.Mock())):
+            self.assertEqual(services.add_competitor(restaurant, "Il Granaio").google_place_id, "g1")
