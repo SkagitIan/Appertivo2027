@@ -104,7 +104,6 @@ class SpecialsProductPageTests(TestCase):
     def test_page_is_in_the_sitemap_nav_and_free_tools(self):
         self.assertContains(self.client.get("/sitemap.xml"), "/tools/generate-specials/")
         self.assertContains(self.client.get("/free-tools/"), "/tools/generate-specials/")
-        self.assertContains(self.client.get("/"), "/tools/generate-specials/")
 
 
 class SpecialsPublicGalleryTests(TestCase):

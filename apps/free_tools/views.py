@@ -10,6 +10,11 @@ HUNDRED = Decimal("100")
 
 
 def index(request):
+    from django.conf import settings
+    from django.shortcuts import redirect
+
+    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
+        return redirect("home")
     return render(request, "free_tools/index.html", {"sections": SECTIONS, "tools": FREE_TOOLS})
 
 
@@ -170,22 +175,3 @@ PRICEGAP_FAQ = [
     ("Is PriceGap an Appertivo product?",
      "Yes. Appertivo builds tools for independent restaurant owners, and PriceGap is the one we are focused on."),
 ]
-
-
-def pricegap(request):
-    import json
-
-    from django.conf import settings
-    from django.urls import reverse
-
-    site = settings.SITE_URL.rstrip("/")
-    jsonld = json.dumps([
-        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "PriceGap", "url": site + reverse("pricegap"), "applicationCategory": "BusinessApplication",
-         "operatingSystem": "Web", "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
-         "publisher": {"@type": "Organization", "name": "Appertivo", "url": site}},
-        {"@context": "https://schema.org", "@type": "FAQPage",
-         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in PRICEGAP_FAQ]},
-    ])
-    from apps.workspace.subscription import plans
-
-    return render(request, "free_tools/pricegap.html", {"faq": PRICEGAP_FAQ, "jsonld": jsonld, "plans": plans()})

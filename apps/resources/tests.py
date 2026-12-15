@@ -57,11 +57,11 @@ class TagTests(TestCase):
     def test_new_specials_articles_render_and_link_to_the_tool(self):
         for slug in ("why-daily-specials-matter", "turn-surplus-into-specials", "name-and-describe-a-special", "run-and-review-specials"):
             r = self.client.get(f"/resources/{slug}/")
-            self.assertContains(r, "/tools/generate-specials/")
+            self.assertNotContains(r, "/tools/generate-specials/")  # that tool is hidden while PriceGap is the one product
             self.assertContains(r, "?tag=specials")
         self.assertContains(self.client.get("/sitemap.xml"), "/resources/why-daily-specials-matter/")
 
-    def test_home_links_to_each_free_tool(self):
+    def test_home_links_to_the_calculators_and_contact(self):
         home = self.client.get("/")
-        for href in ("/tools/generate-specials/", "/tools/delivery-menu-autopilot/", "/free-tools/#links", "/contact/"):
+        for href in ("/free-tools/delivery-fee-calculator/", "/free-tools/menu-price-calculator/", "/contact/"):
             self.assertContains(home, href)

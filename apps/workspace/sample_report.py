@@ -106,4 +106,6 @@ def legacy_demo(request):
     """Old demo URLs: the sample report when one is published, else the home page."""
     from django.shortcuts import redirect
 
-    return redirect("sample-report" if sample_run() is not None else "home")
+    from django.conf import settings
+
+    return redirect("sample-report" if sample_run() is not None and not settings.STAFF_ONLY_TOOLS else "home")

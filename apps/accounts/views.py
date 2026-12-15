@@ -13,25 +13,25 @@ from .forms import ContactForm, LoginForm, SignupForm
 from .models import ContactMessage
 
 
-HOME_FAQ = [
-    ("What is restaurant competitive analysis?", "Restaurant competitive analysis is the process of comparing your restaurant with nearby competitors on menus, prices, positioning, reviews, and guest appeal. Appertivo turns that research into a practical report."),
-    ("How can I track vendor price changes?", "PriceWatcher is designed to let restaurant owners upload invoices, compare line items over time, and identify price changes or discrepancies that deserve attention."),
-    ("What does menu analysis help with?", "Menu analysis helps identify pricing patterns, underperforming categories, item gaps, and opportunities to make your menu easier to understand and more profitable."),
-]
-
-
 def home(request):
+    """The public home page is the PriceGap page (Appertivo is a single-product business)."""
+    from apps.free_tools.views import PRICEGAP_FAQ
+    from apps.workspace.subscription import plans
+
     site = settings.SITE_URL
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
          "logo": f"{site}/static/site/icons/icon-512.png"},
         {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "Appertivo", "publisher": {"@id": f"{site}/#org"}},
+        {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
+         "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
+         "publisher": {"@id": f"{site}/#org"}},
         {"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]},
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in PRICEGAP_FAQ]},
     ]
     # `<` is escaped so the JSON cannot close the script tag.
     jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c")
-    return render(request, "home.html", {"jsonld": jsonld})
+    return render(request, "home.html", {"jsonld": jsonld, "faq": PRICEGAP_FAQ, "plans": plans()})
 
 
 def about(request):

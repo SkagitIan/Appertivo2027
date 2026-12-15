@@ -16,7 +16,7 @@ class SeoTests(SimpleTestCase):
         block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
         data = json.loads(block)
         types = {node["@type"] for node in data["@graph"]}
-        self.assertEqual(types, {"Organization", "WebSite", "FAQPage"})
+        self.assertEqual(types, {"Organization", "WebSite", "SoftwareApplication", "FAQPage"})
 
     def test_home_faq_markup_matches_visible_questions(self):
         html = self.client.get("/").content.decode()

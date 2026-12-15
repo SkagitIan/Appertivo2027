@@ -55,14 +55,26 @@ class OneProductTests(TestCase):
 
 
 class LandingTests(TestCase):
-    def test_public_page_is_honest_about_price_and_monitoring(self):
-        page = self.client.get("/pricegap/")
+    def test_home_page_is_the_pricegap_page_and_honest_about_price_and_monitoring(self):
+        page = self.client.get("/")
         self.assertContains(page, "PriceGap")
         self.assertContains(page, "$30")
         self.assertContains(page, "$20")
         self.assertContains(page, "COMING SOON")
         self.assertContains(page, "made-up")
-        self.assertContains(self.client.get("/sitemap.xml"), "/pricegap/")
+        self.assertRedirects(self.client.get("/pricegap/"), "/", status_code=301, fetch_redirect_response=False)
+
+    @override_settings(STAFF_ONLY_TOOLS=True)
+    def test_pages_for_the_other_tools_are_hidden(self):
+        for path in ("/tools/delivery-menu-autopilot/", "/tools/generate-specials/", "/sample-report/"):
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+        self.assertRedirects(self.client.get("/free-tools/"), "/", fetch_redirect_response=False)
+        sitemap = self.client.get("/sitemap.xml").content.decode()
+        for gone in ("/tools/", "/free-tools/</loc>", "sample-report"):
+            self.assertNotIn(gone, sitemap)
+        home = self.client.get("/").content.decode()
+        self.assertNotIn("Generate Specials", home)
+        self.assertNotIn("Delivery Menu Autopilot", home)
 
 
 @override_settings(PRICE_CHECK_DISH_QUERY=DISH)

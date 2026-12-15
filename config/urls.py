@@ -9,15 +9,17 @@ from apps.seo import views as seo_views
 from apps.workspace import links as link_views
 from apps.workspace import sample_report
 from apps.free_tools import views as free_tools_views
+from apps.workspace.access import staff_tool
+from django.shortcuts import redirect
 
 urlpatterns = [
     path("market-data/", include("apps.market_data.urls")),
-    path("pricegap/", free_tools_views.pricegap, name="pricegap"),
-    path("tools/delivery-menu-autopilot/", free_tools_views.delivery_autopilot, name="product-delivery"),
-    path("tools/generate-specials/", free_tools_views.specials_product, name="product-specials"),
-    path("tools/generate-specials/photo/<int:request_id>.jpg", free_tools_views.specials_public_photo, name="product-specials-photo"),
+    path("pricegap/", lambda request: redirect("home", permanent=True), name="pricegap"),  # the home page is the PriceGap page
+    path("tools/delivery-menu-autopilot/", staff_tool(free_tools_views.delivery_autopilot), name="product-delivery"),
+    path("tools/generate-specials/", staff_tool(free_tools_views.specials_product), name="product-specials"),
+    path("tools/generate-specials/photo/<int:request_id>.jpg", staff_tool(free_tools_views.specials_public_photo), name="product-specials-photo"),
     path("tools/restaurant-competitive-analysis/", sample_report.legacy_demo, name="product-demo"),
-    path("sample-report/", sample_report.sample_report, name="sample-report"),
+    path("sample-report/", staff_tool(sample_report.sample_report), name="sample-report"),
     path("tools/menu-profit/", sample_report.legacy_demo, name="menu-profit-preview"),
     path("", home, name="home"),
     path("about/", about, name="about"),
