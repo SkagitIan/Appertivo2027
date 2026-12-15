@@ -59,7 +59,7 @@
         </div>
         {% endfor %}
       </div>
-      <footer><span>┆ Typical peer ${{ r.median|floatformat:"-2" }}</span><span class="pc-local">📍 within {{ local_miles }} mi</span>{% if r.farther %}<span>+{{ r.farther }} farther in the middle price</span>{% endif %}</footer>
+      <footer>{% if r.few %}<span>┆ Only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby {{ r.peer_count|pluralize:"has,have" }} this dish</span>{% else %}<span>┆ Typical peer ${{ r.median|floatformat:"-2" }}</span>{% endif %}<span class="pc-local">📍 within {{ local_miles }} mi</span>{% if r.farther %}<span>+{{ r.farther }} farther in the middle price</span>{% endif %}</footer>
     </article>
     {% endfor %}
   </section>

@@ -123,7 +123,8 @@ def save_place_menu(restaurant, user, venue_id, files, text):
     return len(saved)
 
 
-MIN_PEERS = 3  # a dish needs this many matching restaurants before the page shows it
+MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few places it rests on
+FEW_PEERS = 3  # below this the card says "only N nearby" instead of "typical peer"
 BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
 
 
@@ -162,7 +163,7 @@ def _row(dish, subject, venues_by_name):
     rank = "cheapest" if cheaper == 0 else "priciest" if cheaper == len(peers) else f"#{len(peers) - cheaper + 1} priciest"
     word = {"above": f"${abs(round(gap))} above", "below": f"${abs(round(gap))} below", "in_line": "In line"}[position]
     return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
-            "peer_count": len(peers), "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
+            "peer_count": len(peers), "few": len(peers) < FEW_PEERS, "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
             "bars": bars, "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
             "farther": max(0, len(peers) - BAR_PEERS), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
 

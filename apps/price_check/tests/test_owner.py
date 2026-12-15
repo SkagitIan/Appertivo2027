@@ -100,7 +100,7 @@ class OwnerPageTests(TestCase):
         self.assertIn(page.status_code, (302, 403, 404))
         self.assertFalse(ExtractedMenu.objects.filter(venue=stranger, origin="owner").exists())
 
-    def test_a_dish_with_fewer_than_three_matching_restaurants_is_left_out(self):
+    def test_a_dish_with_one_matching_restaurant_is_still_shown_and_says_so(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])
         other = Venue.objects.create(google_place_id="o", name="Only One", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
         menu_for(other, [("Ribeye", 70)])
@@ -110,5 +110,6 @@ class OwnerPageTests(TestCase):
 
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         data = owner.report(self.restaurant)
-        self.assertEqual(data["rows"], [])
-        self.assertIn("we need 3", data["left_out"][0]["reason"])
+        self.assertEqual(len(data["rows"]), 1)
+        self.assertTrue(data["rows"][0]["few"])
+        self.assertContains(self.client.get("/app/price-check/"), "Only 1 place nearby has this dish")
