@@ -12,9 +12,9 @@ class HomePageTests(SimpleTestCase):
     def test_homepage_renders_new_design(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Are your menu prices where they should be?")
+        self.assertContains(response, "Know if your menu prices are right.")
         self.assertContains(response, "PriceGap")
-        self.assertContains(response, "COMING SOON")  # monitoring is not built
+        self.assertContains(response, "Coming soon")  # monitoring is not built
         self.assertContains(response, "site/css/appertivo.css")
 
     def test_homepage_uses_real_links_for_signup_and_login(self):
@@ -29,7 +29,7 @@ class HomePageTests(SimpleTestCase):
 
     def test_homepage_marks_illustrative_numbers_as_examples(self):
         response = self.client.get("/")
-        self.assertContains(response, "made-up restaurant and made-up prices")
+        self.assertContains(response, "made-up dishes and prices")
 
     def test_homepage_links_installable_app_manifest(self):
         response = self.client.get("/")

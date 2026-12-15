@@ -60,8 +60,9 @@ class LandingTests(TestCase):
         self.assertContains(page, "PriceGap")
         self.assertContains(page, "$30")
         self.assertContains(page, "$20")
-        self.assertContains(page, "COMING SOON")
+        self.assertContains(page, "Coming soon")
         self.assertContains(page, "made-up")
+        self.assertContains(page, "Example map")  # the map is drawn, not live
         self.assertRedirects(self.client.get("/pricegap/"), "/", status_code=301, fetch_redirect_response=False)
 
     @override_settings(STAFF_ONLY_TOOLS=True)

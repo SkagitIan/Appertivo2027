@@ -1,89 +1,117 @@
 {% extends "site/base.html" %}
-{% load guides %}
+{% load static %}
 {% block title %}PriceGap: are your restaurant menu prices right? | Appertivo{% endblock %}
 {% block description %}PriceGap compares your menu prices with the same dishes at nearby restaurants, and shows what others charge before you price a new dish. An Appertivo product for independent restaurants.{% endblock %}
 {% block og_title %}PriceGap: see where your menu prices sit{% endblock %}
 {% block og_description %}Your dishes next to the same dishes at nearby restaurants, and what others charge for a dish you want to add. By Appertivo.{% endblock %}
 {% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">
+<link rel="stylesheet" href="{% static 'site/css/home-pricegap.css' %}">
+{% endblock %}
 {% block content %}
-<main id="top" class="pp">
-<section class="hero homepage-hero pp-hero">
-  <div class="hero-copy">
-    <p class="eyebrow light">Appertivo · PriceGap</p>
-    <h1>Are your menu prices where they should be?</h1>
-    <p class="hero-intro">PriceGap puts each of your dishes next to the same dish at nearby restaurants, so you can see which prices sit below, in line with, or above your neighbors. Want to add a new dish? Search it and see what everyone around you charges.</p>
-    <div class="hero-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap <span>→</span></a><a class="ghost-light" href="#example">See an example</a></div>
-    <p class="hero-note">Early access: nothing is charged yet. <a class="pp-crumb" href="#pricing">Planned pricing</a></p>
+<main id="top" class="hg">
+
+<section class="hg-hero">
+  <div class="hg-wrap hg-hero-grid">
+    <div class="hg-hero-copy">
+      <p class="hg-kicker">PriceGap · by Appertivo</p>
+      <h1>Know if your menu prices are right.</h1>
+      <p class="hg-lede">PriceGap lines up each of your dishes against the same dish at nearby restaurants. You see what you charge, what they charge, and where the gap is.</p>
+      <div class="hg-actions"><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a><a class="hg-link" href="#how-it-works">How it works ↓</a></div>
+      <p class="hg-fine">Early access: nothing is charged yet.</p>
+    </div>
+    <div class="hg-hero-art">{% include "site/_pricegap_mock.html" %}</div>
   </div>
 </section>
 
-<section class="problem-section section">
-  <div class="problem-heading"><p class="eyebrow">Why it matters</p><h2>Most menu prices are set by feel.</h2></div>
-  <div class="problem-grid">
-    <article><span class="problem-number">01</span><h3>Too low leaves money behind</h3><p>If the place down the road charges more for the same dish and sells it fine, your price may be the one that is off.</p></article>
-    <article><span class="problem-number">02</span><h3>Too high costs you guests</h3><p>Guests compare, even when they do not say so. Knowing where you sit lets you decide on purpose.</p></article>
-    <article><span class="problem-number">03</span><h3>New dishes are a guess</h3><p>A fish sandwich could be $14 or $24. Seeing what nearby places charge turns a guess into a starting point.</p></article>
+<section class="hg-band">
+  <div class="hg-wrap hg-band-grid">
+    <div><i class="material-symbols-rounded">storefront</i><b>Same dish, nearby</b><span>A burger against burgers, a ribeye against ribeyes.</span></div>
+    <div><i class="material-symbols-rounded">price_change</i><b>The gap in dollars</b><span>Below, in line or above, for every dish.</span></div>
+    <div><i class="material-symbols-rounded">add_circle</i><b>Price a new dish</b><span>See what others charge before you print the menu.</span></div>
   </div>
 </section>
 
-<section class="insight-section section" id="example">
-  <div class="insight-copy">
-    <p class="eyebrow">What you get</p>
-    <h2>Your price, next to your neighbors'.</h2>
-    <p>One row per dish, with how far you are from the typical price nearby. Tap a dish to see every restaurant's price for it, and how far away each one is.</p>
-    <ul class="check-list">
-      <li>Each dish compared with the same kind of dish nearby</li>
-      <li>Below, in line or above, and the gap in dollars</li>
-      <li>A bar for every restaurant, so you see who charges what</li>
-      <li>Add a restaurant we missed, or upload its menu</li>
-      <li>Price a new menu item against nearby menus</li>
-    </ul>
-  </div>
-  <div class="signal-stack" aria-describedby="pg-example-note">
-    <div><span>ABOVE · $4.00</span><strong>Fish &amp; Chips · $19.00</strong><small>Typical nearby: $15.00 across 5 places.</small></div>
-    <div><span>IN LINE</span><strong>Cheeseburger · $14.00</strong><small>Typical nearby: $14.50 across 6 places.</small></div>
-    <div><span>BELOW · $6.00</span><strong>Ribeye · $38.00</strong><small>Typical nearby: $44.00 across 4 places.</small></div>
-    <div><span>NEW DISH · FISH SANDWICH</span><strong>Typical $16.00 · range $13.00–$19.00</strong><small>Seen at 5 places nearby, from cod sandwiches to a fish po'boy.</small></div>
-  </div>
-</section>
-<p id="pg-example-note" class="example-note pp-note">Example output for a made-up restaurant and made-up prices. It is not a real business and not a promise of results. Yours comes from your own menu and the menus near you.</p>
-
-<section class="how-it-works section" id="how-it-works">
-  <div class="how-intro"><p class="eyebrow">How it works</p><h2>From your address to your price gaps.</h2></div>
-  <div class="problem-grid">
-    <article><span class="problem-number">01</span><h3>We find who is near you</h3><p>We look up restaurants around you on Google and read the menus they post on their own websites.</p></article>
-    <article><span class="problem-number">02</span><h3>We match the dishes</h3><p>An AI model picks which dishes are the same kind as yours, even when the names differ. The prices and the math are done by code, not the model.</p></article>
-    <article><span class="problem-number">03</span><h3>You see the gap</h3><p>You get where you sit on every dish. Remove any match you disagree with. PriceGap shows what others charge; it never tells you what to charge.</p></article>
+<section class="hg-section hg-map" id="map">
+  <div class="hg-wrap hg-split">
+    <div class="hg-text">
+      <p class="hg-kicker dark">Your neighborhood</p>
+      <h2>See who you're up against, and what they charge.</h2>
+      <p>Tap any dish to see every nearby restaurant's price for it, from the closest place to the farthest we count. Nothing farther than 20 miles goes into a new-dish price.</p>
+      <ul class="hg-ticks"><li>Places found from Google listings around you</li><li>Prices read from the menus they post on their own sites</li><li>Know a place we missed? Add it, or upload its menu</li></ul>
+    </div>
+    <div class="hg-art">{% include "site/_pricegap_map.html" %}</div>
   </div>
 </section>
 
-<section class="faq-section section" id="honest">
-  <p class="eyebrow">What to know</p><h2>Honest limits.</h2>
-  <div class="faq-grid">
-    <article><h3>Only as current as posted menus</h3><p>If a restaurant has not updated its online menu, or has none, we cannot see its prices.</p></article>
-    <article><h3>Matches can be imperfect</h3><p>An AI model decides what counts as the same dish. A cut or portion can differ. Check the matches against what you know.</p></article>
-    <article><h3>Price is not the whole story</h3><p>Portion size, quality, food cost and your guests all matter. PriceGap is one input, not the decision.</p></article>
+<section class="hg-section hg-alt" id="new-dish">
+  <div class="hg-wrap hg-split hg-flip">
+    <div class="hg-art">
+      <figure class="hg-dish pc" aria-label="Example: pricing a new fish sandwich">
+        <p class="hg-dish-q"><i class="material-symbols-rounded">search</i> fish sandwich</p>
+        <div class="pd-sum"><div><span>Typical</span><b>$16.00</b></div><div><span>Range</span><b>$13–$19</b></div><div><span>5 places</span><b>within 20 mi</b></div></div>
+        <ul class="pd-list">
+          <li><span class="pd-price">$13</span><span class="pd-text"><strong>Harbor Grill</strong><small>Cod Sandwich · 3.1 mi · same kind of dish</small></span><span class="pd-remove">×</span></li>
+          <li><span class="pd-price">$15</span><span class="pd-text"><strong>The Dockside</strong><small>Fish Po'Boy · 6.4 mi · same kind of dish</small></span><span class="pd-remove">×</span></li>
+          <li><span class="pd-price">$16</span><span class="pd-text"><strong>Oak &amp; Anchor</strong><small>Halibut Sandwich · 8.0 mi · similar dish</small></span><span class="pd-remove">×</span></li>
+          <li><span class="pd-price">$19</span><span class="pd-text"><strong>Tidewater Pub</strong><small>Fish Burger · 11.2 mi · similar dish</small></span><span class="pd-remove">×</span></li>
+        </ul>
+        <figcaption>Example with made-up places and prices.</figcaption>
+      </figure>
+    </div>
+    <div class="hg-text">
+      <p class="hg-kicker dark">Adding a dish?</p>
+      <h2>Search it. See what everyone nearby charges.</h2>
+      <p>Type "fish sandwich." PriceGap finds the same kind of dish on nearby menus, even when it's called a cod sandwich or a po'boy. Remove any match that isn't fair, and type a price you're considering to see where it would sit.</p>
+      <p class="hg-note">It shows what others charge. It never tells you what to charge.</p>
+    </div>
   </div>
 </section>
 
-<section class="insight-section section" id="pricing">
-  <div class="insight-copy">
-    <p class="eyebrow">Planned pricing</p>
-    <h2>Simple, and not switched on yet.</h2>
-    <p>Billing is not live. PriceGap is in early access and nothing is charged today. When billing starts, this is the plan.</p>
-  </div>
-  <div class="signal-stack">
-    {% for plan in plans %}<div><span>{{ plan.title|upper }}{% if not plan.available %} · COMING SOON{% endif %}</span><strong>{{ plan.price }} {{ plan.unit }}</strong><small>{{ plan.points|join:" · " }}</small></div>{% endfor %}
+<section class="hg-section" id="how-it-works">
+  <div class="hg-wrap">
+    <p class="hg-kicker dark">How it works</p>
+    <h2 class="hg-center">From your address to your price gaps.</h2>
+    <div class="hg-steps">
+      <article><span>1</span><h3>We find who's near you</h3><p>We look up restaurants around you and read the menus they publish on their own websites.</p></article>
+      <article><span>2</span><h3>We match the dishes</h3><p>An AI model picks which dishes are the same kind as yours. The prices and math are done by code, not the model.</p></article>
+      <article><span>3</span><h3>You see the gap</h3><p>Every dish, below, in line or above. Remove any match you disagree with.</p></article>
+    </div>
+    <p class="hg-honest"><b>Good to know:</b> prices are only as current as the menus restaurants post, an AI model picks the matches so a few can be off, and portions and food cost aren't compared.</p>
   </div>
 </section>
 
-{% guides "menu" "Guides on pricing your menu" 3 %}
-
-<section class="faq-section section" id="faq">
-  <p class="eyebrow">Questions</p><h2>Questions owners ask.</h2>
-  <div class="faq-grid">{% for question, answer in faq %}<article><h3>{{ question }}</h3><p>{{ answer }}</p></article>{% endfor %}</div>
+<section class="hg-section hg-alt" id="pricing">
+  <div class="hg-wrap">
+    <p class="hg-kicker dark">Planned pricing</p>
+    <h2 class="hg-center">Simple. Not switched on yet.</h2>
+    <p class="hg-sub">Billing isn't live. PriceGap is in early access and nothing is charged today. When billing starts, this is the plan.</p>
+    <div class="hg-plans">
+      {% for plan in plans %}
+      <article class="hg-plan{% if not plan.available %} soon{% endif %}">
+        {% if not plan.available %}<span class="hg-tag">Coming soon</span>{% endif %}
+        <h3>{{ plan.title }}</h3>
+        <p class="hg-price"><b>{{ plan.price }}</b> {{ plan.unit }}</p>
+        <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
 </section>
 
-<section class="cta"><h2>See where your prices sit.</h2><p>Create an account, confirm your restaurant, and press one button.</p><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap <span>→</span></a></section>
+<section class="hg-section" id="faq">
+  <div class="hg-wrap hg-faq">
+    <h2>Questions owners ask</h2>
+    {% for question, answer in faq %}
+    <details><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="hg-cta">
+  <div class="hg-wrap"><h2>See where your prices sit.</h2><p>Create an account, confirm your restaurant, and press one button.</p><a class="hg-btn dark" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
+</section>
 </main>
 {% endblock %}
