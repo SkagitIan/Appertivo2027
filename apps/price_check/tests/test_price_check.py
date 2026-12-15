@@ -140,3 +140,11 @@ class MatchingTests(TestCase):
         self.assertFalse(DishIngredient.objects.exists())
         services.comparison(restaurant)
         self.assertTrue(DishIngredient.objects.filter(venue=subject).exists())
+
+
+class ChainTests(TestCase):
+    def test_a_chain_counts_once(self):
+        a = Venue.objects.create(google_place_id="a", name="Chain A", website="https://www.chain.example/a")
+        b = Venue.objects.create(google_place_id="b", name="Chain B", website="https://chain.example/b")
+        c = Venue.objects.create(google_place_id="c", name="Other", website="https://other.example")
+        self.assertEqual([v.name for v in services._one_per_site([a, b, c])], ["Chain A", "Other"])

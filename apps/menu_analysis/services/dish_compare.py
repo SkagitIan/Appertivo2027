@@ -10,7 +10,7 @@ from statistics import median
 from apps.menu_analysis.models import Ingredient
 
 MIN_PEERS_FOR_POSITION = 3  # strong matches at this many peers before saying where a price sits
-STRONG_OVERLAP = 0.5  # share of the two dishes' meats and fish that is the same
+STRONG_OVERLAP = 0.67  # share of the two dishes' meats and fish that is the same
 IN_LINE = Decimal("0.10")  # within 10% of the peer median counts as in line
 PROTEIN_CATEGORIES = (Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD)
 
