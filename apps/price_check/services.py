@@ -46,15 +46,17 @@ def chain_key(venue):
 
 
 def _one_per_chain(venues):
-    """A chain's locations share a menu: count the chain once (the first, strongest-ranked location)."""
-    seen, out = set(), []
+    """A chain's locations share one menu: count the chain once, using the location whose menu we read most fully (ties: the first, strongest-ranked)."""
+    best, order = {}, []
     for venue in venues:
         key = chain_key(venue)
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(venue)
-    return out
+        size = len(menu_api.menu_items(venue) or [])
+        if key not in best:
+            order.append(key)
+            best[key] = (size, venue)
+        elif size > best[key][0]:
+            best[key] = (size, venue)
+    return [best[key][1] for key in order]
 
 
 def comparison(restaurant):

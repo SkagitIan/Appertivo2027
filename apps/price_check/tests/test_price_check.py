@@ -208,3 +208,19 @@ class AddByNameTests(TestCase):
         with mock.patch("apps.integrations.services.places.search_text_near", return_value=([places[1]], mock.Mock())):
             with self.assertRaises(ValueError):
                 services.add_competitor(restaurant, "Evelyn's")
+
+
+class LaneTests(TestCase):
+    def test_lanes_come_from_the_subjects_own_menu(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.market_data.services.competitors import discovery_prompt, menu_lanes
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject")
+        menu = ExtractedMenu.objects.create(venue=subject, input_hash="s", status="complete")
+        for name in ("Prime Rib", "Prime Burger", "Steak Bite Pasta", "Sockeye Salmon"):
+            MenuItem.objects.create(menu=menu, name=name, category="Entrees")
+        labels = [label for label, _ in menu_lanes(subject)]
+        self.assertEqual(labels, ["prime rib", "steaks", "burgers", "pasta and Italian entrees", "seafood"])
+        prompt = discovery_prompt(subject, 45, by_menu=True)
+        self.assertIn("burgers", prompt)
+        self.assertIn("ANY type", prompt)

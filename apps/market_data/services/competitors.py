@@ -17,7 +17,7 @@ from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
 PROMPT_VERSION = 1
-MENU_PROMPT_VERSION = 103  # price checks: rivals chosen by what is on the menu, not by occasion
+MENU_PROMPT_VERSION = 104  # price checks: rivals chosen by what is on the menu, not by occasion
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
@@ -59,7 +59,32 @@ def distance_meters(lat_a, lng_a, lat_b, lng_b):
     return int(2 * 6371000 * asin(sqrt(a)))
 
 
+# Dish lanes: what the subject sells decides who it is compared with. (keywords in a dish name, lane label, what a guest would type into Google)
+DISH_LANES = (
+    (("prime rib",), "prime rib", "prime rib restaurant"),
+    (("steak", "filet", "ribeye", "rib eye", "striploin", "strip loin", "sirloin", "tenderloin", "t-bone", "porterhouse"), "steaks", "steakhouse"),
+    (("burger",), "burgers", "pub burgers"),
+    (("pasta", "spaghetti", "linguine", "fettuccine", "ravioli", "lasagna", "gnocchi", "alfredo", "marsala", "parmesan"), "pasta and Italian entrees", "Italian restaurant"),
+    (("salmon", "halibut", "cod", "prawn", "shrimp", "crab", "oyster", "clam", "mussel", "scallop", "seafood", "tuna", "fish"), "seafood", "seafood restaurant"),
+    (("pork chop", "chop"), "chops", "chop house"),
+    (("chicken",), "chicken dishes", "American restaurant chicken dinner"),
+    (("fish & chips", "fish and chips"), "fish and chips", "fish and chips"),
+)
+
+
+def menu_lanes(subject):
+    """The dish lanes on the subject's menu: [(label, google query)], from the stored menu (no calls). Empty when there is no menu."""
+    from apps.market_data.models import ExtractedMenu
+
+    menu = ExtractedMenu.current_for(subject, usable_only=True)
+    if menu is None:
+        return []
+    names = " | ".join(menu.items.values_list("name", flat=True)).lower()
+    return [(label, query) for words, label, query in DISH_LANES if any(word in names for word in words)]
+
+
 def discovery_prompt(subject, count, by_menu=False):
+    lanes = ", ".join(label for label, _ in menu_lanes(subject)) or "steaks, seafood, pasta, burgers"
     places = subject.places_normalized or {}
     attributes = places.get("service_attributes") or {}
     facts = {
@@ -76,9 +101,11 @@ SUBJECT
 {json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
 
 TASK
-Return {count} restaurants (at least 20) whose MENUS are most like the subject's. Search the whole region a diner would drive to for a special-occasion meal, about 50 miles around the subject (for example every nearby town and city), not just the subject's own town. Their menus should be like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Be precise: every restaurant must have a menu you can name dishes from. Order them from most similar menu to least.
+Find nearby places a guest would compare this restaurant's DISHES and PRICES against. Search about 50 miles around the subject (every nearby town and city), not just its own town. The subject's menu has these dish lanes: {lanes}.
 
-For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the dishes they share with the subject, and the source URLs you relied on.
+For EACH lane, find at least 5 operating restaurants that serve that kind of dish and publish a menu online, of ANY type: a pub or tavern for burgers, an Italian restaurant for pasta, a steakhouse or prime rib house for steaks, a seafood restaurant for fish. Local favorites, pubs, family restaurants, resorts and casinos count when the dish is on their menu. Do not skip a place because its cuisine or atmosphere differs from the subject's; skip only fast food chains and places with no menu. List a place once, under its strongest lane. Return up to {count} places in all, at least 25.
+
+For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the lane and the dishes they serve, and the source URLs you relied on.
 
 Only include real, currently operating businesses you can support with search results. Exclude the subject itself, permanently closed businesses and caterers. If you are unsure whether a place is still open, leave it out."""
     return f"""You are researching local restaurant competition from a business standpoint. Use web search for current, verifiable public sources. Search the subject first, then its local market.
@@ -273,7 +300,8 @@ def _sweep(run, competitor_set, subject, accepted_place_ids, excluded, accepted,
         return accepted
     known = set(accepted_place_ids) | {subject.google_place_id} | set(competitor_set.entries.exclude(venue=None).values_list("venue__google_place_id", flat=True))
     rank = (competitor_set.entries.order_by("-rank").values_list("rank", flat=True).first() or 0) + 1
-    for query in _setting("PRICE_CHECK_SEARCHES"):
+    queries = list(dict.fromkeys([query for _, query in menu_lanes(subject)] + _setting("PRICE_CHECK_SEARCHES")))
+    for query in queries:
         if accepted >= limit:
             break
         places, log = search_text_near(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, max_results=20)
