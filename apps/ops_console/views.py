@@ -201,8 +201,6 @@ def resume_report_chain(run_id):
     return {"queued": True, "run": run.pk, "stage": run.report_stage}
 
 
-@csrf_exempt
-@require_POST
 def price_check(params):
     """Preview (default), queue (`run`) or read (`show`) a menu price check for a restaurant. Same caps as the staff page."""
     from apps.price_check import services
@@ -225,6 +223,7 @@ def price_check(params):
 
 
 @csrf_exempt
+@require_POST
 def query(request):
     token = getattr(settings, "OPS_TOKEN", "")
     if not token:
