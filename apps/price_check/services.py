@@ -90,16 +90,16 @@ def comparison(restaurant):
 DRINK_WORDS = ("wine", "beer", "cocktail", "drink", "beverage", "spirit", "liquor", "whiskey", "bourbon", "coffee", "soda", "draft", "cider", "mocktail")
 
 
-def menus_text(restaurant):
-    """The stored menus of the restaurant and its rivals as one plain-text block with row ids, ready to send to a model (no calls).
-    Rival rows without a price and drink sections are left out; the restaurant's own rows are all kept. Used by the prompt lab test."""
+def menu_rows(restaurant):
+    """[(tag, venue, item)] for the rows `menus_text` shows: the restaurant's own rows (S.n) and each rival's priced food rows (Vk.n). No calls.
+    The number is the item's position in its menu, so a row id always names one stored MenuItem."""
     from apps.market_data.models import ExtractedMenu
 
     subject = restaurant.venue
     if subject is None:
-        return ""
+        return []
 
-    def lines(venue, tag, priced_only):
+    def rows(venue, tag, priced_only):
         menu = ExtractedMenu.current_for(venue, usable_only=True)
         if menu is None:
             return []
@@ -110,16 +110,31 @@ def menus_text(restaurant):
                 continue
             if priced_only and not (item.price_text or item.price_min):
                 continue
-            price = item.price_text or (f"${item.price_min}" if item.price_min else "no price")
-            description = " ".join((item.description or "").split())[:110]
-            out.append(f"{tag}.{number} | {category[:30]} | {item.name} | {price} | {description}")
+            out.append((f"{tag}.{number}", venue, item))
         return out
 
-    blocks = [f"YOUR RESTAURANT S: {subject.name}, {subject.city}", *lines(subject, "S", False)]
+    result = rows(subject, "S", False)
     for index, venue in enumerate(competitors_for(restaurant), start=1):
-        rows = lines(venue, f"V{index}", True)
-        if rows:
-            blocks += ["", f"RIVAL V{index}: {venue.name}, {venue.city} (row | section | dish | price | description)", *rows]
+        result += rows(venue, f"V{index}", True)
+    return result
+
+
+def menus_text(restaurant):
+    """The stored menus of the restaurant and its rivals as one plain-text block with row ids, ready to send to a model (no calls).
+    Rival rows without a price and drink sections are left out; the restaurant's own rows are all kept. Used by the prompt lab test."""
+    subject = restaurant.venue
+    if subject is None:
+        return ""
+    blocks, last = [], None
+    for tag, venue, item in menu_rows(restaurant):
+        owner = tag.startswith("S.")
+        group = "S" if owner else tag.split(".")[0]
+        if group != last:
+            blocks += [f"YOUR RESTAURANT S: {subject.name}, {subject.city}"] if owner else ["", f"RIVAL {group}: {venue.name}, {venue.city} (row | section | dish | price | description)"]
+            last = group
+        price = item.price_text or (f"${item.price_min}" if item.price_min else "no price")
+        description = " ".join((item.description or "").split())[:110]
+        blocks.append(f"{tag} | {(item.category or '')[:30]} | {item.name} | {price} | {description}")
     return "\n".join(blocks)
 
 

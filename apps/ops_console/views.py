@@ -220,6 +220,24 @@ def price_check(params):
         rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
         return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
                 "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    if params.get("llm_lab_id"):  # side by side: the code-only comparison and the model-picked matches priced by code
+        import json as _json
+        from apps.price_check import llm_match
+        from apps.prompt_lab.models import LabRun
+
+        answer = _json.loads(LabRun.objects.get(pk=params["llm_lab_id"]).output_text)
+        mine = llm_match.compare(restaurant, answer)
+        code = {r["name"]: r for r in services.comparison(restaurant)["result"]["dishes"]}
+        table = []
+        for row in mine["dishes"]:
+            c = code.get(row["name"]) or {}
+            llm_venues = {m["venue"] for m in row["matches"]}
+            code_venues = {m["venue"] for m in c.get("matches", [])} if c else set()
+            table.append({"dish": row["name"], "price": str(row["price"]), "llm": {"peers": row["peers"], "basis": row["basis"], "low": str(row["low"]), "median": str(row["median"]), "high": str(row["high"]), "position": row["position"]},
+                          "code": {"peers": c.get("peers_with_match"), "basis": c.get("basis"), "low": str(c.get("low")), "median": str(c.get("median")), "high": str(c.get("high")), "position": c.get("position")},
+                          "only_llm": sorted(llm_venues - code_venues), "only_code": sorted(code_venues - llm_venues),
+                          "llm_matches": [f"{m['match'][:3]} {m['venue']}: {m['dish']} ${m['price']}" for m in row["matches"]]})
+        return {"table": table, "dropped": mine["dropped"]}
     if params.get("menus_text"):
         return {"text": services.menus_text(restaurant)}
     if params.get("stop"):

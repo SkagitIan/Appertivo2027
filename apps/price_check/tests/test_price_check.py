@@ -328,3 +328,31 @@ class MenusTextTests(TestCase):
         self.assertIn("Ribeye | $50 | 12 oz", text)
         self.assertNotIn("House Wine", text)
         self.assertNotIn("Soup", text)
+
+
+class LlmMatchTests(TestCase):
+    def test_code_reads_the_prices_drops_bad_rows_and_downgrades_a_false_exact(self):
+        from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem
+        from apps.price_check import llm_match
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        restaurant = make_restaurant(subject)
+        own = ExtractedMenu.objects.create(venue=subject, input_hash="s", status="complete")
+        MenuItem.objects.create(menu=own, name="Boneless Ribeye", category="Steaks", price_min=Decimal("50"), price_text="$50", description="14 oz")
+        for place, items in (("a", [("Ribeye", "$55", "14 oz"), ("Ribeye", "$12", "")]), ("b", [("Bone-in Ribeye", "$69", "20 oz")]), ("c", [("NY Strip", "$45", "12 oz")])):
+            rival = Venue.objects.create(google_place_id=place, name=f"Rival {place}", city="Bow")
+            menu = ExtractedMenu.objects.create(venue=rival, input_hash=place, status="complete")
+            for name, price, description in items:
+                MenuItem.objects.create(menu=menu, name=name, category="Steaks", price_text=price, price_min=Decimal(price.strip("$")), description=description)
+            CompetitorChoice.objects.create(restaurant=restaurant, venue=rival, choice="include")
+        answer = {"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [
+            {"row": "V1.1", "match": "exact", "reason": "same"}, {"row": "V1.2", "match": "exact", "reason": "priced $12"},
+            {"row": "V2.1", "match": "exact", "reason": "bone-in"}, {"row": "V3.1", "match": "similar", "reason": "strip"}, {"row": "V9.9", "match": "exact", "reason": "made up"}]}]}
+        result = llm_match.compare(restaurant, answer)
+        row = result["dishes"][0]
+        self.assertEqual((row["peers"], row["low"], row["high"]), (3, Decimal("45.00"), Decimal("69.00")))
+        self.assertEqual(row["median"], Decimal("55.00"))
+        kinds = {m["venue"]: m["match"] for m in row["matches"]}
+        self.assertEqual(kinds["Rival a"], "exact")
+        self.assertEqual(kinds["Rival b"], "similar")  # 20 oz is not 14 oz
+        self.assertEqual({reason for _, reason in result["dropped"]}, {"price $12.00 is a different class from $50.00", "row not found"})

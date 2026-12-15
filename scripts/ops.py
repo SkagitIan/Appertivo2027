@@ -43,7 +43,7 @@ def main(argv):
     elif argv[0] == "delivery_build":  # delivery_build <restaurant id> [--run]
         body = {"action": "delivery_build", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:]}}
     elif argv[0] == "price_check":  # price_check <restaurant id> [--run | --show | --stop]
-        body = {"action": "price_check", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:], "show": "--show" in argv[2:], "add": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--add=")), ""), "stop": "--stop" in argv[2:], "menus_text": "--menus" in argv[2:]}}
+        body = {"action": "price_check", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:], "show": "--show" in argv[2:], "add": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--add=")), ""), "stop": "--stop" in argv[2:], "menus_text": "--menus" in argv[2:], "llm_lab_id": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--llm=")), "")}}
     elif argv[0] == "trends_refresh":  # trends_refresh [--run] [--force]
         body = {"action": "trends_refresh", "params": {"run": "--run" in argv[1:], "force": "--force" in argv[1:]}}
     elif argv[0] == "specials_run":  # specials_run <restaurant id> "ingredients" [--run]
