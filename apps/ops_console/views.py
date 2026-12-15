@@ -220,6 +220,8 @@ def price_check(params):
         rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
         return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
                 "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    if params.get("menus_text"):
+        return {"text": services.menus_text(restaurant)}
     if params.get("stop"):
         from apps.market_data.models import AcquisitionRun, AcquisitionTask
 
