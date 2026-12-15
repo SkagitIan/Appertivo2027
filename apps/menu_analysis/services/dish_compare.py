@@ -12,6 +12,7 @@ from apps.menu_analysis.models import Ingredient
 MIN_PEERS_FOR_POSITION = 1  # one matching peer dish is enough to show a pair; the row says how many peers it rests on
 THIN_PEERS = 3  # fewer than this is marked thin
 STRONG_OVERLAP = 0.67  # share of the two dishes' meats and fish that is the same
+PRICE_CLASS = (Decimal("0.5"), Decimal("2.0"))  # a peer dish priced under half or over double yours is a different kind of dish (a $12 lunch bite, a $90 tasting), not a price comparison
 IN_LINE = Decimal("0.10")  # within 10% of the peer median counts as in line
 PROTEIN_CATEGORIES = (Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD)
 
@@ -110,8 +111,10 @@ def price_check(subject, peers, *, items_for):
                 overlap = _overlap(dish["proteins"], other["proteins"])
                 if overlap == 0 or dish["form"] != other["form"] or not _portion_ok(dish["ounces"], other["ounces"]):
                     continue
+                if dish["price"] is not None and other["price"] is not None and not (PRICE_CLASS[0] <= other["price"] / dish["price"] <= PRICE_CLASS[1]):
+                    continue
                 exact = bool(dish["cut"]) and dish["cut"] == other["cut"]
-                strength = "exact" if exact else ("strong" if overlap >= STRONG_OVERLAP else "loose")
+                strength = "exact" if exact else ("strong" if overlap >= STRONG_OVERLAP or dish["form"] != "plate" else "loose")  # a burger or a dip matches on any shared meat
                 matches.append({"venue": venue.name, "name": other["name"], "price": other["price"], "strength": strength, "shared": sorted(dish["proteins"] & other["proteins"])})
                 if other["price"] is not None:
                     if exact:

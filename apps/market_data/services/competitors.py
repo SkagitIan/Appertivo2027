@@ -371,6 +371,8 @@ def run_resolve(task):
                 entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.CLOSED, f"Google status: {match.get('businessStatus') or 'unknown'}"
             elif match.get("id") in accepted_place_ids:
                 entry.match_status = CompetitorEntry.MatchStatus.DUPLICATE
+            elif run.kind == run.Kind.PRICE and match.get("primaryType") in NOT_A_RIVAL_TYPES:
+                entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.NOT_NEEDED, f"Not a like dining place ({match.get('primaryType')})"
             else:
                 location = match.get("location") or {}
                 distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))

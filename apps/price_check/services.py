@@ -3,7 +3,7 @@ import re
 
 from django.conf import settings
 
-from apps.market_data.services.competitors import MENU_PROMPT_VERSION
+from apps.market_data.services.competitors import MENU_PROMPT_VERSION, NOT_A_RIVAL_TYPES
 
 from apps.market_data.models import AcquisitionRun, CompetitorChoice, CompetitorEntry, CompetitorSet
 from apps.market_data.services import runner
@@ -30,6 +30,7 @@ def competitors_for(restaurant):
     if latest:
         entries = latest.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED, venue__isnull=False).select_related("venue").order_by("rank")
         venues = [e.venue for e in entries if choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE and e.venue_id != subject.pk]
+    venues = [v for v in venues if v.primary_type not in NOT_A_RIVAL_TYPES]  # teriyaki, Mexican, fast food and the like are not rivals for a dish
     venues = _one_per_chain(venues)[:limit]
     have = {v.pk for v in venues}
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue"):

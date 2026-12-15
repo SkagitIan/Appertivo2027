@@ -67,7 +67,7 @@ class DishPriceCheckTests(TestCase):
         self.assertEqual(ribeye["median"], Decimal("42"))  # one price per peer: 38, 40, 44, 60
 
     def test_loose_matches_are_listed_but_never_priced_against(self):
-        combo = venue_with_menu("combo", [("Entrees", "Steak and prawns", ["beef", "salmon", "chicken"], Decimal("20"))])
+        combo = venue_with_menu("combo", [("Entrees", "Steak and prawns", ["beef", "salmon", "chicken"], Decimal("40"))])
         ribeye = self.row(self.check([combo]), "Ribeye")
         self.assertEqual(ribeye["peers_with_match"], 0)
         self.assertEqual([m["strength"] for m in ribeye["matches"]], ["loose"])
@@ -118,3 +118,16 @@ class PortionAndCutTests(TestCase):
         self.assertTrue(_portion_ok(12.0, 14.0))
         self.assertFalse(_portion_ok(12.0, 32.0))
         self.assertTrue(_portion_ok(None, 32.0))
+
+
+class ClassGuardAndBurgerTests(TestCase):
+    def test_a_pub_burger_matches_on_one_shared_meat_and_a_cheap_lunch_bite_is_not_a_price_comparison(self):
+        for name, category in (("beef", "protein"), ("bacon", "protein")):
+            Ingredient.objects.create(name=name, category=category)
+        subject = venue_with_menu("subj", [("Specialty", "Prime Burger", ["beef", "bacon"], Decimal("22")), ("Entrees", "Prime Rib", ["beef"], Decimal("43"))])
+        pub = venue_with_menu("pub", [("Burgers", "Pub Burger", ["beef"], Decimal("16")), ("Lunch", "Prime Rib Plate", ["beef"], Decimal("12"))])
+        result = api.dish_price_check(subject, [pub])
+        burger = next(r for r in result["dishes"] if r["name"] == "Prime Burger")
+        rib = next(r for r in result["dishes"] if r["name"] == "Prime Rib")
+        self.assertEqual((burger["status"], burger["median"]), ("compared", Decimal("16")))
+        self.assertEqual(rib["status"], "not_enough_matches")  # $12 is under half of $43
