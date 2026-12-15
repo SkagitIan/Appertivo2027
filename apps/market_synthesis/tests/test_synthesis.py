@@ -448,13 +448,13 @@ class PeerTests(TestCase):
     def setUp(self):
         from apps.market_data.models import CompetitorEntry, CompetitorSet
 
-        for name, category in (("beef", "protein"), ("salmon", "seafood"), ("pasta", "grain")):
+        for name, category in (("beef", "protein"), ("salmon", "seafood"), ("pasta", "grain"), ("chicken", "protein")):
             Ingredient.objects.create(name=name, category=category)
         self.subject = venue("subj", [("Entrees", "Ribeye", "beef", Decimal("40")), ("Entrees", "Salmon plate", "salmon", Decimal("34"))])
         self.direct = venue("direct", [("Entrees", "Filet", "beef", Decimal("45"))])
         self.date_steak = venue("datesteak", [("Entrees", "Strip", "beef", Decimal("38")), ("Entrees", "Salmon", "salmon", Decimal("30"))])
         self.date_italian = venue("dateitalian", [("Entrees", "Spaghetti", "pasta", Decimal("20"))])
-        self.casual = venue("casual", [("Entrees", "Burger", "beef", Decimal("15"))])
+        self.casual = venue("casual", [("Entrees", "Fried chicken plate", "chicken", Decimal("15"))])
         self.owner_added = venue("owneradded")
         self.bolognese = venue("bolognese", [("Entrees", "Bolognese", "beef", Decimal("24")), ("Entrees", "Salmon", "salmon", Decimal("26"))])
         self.bolognese.primary_type = "italian_restaurant"
@@ -468,7 +468,7 @@ class PeerTests(TestCase):
         for item in MenuItem.objects.select_related("menu__venue"):  # what the menu matcher would have linked
             DishIngredient.objects.create(venue=item.menu.venue, venue_item=item, ingredient=Ingredient.objects.get(name=item.description), provenance="listed")
 
-    def test_tiers_use_the_discovery_tag_menu_overlap_and_owner_additions(self):
+    def test_tiers_use_menu_overlap_cuisine_and_owner_additions(self):
         from apps.menu_analysis.services import peers
 
         tiers = peers.classify(self.subject, self.rivals)

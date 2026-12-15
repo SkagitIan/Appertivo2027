@@ -109,11 +109,11 @@ def active_price_run(restaurant):
 
 def price_check_plan(restaurant):
     """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
-    from apps.market_data.services.competitors import _cached_set
+    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set
 
     venue = ensure_subject_venue(restaurant)
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
-    cached = _cached_set(venue)
+    cached = _cached_set(venue, MENU_PROMPT_VERSION)
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
         "discovery_calls": 0 if cached else 1, "reuses_competitor_set": bool(cached),

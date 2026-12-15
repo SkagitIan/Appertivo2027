@@ -17,6 +17,7 @@ from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
 PROMPT_VERSION = 1
+MENU_PROMPT_VERSION = 101  # price checks: rivals chosen by what is on the menu, not by occasion
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
@@ -58,7 +59,7 @@ def distance_meters(lat_a, lng_a, lat_b, lng_b):
     return int(2 * 6371000 * asin(sqrt(a)))
 
 
-def discovery_prompt(subject, count):
+def discovery_prompt(subject, count, by_menu=False):
     places = subject.places_normalized or {}
     attributes = places.get("service_attributes") or {}
     facts = {
@@ -68,6 +69,18 @@ def discovery_prompt(subject, count):
         "attributes": {key: attributes[key] for key in sorted(attributes)},
     }
     occasions = ", ".join(OCCASIONS)
+    if by_menu:
+        return f"""You are researching which nearby restaurants a diner would compare this restaurant's dishes and prices against. Use web search for current, verifiable public sources. Search the subject first, then its local market.
+
+SUBJECT
+{json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
+
+TASK
+Return up to {count} nearby restaurants whose MENUS are most like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Order them from most similar menu to least.
+
+For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the dishes they share with the subject, and the source URLs you relied on.
+
+Only include real, currently operating businesses you can support with search results. Exclude the subject itself, permanently closed businesses and caterers. If you are unsure whether a place is still open, leave it out."""
     return f"""You are researching local restaurant competition from a business standpoint. Use web search for current, verifiable public sources. Search the subject first, then its local market.
 
 SUBJECT
@@ -83,16 +96,18 @@ Only include real, currently operating businesses you can support with search re
 
 # ----- discovery -----
 
-def _cached_set(subject):
+def _cached_set(subject, version=PROMPT_VERSION):
     return CompetitorSet.objects.filter(
-        subject=subject, status=CompetitorSet.Status.RESOLVED, prompt_version=PROMPT_VERSION, expires_at__gt=timezone.now(),
+        subject=subject, status=CompetitorSet.Status.RESOLVED, prompt_version=version, expires_at__gt=timezone.now(),
     ).first()
 
 
 def run_discover(task):
     run, subject = task.run, task.run.subject
+    by_menu = run.kind == run.Kind.PRICE
+    version = MENU_PROMPT_VERSION if by_menu else PROMPT_VERSION
     if not task.remote_job_id:  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
-        cached = _cached_set(subject)
+        cached = _cached_set(subject, version)
         if cached:
             run.competitor_set = cached
             run.save(update_fields=["competitor_set"])
@@ -101,7 +116,7 @@ def run_discover(task):
     gateway = AIGateway()
     if not task.remote_job_id:
         started = gateway.submit_background(
-            discovery_prompt(subject, _setting("DISCOVERY_CANDIDATES")), task_category="structured",
+            discovery_prompt(subject, _setting("DISCOVERY_CANDIDATES"), by_menu), task_category="structured",
             response_schema=DISCOVERY_SCHEMA, max_output_tokens=_setting("DISCOVERY_MAX_OUTPUT_TOKENS"),
             tools=[{"type": "web_search", "search_context_size": _setting("DISCOVERY_SEARCH_CONTEXT")}],
             strict=False,  # matches the tested experiment (web search + non-strict JSON); output is validated here
@@ -131,7 +146,7 @@ def run_discover(task):
     if not isinstance(payload, dict):
         _clear_remote(task)
         raise StopTask("Competitor search returned output that was not valid JSON.")
-    competitor_set = save_competitor_set(subject, payload, result, record)
+    competitor_set = save_competitor_set(subject, payload, result, record, version)
     run.competitor_set = competitor_set
     run.save(update_fields=["competitor_set"])
     _queue_resolve(run)
@@ -143,10 +158,10 @@ def _clear_remote(task):
     task.save(update_fields=["remote_job_id", "remote_started_at", "estimated_cost_usd", "cost_unknown"])
 
 
-def save_competitor_set(subject, payload, result, ai_record):
+def save_competitor_set(subject, payload, result, ai_record, version=PROMPT_VERSION):
     competitor_set = CompetitorSet.objects.create(
         subject=subject, status=CompetitorSet.Status.DISCOVERED, provider=result.get("provider", ""),
-        model=result.get("model", ""), prompt_version=PROMPT_VERSION, search_summary=str(payload.get("search_summary", ""))[:4000],
+        model=result.get("model", ""), prompt_version=version, search_summary=str(payload.get("search_summary", ""))[:4000],
         raw_response=payload, ai_request=ai_record,
         expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")),
     )

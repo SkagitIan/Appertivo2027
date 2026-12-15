@@ -74,3 +74,13 @@ class DishPriceCheckTests(TestCase):
         result = self.check(self.peers + [empty])
         self.assertEqual(result["peers_with_prices"], 3)
         self.assertFalse(next(p for p in result["peers"] if p["venue"] == "EMPTY")["has_menu"])
+
+
+class DishFormTests(TestCase):
+    def test_a_dip_or_burger_is_not_compared_with_a_steak_plate(self):
+        from apps.menu_analysis.services.dish_compare import _form
+
+        self.assertEqual(_form("Prime Rib Dip", "Specialty"), "sandwich")
+        self.assertEqual(_form("Prime Burger", "Specialty"), "burger")
+        self.assertEqual(_form("Filet Mignon", "Entree"), "plate")
+        self.assertEqual(_form("Steak Frites", "Specialty"), "plate")

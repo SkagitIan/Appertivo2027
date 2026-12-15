@@ -14,6 +14,21 @@ IN_LINE = Decimal("0.10")  # within 10% of the peer median counts as in line
 PROTEIN_CATEGORIES = (Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD)
 
 
+FORMS = (("burger", ("burger",)), ("sandwich", ("dip", "sandwich", "melt", "po'boy", "wrap", "sub ", "reuben")),
+         ("pasta", ("pasta", "mac ", "mac &", "spaghetti", "linguine", "fettuccine", "ravioli", "lasagna", "gnocchi")),
+         ("fried", ("& chips", "and chips", "fried", "breaded", "tenders", "wings")), ("salad", ("salad", "bowl")),
+         ("tacos", ("taco", "burrito", "quesadilla", "nachos")), ("pizza", ("pizza", "flatbread")), ("soup", ("soup", "chowder", "stew")))
+
+
+def _form(name, section):
+    """A dish only compares with dishes of the same form: a burger with burgers, a steak plate with steak plates."""
+    text = f"{name} {section}".lower() + " "
+    for form, words in FORMS:
+        if any(word in text for word in words):
+            return form
+    return "plate"
+
+
 def _proteins(item, protein_names):
     return {name for name in item["ingredients"] if name in protein_names}
 
@@ -34,7 +49,7 @@ def _dishes(items, protein_names):
             continue
         proteins = _proteins(item, protein_names)
         if proteins:
-            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins})
+            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins, "form": _form(item["name"], item["section"])})
     return out
 
 
@@ -63,7 +78,7 @@ def price_check(subject, peers, *, items_for):
         for venue in peers:
             for other in peer_dishes[venue.pk]:
                 overlap = _overlap(dish["proteins"], other["proteins"])
-                if overlap == 0:
+                if overlap == 0 or dish["form"] != other["form"]:
                     continue
                 strength = "strong" if overlap >= STRONG_OVERLAP else "loose"
                 matches.append({"venue": venue.name, "name": other["name"], "price": other["price"], "strength": strength, "shared": sorted(dish["proteins"] & other["proteins"])})
@@ -72,7 +87,7 @@ def price_check(subject, peers, *, items_for):
         matches.sort(key=lambda m: (m["strength"] != "strong", m["price"] is None, m["venue"]))
         peer_prices = [median(prices) for prices in per_peer.values()]  # one price per peer, so a peer with many steaks doesn't dominate
         row = {"name": dish["name"], "section": dish["section"], "description": dish["description"], "price": dish["price"], "proteins": sorted(dish["proteins"]),
-               "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None}
+               "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None}
         if dish["price"] is None:
             row["status"] = "no_price"
         elif len(peer_prices) < MIN_PEERS_FOR_POSITION:
@@ -82,7 +97,8 @@ def price_check(subject, peers, *, items_for):
             row["low"], row["median"], row["high"] = min(peer_prices), median(peer_prices), max(peer_prices)
             row["position"] = _position(dish["price"], row["median"])
             row["gap"] = dish["price"] - row["median"]
+            row["gap_abs"] = abs(row["gap"])
         rows.append(row)
     return {"subject": subject.name, "subject_has_menu": mine_items is not None, "dishes": rows, "peers": peer_rows,
             "peers_with_prices": sum(1 for p in peer_rows if p["priced_main_dishes"]),
-            "compared": sum(1 for r in rows if r["status"] == "compared"), "min_peers": MIN_PEERS_FOR_POSITION}
+            "compared": sum(1 for r in rows if r["status"] == "compared"), "not_compared": sum(1 for r in rows if r["status"] != "compared"), "min_peers": MIN_PEERS_FOR_POSITION}

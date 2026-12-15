@@ -17,21 +17,21 @@
   {% if not r.subject_has_menu %}<div class="ft-empty">We have no menu for this restaurant yet.</div>
   {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
   {% else %}
-  <p>{{ r.compared }} of {{ r.dishes|length }} dishes could be compared; {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
+  <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price, or fewer than {{ r.min_peers }} peers with a matching dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
   <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Peers matched</th></tr></thead><tbody>
-  {% for d in r.dishes %}
+  {% for d in r.dishes %}{% if d.status == "compared" %}
   <tr><td><strong>{{ d.name }}</strong><br><span class="ft-hint">{{ d.section }}{% if d.proteins %} · {{ d.proteins|join:", " }}{% endif %}</span></td>
     <td>{% if d.price %}${{ d.price|floatformat:2 }}{% else %}<span class="ft-hint">none listed</span>{% endif %}</td>
     <td>{% if d.median %}${{ d.low|floatformat:2 }} · <strong>${{ d.median|floatformat:2 }}</strong> · ${{ d.high|floatformat:2 }}{% else %}<span class="ft-hint">{% if d.status == "no_price" %}no price to compare{% else %}not enough comparable dishes{% endif %}</span>{% endif %}</td>
-    <td>{% if d.position == "above" %}${{ d.gap|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
+    <td>{% if d.position == "above" %}${{ d.gap_abs|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap_abs|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
     <td>{{ d.peers_with_match }}{% if d.matches %}
       <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}, shares {{ m.shared|join:", " }}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
-  {% endfor %}</tbody></table>
+  {% endif %}{% endfor %}</tbody></table>
   {% endif %}
 </section>
 <section class="ft-card">
   <h2>Who it is compared with</h2>
-  <p class="ft-hint">Peers are the same kind of place (same concept and price band). Adjacent places compete for the same guests another way and are not used for price comparison.</p>
+  <p class="ft-hint">Peers are chosen by their menus: same cuisine, shared main meats and fish, similar price band. Adjacent places are not used for price comparison.</p>
   <table class="ft-table"><thead><tr><th>Restaurant</th><th>Role</th><th>Why</th><th>Menu</th></tr></thead><tbody>
   {% for v in data.roster %}<tr><td>{{ v.name }}</td><td>{{ v.tier|default:"&ndash;" }}</td><td>{{ v.why }}</td>
     <td>{% if v.tier != "peer" %}<span class="ft-hint">not used</span>{% elif v.has_menu %}{{ v.priced_main_dishes }} priced main dishes{% else %}<span class="ft-hint">no menu found</span>{% endif %}</td></tr>{% endfor %}

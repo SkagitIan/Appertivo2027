@@ -1,7 +1,6 @@
 """Like-for-like peers: which competitors are the same kind of place as the subject. Code only, no AI calls.
 
-Competitor discovery already tags each rival by the occasion it competes for. Here that tag is combined with two stored facts:
-how much of the subject's meat and fish also appears on the rival's menu, and how close the Google price level is.
+Decided by the stored menus: cuisine, how much of the subject's meat and fish also appears on the rival's menu, and the Google price level.
 """
 from apps.market_data.models import CompetitorEntry
 
@@ -40,32 +39,32 @@ def occasion_tags(subject):
 
 
 def classify(subject, competitors):
-    """{venue id: {tier, why}}: `peer` is the same concept and price band; `adjacent` competes for the same guests another way."""
+    """{venue id: {tier, why}}: `peer` serves the same kind of menu (same cuisine, shared main meats and fish, similar price band); `adjacent` does not.
+
+    The occasion tag from discovery is not used: only the stored menus decide. Rivals the owner added are always peers.
+    """
     tags = occasion_tags(subject)
     mine = _proteins(subject) or set()
     mine_price = price_rank(subject)
     out = {}
     for venue in competitors:
-        occasion = tags.get(venue.pk)
-        if occasion is None:
+        if tags.get(venue.pk) is None:
             out[venue.pk] = {"tier": PEER, "why": "added by the owner"}
-        elif occasion == CompetitorEntry.Occasion.DIRECT:
-            out[venue.pk] = {"tier": PEER, "why": "named a direct competitor (same concept and customer)"}
+            continue
+        theirs = _proteins(venue)
+        their_price = price_rank(venue)
+        if cuisine(venue) not in ("", cuisine(subject)):
+            out[venue.pk] = {"tier": ADJACENT, "why": f"{cuisine(venue).replace('_', ' ')} cuisine"}
+        elif theirs is None or not mine:
+            out[venue.pk] = {"tier": ADJACENT, "why": "no menu to compare"}
+        elif not (mine_price is None or their_price is None or abs(mine_price - their_price) <= 1):
+            out[venue.pk] = {"tier": ADJACENT, "why": "different price band"}
         else:
-            label = CompetitorEntry.Occasion(occasion).label.lower()
-            theirs = _proteins(venue)
-            their_price = price_rank(venue)
-            close_price = mine_price is None or their_price is None or abs(mine_price - their_price) <= 1
-            same_cuisine = cuisine(venue) in ("", cuisine(subject))
-            if occasion == CompetitorEntry.Occasion.DATE_NIGHT and mine and theirs is not None and close_price and same_cuisine:
-                overlap = len(mine & theirs) / len(mine)
-                if overlap >= MIN_PROTEIN_OVERLAP:
-                    out[venue.pk] = {"tier": PEER, "why": f"date-night rival; {overlap * 100:.0f}% of your main proteins are on its menu, similar price band"}
-                    continue
-                out[venue.pk] = {"tier": ADJACENT, "why": f"competes for {label}; only {overlap * 100:.0f}% of your main proteins are on its menu"}
+            overlap = len(mine & theirs) / len(mine)
+            if overlap >= MIN_PROTEIN_OVERLAP:
+                out[venue.pk] = {"tier": PEER, "why": f"{overlap * 100:.0f}% of your main meats and fish are on its menu, similar price band"}
             else:
-                extra = f"; {cuisine(venue).replace('_', ' ')} cuisine" if not same_cuisine else ("; no menu to compare" if theirs is None else "")
-                out[venue.pk] = {"tier": ADJACENT, "why": f"competes for {label}{extra}"}
+                out[venue.pk] = {"tier": ADJACENT, "why": f"only {overlap * 100:.0f}% of your main meats and fish are on its menu"}
     return out
 
 

@@ -1,6 +1,8 @@
 """Menu price check (staff experiment): collect competitor menus, then compare dishes. Thin: collection is market_data, comparison is menu_analysis."""
 from django.conf import settings
 
+from apps.market_data.services.competitors import MENU_PROMPT_VERSION
+
 from apps.market_data.models import AcquisitionRun, CompetitorChoice, CompetitorEntry, CompetitorSet
 from apps.market_data.services import runner
 from apps.menu_analysis import api as menu_api
@@ -19,7 +21,9 @@ def competitors_for(restaurant):
         return []
     limit = settings.MARKET_DATA["PRICE_CHECK_MAX_COMPETITORS"]
     choices = {c.venue_id: c.choice for c in CompetitorChoice.objects.filter(restaurant=restaurant)}
-    latest = CompetitorSet.objects.filter(subject=subject, status=CompetitorSet.Status.RESOLVED).order_by("-created_at").first()
+    resolved = CompetitorSet.objects.filter(subject=subject, status=CompetitorSet.Status.RESOLVED)
+    # Prefer the set chosen by menu; fall back to the occasion-based set from an earlier report.
+    latest = resolved.filter(prompt_version=MENU_PROMPT_VERSION).order_by("-created_at").first() or resolved.order_by("-created_at").first()
     venues = []
     if latest:
         entries = latest.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED, venue__isnull=False).select_related("venue").order_by("rank")

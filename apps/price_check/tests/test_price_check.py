@@ -63,7 +63,7 @@ class StartTests(TestCase):
 
 class ComparisonTests(TestCase):
     def setUp(self):
-        for name, category in (("beef", "protein"), ("salmon", "seafood")):
+        for name, category in (("beef", "protein"), ("salmon", "seafood"), ("chicken", "protein")):
             Ingredient.objects.create(name=name, category=category)
         self.subject = venue_with_menu("subj", [("Entrees", "Ribeye", ["beef"], Decimal("48"))])
         self.subject.places_has_details = True
@@ -71,7 +71,7 @@ class ComparisonTests(TestCase):
         self.restaurant = make_restaurant(self.subject)
         competitor_set = CompetitorSet.objects.create(subject=self.subject, status="resolved")
         self.peers = [venue_with_menu(f"p{i}", [("Entrees", f"Steak {i}", ["beef"], Decimal(38 + i))]) for i in range(3)]
-        self.casual = venue_with_menu("casual", [("Entrees", "Burger", ["beef"], Decimal("15"))])
+        self.casual = venue_with_menu("casual", [("Entrees", "Chicken plate", ["chicken"], Decimal("15"))])
         for rank, (v, occasion) in enumerate([(p, "direct") for p in self.peers] + [(self.casual, "family_casual")], 1):
             CompetitorEntry.objects.create(competitor_set=competitor_set, rank=rank, ai_name=v.name, occasion=occasion, match_status="matched", venue=v)
 
