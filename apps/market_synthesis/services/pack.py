@@ -10,7 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.market_data.models import VenueReview
-from apps.market_synthesis.services import insights, peers, signals
+from apps.market_synthesis.services import insights, signals
 from apps.menu_analysis import api as menu_api
 
 NUMBER = re.compile(r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?:(?=\W|$)|(?=(?:oz|lbs?|pcs?|ml|g)\b))")  # "14oz" counts; the 13 in "13moons" does not
@@ -235,12 +235,12 @@ def build_pack(subject, competitors):
     """Return {text, sections, index, hash}. `index` maps every row id to its venue and the numbers printed on the row."""
     competitors = [v for v in competitors if v.pk != subject.pk]
     venues = [subject, *competitors]
-    tiers = peers.classify(subject, competitors)
+    tiers = menu_api.peer_tiers(subject, competitors)
     overview, venue_numbers = _overview(subject, competitors, tiers)
     menus, menu_ids, with_menu, items_by_venue = _menus(subject, competitors)
     reviews, review_ids, reviews_data = _reviews(subject, competitors)
     regional, regional_ids = _regional(subject)
-    numbers, number_ids = _numbers(subject, competitors, reviews_data, peers.peers_of(subject, competitors, tiers))
+    numbers, number_ids = _numbers(subject, competitors, reviews_data, menu_api.peers_of(subject, competitors, tiers))
     mentions, mention_ids = _dish_mentions(items_by_venue, reviews_data)
     named, named_ids = _named_venues(venues, reviews_data)
     timeline, timeline_ids = insights.timeline(venues, venue_label_by_id, row_numbers)

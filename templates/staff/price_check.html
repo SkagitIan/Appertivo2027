@@ -1,0 +1,40 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Price check{% endblock %}
+{% block staff_content %}
+<div class="ft-head"><div>
+  <p class="eyebrow">Staff · Experiment</p>
+  <h1>Menu price check</h1>
+  <p>Finds the nearest comparable restaurants, reads their menus (free fetch first, Firecrawl only when the free one finds no menu), and lines up each main dish against comparable dishes. It reports what the prices show. It never says a price should change.</p>
+</div></div>
+<section class="ft-card">
+  <h2>Check a restaurant</h2>
+  <form method="get">
+    <label>Restaurant we already have <select name="restaurant">{% for r in restaurants %}<option value="{{ r.pk }}"{% if picked and picked.pk == r.pk %} selected{% endif %}>{{ r.name }}{% if r.city %}, {{ r.city }}{% endif %}</option>{% endfor %}</select></label>
+    <button class="button" type="submit">Preview what it would do</button>
+  </form>
+  {% if plan %}
+  <h3>{{ picked.name }}: nothing has been spent yet</h3>
+  <ul>
+    <li>Competitor search: {{ plan.discovery_calls }} web-search call{{ plan.discovery_calls|pluralize }}{% if plan.reuses_competitor_set %} (a recent competitor list is reused){% endif %}</li>
+    <li>Up to {{ plan.competitor_limit }} competitors, up to {{ plan.place_lookups_at_most }} Google place lookups</li>
+    <li>Up to {{ plan.menu_reads_at_most }} menu reads: {{ plan.menu_reads_note }}</li>
+    <li>Websites: {{ plan.crawl_note }}</li>
+    <li>Skipped: {{ plan.skipped }}</li>
+  </ul>
+  <p><a href="{% url 'price-check-detail' picked.pk %}">See the comparison from data we already hold</a></p>
+  <form method="post" action="{% url 'price-check-start' %}">{% csrf_token %}<input type="hidden" name="restaurant" value="{{ picked.pk }}"><button class="button button-green" type="submit">Start collecting (paid calls, capped)</button></form>
+  {% endif %}
+  <h3>Or a place we don't have yet</h3>
+  <form method="post" action="{% url 'price-check-start' %}">{% csrf_token %}
+    <label>Google place id <input name="place_id" placeholder="ChIJ..."></label>
+    <label>Name <input name="name"></label>
+    <button class="button" type="submit">Create it and start (one Google lookup, then the paid calls above)</button>
+  </form>
+</section>
+<section class="ft-card">
+  <h2>Recent price checks</h2>
+  {% if runs %}<table class="ft-table"><thead><tr><th>Started</th><th>Restaurant</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for r in runs %}<tr><td>{{ r.started_at|date:"M j, H:i" }}</td><td>{{ r.restaurant.name }}</td><td>{{ r.get_status_display }}</td><td><a href="{% url 'price-check-detail' r.restaurant_id %}">Open</a></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="ft-empty">None yet.</div>{% endif %}
+</section>
+{% endblock %}

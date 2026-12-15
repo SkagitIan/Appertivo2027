@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.staff_console.apps.StaffConsoleConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -239,6 +239,7 @@ SERPAPI_TIMEOUT = int(os.getenv("SERPAPI_TIMEOUT", "30"))
 SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
 MARKET_DATA = {
     "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
+    "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "8")),  # menu price check: fewer rivals, each costs a menu read
     # Owners review the list: our picks plus their own additions, never more than this.
     "MAX_OWNER_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_OWNER_COMPETITORS", "15")),
     # Owner-started competitive analyses per organization per 30 days (staff runs don't count).

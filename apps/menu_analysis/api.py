@@ -138,3 +138,23 @@ def dish_mentions(dishes, reviews):
 def normalize_name(text):
     """The form dish names are keyed by in `dish_ingredients`."""
     return normalize(text)
+
+
+def peer_tiers(subject, competitors):
+    """{venue id: {tier: peer|adjacent, why}}: which rivals are the same kind of place as the subject (free, code only)."""
+    from apps.menu_analysis.services.peers import classify
+
+    return classify(subject, list(competitors))
+
+
+def peers_of(subject, competitors, tiers=None):
+    from apps.menu_analysis.services.peers import peers_of as pick
+
+    return pick(subject, list(competitors), tiers)
+
+
+def dish_price_check(subject, peers):
+    """The subject's main-course dishes against comparable dishes at like-for-like peers (free, code only; see services/dish_compare.py)."""
+    from apps.menu_analysis.services.dish_compare import price_check
+
+    return price_check(subject, list(peers), items_for=menu_items)

@@ -4,7 +4,6 @@ Competitor discovery already tags each rival by the occasion it competes for. He
 how much of the subject's meat and fish also appears on the rival's menu, and how close the Google price level is.
 """
 from apps.market_data.models import CompetitorEntry
-from apps.menu_analysis import api as menu_api
 
 PRICE_ORDER = {"free": 0, "inexpensive": 1, "moderate": 2, "expensive": 3, "very_expensive": 4}
 MIN_PROTEIN_OVERLAP = 0.5
@@ -18,6 +17,12 @@ def cuisine(venue):
     """The specific cuisine or format Google names for the venue, or '' for generic types (restaurant, steak_house, american, seafood...)."""
     kind = (venue.primary_type or "").removesuffix("_restaurant")
     return kind if kind in OTHER_CUISINES else ""
+
+
+def _proteins(venue):
+    from apps.menu_analysis.api import main_protein_names
+
+    return main_protein_names(venue)
 
 
 def price_rank(venue):
@@ -37,7 +42,7 @@ def occasion_tags(subject):
 def classify(subject, competitors):
     """{venue id: {tier, why}}: `peer` is the same concept and price band; `adjacent` competes for the same guests another way."""
     tags = occasion_tags(subject)
-    mine = menu_api.main_protein_names(subject) or set()
+    mine = _proteins(subject) or set()
     mine_price = price_rank(subject)
     out = {}
     for venue in competitors:
@@ -48,7 +53,7 @@ def classify(subject, competitors):
             out[venue.pk] = {"tier": PEER, "why": "named a direct competitor (same concept and customer)"}
         else:
             label = CompetitorEntry.Occasion(occasion).label.lower()
-            theirs = menu_api.main_protein_names(venue)
+            theirs = _proteins(venue)
             their_price = price_rank(venue)
             close_price = mine_price is None or their_price is None or abs(mine_price - their_price) <= 1
             same_cuisine = cuisine(venue) in ("", cuisine(subject))

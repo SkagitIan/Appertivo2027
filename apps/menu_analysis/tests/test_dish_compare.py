@@ -1,0 +1,76 @@
+from decimal import Decimal
+
+from django.test import TestCase
+
+from apps.market_data.models import ExtractedMenu, MenuItem, Venue
+from apps.menu_analysis import api
+from apps.menu_analysis.models import DishIngredient, Ingredient
+
+
+def venue_with_menu(place, rows):
+    """rows: [(section, name, ingredient names, price)]. Links ingredients the way the menu matcher would."""
+    v = Venue.objects.create(google_place_id=place, name=place.upper())
+    menu = ExtractedMenu.objects.create(venue=v, input_hash=place, status="complete")
+    for section, name, ingredients, price in rows:
+        item = MenuItem.objects.create(menu=menu, name=name, category=section, price_min=price)
+        for ingredient in ingredients:
+            DishIngredient.objects.create(venue=v, venue_item=item, ingredient=Ingredient.objects.get(name=ingredient), provenance="listed")
+    return v
+
+
+class DishPriceCheckTests(TestCase):
+    def setUp(self):
+        for name, category in (("beef", "protein"), ("salmon", "seafood"), ("potato", "produce"), ("chicken", "protein")):
+            Ingredient.objects.create(name=name, category=category)
+        self.subject = venue_with_menu("subj", [
+            ("Entrees", "Ribeye", ["beef", "potato"], Decimal("48")),
+            ("Entrees", "Salmon", ["salmon"], Decimal("30")),
+            ("Entrees", "Chicken", ["chicken"], None),
+            ("Sides", "Fries", ["potato"], Decimal("7")),
+        ])
+        self.peers = [
+            venue_with_menu("p1", [("Entrees", "Strip", ["beef"], Decimal("40")), ("Entrees", "Salmon plate", ["salmon", "potato"], Decimal("28"))]),
+            venue_with_menu("p2", [("Entrees", "Filet", ["beef"], Decimal("44")), ("Entrees", "Cedar salmon", ["salmon"], Decimal("32"))]),
+            venue_with_menu("p3", [("Mains", "NY steak", ["beef"], Decimal("38"))]),
+        ]
+
+    def check(self, peers=None):
+        return api.dish_price_check(self.subject, self.peers if peers is None else peers)
+
+    def row(self, result, name):
+        return next(r for r in result["dishes"] if r["name"] == name)
+
+    def test_compares_main_dishes_with_a_meat_or_fish_and_leaves_sides_out(self):
+        result = self.check()
+        self.assertEqual({r["name"] for r in result["dishes"]}, {"Ribeye", "Salmon", "Chicken"})  # fries are a side without a meat or fish
+        ribeye = self.row(result, "Ribeye")
+        self.assertEqual((ribeye["status"], ribeye["peers_with_match"]), ("compared", 3))
+        self.assertEqual((ribeye["low"], ribeye["median"], ribeye["high"]), (Decimal("38"), Decimal("40"), Decimal("44")))
+        self.assertEqual(ribeye["position"], "above")
+        self.assertEqual(ribeye["gap"], Decimal("8"))
+
+    def test_too_few_matching_peers_is_stated_not_guessed(self):
+        salmon = self.row(self.check(), "Salmon")  # only two peers list salmon
+        self.assertEqual((salmon["status"], salmon["position"], salmon["median"]), ("not_enough_matches", None, None))
+        self.assertEqual(salmon["peers_with_match"], 2)
+
+    def test_dish_without_a_price_is_not_compared(self):
+        self.assertEqual(self.row(self.check(), "Chicken")["status"], "no_price")
+
+    def test_a_peer_with_many_matching_dishes_counts_once(self):
+        p4 = venue_with_menu("p4", [("Entrees", f"Steak {i}", ["beef"], Decimal("60")) for i in range(5)])
+        ribeye = self.row(self.check(self.peers + [p4]), "Ribeye")
+        self.assertEqual(ribeye["peers_with_match"], 4)
+        self.assertEqual(ribeye["median"], Decimal("42"))  # one price per peer: 38, 40, 44, 60
+
+    def test_loose_matches_are_listed_but_never_priced_against(self):
+        combo = venue_with_menu("combo", [("Entrees", "Steak and prawns", ["beef", "salmon", "chicken"], Decimal("20"))])
+        ribeye = self.row(self.check([combo]), "Ribeye")
+        self.assertEqual(ribeye["peers_with_match"], 0)
+        self.assertEqual([m["strength"] for m in ribeye["matches"]], ["loose"])
+
+    def test_peers_without_menu_prices_are_reported(self):
+        empty = Venue.objects.create(google_place_id="empty", name="EMPTY")
+        result = self.check(self.peers + [empty])
+        self.assertEqual(result["peers_with_prices"], 3)
+        self.assertFalse(next(p for p in result["peers"] if p["venue"] == "EMPTY")["has_menu"])

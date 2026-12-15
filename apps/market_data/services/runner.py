@@ -103,6 +103,45 @@ def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None, ow
     return run
 
 
+def active_price_run(restaurant):
+    return AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.PRICE, status=AcquisitionRun.Status.RUNNING).first()
+
+
+def price_check_plan(restaurant):
+    """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
+    from apps.market_data.services.competitors import _cached_set
+
+    venue = ensure_subject_venue(restaurant)
+    limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
+    cached = _cached_set(venue)
+    return {
+        "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
+        "discovery_calls": 0 if cached else 1, "reuses_competitor_set": bool(cached),
+        "place_lookups_at_most": limit + 1 + (0 if cached else _setting("DISCOVERY_CANDIDATES")),
+        "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",
+        "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu",
+        "skipped": "reviews, search results, social, regional research, dish tagging, analysis calls",
+    }
+
+
+def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=None):
+    """Start (or return the active) menu price check: find competitors, then read their menus. Nothing else is collected."""
+    active = active_price_run(restaurant)
+    if active:
+        return active
+    with transaction.atomic():
+        venue = ensure_subject_venue(restaurant)
+        run = AcquisitionRun.objects.create(
+            organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user, kind=AcquisitionRun.Kind.PRICE,
+            force_refresh=force_refresh, budget_usd=_run_budget(budget_usd),
+        )
+        add_task(run, Kind.DISCOVER, priority=5)
+        add_task(run, Kind.CRAWL, venue=venue, priority=10)
+        if needs_details(venue):
+            add_task(run, Kind.DETAILS, venue=venue, priority=15)
+    return run
+
+
 def start_region_research(restaurant, *, user=None):
     """Background local research for a newly onboarded restaurant: one regional profile, reused by every tool.
     Returns the run, or None when there's nothing to do (no Google place or town yet, or research already fresh/running)."""

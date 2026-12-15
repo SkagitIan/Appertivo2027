@@ -469,7 +469,7 @@ class PeerTests(TestCase):
             DishIngredient.objects.create(venue=item.menu.venue, venue_item=item, ingredient=Ingredient.objects.get(name=item.description), provenance="listed")
 
     def test_tiers_use_the_discovery_tag_menu_overlap_and_owner_additions(self):
-        from apps.market_synthesis.services import peers
+        from apps.menu_analysis.services import peers
 
         tiers = peers.classify(self.subject, self.rivals)
         self.assertEqual({v.name: tiers[v.pk]["tier"] for v in self.rivals},

@@ -1,0 +1,127 @@
+from decimal import Decimal
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from apps.accounts.models import Organization
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorEntry, CompetitorSet, Venue
+from apps.market_data.services import runner
+from apps.menu_analysis.tests.test_dish_compare import venue_with_menu
+from apps.menu_analysis.models import Ingredient
+from apps.price_check import services
+from django.utils import timezone
+
+from apps.restaurants.models import ExternalBusinessIdentity, Restaurant
+
+DISPATCH = override_settings(MARKET_DATA={**__import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA, "DISPATCH": "inline_test_off"})
+
+
+def make_restaurant(venue):
+    org = Organization.objects.create(name="Org", slug=f"org-{venue.pk}")
+    restaurant = Restaurant.objects.create(organization=org, name=venue.name, venue=venue, website=venue.website)
+    ExternalBusinessIdentity.objects.create(restaurant=restaurant, provider="google_places", external_id=venue.google_place_id, selected_at=timezone.now())
+    return restaurant
+
+
+class StartTests(TestCase):
+    def setUp(self):
+        self.venue = Venue.objects.create(google_place_id="subj", name="Subject", website="https://s.example", places_has_details=True)
+        self.restaurant = make_restaurant(self.venue)
+
+    def test_start_queues_only_search_and_the_subjects_menu(self):
+        with mock.patch("apps.market_data.services.dispatch.enqueue"):
+            run = runner.start_price_check(self.restaurant)
+        self.assertEqual(run.kind, AcquisitionRun.Kind.PRICE)
+        kinds = set(run.tasks.values_list("kind", flat=True))
+        self.assertLessEqual(kinds, {"discover", "crawl", "details"})
+        self.assertTrue({"discover", "crawl"} <= kinds)
+
+    def test_second_start_returns_the_running_check(self):
+        with mock.patch("apps.market_data.services.dispatch.enqueue"):
+            first = runner.start_price_check(self.restaurant)
+            again = runner.start_price_check(self.restaurant)
+        self.assertEqual(first.pk, again.pk)
+
+    def test_competitor_lanes_are_menus_only_for_a_price_check(self):
+        from apps.market_data.services.competitors import _queue_competitor_lanes
+
+        rival = Venue.objects.create(google_place_id="rival", name="Rival", places_has_details=True)
+        with mock.patch("apps.market_data.services.dispatch.enqueue"):
+            run = runner.start_price_check(self.restaurant)
+            _queue_competitor_lanes(run, rival, 1)
+        self.assertEqual(set(run.tasks.filter(venue=rival).values_list("kind", flat=True)), {"crawl"})
+
+    def test_plan_makes_no_call_and_states_the_limits(self):
+        info = services.plan(self.restaurant)
+        self.assertEqual(info["discovery_calls"], 1)
+        self.assertEqual(info["competitor_limit"], 8)
+        self.assertEqual(AcquisitionRun.objects.count(), 0)
+
+
+class ComparisonTests(TestCase):
+    def setUp(self):
+        for name, category in (("beef", "protein"), ("salmon", "seafood")):
+            Ingredient.objects.create(name=name, category=category)
+        self.subject = venue_with_menu("subj", [("Entrees", "Ribeye", ["beef"], Decimal("48"))])
+        self.subject.places_has_details = True
+        self.subject.save()
+        self.restaurant = make_restaurant(self.subject)
+        competitor_set = CompetitorSet.objects.create(subject=self.subject, status="resolved")
+        self.peers = [venue_with_menu(f"p{i}", [("Entrees", f"Steak {i}", ["beef"], Decimal(38 + i))]) for i in range(3)]
+        self.casual = venue_with_menu("casual", [("Entrees", "Burger", ["beef"], Decimal("15"))])
+        for rank, (v, occasion) in enumerate([(p, "direct") for p in self.peers] + [(self.casual, "family_casual")], 1):
+            CompetitorEntry.objects.create(competitor_set=competitor_set, rank=rank, ai_name=v.name, occasion=occasion, match_status="matched", venue=v)
+
+    def test_comparison_uses_peers_only(self):
+        data = services.comparison(self.restaurant)
+        self.assertEqual(len(data["peers"]), 3)
+        ribeye = data["result"]["dishes"][0]
+        self.assertEqual((ribeye["status"], ribeye["median"], ribeye["position"]), ("compared", Decimal("39"), "above"))
+        self.assertEqual([r["tier"] for r in data["roster"]], ["peer", "peer", "peer", "adjacent"])
+
+
+class StaffPageTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user(username="staff", email="staff@example.com", password="pw", is_staff=True)
+        self.owner = User.objects.create_user(username="owner", email="owner@example.com", password="pw")
+        self.venue = Venue.objects.create(google_place_id="subj", name="Subject", places_has_details=True)
+        self.restaurant = make_restaurant(self.venue)
+
+    def test_owners_get_a_404_and_staff_see_the_pages(self):
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(reverse("price-check-home")).status_code, 404)
+        self.assertEqual(self.client.get(reverse("price-check-detail", args=[self.restaurant.pk])).status_code, 404)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("price-check-home")), "Menu price check")
+        self.assertEqual(self.client.get(reverse("price-check-detail", args=[self.restaurant.pk])).status_code, 200)
+
+    def test_preview_spends_nothing_and_start_queues_one_run(self):
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("price-check-home"), {"restaurant": self.restaurant.pk}), "nothing has been spent yet")
+        self.assertEqual(AcquisitionRun.objects.count(), 0)
+        with mock.patch("apps.market_data.services.dispatch.enqueue"):
+            response = self.client.post(reverse("price-check-start"), {"restaurant": self.restaurant.pk})
+        self.assertRedirects(response, reverse("price-check-detail", args=[self.restaurant.pk]))
+        self.assertEqual(AcquisitionRun.objects.filter(kind="price").count(), 1)
+
+    def test_command_defaults_to_a_dry_run(self):
+        import io
+
+        out = io.StringIO()
+        call_command("price_check", "--restaurant", str(self.restaurant.pk), stdout=out)
+        self.assertIn("Dry run only", out.getvalue())
+        self.assertEqual(AcquisitionRun.objects.count(), 0)
+
+
+class DetailRenderTests(ComparisonTests):
+    def test_detail_page_shows_dishes_and_roles(self):
+        user = get_user_model().objects.create_user(username="s2", password="pw", is_staff=True)
+        self.client.force_login(user)
+        page = self.client.get(reverse("price-check-detail", args=[self.restaurant.pk]))
+        self.assertContains(page, "Ribeye")
+        self.assertContains(page, "above the median")
+        self.assertContains(page, "adjacent")

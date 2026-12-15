@@ -205,6 +205,8 @@ def _queue_competitor_lanes(run, venue, rank):
     if needs_details(venue):
         add_task(run, Kind.DETAILS, venue=venue, priority=50 + rank)
     add_task(run, Kind.CRAWL, venue=venue, priority=20 + rank)
+    if run.kind == run.Kind.PRICE:  # a menu price check needs menus only: no reviews or search results
+        return
     add_task(run, Kind.REVIEWS, venue=venue, priority=40 + rank)
     add_task(run, Kind.SEARCH, venue=venue, priority=60 + rank)
 
@@ -247,7 +249,7 @@ def run_resolve(task):
     if competitor_set is None:
         return Done(Status.SKIPPED, "No competitor set to resolve.")
     subject = run.subject
-    limit = _setting("MAX_COMPETITORS")
+    limit = _setting("PRICE_CHECK_MAX_COMPETITORS" if run.kind == run.Kind.PRICE else "MAX_COMPETITORS")
     tally = CostTally()
     excluded, included = _owner_choices(run)
     accepted_place_ids = set()
