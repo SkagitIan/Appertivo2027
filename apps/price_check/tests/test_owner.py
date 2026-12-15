@@ -113,3 +113,11 @@ class OwnerPageTests(TestCase):
         self.assertEqual(len(data["rows"]), 1)
         self.assertTrue(data["rows"][0]["few"])
         self.assertContains(self.client.get("/app/price-check/"), "only 1 place nearby")
+
+    def test_the_phone_tab_bar_links_the_main_tools_and_more_holds_the_rest(self):
+        page = self.client.get("/app/price-check/")
+        self.assertContains(page, 'class="app-tabbar"')
+        self.assertContains(page, 'href="/app/price-check/"')
+        self.assertContains(page, 'id="app-more"')
+        self.assertContains(page, "Track Links")  # under More
+        self.assertContains(page, "Log out")

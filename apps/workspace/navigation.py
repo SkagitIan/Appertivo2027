@@ -27,5 +27,15 @@ def _items(rows, active):
     ]
 
 
+# Phone bottom tab bar: (key, short label, icon). Everything else goes under "More".
+TAB_ROWS = [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"), ("specials", "Specials", "auto_awesome"), ("delivery", "Delivery", "delivery_dining")]
+
+
 def nav_context(active):
-    return {"nav_main": _items(_main_rows(), active), "nav_account": _items(ACCOUNT_NAV, active), "active_nav": active}
+    main, account = _items(_main_rows(), active), _items(ACCOUNT_NAV, active)
+    by_key = {item["key"]: item for item in main}
+    tabs = [{**by_key[key], "label": label, "icon": icon} for key, label, icon in TAB_ROWS if key in by_key]
+    tab_keys = {t["key"] for t in tabs}
+    more = [item for item in main + account if item["key"] not in tab_keys]
+    return {"nav_main": main, "nav_account": account, "active_nav": active, "nav_tabs": tabs, "nav_more": more,
+            "more_selected": active not in tab_keys}

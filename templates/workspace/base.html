@@ -26,6 +26,25 @@
     {% block app_content %}{% endblock %}
   </div>
 </div>
+<nav class="app-tabbar" aria-label="Main">
+  {% for t in nav_tabs %}<a class="app-tab{% if t.selected %} selected{% endif %}" href="{{ t.url }}"{% if t.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></a>{% endfor %}
+  <button type="button" class="app-tab{% if more_selected %} selected{% endif %}" id="app-more-btn" aria-haspopup="dialog"><span class="material-symbols-rounded">menu</span><span>More</span></button>
+</nav>
+<dialog id="app-more" class="app-more" aria-label="More">
+  <div class="pc-sheet-grip" aria-hidden="true"></div>
+  <header><strong>{{ restaurant_name }}</strong><button type="button" class="app-more-close" aria-label="Close">×</button></header>
+  <div class="app-more-list">
+    {% for item in nav_more %}<a href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
+    {% if staff_bar %}
+    <p class="app-more-label">Staff</p>
+    {% if staff_bar.restaurant_id %}<a href="{% url 'staff-customer' staff_bar.restaurant_id %}"><span class="material-symbols-rounded">manage_accounts</span><span>This customer's tools</span></a>{% endif %}
+    <a href="{% url 'staff-home' %}"><span class="material-symbols-rounded">admin_panel_settings</span><span>Staff console</span></a>
+    <a href="{% url 'lab-home' %}"><span class="material-symbols-rounded">science</span><span>Prompt lab</span></a>
+    {% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><span class="material-symbols-rounded">logout</span><span>Log out</span></button></form>
+  </div>
+</dialog>
+<script src="{% static 'site/js/app-tabs.js' %}" defer></script>
 <script src="{% static 'site/js/thumbs.js' %}" defer></script>
 <script src="{% static 'site/js/datacheck.js' %}" defer></script>
 {% endblock %}

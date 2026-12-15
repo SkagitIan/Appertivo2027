@@ -156,7 +156,7 @@
 .pc-sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: #d5dada; margin: 4px auto 12px; }
 .pc-sheet header { display: flex; justify-content: space-between; align-items: center; }
 .pc-sheet h3 { margin: 0; font-size: 22px; }
-.pc-sheet-close { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f0f3f3; font-size: 22px; cursor: pointer; }
+.pc-sheet-close { color: #111416; outline: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f0f3f3; font-size: 22px; cursor: pointer; }
 .pc-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: #f3f5f5; border-radius: 16px; padding: 12px 6px; margin: 14px 0; text-align: center; }
 .pc-stats small { display: block; color: #697176; font-size: 13px; } .pc-stats b { font-size: 24px; }
 .pc-stat-gap b { color: #047857; } .pc-sheet.pc-below .pc-stat-gap b { color: #b45309; } .pc-sheet.pc-above .pc-stat-gap b { color: #be123c; }
