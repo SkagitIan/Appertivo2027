@@ -1,6 +1,6 @@
 """Website crawl lane (Firecrawl).
 
-At most FIRECRAWL_MAX_ACTIVE_JOBS crawls run at once across the whole system (plan limit: 2).
+At most FIRECRAWL_MAX_ACTIVE_JOBS crawls run at once across the whole system (plan limit: 5).
 A crawl is started, then checked back on: a signed webhook triggers the check in production,
 and a slow backup poll covers local development and missed webhooks.
 """

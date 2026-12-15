@@ -231,7 +231,7 @@ FIRECRAWL_TIMEOUT = int(os.getenv("FIRECRAWL_TIMEOUT", "60"))
 FIRECRAWL_WEBHOOK_SECRET = os.getenv("FIRECRAWL_WEBHOOK_SECRET", "")
 # Public base URL (e.g. https://app.example.com) used to register crawl webhooks. Blank means poll only.
 FIRECRAWL_WEBHOOK_BASE_URL = os.getenv("FIRECRAWL_WEBHOOK_BASE_URL", "").rstrip("/")
-FIRECRAWL_MAX_ACTIVE_JOBS = int(os.getenv("FIRECRAWL_MAX_ACTIVE_JOBS", "2"))
+FIRECRAWL_MAX_ACTIVE_JOBS = int(os.getenv("FIRECRAWL_MAX_ACTIVE_JOBS", "5"))
 FIRECRAWL_COST_PER_PAGE_USD = _env_decimal_text("FIRECRAWL_COST_PER_PAGE_USD")
 SERPAPI_API_KEY = os.getenv("SERPAPI_API_KEY", "")
 SERPAPI_BASE_URL = os.getenv("SERPAPI_BASE_URL", "https://serpapi.com/search.json")

@@ -104,3 +104,15 @@ class ExactCutTests(TestCase):
                  venue_with_menu("c", [("Entrees", "Sirloin", ["beef"], Decimal("35"))])]
         ribeye = next(r for r in api.dish_price_check(self.subject, peers)["dishes"] if r["name"] == "Ribeye")
         self.assertEqual((ribeye["basis"], ribeye["status"]), ("similar", "compared"))
+
+
+class PortionAndCutTests(TestCase):
+    def test_generic_chicken_is_not_a_cut_and_very_different_weights_do_not_match(self):
+        from apps.menu_analysis.services.dish_compare import _cut, _ounces, _portion_ok
+
+        self.assertEqual(_cut("Chicken Marsala"), "")
+        self.assertEqual(_cut("Boneless Ribeye"), "ribeye")
+        self.assertEqual(_ounces("Tomahawk Ribeye", "32 oz bone-in"), 32.0)
+        self.assertTrue(_portion_ok(12.0, 14.0))
+        self.assertFalse(_portion_ok(12.0, 32.0))
+        self.assertTrue(_portion_ok(None, 32.0))

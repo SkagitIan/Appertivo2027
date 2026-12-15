@@ -3,6 +3,7 @@
 Code only, no AI. A comparison is only as good as the match, so every row says which peer dishes it used and how many peers had one.
 It reports what is observed (a price sits above or below the peers' median) and never says a price should change.
 """
+import re
 from decimal import Decimal
 from statistics import median
 
@@ -32,7 +33,20 @@ def _form(name, section):
 CUTS = (("ribeye", ("ribeye", "rib eye", "rib-eye", "cowboy")), ("strip", ("striploin", "strip loin", "new york", "ny strip", "ny steak", "n.y.", "kansas city", "strip steak", "strip")),
         ("filet", ("filet", "tenderloin", "fillet", "chateaubriand")), ("prime rib", ("prime rib", "slow roasted rib", "slow-roasted rib")), ("sirloin", ("sirloin",)),
         ("t-bone", ("t-bone", "porterhouse")), ("flat iron", ("flat iron", "flatiron")), ("hanger", ("hanger", "skirt", "flank")), ("short rib", ("short rib",)),
-        ("pork chop", ("pork chop",)), ("lamb", ("lamb",)), ("chicken", ("chicken",)))
+        ("pork chop", ("pork chop",)))  # only named cuts; "chicken" or "lamb" alone is too generic to count as the same dish
+
+
+PORTION_RATIO = 0.75  # two steaks whose stated weights differ by more than a quarter are not the same dish
+
+
+def _ounces(name, description):
+    match = re.search(r"(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:oz|ounce)", f"{name} {description or ''}".lower())
+    return float(match.group(1)) if match else None
+
+
+def _portion_ok(a, b):
+    """Same size, or a size is not stated on one side (then we cannot tell)."""
+    return a is None or b is None or min(a, b) / max(a, b) >= PORTION_RATIO
 
 
 def _cut(name):
@@ -64,7 +78,7 @@ def _dishes(items, protein_names):
             continue
         proteins = _proteins(item, protein_names)
         if proteins:
-            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins, "form": _form(item["name"], item["section"]), "cut": _cut(item["name"])})
+            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins, "form": _form(item["name"], item["section"]), "cut": _cut(item["name"]), "ounces": _ounces(item["name"], item["description"])})
     return out
 
 
@@ -93,7 +107,7 @@ def price_check(subject, peers, *, items_for):
         for venue in peers:
             for other in peer_dishes[venue.pk]:
                 overlap = _overlap(dish["proteins"], other["proteins"])
-                if overlap == 0 or dish["form"] != other["form"]:
+                if overlap == 0 or dish["form"] != other["form"] or not _portion_ok(dish["ounces"], other["ounces"]):
                     continue
                 exact = bool(dish["cut"]) and dish["cut"] == other["cut"]
                 strength = "exact" if exact else ("strong" if overlap >= STRONG_OVERLAP else "loose")
