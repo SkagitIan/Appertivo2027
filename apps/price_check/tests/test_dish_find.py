@@ -16,17 +16,20 @@ INLINE = {"MAX_INPUT_TOKENS": 120000, "MAX_OUTPUT_TOKENS": 1000, "REASONING": "l
 @override_settings(PRICE_CHECK_DISH_QUERY=INLINE)
 class DishFindTests(TestCase):
     def setUp(self):
-        self.subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        self.subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon", latitude=48.42, longitude=-122.33)
         self.restaurant = make_restaurant(self.subject)
         own = ExtractedMenu.objects.create(venue=self.subject, input_hash="s", status="complete")
         MenuItem.objects.create(menu=own, name="Burger", category="Mains", price_min=Decimal("18"), price_text="$18")
         menus = {"a": [("Cod Sandwich", "14"), ("Fish & Chips", "19")], "b": [("Fish Po'Boy", "16")], "c": [("Halibut Burger", "15")], "d": [("Cod Sandwich", "60"), ("House Wine", "9")]}
         for place, items in menus.items():
-            rival = Venue.objects.create(google_place_id=place, name=f"Rival {place}", city="Bow")
+            rival = Venue.objects.create(google_place_id=place, name=f"Rival {place}", city="Bow", latitude=48.43, longitude=-122.34)
             menu = ExtractedMenu.objects.create(venue=rival, input_hash=place, status="complete")
             for name, price in items:
                 MenuItem.objects.create(menu=menu, name=name, category="Wine" if "Wine" in name else "Mains", price_min=Decimal(price), price_text=f"${price}")
             CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        far = Venue.objects.create(google_place_id="far", name="Far Away", city="Seattle", latitude=47.6, longitude=-122.33)
+        MenuItem.objects.create(menu=ExtractedMenu.objects.create(venue=far, input_hash="far", status="complete"), name="Cod Sandwich", category="Mains", price_min=Decimal("17"), price_text="$17")
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=far, choice="include")
         MenuItem.objects.create(menu=ExtractedMenu.objects.get(venue__google_place_id="a"), name="Soup", category="Starters")  # no price: not shown to the model
 
     ANSWER = {"matches": [
@@ -48,6 +51,15 @@ class DishFindTests(TestCase):
         self.assertNotIn("Soup", prompt)
         self.assertIn("Cod Sandwich", prompt)
         self.assertLess(prompt.index("Cod Sandwich"), prompt.index("fish sandwich"))
+
+    def test_restaurants_over_20_miles_away_are_never_sent_or_shown(self):
+        self.assertNotIn("Far Away", dish_find.full_prompt(self.restaurant, "fish sandwich"))
+        answer = {"matches": [{"row": "V5.1", "match": "exact", "reason": "far"}], "note": ""}
+        self.assertEqual(dish_find.result(self.restaurant, answer)["peers"], 0)
+
+    def test_owner_removed_rows_are_left_out(self):
+        data = dish_find.result(self.restaurant, self.ANSWER, exclude=["V1.1"])
+        self.assertNotIn("Rival a", {p["venue_name"] for p in data["places"] if p["dish"] == "Cod Sandwich"})
 
     def test_code_prices_the_picks_one_per_rival_and_flags_the_outlier(self):
         data = dish_find.result(self.restaurant, self.ANSWER)

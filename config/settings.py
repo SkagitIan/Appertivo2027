@@ -421,6 +421,7 @@ PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call tha
     "MAX_OUTPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_OUTPUT_TOKENS", "16000")),  # reasoning tokens count against this
     "REASONING": os.getenv("PRICE_CHECK_DISH_QUERY_REASONING", "medium"),
     "MAX_PER_DAY": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_PER_DAY", "10")),  # per organization
+    "MAX_MILES": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_MILES", "20")),  # only rivals this close are searched or shown
     "TIMEOUT": int(os.getenv("PRICE_CHECK_DISH_QUERY_TIMEOUT", "600")),
     "DISPATCH": os.getenv("PRICE_CHECK_DISH_QUERY_DISPATCH", "queue"),  # "inline" only in tests
 }

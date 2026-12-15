@@ -2,7 +2,7 @@
 
 The model reads the rival menus (rows Vk.n from `services.menus_text`, the restaurant's own rows left out) and the words the owner typed, and
 picks the rows that are the same kind of dish (names vary: cod sandwich, fish po'boy). CODE reads the stored prices and does the arithmetic.
-Guards in code: unknown row ids and rows without a stored price are dropped; one price per rival (exact match first, then the price closest to the median); with 3 or more places, a price under half or over double the median is shown but marked an outlier and left out of
+Only rivals within `MAX_MILES` (20) are sent and shown. Guards in code: unknown row ids and rows without a stored price are dropped; one price per rival (exact match first, then the price closest to the median); with 3 or more places, a price under half or over double the median is shown but marked an outlier and left out of
 the range. Never recommends a price; an optional price the owner is considering is only placed against the rivals. Nothing here calls a provider
 except through AIGateway in `execute`.
 """
@@ -32,11 +32,32 @@ def clean(text, size):
     return re.sub(r"\s+", " ", (text or "")).strip()[:size]
 
 
+def max_miles():
+    return _limit("MAX_MILES", 20)
+
+
+def _near_groups(restaurant):
+    """Rival groups ("V3") whose restaurant is within `max_miles` of this one. Unknown distance counts as too far."""
+    from apps.price_check import owner
+
+    near = {}
+    for tag, venue, _ in services.menu_rows(restaurant):
+        group = tag.split(".")[0]
+        if group.startswith("V") and group not in near:
+            miles = owner.miles_between(restaurant.venue, venue)
+            near[group] = miles is not None and miles <= max_miles()
+    return {g for g, ok in near.items() if ok}
+
+
 def rivals_text(restaurant):
-    """The rival part of the stored menus (priced food rows, drinks left out), or ''."""
+    """The rival part of the stored menus (priced food rows, drinks left out) for restaurants within `max_miles`, or ''."""
     text = services.menus_text(restaurant)
     at = text.find("RIVAL ")
-    return text[at:] if at >= 0 else ""
+    if at < 0:
+        return ""
+    near = _near_groups(restaurant)
+    blocks = [b for b in text[at:].split("\n\n") if b.startswith("RIVAL ") and b.split(":")[0].split()[1] in near]
+    return "\n\n".join(blocks)
 
 
 def ask_text(query, notes=""):
@@ -124,12 +145,15 @@ def execute(query_id, *, gateway=None):
     return record
 
 
-def result(restaurant, answer, candidate_price=None):
+def result(restaurant, answer, candidate_price=None, exclude=()):
     """The model's picks priced by code: one entry per rival (exact first, then the price closest to the median), the median and range of the
-    prices that are not outliers, and where an optional price the owner is considering would sit. Prices come from the stored menu rows."""
+    prices that are not outliers, and where an optional price the owner is considering would sit. Prices come from the stored menu rows.
+    Only restaurants within `max_miles` count, and `exclude` is a list of row ids the owner removed from the suggestions."""
     from apps.price_check import owner
 
-    rows = {tag: (venue, item) for tag, venue, item in services.menu_rows(restaurant) if not tag.startswith("S.")}
+    near = _near_groups(restaurant)
+    rows = {tag: (venue, item) for tag, venue, item in services.menu_rows(restaurant)
+            if not tag.startswith("S.") and tag.split(".")[0] in near and tag not in set(exclude)}
     picked, dropped = [], []
     for match in (answer or {}).get("matches") or []:
         found = rows.get(match.get("row"))
