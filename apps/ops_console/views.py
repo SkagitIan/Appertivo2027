@@ -215,6 +215,17 @@ def price_check(params):
         rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
         return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
                 "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    if params.get("stop"):
+        from apps.market_data.models import AcquisitionRun, AcquisitionTask
+
+        run = services.runner.active_price_run(restaurant)
+        if run is None:
+            return {"stopped": None}
+        unfinished = run.tasks.exclude(status__in=AcquisitionTask.TERMINAL)
+        count = unfinished.update(status=AcquisitionTask.Status.FAILED, error="Stopped by staff.")
+        run.status = AcquisitionRun.Status.FAILED
+        run.save(update_fields=["status"])
+        return {"stopped": run.pk, "tasks_closed": count}
     if params.get("add"):
         venue = services.add_competitor(restaurant, params["add"])
         return {"added": venue.name, "place_id": venue.google_place_id, "address": venue.address}

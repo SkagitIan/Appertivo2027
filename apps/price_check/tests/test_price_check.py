@@ -289,3 +289,18 @@ class DishSearchTests(TestCase):
             plan = runner.price_check_plan(restaurant)
         self.assertGreaterEqual(plan["discovery_calls"], 3)
         self.assertEqual(runner.price_check_plan(restaurant)["discovery_calls"], 0)
+
+
+class StopTests(TestCase):
+    def test_stop_closes_a_stuck_run_so_a_new_one_can_start(self):
+        subject = Venue.objects.create(google_place_id="subj", name="Subject")
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover", status="running")
+        from apps.ops_console.views import price_check
+
+        self.assertEqual(price_check({"restaurant_id": restaurant.pk, "stop": True})["stopped"], run.pk)
+        run.refresh_from_db()
+        task.refresh_from_db()
+        self.assertEqual((run.status, task.status), ("failed", "failed"))
+        self.assertIsNone(runner.active_price_run(restaurant))
