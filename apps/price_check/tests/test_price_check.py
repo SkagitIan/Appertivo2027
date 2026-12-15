@@ -125,3 +125,18 @@ class DetailRenderTests(ComparisonTests):
         self.assertContains(page, "Ribeye")
         self.assertContains(page, "above the median")
         self.assertContains(page, "adjacent")
+
+
+class MatchingTests(TestCase):
+    def test_comparison_matches_menus_that_were_only_collected(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.menu_analysis.models import DishIngredient
+
+        Ingredient.objects.create(name="beef", category="protein")
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", places_has_details=True)
+        menu = ExtractedMenu.objects.create(venue=subject, input_hash="s", status="complete")
+        MenuItem.objects.create(menu=menu, name="Ribeye", category="Entrees", description="beef", price_min=Decimal("40"))
+        restaurant = make_restaurant(subject)
+        self.assertFalse(DishIngredient.objects.exists())
+        services.comparison(restaurant)
+        self.assertTrue(DishIngredient.objects.filter(venue=subject).exists())

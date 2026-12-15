@@ -158,3 +158,15 @@ def dish_price_check(subject, peers):
     from apps.menu_analysis.services.dish_compare import price_check
 
     return price_check(subject, list(peers), items_for=menu_items)
+
+
+def ensure_matched(venues):
+    """Free, code-only ingredient matching for venues that have a menu but no matched dishes yet. Returns how many venues it matched."""
+    from apps.menu_analysis.models import DishIngredient
+    from apps.menu_analysis.services.resolve import resolve_venue_menu
+
+    done = 0
+    for venue in venues:
+        if not DishIngredient.objects.filter(venue=venue).exists() and resolve_venue_menu(venue) is not None:
+            done += 1
+    return done

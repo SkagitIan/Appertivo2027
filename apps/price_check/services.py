@@ -42,6 +42,7 @@ def comparison(restaurant):
     if subject is None:
         return None
     competitors = competitors_for(restaurant)
+    menu_api.ensure_matched([subject, *competitors])  # a price check collects menus only; matching them to ingredients is free code
     tiers = menu_api.peer_tiers(subject, competitors)
     peers = menu_api.peers_of(subject, competitors, tiers)
     result = menu_api.dish_price_check(subject, peers)
