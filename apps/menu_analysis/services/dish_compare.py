@@ -25,10 +25,10 @@ FORMS = (("burger", ("burger",)), ("sandwich", ("dip", "sandwich", "melt", "po'b
 
 def _form(name, section):
     """A dish only compares with dishes of the same form: a burger with burgers, a steak plate with steak plates."""
-    text = f"{name} {section}".lower() + " "
-    for form, words in FORMS:
-        if any(word in text for word in words):
-            return form
+    for text in (f"{name} ".lower(), f"{section} ".lower()):  # the dish's own name decides; the menu section only when the name says nothing
+        for form, words in FORMS:
+            if any(word in text for word in words):
+                return form
     return "plate"
 
 

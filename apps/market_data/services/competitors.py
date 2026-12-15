@@ -292,7 +292,18 @@ def review_candidates(run):
 NOT_A_RIVAL_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "sandwich_shop", "pizza_restaurant", "night_club", "meal_takeaway",
                      "mexican_restaurant", "chinese_restaurant", "japanese_restaurant", "sushi_restaurant", "thai_restaurant", "indian_restaurant",
                      "vietnamese_restaurant", "korean_restaurant", "brunch_restaurant", "breakfast_restaurant", "donut_shop", "juice_shop", "dessert_shop", "catering_service"}
+GENERIC_TYPES = {"", "restaurant", "food", "establishment", "point_of_interest"}
 SWEEP_MARK = "Google search:"
+
+
+def is_rival_type(venue):
+    """False for fast food, cafes and other cuisines: by Google's primary type, or by any listed type when the primary one is just "restaurant"."""
+    primary = (venue.primary_type or "").strip()
+    if primary in NOT_A_RIVAL_TYPES:
+        return False
+    if primary in GENERIC_TYPES:
+        return not (set((venue.places_normalized or {}).get("types") or []) & NOT_A_RIVAL_TYPES)
+    return True
 
 
 SWEEP_VERSION = 900  # the Google sweep's own competitor set: found in seconds, so menu reading starts while the AI search is still running

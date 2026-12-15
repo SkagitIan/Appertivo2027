@@ -201,3 +201,13 @@ class ShortNameTests(TestCase):
         place = {"id": "g1", "displayName": {"text": "Il Granaio Authentic Italian Restaurant"}, "businessStatus": "OPERATIONAL"}
         with mock.patch("apps.integrations.services.places.search_text_near", return_value=([place], mock.Mock())):
             self.assertEqual(services.add_competitor(restaurant, "Il Granaio").google_place_id, "g1")
+
+
+class RivalTypeTests(TestCase):
+    def test_other_cuisines_are_filtered_even_when_google_calls_them_just_a_restaurant(self):
+        from apps.market_data.services.competitors import is_rival_type
+
+        grill = Venue.objects.create(google_place_id="g", name="Grill", primary_type="restaurant", places_normalized={"types": ["mexican_restaurant", "restaurant"]})
+        steak = Venue.objects.create(google_place_id="s", name="Steak", primary_type="steak_house", places_normalized={"types": ["steak_house"]})
+        plain = Venue.objects.create(google_place_id="p", name="Plain", primary_type="restaurant")
+        self.assertEqual([is_rival_type(grill), is_rival_type(steak), is_rival_type(plain)], [False, True, True])

@@ -131,3 +131,11 @@ class ClassGuardAndBurgerTests(TestCase):
         rib = next(r for r in result["dishes"] if r["name"] == "Prime Rib")
         self.assertEqual((burger["status"], burger["median"]), ("compared", Decimal("16")))
         self.assertEqual(rib["status"], "not_enough_matches")  # $12 is under half of $43
+
+
+class FormFromNameTests(TestCase):
+    def test_the_dish_name_wins_over_the_menu_section(self):
+        from apps.menu_analysis.services.dish_compare import _form
+
+        self.assertEqual(_form("Buttermilk Fried Chicken", "Burgers & Sandwiches"), "fried")
+        self.assertEqual(_form("Ribeye", "Burgers & Sandwiches"), "burger")  # nothing in the name: the section decides
