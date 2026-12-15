@@ -109,14 +109,17 @@ def active_price_run(restaurant):
 
 def price_check_plan(restaurant):
     """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
+    from apps.market_data.services import dish_search
     from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set
 
     venue = ensure_subject_venue(restaurant)
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
-    cached = _cached_set(venue, MENU_PROMPT_VERSION)
+    groups = dish_search.dish_groups(venue) if _setting("PRICE_CHECK_DISH_SEARCH") else []
+    cached = _cached_set(venue, dish_search.DISH_VERSION if groups else MENU_PROMPT_VERSION)
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
-        "discovery_calls": 0 if cached else 1, "reuses_competitor_set": bool(cached),
+        "discovery_calls": 0 if cached else (len(groups) or 1),
+        "dish_searches": [f"{label}: {', '.join(dishes)}" for label, dishes in groups], "reuses_competitor_set": bool(cached),
         "place_lookups_at_most": limit + 1 + (0 if cached else _setting("PRICE_CHECK_CANDIDATES")),
         "google_sweep": f"runs first, in parallel with the AI search; queues menu reads for up to {_setting('PRICE_CHECK_SWEEP_MAX')} places; queries: lane queries plus {_setting('PRICE_CHECK_SEARCHES')}",
         "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",

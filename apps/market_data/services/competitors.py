@@ -129,12 +129,56 @@ def _cached_set(subject, version=PROMPT_VERSION):
     ).first()
 
 
+def _run_dish_discover(task):
+    """Price runs: one web search per dish lane (see dish_search), merged into one candidate set. None = no menu to name dishes from."""
+    from apps.market_data.services import dish_search
+
+    run, subject = task.run, task.run.subject
+    if not task.remote_job_id:
+        if not dish_search.dish_groups(subject):
+            return None
+        cached = _cached_set(subject, dish_search.DISH_VERSION)
+        if cached:
+            run.competitor_set = cached
+            run.save(update_fields=["competitor_set"])
+            _queue_resolve(run)
+            return Done(Status.CACHED, f"Reused dish-search competitor set from {cached.created_at:%b %d, %Y}.")
+        task.remote_job_id = dish_search.submit_all(run, subject, DISCOVERY_SCHEMA)
+        task.remote_started_at = timezone.now()
+        task.save(update_fields=["remote_job_id", "remote_started_at"])
+        return Wait(_setting("OPENAI_POLL_SECONDS"), f"Searching the web, dish by dish ({task.remote_job_id.count(',') + 1} searches).")
+    finished, payloads, request_ids = dish_search.collect_all(task.remote_job_id, DISCOVERY_SCHEMA)
+    if not finished:
+        waited = (timezone.now() - task.remote_started_at).total_seconds() if task.remote_started_at else 0
+        if waited > _setting("OPENAI_MAX_WAIT_SECONDS"):
+            _clear_remote(task)
+            raise ProviderError("Dish searches did not finish in time.", provider="openai", retryable=True)
+        return Wait(_setting("OPENAI_POLL_SECONDS"), f"Searching the web, dish by dish ({int(waited)}s).")
+    tally = CostTally()
+    for record in AIRequest.objects.filter(request_id__in=request_ids):
+        tally.add(record.estimated_cost_usd)
+    tally.apply(task)
+    if not payloads:
+        _clear_remote(task)
+        raise StopTask("The dish searches returned no usable answers.")
+    first = AIRequest.objects.filter(request_id=request_ids[0]).first()
+    competitor_set = save_competitor_set(subject, dish_search.merge(payloads), {"provider": first.provider, "model": first.model}, first, dish_search.DISH_VERSION)
+    run.competitor_set = competitor_set
+    run.save(update_fields=["competitor_set"])
+    _queue_resolve(run)
+    return Done(Status.SUCCEEDED, f"Found {competitor_set.entries.count()} candidates from {len(payloads)} dish searches.")
+
+
 def run_discover(task):
     run, subject = task.run, task.run.subject
     by_menu = run.kind == run.Kind.PRICE
     version = MENU_PROMPT_VERSION if by_menu else PROMPT_VERSION
     if by_menu and not task.remote_job_id:
         _sweep_first(run, subject, task)
+    if by_menu and _setting("PRICE_CHECK_DISH_SEARCH") and (not task.remote_job_id or task.remote_job_id.startswith("dish:")):
+        outcome = _run_dish_discover(task)
+        if outcome is not None:
+            return outcome
     if not task.remote_job_id:  # force_refresh re-crawls websites and re-extracts menus only; saved data here is reused while fresh
         cached = _cached_set(subject, version)
         if cached:

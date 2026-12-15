@@ -4,6 +4,7 @@ import re
 from django.conf import settings
 
 from apps.market_data.services.competitors import MENU_PROMPT_VERSION, SWEEP_VERSION, is_rival_type
+from apps.market_data.services.dish_search import DISH_VERSION
 
 from apps.market_data.models import AcquisitionRun, CompetitorChoice, CompetitorEntry, CompetitorSet
 from apps.market_data.services import runner
@@ -25,7 +26,7 @@ def competitors_for(restaurant):
     choices = {c.venue_id: c.choice for c in CompetitorChoice.objects.filter(restaurant=restaurant)}
     resolved = CompetitorSet.objects.filter(subject=subject, status=CompetitorSet.Status.RESOLVED)
     # The newest dish-lane AI set first, then the Google sweep; with neither, the occasion-based set from an earlier report.
-    sets = [resolved.filter(prompt_version=version).order_by("-created_at").first() for version in (MENU_PROMPT_VERSION, SWEEP_VERSION)]
+    sets = [resolved.filter(prompt_version=version).order_by("-created_at").first() for version in (DISH_VERSION, MENU_PROMPT_VERSION, SWEEP_VERSION)]
     sets = [s for s in sets if s] or [resolved.order_by("-created_at").first()]
     venues, seen_ids = [], set()
     for competitor_set in filter(None, sets):

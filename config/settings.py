@@ -249,6 +249,9 @@ MARKET_DATA = {
     "MAX_OWNER_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_OWNER_COMPETITORS", "15")),
     # Owner-started competitive analyses per organization per 30 days (staff runs don't count).
     "OWNER_RUNS_PER_30_DAYS": int(os.getenv("MARKET_DATA_OWNER_RUNS_PER_30_DAYS", "1")),
+    "PRICE_CHECK_DISH_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCH", "true").lower() == "true",
+    "PRICE_CHECK_DISH_SEARCHES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCHES", "8")),
+    "PRICE_CHECK_DISH_PER_SEARCH": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_PER_SEARCH", "12")),
     "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),
     "DISCOVERY_SEARCH_CONTEXT": os.getenv("MARKET_DATA_DISCOVERY_SEARCH_CONTEXT", "low"),
     "DISCOVERY_MAX_OUTPUT_TOKENS": int(os.getenv("MARKET_DATA_DISCOVERY_MAX_OUTPUT_TOKENS", "8000")),

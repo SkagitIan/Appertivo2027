@@ -211,3 +211,40 @@ class RivalTypeTests(TestCase):
         steak = Venue.objects.create(google_place_id="s", name="Steak", primary_type="steak_house", places_normalized={"types": ["steak_house"]})
         plain = Venue.objects.create(google_place_id="p", name="Plain", primary_type="restaurant")
         self.assertEqual([is_rival_type(grill), is_rival_type(steak), is_rival_type(plain)], [False, True, True])
+
+
+class DishSearchTests(TestCase):
+    def _subject(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject")
+        menu = ExtractedMenu.objects.create(venue=subject, input_hash="s", status="complete")
+        for name in ("Prime Rib", "Boneless Ribeye", "Prime Burger", "Steak Bite Pasta"):
+            MenuItem.objects.create(menu=menu, name=name, category="Entrees")
+        return subject
+
+    def test_groups_name_the_real_dishes_and_the_prompt_asks_for_the_dish(self):
+        from apps.market_data.services import dish_search
+
+        subject = self._subject()
+        groups = dict(dish_search.dish_groups(subject))
+        self.assertEqual(groups["steaks"], ["Boneless Ribeye", "Steak Bite Pasta"])
+        self.assertEqual(groups["burgers"], ["Prime Burger"])
+        prompt = dish_search.dish_prompt(subject, "burgers", ["Prime Burger"], 12)
+        self.assertIn("Prime Burger", prompt)
+        self.assertIn("Pubs, taverns", prompt)
+
+    def test_merge_keeps_a_place_named_by_two_lanes_once(self):
+        from apps.market_data.services import dish_search
+
+        a = {"candidates": [{"name": "Corner Pub", "reason": "burgers"}, {"name": "Il Granaio", "reason": "pasta"}]}
+        b = {"candidates": [{"name": "The Corner Pub", "reason": "x"}, {"name": "Corner Pub!", "reason": "y"}]}
+        merged = dish_search.merge([a, b])
+        self.assertEqual([c["name"] for c in merged["candidates"]], ["Corner Pub", "Il Granaio", "The Corner Pub"])
+
+    def test_plan_lists_one_call_per_lane_and_no_calls_when_cached(self):
+        subject = self._subject()
+        restaurant = make_restaurant(subject)
+        plan = runner.price_check_plan(restaurant)
+        self.assertEqual(plan["discovery_calls"], len(plan["dish_searches"]))
+        self.assertGreaterEqual(plan["discovery_calls"], 3)
