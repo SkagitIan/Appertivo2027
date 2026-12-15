@@ -258,6 +258,51 @@ def review_candidates(run):
     return venues[:_setting("MAX_OWNER_COMPETITORS")]
 
 
+NOT_A_RIVAL_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "sandwich_shop", "pizza_restaurant", "bar", "pub", "night_club", "meal_takeaway",
+                     "hamburger_restaurant", "mexican_restaurant", "chinese_restaurant", "japanese_restaurant", "sushi_restaurant", "thai_restaurant", "indian_restaurant",
+                     "vietnamese_restaurant", "korean_restaurant", "brunch_restaurant", "breakfast_restaurant", "donut_shop", "juice_shop", "dessert_shop", "catering_service"}
+SWEEP_MARK = "Google search:"
+
+
+def _sweep(run, competitor_set, subject, accepted_place_ids, excluded, accepted, limit, max_distance, tally):
+    """Price checks only: ask Google what a guest would search for (steakhouse, prime rib, pasta...) and add operating places the AI search missed.
+
+    One text search per query (cap `PRICE_CHECK_SEARCHES`), no AI. The menu decides later which of them are true peers. Runs once per competitor set.
+    """
+    if competitor_set.entries.filter(reason__startswith=SWEEP_MARK).exists():
+        return accepted
+    known = set(accepted_place_ids) | {subject.google_place_id} | set(competitor_set.entries.exclude(venue=None).values_list("venue__google_place_id", flat=True))
+    rank = (competitor_set.entries.order_by("-rank").values_list("rank", flat=True).first() or 0) + 1
+    for query in _setting("PRICE_CHECK_SEARCHES"):
+        if accepted >= limit:
+            break
+        places, log = search_text_near(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, max_results=20)
+        tally.add_log(log)
+        for place in places:
+            place_id = place.get("id")
+            if accepted >= limit or not place_id or place_id in known or place.get("businessStatus") != "OPERATIONAL":
+                continue
+            if place.get("primaryType") in NOT_A_RIVAL_TYPES:
+                continue
+            location = place.get("location") or {}
+            distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+            if distance is not None and distance > max_distance:
+                continue
+            known.add(place_id)
+            venue = upsert_from_search(place)
+            CompetitorEntry.objects.create(
+                competitor_set=competitor_set, rank=rank, ai_name=venue.name[:200], ai_address=(place.get("formattedAddress") or "")[:300], ai_website=(venue.website or "")[:500],
+                occasion=CompetitorEntry.Occasion.DIRECT, reason=f"{SWEEP_MARK} {query}", match_status=CompetitorEntry.MatchStatus.MATCHED, venue=venue,
+                distance_meters=int(distance) if distance is not None else None)
+            rank += 1
+            if place_id in excluded:
+                continue
+            accepted += 1
+            accepted_place_ids.add(place_id)
+            _accept(run, venue, rank)
+    return accepted
+
+
 def run_resolve(task):
     run = task.run
     competitor_set = run.competitor_set
@@ -317,6 +362,8 @@ def run_resolve(task):
                         accepted_place_ids.add(venue.google_place_id)
                         _accept(run, venue, entry.rank)
             entry.save()
+        if run.kind == run.Kind.PRICE:
+            accepted = _sweep(run, competitor_set, subject, accepted_place_ids, excluded, accepted, limit, max_distance, tally)
     finally:
         tally.apply(task)
         task.save(update_fields=["estimated_cost_usd", "cost_unknown"])

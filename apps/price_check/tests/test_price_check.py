@@ -57,7 +57,7 @@ class StartTests(TestCase):
     def test_plan_makes_no_call_and_states_the_limits(self):
         info = services.plan(self.restaurant)
         self.assertEqual(info["discovery_calls"], 1)
-        self.assertEqual(info["competitor_limit"], 24)
+        self.assertEqual(info["competitor_limit"], 40)
         self.assertEqual(AcquisitionRun.objects.count(), 0)
 
 
@@ -148,3 +148,32 @@ class ChainTests(TestCase):
         venues = [Venue.objects.create(google_place_id=f"c{i}", name=n) for i, n in enumerate(names)]
         kept = [v.name for v in services._one_per_chain(venues)]
         self.assertEqual(kept, [names[0], "The Oyster Bar", "Cask & Cleaver Steakhouse", "13moons Restaurant", "The Steak House"])
+
+
+class SweepTests(TestCase):
+    def place(self, place_id, name, **extra):
+        base = {"id": place_id, "displayName": {"text": name}, "formattedAddress": "1 Main", "businessStatus": "OPERATIONAL", "primaryType": "steak_house",
+                "location": {"latitude": 48.42, "longitude": -122.33}}
+        return {**base, **extra}
+
+    def test_google_sweep_adds_missed_rivals_once_and_skips_chains_of_fast_food_closed_and_far_places(self):
+        from apps.market_data.services import competitors
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        competitor_set = CompetitorSet.objects.create(subject=subject, status="discovered")
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        found = [self.place("a", "Prime House"), self.place("b", "Burger Barn", primaryType="fast_food_restaurant"), self.place("c", "Old Grill", businessStatus="CLOSED_PERMANENTLY"),
+                 self.place("d", "Far Steaks", location={"latitude": 49.5, "longitude": -122.33}), self.place("subj", "Subject")]
+        tally = mock.Mock()
+        with override_settings(MARKET_DATA={**__import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA, "PRICE_CHECK_SEARCHES": ["steakhouse"]}), \
+                mock.patch.object(competitors, "search_text_near", return_value=(found, mock.Mock())) as search, mock.patch.object(competitors, "_accept") as accept:
+            accepted = competitors._sweep(run, competitor_set, subject, set(), set(), 0, 40, 80000, tally)
+            again = competitors._sweep(run, competitor_set, subject, set(), set(), 0, 40, 80000, tally)
+        self.assertEqual(accepted, 1)
+        self.assertEqual(again, 0)  # the sweep runs once per competitor set
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(accept.call_count, 1)
+        entry = competitor_set.entries.get()
+        self.assertEqual((entry.ai_name, entry.match_status), ("Prime House", "matched"))
+        self.assertTrue(entry.reason.startswith("Google search:"))
