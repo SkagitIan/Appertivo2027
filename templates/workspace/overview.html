@@ -1,4 +1,6 @@
 {% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}Overview | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2">
@@ -7,18 +9,27 @@
     <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
   </div></div>
 
-  {% if data_summary %}{% include "workspace/_data_check.html" %}{% endif %}
+  <a class="pg-card" href="{% url 'app-pricecheck' %}">
+    <span class="pg-card-icon material-symbols-rounded" aria-hidden="true">price_check</span>
+    <span class="pg-card-body">
+      <span class="pg-card-kicker">PriceGap</span>
+      <strong>Are your prices where they should be?</strong>
+      <span>See your dishes next to the same dishes at nearby restaurants, and price a new menu item before you print it.</span>
+    </span>
+    <span class="pg-card-go">Open PriceGap <span aria-hidden="true">→</span></span>
+  </a>
 
+  {% if tools %}
   <section class="tools-section" aria-labelledby="tools-heading">
-    <p class="eyebrow">Your Appertivo tools</p>
-    <h2 id="tools-heading">Start where it helps most.</h2>
-    <p class="tools-sub">Pick a tool and take the first step. <a href="{% url 'onboarding' %}?step=tools">Manage your tools</a></p>
+    <p class="eyebrow">Staff only</p>
+    <h2 id="tools-heading">Other tools</h2>
+    <p class="tools-sub">Built, but not shown to owners while PriceGap is the one product.</p>
     <div class="tool-tiles">
       {% for tool in tools %}
       <article class="tool-tile{% if tool.badge.new %} is-new{% endif %}{% if tool.needs %} needs-info{% endif %}" data-tool="{{ tool.key }}">
         <div class="tool-tile-top">
           <span class="material-symbols-rounded tool-tile-icon" aria-hidden="true">{{ tool.icon }}</span>
-          {% if tool.badge %}<span class="tool-tile-status is-live{% if tool.badge.new %} is-new{% endif %}">{{ tool.badge.label }}</span>{% else %}<span class="tool-tile-status{% if tool.available %} is-live{% endif %}{% if tool.needs %} is-needs{% endif %}">{% if tool.needs %}Needs your {{ tool.needs }}{% elif tool.on_list %}✓ On your list{% else %}{{ tool.status }}{% endif %}</span>{% endif %}
+          {% if tool.badge %}<span class="tool-tile-status is-live{% if tool.badge.new %} is-new{% endif %}">{{ tool.badge.label }}</span>{% else %}<span class="tool-tile-status{% if tool.available %} is-live{% endif %}{% if tool.needs %} is-needs{% endif %}">{% if tool.needs %}Needs your {{ tool.needs }}{% else %}{{ tool.status }}{% endif %}</span>{% endif %}
         </div>
         <h3>{{ tool.title }}</h3>
         <p>{{ tool.description }}</p>
@@ -27,5 +38,6 @@
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 </main>
 {% endblock %}

@@ -4,6 +4,8 @@ Provider calls stay in apps.integrations.services.places; these views only parse
 check permissions, and shape responses.
 """
 import json
+
+from django.conf import settings
 import logging
 import re
 import uuid
@@ -69,6 +71,7 @@ def page(request):
         "session_token": _session_token(request) if not restaurant else "",
         "attribution": places_attribution(),
         "manual_form": ManualRestaurantForm(),
+        "single_product": settings.STAFF_ONLY_TOOLS and not request.user.is_staff,
         "autoload_foundation": bool(restaurant and status and status["state"] in ("pending", "stale")),
         **_tool_picker_context(request, restaurant),
     }
@@ -191,6 +194,8 @@ def tools(request):
     requested = [] if skipped else request.POST.getlist("tools") + (["full_toolkit"] if request.POST.get("bundle") else [])
     result = save_tool_selections(restaurant.organization, requested,
                                   prefilled_key=request.session.pop("interest_tool", None))
+    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:  # PriceGap is the one owner product: no tool picking
+        return redirect("app-pricecheck")
     messages.success(request, result.message)
     if "competitive" in result.tool_keys:  # bought it: go straight to the page and watch it start
         from .competitive import start_owner_analysis

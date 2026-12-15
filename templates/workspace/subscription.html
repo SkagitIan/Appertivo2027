@@ -1,0 +1,27 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block title %}Subscription | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 simple-page">
+  <p class="eyebrow">Subscription</p>
+  <h1>Your PriceGap plan</h1>
+  <p class="simple-page-intro">This is where you will manage or cancel your plan.</p>
+  <section class="simple-page-card">
+    <span class="material-symbols-rounded">verified</span>
+    <h2>Early access: you are not being charged.</h2>
+    <p>Billing is not switched on yet, so there is nothing to pay, change or cancel today. When it is, your plan, renewal date and a Cancel button will be on this page. Nothing will be charged without you choosing a plan first.</p>
+  </section>
+  <h2 class="pg-plans-title">Planned pricing</h2>
+  <div class="pg-plans">
+    {% for plan in plans %}
+    <article class="pg-plan">
+      <h3>{{ plan.title }}</h3>
+      <p class="pg-plan-price"><strong>{{ plan.price }}</strong> {{ plan.unit }}</p>
+      <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
+      <p class="pg-plan-state">{% if plan.available %}Not on sale yet{% else %}Coming soon{% endif %}</p>
+    </article>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

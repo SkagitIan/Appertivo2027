@@ -45,7 +45,7 @@ class OwnerPageTests(TestCase):
         self.assertContains(page, "Check my prices")
         self.assertContains(page, "3 checks left this month")
         overview = self.client.get("/app/")
-        self.assertContains(overview, 'data-tool="pricecheck"')
+        self.assertContains(overview, 'class="pg-card"')
         self.assertContains(overview, 'href="/app/price-check/"')
 
     def test_start_runs_a_price_check_once_and_respects_the_monthly_limit(self):
@@ -125,10 +125,12 @@ class OwnerPageTests(TestCase):
     def test_this_tools_tab_bar_has_add_instead_of_specials_and_delivery(self):
         page = self.client.get("/app/price-check/")
         bar = page.content.decode().split('class="app-tabbar"')[1].split("</nav>")[0]
-        self.assertIn('data-open="pc-add-modal"', bar)
+        self.assertIn('data-open="pc-add-choice"', bar)
         self.assertNotIn("Delivery", bar)
         self.assertNotIn("Specials", bar)
         self.assertContains(page, 'id="pc-add-modal"')
+        self.assertContains(page, 'id="pc-dish-modal"')
+        self.assertNotContains(page, "How this was worked out")
 
     def test_the_page_opens_with_one_finding_and_has_no_data_check(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])

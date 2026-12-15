@@ -46,6 +46,7 @@ class DishQuery(models.Model):
     input_hash = models.CharField(max_length=64, db_index=True)  # prompt version + rival menus + the words
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     answer = models.JSONField(default=dict, blank=True)
+    removed = models.JSONField(default=list, blank=True)  # row ids the owner removed from the suggestions
     approx_input_tokens = models.PositiveIntegerField(default=0)
     ai_request_id = models.CharField(max_length=64, blank=True)
     estimated_cost_usd = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)

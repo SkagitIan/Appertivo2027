@@ -12,6 +12,7 @@ from apps.free_tools import views as free_tools_views
 
 urlpatterns = [
     path("market-data/", include("apps.market_data.urls")),
+    path("pricegap/", free_tools_views.pricegap, name="pricegap"),
     path("tools/delivery-menu-autopilot/", free_tools_views.delivery_autopilot, name="product-delivery"),
     path("tools/generate-specials/", free_tools_views.specials_product, name="product-specials"),
     path("tools/generate-specials/photo/<int:request_id>.jpg", free_tools_views.specials_public_photo, name="product-specials-photo"),

@@ -184,8 +184,8 @@ class DataCheckTests(TestCase):
 
     def test_overview_and_tool_pages_show_the_check(self):
         overview = self.client.get("/app/")
-        self.assertContains(overview, "Data check")
-        self.assertNotContains(overview, "dc-mini")  # the tool cards stay clean; the check lives on the tool pages
+        self.assertNotContains(overview, "Data check")  # PriceGap's card only; the check lives on My restaurant and the tool pages
+        self.assertContains(self.client.get("/app/restaurant/"), "Data check")
         for path in ("/app/delivery/", "/app/specials/", "/app/competitive-analysis/"):
             self.assertContains(self.client.get(path), "Data check", msg_prefix=path)
 
@@ -243,7 +243,7 @@ class ReviewTopUpTests(TestCase):
         self.add_reviews(12)
         item = data_check.checks(self.restaurant)["reviews"]
         self.assertEqual((item["state"], item["action"]), ("thin", "reviews_more"))
-        self.assertContains(self.client.get("/app/"), "dc-ai-link")
+        self.assertContains(self.client.get("/app/restaurant/"), "dc-ai-link")
 
     @mock.patch("apps.workspace.review_topup.queue")
     def test_button_queues_one_capped_job_and_goes_back(self, queue):

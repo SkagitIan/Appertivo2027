@@ -84,7 +84,7 @@ def _context(request, **extra):
     restaurant = primary_restaurant(request.user)
     name = restaurant.name if restaurant else ""
     return {"restaurant_name": name or "Your restaurant", "avatar_initial": (name or request.user.get_username() or "A")[:1].upper(),
-            **nav_context("links"), **extra}
+            **nav_context("links", request.user), **extra}
 
 
 @owner_app

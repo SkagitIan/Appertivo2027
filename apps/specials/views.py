@@ -42,7 +42,7 @@ def page(request):
         "current": current, "best": current.ideas[0] if current else None, "past": past,
         "saved_names": saved_names, "saved_count": len(saved_names), "menu_source": menu["source"], "menu_count": len(menu["items"]),
         "drafts_left": max(0, _limit("MAX_PER_WEEK", 20) - requests_this_week(restaurant.organization)),
-        "prefill": request.session.pop("specials_prefill", "") or (latest.ingredients if latest and latest.status == "failed" else ""), **nav_context("specials"),
+        "prefill": request.session.pop("specials_prefill", "") or (latest.ingredients if latest and latest.status == "failed" else ""), **nav_context("specials", request.user),
     })
 
 
@@ -143,7 +143,7 @@ def saved(request):
         qs = qs.filter(Q(name__icontains=query) | Q(description__icontains=query) | Q(tags__icontains=query))
     return render(request, "workspace/specials/saved.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "items": qs.select_related("request").defer("request__image"), "tag_counts": sorted(counts.items(), key=lambda t: (-t[1], t[0])),
-        "active_tag": tag, "query": query, "total": len(everything), **nav_context("specials")})
+        "active_tag": tag, "query": query, "total": len(everything), **nav_context("specials", request.user)})
 
 
 @owner_app

@@ -1,17 +1,23 @@
+from django.conf import settings
 from django.urls import reverse
 
 from .tool_catalog import TOOLS
 
 ACCOUNT_NAV = [
     ("restaurant", "storefront", "My restaurant", "app-restaurant", None, False),
+    ("subscription", "credit_card", "Subscription", "app-subscription", None, False),
     ("settings", "settings", "Settings", "app-settings", None, False),
 ]
 
 
-def _main_rows():
-    """Overview, then every tool in the same format. Tools are never grouped or styled by price."""
+def _main_rows(user=None):
+    """Overview, then every tool in the same format. Tools are never grouped or styled by price.
+    While PriceGap is the one owner product, the other tools are listed for staff only."""
     rows = [("overview", "space_dashboard", "Overview", "app-overview", None, False)]
+    show_all = bool(user is not None and user.is_staff) or not settings.STAFF_ONLY_TOOLS
     for tool in TOOLS:
+        if tool.get("staff_only") and not show_all:
+            continue
         arg = None if tool["available"] else tool["key"]
         rows.append((tool["key"], tool["icon"], tool["title"], tool["url_name"], arg, not tool["available"]))
     return rows
@@ -32,11 +38,11 @@ TAB_ROWS = [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"
 
 
 # A tool can swap the tab bar: "@name" is a tab that opens that dialog on the page instead of going to another page.
-TAB_SETS = {"pricecheck": [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"), ("@pc-add-modal", "Add", "add_business")]}
+TAB_SETS = {"pricecheck": [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"), ("@pc-add-choice", "Add", "add_business")]}
 
 
-def nav_context(active):
-    main, account = _items(_main_rows(), active), _items(ACCOUNT_NAV, active)
+def nav_context(active, user=None):
+    main, account = _items(_main_rows(user), active), _items(ACCOUNT_NAV, active)
     by_key = {item["key"]: item for item in main}
     tabs = []
     for key, label, icon in TAB_SETS.get(active, TAB_ROWS):

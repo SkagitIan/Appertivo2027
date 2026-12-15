@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, MenuUpload, Venue
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, ExtractedMenu, MenuUpload, Venue
 from apps.market_data.services import menu_upload as uploads
 from apps.market_data.services.competitors import _queue_competitor_lanes, distance_meters
 from apps.market_data.services.runner import ensure_subject_venue
@@ -184,9 +184,43 @@ def finding(rows):
     return {"text": f"Your {top['name']} is ${gap:.0f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
 
 
-def report(restaurant):
-    """Everything the page shows, from stored data only."""
+def _light(restaurant):
+    """The cheap part of the page state (a few small queries): the latest run, the latest model matching pass and the added places."""
     run = services.latest_run(restaurant)
+    match = restaurant.price_matches.order_by("-id").first()
+    places = place_states(restaurant) if restaurant.venue is not None else []
+    waiting_on_model = bool(match and match.status in ("pending", "running"))
+    running = bool(run and run.status == AcquisitionRun.Status.RUNNING)
+    working = running or waiting_on_model or any(p["state"] == "reading" for p in places)
+    signature = f"{run.pk if run else 0}|{run.status if run else ''}|{match.pk if match else 0}|{match.status if match else ''}|" + ",".join(f"{p['venue'].pk}:{p['state']}" for p in places)
+    return {"run": run, "match": match, "places": places, "waiting_on_model": waiting_on_model, "running": running, "working": working, "signature": signature}
+
+
+def light_status(restaurant):
+    """What the polling endpoint needs. No menu comparison, so it stays fast."""
+    light = _light(restaurant)
+    return {"signature": light["signature"], "working": light["working"], "pct": (_progress(light["run"]) if light["run"] else {}).get("pct", 0)}
+
+
+def _fingerprint(restaurant):
+    """Changes whenever anything the comparison reads changes: a new menu anywhere, the competitor list, or the model matching pass."""
+    from django.db.models import Count, Max
+
+    menus = ExtractedMenu.objects.aggregate(n=Count("id"), last=Max("id"))
+    choices = CompetitorChoice.objects.filter(restaurant=restaurant).aggregate(n=Count("id"), last=Max("updated_at"))
+    match = restaurant.price_matches.order_by("-id").values_list("id", "status").first()
+    run = services.latest_run(restaurant)
+    return f"{menus['n']}-{menus['last']}|{choices['n']}-{choices['last']}|{match}|{run.pk if run else 0}-{run.status if run else ''}|{restaurant.venue_id}"
+
+
+def _comparison_rows(restaurant, light):
+    """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
+    from django.core.cache import cache
+
+    seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
+    key = f"pricegap:rows:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
+    if key and (saved := cache.get(key)) is not None:
+        return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
     rows, left_out = [], []
     matching = (data or {}).get("matching", {"method": "code", "state": "none"})
@@ -201,15 +235,22 @@ def report(restaurant):
             else:
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -r["gap_pct"])
+    saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0}
+    if key:
+        cache.set(key, saved, seconds)
+    return saved
+
+
+def report(restaurant):
+    """Everything the page shows, from stored data only."""
+    light = _light(restaurant)
+    heavy = _comparison_rows(restaurant, light)
+    rows = heavy["rows"]
     count = lambda key: sum(1 for r in rows if r["position"] == key)
-    places = place_states(restaurant) if restaurant.venue is not None else []
-    running = bool(run and run.status == AcquisitionRun.Status.RUNNING)
-    working = running or waiting_on_model or any(p["state"] == "reading" for p in places)
-    signature = f"{run.pk if run else 0}|{run.status if run else ''}|{matching['method']}|{matching['state']}|" + ",".join(f"{p['venue'].pk}:{p['state']}" for p in places)
-    return {"run": run, "rows": rows, "left_out": left_out, "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": places,
-            "needs_menu": [p for p in places if p["state"] == "needs_menu"], "matching": matching, "waiting_on_model": waiting_on_model, "running": running,
-            "working": working, "signature": signature, "searched": len(data["competitors"]) if data else 0, "local_miles": local_miles(),
-            "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(run) if run else None}
+    return {"run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
+            "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
+            "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "local_miles": local_miles(),
+            "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
 
 
 def _progress(run):

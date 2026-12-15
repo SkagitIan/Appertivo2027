@@ -48,7 +48,7 @@
     </div>
   </section>
 
-  <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span><button type="button" class="pc-addbtn" data-open="pc-add-modal">+ Add a restaurant</button></div>
+  <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span><button type="button" class="pc-addbtn" data-open="pc-add-choice">+ Add</button></div>
   <section class="pc-list">
     {% for r in rows %}
     <button type="button" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
@@ -91,14 +91,31 @@
 
 
   <section class="ft-card">
-    <details><summary class="pc-how">How this was worked out</summary>
-      <p class="ft-hint">We looked at {{ searched }} restaurants within about 50 miles and read their menus. A model picked which of their dishes are the same dish as yours; prices and middle prices are then worked out by code. 📍 Local means within {{ local_miles }} miles. Portions and food cost aren't compared. AI picks the matches, so check them against what you know.</p>
-    </details>
     {% if runs_left or request.user.is_staff %}
     <form method="post" action="{% url 'app-pricecheck-start' %}" class="pc-again">{% csrf_token %}<button class="button" type="submit">Run a fresh check ({{ runs_left }} left this month)</button></form>{% endif %}
   </section>
   {% endif %}
 {% if has_venue %}
+  <dialog class="pc-sheet pc-choice" id="pc-add-choice" aria-label="Add">
+    <div class="pc-sheet-grip" aria-hidden="true"></div>
+    <header><h3>What do you want to add?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
+    <button type="button" class="pc-choice-row" data-swap="pc-add-modal"><span class="material-symbols-rounded">add_business</span><span><strong>Restaurant</strong><small>A place we missed, to compare against.</small></span></button>
+    <button type="button" class="pc-choice-row" data-swap="pc-dish-modal"><span class="material-symbols-rounded">restaurant_menu</span><span><strong>Menu item</strong><small>A new dish. See what nearby places charge for it.</small></span></button>
+  </dialog>
+  <dialog class="pc-sheet pc-dish" id="pc-dish-modal" aria-label="Price a new menu item" data-start-url="{% url 'app-pricecheck-dish' %}">
+    <div class="pc-sheet-grip" aria-hidden="true"></div>
+    <header><h3>Price a new menu item</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
+    <form id="pd-form" class="pd-form">{% csrf_token %}
+      <label class="ft-field"><span>What is the dish?</span><input name="query" type="text" maxlength="120" required placeholder="e.g. fish sandwich" autocomplete="off"></label>
+      <label class="ft-field"><span>Anything that helps? (optional)</span><input name="notes" type="text" maxlength="300" placeholder="e.g. battered cod on a brioche bun"></label>
+      <button class="button button-green" type="submit">Find nearby prices</button>
+    </form>
+    <p id="pd-msg" class="ft-hint" hidden></p>
+    <div id="pd-out" class="pd-out" hidden>
+      <label class="ft-field pd-price-in"><span>Where would my price sit? (optional)</span><input id="pd-price" type="text" inputmode="decimal" placeholder="$ price you are thinking of"></label>
+      <div id="pd-result"></div>
+    </div>
+  </dialog>
   <dialog class="pc-sheet pc-add" id="pc-add-modal" aria-label="Add a restaurant" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>
     <header><h3>Know a restaurant we missed?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
@@ -126,4 +143,5 @@
 {% endif %}
 </main>
 <script src="{% static 'site/js/price-check.js' %}" defer></script>
+<script src="{% static 'site/js/price-dish.js' %}" defer></script>
 {% endblock %}

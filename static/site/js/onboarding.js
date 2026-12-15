@@ -35,6 +35,7 @@
     var paid = modal.querySelectorAll('input[name=tools]');
     var checked = Array.prototype.filter.call(paid, function (i) { return i.checked; });
     var bundle = el('bundle');
+    if (!bundle) return;
     bundle.checked = checked.length === paid.length;
     var total = checked.length === paid.length ? Number(bundle.dataset.price) :
       checked.reduce(function (sum, i) { return sum + Number(i.dataset.price); }, 0);

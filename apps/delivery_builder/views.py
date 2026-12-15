@@ -32,7 +32,7 @@ def page(request):
     return render(request, "workspace/delivery_builder/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "menu_source": menu["source"], "menu_count": len(menu["items"]), "build": latest,
         "result": result, "working": bool(latest and latest.status in (DeliveryBuild.Status.PENDING, DeliveryBuild.Status.RUNNING)),
-        "copy_text": copy_text(result) if result else "", "builds_left": left, "has_venue": restaurant.venue_id is not None, **nav_context("delivery")})
+        "copy_text": copy_text(result) if result else "", "builds_left": left, "has_venue": restaurant.venue_id is not None, **nav_context("delivery", request.user)})
 
 
 @owner_app

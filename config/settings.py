@@ -416,6 +416,11 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
     "DISPATCH": os.getenv("PRICE_CHECK_MATCH_DISPATCH", "queue"),  # "inline" only in tests
 }
 
+# PriceGap is the one product owners see. The other tools stay built but are staff-only unless this is "false".
+STAFF_ONLY_TOOLS = os.getenv("STAFF_ONLY_TOOLS", "false" if "test" in sys.argv else "true").lower() == "true"
+
+PRICE_CHECK_REPORT_CACHE_SECONDS = 0 if "test" in sys.argv else int(os.getenv("PRICE_CHECK_REPORT_CACHE_SECONDS", "21600"))  # the PriceGap page keeps its comparison this long unless menus or matches change
+
 PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call that picks the matching rival dishes
     "MAX_INPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_INPUT_TOKENS", "120000")),
     "MAX_OUTPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_OUTPUT_TOKENS", "16000")),  # reasoning tokens count against this

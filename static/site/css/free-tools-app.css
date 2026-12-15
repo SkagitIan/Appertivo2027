@@ -207,3 +207,44 @@
 .pc-addbtn { display: none; margin-left: 16px; border: 0; border-radius: 999px; padding: 8px 14px; background: #ff5b35; color: #fff; font: 700 13px inherit; cursor: pointer; }
 .pc-add { padding-top: 8px; } .pc-add input[type="text"] { margin: 6px 0 10px; }
 @media (min-width: 761px) { .pc-addbtn { display: inline-block; } }
+
+
+/* PriceGap card on the overview, subscription plans */
+.pg-card { display: flex; align-items: center; gap: 20px; margin: 8px 0 28px; padding: 28px; border-radius: 20px; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, #ff5b35 0%, #ff8a4c 100%); box-shadow: 0 10px 28px rgba(255, 91, 53, .28); }
+.pg-card:hover { filter: brightness(1.03); }
+.pg-card-icon { font-size: 44px; background: rgba(255,255,255,.2); border-radius: 16px; padding: 14px; flex: none; }
+.pg-card-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.pg-card-kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+.pg-card-body strong { font-size: 26px; line-height: 1.2; }
+.pg-card-body > span:last-child { font-size: 16px; opacity: .95; max-width: 52ch; }
+.pg-card-go { background: #fff; color: #c2410c; font-weight: 700; padding: 12px 18px; border-radius: 12px; white-space: nowrap; }
+@media (max-width: 760px) { .pg-card { flex-direction: column; align-items: flex-start; padding: 22px; } .pg-card-body strong { font-size: 22px; } .pg-card-go { align-self: stretch; text-align: center; } }
+.pg-plans-title { margin: 28px 0 12px; font-size: 20px; }
+.pg-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.pg-plan { background: #fff; border: 1px solid #e4e7e7; border-radius: 16px; padding: 24px; }
+.pg-plan h3 { margin: 0 0 6px; }
+.pg-plan-price strong { font-size: 32px; }
+.pg-plan ul { margin: 12px 0; padding-left: 18px; color: #3b4247; }
+.pg-plan-state { font-size: 13px; font-weight: 700; color: #697176; }
+
+/* PriceGap: Add chooser and new menu item dialog */
+.pc-choice-row { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 16px; margin-top: 12px; border: 1px solid #e4e7e7; border-radius: 14px; background: #fff; cursor: pointer; font: inherit; }
+.pc-choice-row:hover { background: #f3f5f5; }
+.pc-choice-row .material-symbols-rounded { font-size: 28px; color: #ff5b35; }
+.pc-choice-row strong { display: block; font-size: 17px; }
+.pc-choice-row small { color: #697176; font-size: 14px; }
+.pd-form { display: grid; gap: 14px; margin-top: 8px; }
+.pd-out { margin-top: 16px; }
+.pd-sum { display: flex; gap: 12px; margin: 14px 0; }
+.pd-sum > div { flex: 1; background: #f3f5f5; border-radius: 12px; padding: 12px; }
+.pd-sum span { display: block; font-size: 12px; color: #697176; text-transform: uppercase; letter-spacing: .04em; }
+.pd-sum b { font-size: 20px; }
+.pd-pos { background: #eaf5e4; border-radius: 12px; padding: 12px; margin: 0 0 12px; }
+.pd-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.pd-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e4e7e7; border-radius: 12px; }
+.pd-list li.is-outlier { opacity: .6; }
+.pd-price { font-size: 20px; font-weight: 700; min-width: 64px; }
+.pd-text { flex: 1; display: flex; flex-direction: column; }
+.pd-text small { color: #697176; }
+.pd-remove { border: 0; background: #f3f5f5; border-radius: 999px; width: 32px; height: 32px; font-size: 20px; cursor: pointer; }

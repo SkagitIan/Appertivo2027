@@ -1,7 +1,10 @@
 """Signed-in owner pages for the "Am I priced right?" tool (`/app/price-check/`). Org-scoped through the owner's own restaurant."""
 from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from decimal import Decimal, InvalidOperation
+
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -12,7 +15,8 @@ from apps.workspace.navigation import nav_context
 from apps.workspace.onboarding import PLACE_ID_PATTERN
 from apps.workspace.services import primary_restaurant
 
-from . import owner
+from . import dish_find, owner
+from .models import DishQuery
 
 
 def _restaurant(request):
@@ -27,7 +31,7 @@ def page(request):
     context = owner.report(restaurant)
     return render(request, "workspace/price_check/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
-        "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck")})
+        "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
 
 
 @owner_app
@@ -48,8 +52,7 @@ def start(request):
 @never_cache
 def status(request):
     restaurant = _restaurant(request)
-    report = owner.report(restaurant)
-    return JsonResponse({"signature": report["signature"], "working": report["working"], "pct": (report["progress"] or {}).get("pct", 0)})
+    return JsonResponse(owner.light_status(restaurant))
 
 
 @owner_app
@@ -83,3 +86,47 @@ def menu(request, venue_id):
     except owner.Refused as refusal:
         messages.error(request, str(refusal))
     return redirect(reverse("app-pricecheck") + "#add")
+
+
+def _dish_payload(request, record):
+    """JSON for the new-menu-item dialog: its status and, when finished, the rendered answer. Prices and the median come from stored menus."""
+    if record.status == "failed":
+        return {"id": record.pk, "status": "failed", "html": "", "error": "We couldn't finish that search. Try again in a few minutes."}
+    if record.status != "complete":
+        return {"id": record.pk, "status": record.status, "html": ""}
+    try:
+        price = Decimal(request.GET.get("price", "").replace("$", "").strip() or "x")
+        price = price if 0 < price < 10000 else None
+    except InvalidOperation:
+        price = None
+    data = dish_find.result(record.restaurant, record.answer, price, exclude=record.removed)
+    return {"id": record.pk, "status": "complete", "html": render_to_string("workspace/price_check/_dish_result.html", {"data": data, "query": record.text, "record": record, "max_miles": dish_find.max_miles()}, request=request)}
+
+
+@owner_app
+@require_POST
+@rate_limit("price_dish_start", 20, 3600)
+def dish_start(request):
+    restaurant = _restaurant(request)
+    if restaurant is None or restaurant.venue is None:
+        return JsonResponse({"error": "Finish setting up your restaurant first."}, status=400)
+    record, reason = dish_find.start(restaurant, request.POST.get("query", ""), request.POST.get("notes", ""), user=request.user)
+    if record is None:
+        return JsonResponse({"error": reason}, status=400)
+    return JsonResponse(_dish_payload(request, record))
+
+
+@owner_app
+@require_GET
+@never_cache
+def dish_status(request, query_id):
+    record = get_object_or_404(DishQuery, pk=query_id, restaurant=_restaurant(request))
+    return JsonResponse(_dish_payload(request, record))
+
+
+@owner_app
+@require_POST
+def dish_remove(request, query_id):
+    record = get_object_or_404(DishQuery, pk=query_id, restaurant=_restaurant(request))
+    dish_find.remove_row(record, request.POST.get("row", ""))
+    return JsonResponse(_dish_payload(request, record))

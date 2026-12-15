@@ -36,6 +36,16 @@
   </section>
 
   <div id="tools-modal" class="onb-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title"{% if step != "tools" %} hidden{% endif %}>
+    {% if single_product %}
+    <form class="onb-card onb-picker" method="post" action="{% url 'onboarding-tools' %}">
+      {% csrf_token %}
+      <p class="eyebrow">Step 2 of 2</p>
+      <h2 id="picker-title">You're set up, <span id="picker-restaurant">{{ restaurant.name|default:"your restaurant" }}</span>.</h2>
+      <p class="onb-sub">PriceGap compares your menu prices with the same dishes at nearby restaurants. We are still loading your restaurant details in the background.</p>
+      <p class="onb-note">Early access: you won't be charged.</p>
+      <div class="onb-actions"><button class="button button-green" type="submit" name="skip" value="1">Open PriceGap</button></div>
+    </form>
+    {% else %}
     <form class="onb-card onb-picker" method="post" action="{% url 'onboarding-tools' %}">
       {% csrf_token %}
       <p class="eyebrow">Step 2 of 2</p>
@@ -56,6 +66,7 @@
       <p class="onb-note">Billing isn't live yet. You won't be charged.</p>
       <div class="onb-actions"><button class="button button-green" type="submit">Confirm selections</button><button class="link-button" type="submit" name="skip" value="1">Skip for now</button></div>
     </form>
+    {% endif %}
   </div>
 </main>
 {% endblock %}

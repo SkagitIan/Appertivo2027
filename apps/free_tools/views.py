@@ -154,3 +154,38 @@ def specials_public_photo(request, request_id):
     response = HttpResponse(bytes(record.image), content_type="image/jpeg")
     response["Cache-Control"] = "public, max-age=3600"
     return response
+
+
+PRICEGAP_FAQ = [
+    ("What does PriceGap compare?",
+     "Your menu prices against the same kind of dish at nearby restaurants, using the menus those restaurants publish. A burger is compared with burgers, a ribeye with ribeyes. It shows what others charge and where you sit. It never tells you what to charge."),
+    ("How do you find the nearby restaurants?",
+     "From Google's listings around you, then we read each restaurant's own website menu. If you know a place we missed, add it by name and we will read its menu, or upload the menu yourself."),
+    ("How accurate is it?",
+     "It is only as current as the menus restaurants post online, and an AI model picks which dishes are the same kind of dish, so a few matches can be off. You can remove any match you do not agree with. Portions and food cost are not compared."),
+    ("What if I want to add a new dish to my menu?",
+     "Type the dish, for example a fish sandwich. PriceGap looks through nearby menus for the same kind of dish, even when it is named differently, and shows what each charges. You can enter a price you are considering to see where it would sit."),
+    ("How much does it cost?",
+     "Planned pricing is $30 once for 30 days of access, including adding restaurants and pricing new menu items, and $20 a month to also have PriceGap keep watching for you (monitoring is not built yet). Billing is not switched on, so nothing is charged today."),
+    ("Is PriceGap an Appertivo product?",
+     "Yes. Appertivo builds tools for independent restaurant owners, and PriceGap is the one we are focused on."),
+]
+
+
+def pricegap(request):
+    import json
+
+    from django.conf import settings
+    from django.urls import reverse
+
+    site = settings.SITE_URL.rstrip("/")
+    jsonld = json.dumps([
+        {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "PriceGap", "url": site + reverse("pricegap"), "applicationCategory": "BusinessApplication",
+         "operatingSystem": "Web", "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
+         "publisher": {"@type": "Organization", "name": "Appertivo", "url": site}},
+        {"@context": "https://schema.org", "@type": "FAQPage",
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in PRICEGAP_FAQ]},
+    ])
+    from apps.workspace.subscription import plans
+
+    return render(request, "free_tools/pricegap.html", {"faq": PRICEGAP_FAQ, "jsonld": jsonld, "plans": plans()})

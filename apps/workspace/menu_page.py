@@ -53,7 +53,7 @@ def page(request):
         "restaurant": restaurant, "restaurant_name": restaurant.name, "menu": menu, "menu_count": len(menu["items"]),
         "sections": _sections(menu["items"]), "reading": reading, "failed": failed, "next": _next(request) or "",
         "has_venue": restaurant.venue_id is not None, "max_mb": uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": uploads.limit("MAX_FILES"),
-        **nav_context("overview")})
+        **nav_context("overview", request.user)})
 
 
 @owner_app

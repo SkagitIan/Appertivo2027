@@ -60,15 +60,15 @@ class OverviewTests(TestCase):
         # With no menu or profile yet, the built tools ask for what they need instead.
         for cta in ["Complete your profile", "Upload an invoice", "Upload your menu", "Add your menu", "Create a tracking link"]:
             self.assertContains(response, cta)
-        self.assertContains(response, 'class="tool-tile-cta"', count=7)
+        self.assertContains(response, 'class="tool-tile-cta"', count=6)
 
     def test_free_and_paid_tools_are_treated_identically(self):
         response = self.client.get("/app/")
         html = response.content.decode()
-        self.assertNotIn("free-tool", html)
+        self.assertNotIn("free-tool", html.replace("free-tools-app.css", ""))
         self.assertNotIn("FREE UTILITY", html)
         self.assertNotIn("CORE TOOL", html)
-        self.assertEqual(html.count('<article class="tool-tile'), 7)
+        self.assertEqual(html.count('<article class="tool-tile'), 6)
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
@@ -331,7 +331,6 @@ class OnboardingTests(TestCase):
         self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "", "city": "", "region": ""})
         self.client.post("/app/onboarding/tools/", {"tools": ["menu"]}, follow=True)
         page = self.client.get("/app/")
-        self.assertContains(page, "On your list")
         self.assertContains(page, "toast-region")
 
     def test_owner_with_restaurant_skips_find_step(self):

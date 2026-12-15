@@ -1,0 +1,19 @@
+{% if data.peers or data.places %}
+<div class="pd-sum">
+  {% if data.median %}<div><span>Typical</span><b>${{ data.median }}</b></div><div><span>Range</span><b>${{ data.low }}–${{ data.high }}</b></div>{% endif %}
+  <div><span>{{ data.peers }} place{{ data.peers|pluralize }}</span><b>within {{ max_miles }} mi</b></div>
+</div>
+{% if data.position %}<p class="pd-pos">${{ data.candidate }} would sit <b>{% if data.position == "above" %}above{% elif data.position == "below" %}below{% else %}in line with{% endif %}</b> the typical price.</p>{% endif %}
+<ul class="pd-list">
+  {% for p in data.places %}
+  <li class="{% if p.outlier %}is-outlier{% endif %}">
+    <span class="pd-price">${{ p.price }}</span>
+    <span class="pd-text"><strong>{{ p.venue_name }}</strong><small>{{ p.dish }}{% if p.miles is not None %} · {{ p.miles }} mi{% endif %} · {% if p.match == "exact" %}same kind of dish{% else %}similar dish{% endif %}{% if p.outlier %} · far from the rest, left out of the range{% endif %}</small></span>
+    <button type="button" class="pd-remove" data-row="{{ p.row }}" aria-label="Remove {{ p.venue_name }} from this list" title="Not the same dish? Remove">×</button>
+  </li>
+  {% endfor %}
+</ul>
+<p class="ft-hint">Picked by AI from the menus we hold, so remove any that aren't a fair match. Prices come from those menus and may be out of date. This shows what others charge; it is not a price recommendation.</p>
+{% else %}
+<p class="ft-hint">We didn't find a matching dish on the menus we hold within {{ max_miles }} miles for “{{ query }}”. Try another name for it, or add a restaurant that sells it.</p>
+{% endif %}

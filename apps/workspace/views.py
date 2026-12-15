@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
@@ -26,7 +27,7 @@ def _context(request, active, **extra):
         "restaurant": restaurant,
         "restaurant_name": name or "Your restaurant",
         "avatar_initial": (name or request.user.display_name or request.user.get_username() or "A")[:1].upper(),
-        **nav_context(active),
+        **nav_context(active, request.user),
     }
     context.update(extra)
     return context
@@ -39,21 +40,21 @@ def _greeting():
 
 @owner_app
 def overview(request):
+    """PriceGap is the one product owners see: one full-color card. Staff also see the other built tools below it."""
     first_name = (request.user.display_name.split() or [""])[0]
     restaurant = primary_restaurant(request.user)
-    picked = tool_statuses(restaurant.organization) if restaurant else {}
-    tools = [{**tool, "url": reverse(tool["url_name"], args=[] if tool["available"] else [tool["key"]]), "on_list": tool["key"] in picked} for tool in TOOLS]
-    badge = report_badge(restaurant)
-    for tool in tools:
-        if tool["key"] == "competitive" and badge:
-            tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
-    _flag_missing_data(tools, restaurant, badge)
-    items = data_check.checks(restaurant) if restaurant else {}
+    tools = []
+    if request.user.is_staff or not settings.STAFF_ONLY_TOOLS:
+        picked = tool_statuses(restaurant.organization) if restaurant else {}
+        tools = [{**tool, "url": reverse(tool["url_name"], args=[] if tool["available"] else [tool["key"]]), "on_list": tool["key"] in picked}
+                 for tool in TOOLS if tool["key"] != "pricecheck"]
+        badge = report_badge(restaurant)
+        for tool in tools:
+            if tool["key"] == "competitive" and badge:
+                tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
+        _flag_missing_data(tools, restaurant, badge)
     return render(request, "workspace/overview.html", _context(
-        request, "overview", foundation=foundation_status(restaurant) if restaurant else None,
-        data_items=list(items.values()), data_summary=data_check.summary(items) if items else None,
-        greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant),
-    ))
+        request, "overview", greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant)))
 
 
 def _flag_missing_data(tools, restaurant, badge):
@@ -100,6 +101,14 @@ def feedback(request):
 
 
 @owner_app
+def subscription(request):
+    """Where an owner will manage or cancel a subscription. Billing is not switched on, so this page only says where things stand."""
+    from .subscription import plans
+
+    return render(request, "workspace/subscription.html", _context(request, "subscription", plans=plans()))
+
+
+@owner_app
 def tool_soon(request, slug):
     page = SOON_PAGES.get(slug)
     if page is None:
@@ -120,8 +129,10 @@ def my_restaurant(request):
             restaurant.save()
             messages.success(request, "Restaurant details saved.")
             return redirect("app-restaurant")
+    items = data_check.checks(restaurant) if restaurant else {}
     return render(request, "workspace/restaurant.html", _context(
-        request, "restaurant", form=form, foundation=foundation_status(restaurant) if restaurant else None))
+        request, "restaurant", form=form, foundation=foundation_status(restaurant) if restaurant else None,
+        data_items=list(items.values()), data_summary=data_check.summary(items) if items else None))
 
 
 @owner_app

@@ -165,7 +165,7 @@ def result(restaurant, answer, candidate_price=None, exclude=()):
             dropped.append((match["row"], "no stored price"))
             continue
         kind = match.get("match") if match.get("match") in ("exact", "similar") else "similar"
-        picked.append({"venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""),
+        picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""),
                        "description": " ".join((item.description or "").split())[:140]})
     everything = [m["price"] for m in picked]
     middle = Decimal(str(median(everything))) if everything else None
@@ -195,7 +195,7 @@ def result(restaurant, answer, candidate_price=None, exclude=()):
 
 def summary(record, candidate_price=None):
     """Plain-text lines for the terminal."""
-    data = result(record.restaurant, record.answer, candidate_price)
+    data = result(record.restaurant, record.answer, candidate_price, exclude=record.removed)
     lines = [f'"{record.text}": {data["peers"]} place(s)' + (f", median ${data['median']}, range ${data['low']} to ${data['high']} ({data['basis']})" if data["median"] else "")]
     for m in data["places"]:
         lines.append(f"  {m['match'][:3]} ${m['price']} {m['venue_name']}: {m['dish']}" + (f" ({m['miles']} mi)" if m["miles"] is not None else "") + (" [outlier]" if m["outlier"] else "") + f" - {m['reason']}")
@@ -204,3 +204,12 @@ def summary(record, candidate_price=None):
     if data["dropped"]:
         lines.append(f"  dropped: {data['dropped']}")
     return lines
+
+
+def remove_row(record, row):
+    """The owner removes one suggestion. Only a row the model picked can be removed."""
+    picked = {m.get("row") for m in (record.answer or {}).get("matches") or []}
+    if row in picked and row not in record.removed:
+        record.removed = [*record.removed, row]
+        record.save(update_fields=["removed"])
+    return record

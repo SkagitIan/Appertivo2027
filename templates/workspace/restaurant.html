@@ -5,6 +5,7 @@
   <p class="eyebrow">My restaurant</p>
   <h1>The information Appertivo uses to help you decide.</h1>
   <p class="simple-page-intro">Keep your restaurant details current so every tool starts from the right place.</p>
+  {% if data_summary %}{% include "workspace/_data_check.html" %}{% endif %}
   {% include "workspace/_foundation.html" %}
   {% if form %}
   <section class="simple-page-card">
