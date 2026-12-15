@@ -217,6 +217,47 @@ class TileSweepTests(TestCase):
         self.assertIn("steakhouse", entries[0].reason)
 
 
+class SharedCellCacheTests(TestCase):
+    def test_a_neighbour_reuses_the_cached_cell_search_and_pays_for_no_google_request(self):
+        from apps.market_data.models import AcquisitionTask, SearchCell
+        from apps.market_data.services import competitors
+
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        one = Venue.objects.create(google_place_id="one", name="One", latitude=Decimal("48.4200"), longitude=Decimal("-122.3300"))
+        two = Venue.objects.create(google_place_id="two", name="Two", latitude=Decimal("48.4300"), longitude=Decimal("-122.3200"))
+        self.assertEqual(competitors.sweep_tiles(one)[0], competitors.sweep_tiles(two)[0])  # same world-grid cell
+        place = {"id": "p1", "displayName": {"text": "Place"}, "businessStatus": "OPERATIONAL", "primaryType": "restaurant", "location": {"latitude": 48.43, "longitude": -122.33}}
+        runs = []
+        for venue in (one, two):
+            restaurant = make_restaurant(venue)
+            run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, kind=AcquisitionRun.Kind.PRICE)
+            runs.append((run, venue, AcquisitionTask.objects.create(run=run, kind="discover")))
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_SEARCHES": ["steakhouse"], "PRICE_CHECK_TILES": 1}), \
+                mock.patch.object(competitors, "search_text_page", return_value=([place], "", mock.Mock(estimated_cost_usd=None))) as search:
+            for run, venue, task in runs:
+                competitors._sweep_first(run, venue, task)
+        self.assertEqual(search.call_count, 1)  # the second restaurant read the saved cell
+        self.assertEqual(SearchCell.objects.count(), 1)
+        self.assertEqual(CompetitorSet.objects.filter(prompt_version=competitors.SWEEP_VERSION).count(), 2)
+
+
+class StaleMatchTests(TestCase):
+    def test_a_matching_pass_stuck_for_half_an_hour_is_closed_so_the_page_stops_waiting(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.price_check import llm_match
+        from apps.price_check.models import PriceMatch
+
+        restaurant = make_restaurant(Venue.objects.create(google_place_id="s", name="S", latitude=Decimal("48.4"), longitude=Decimal("-122.3")))
+        match = PriceMatch.objects.create(restaurant=restaurant, input_hash="x", approx_input_tokens=1)
+        PriceMatch.objects.filter(pk=match.pk).update(created_at=timezone.now() - timedelta(minutes=45))
+        self.assertEqual(llm_match.expire_stale(restaurant), 1)
+        match.refresh_from_db()
+        self.assertEqual(match.status, PriceMatch.Status.FAILED)
+
+
 class LaneTests(TestCase):
     def test_lanes_come_from_the_subjects_own_menu(self):
         from apps.market_data.models import ExtractedMenu, MenuItem

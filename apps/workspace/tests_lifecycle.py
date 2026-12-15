@@ -22,7 +22,7 @@ class LifecycleEmailTests(TestCase):
         user, _ = self.owner()
         self.assertEqual(lifecycle.send_due(), [("a@example.com", "first_tool")])
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Draft a special", mail.outbox[0].alternatives[0][0])
+        self.assertIn("Open PriceGap", mail.outbox[0].alternatives[0][0])
         self.assertIn("/unsubscribe/", mail.outbox[0].alternatives[0][0])
         self.assertEqual(lifecycle.send_due(), [])  # never twice
         self.assertTrue(LifecycleEmail.objects.filter(user=user, kind="first_tool").exists())

@@ -73,6 +73,7 @@ def page(request):
         "session_token": _session_token(request) if (relink or not restaurant) else "",
         "attribution": places_attribution(),
         "manual_form": ManualRestaurantForm(),
+        "relink": relink,
         "single_product": settings.STAFF_ONLY_TOOLS and not request.user.is_staff,
         "autoload_foundation": bool(restaurant and status and status["state"] in ("pending", "stale")),
         **_tool_picker_context(request, restaurant),
@@ -151,11 +152,15 @@ def _queue_local_research(restaurant, user):
     try:
         start_region_research(restaurant, user=user)
     except Exception as error:  # logged for staff; the owner carries on
-        logger.warning("Local research not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
+        from apps.activity.errors import report_error
+
+        report_error(error, "onboarding.start_region_research", restaurant=restaurant.pk)
     try:
         start_menu_prep(restaurant, user=user)  # reads the restaurant's own website menu so Delivery and Specials start prefilled
     except Exception as error:
-        logger.warning("Menu prep not queued for restaurant %s: %s", restaurant.pk, type(error).__name__)
+        from apps.activity.errors import report_error
+
+        report_error(error, "onboarding.start_menu_prep", restaurant=restaurant.pk)
 
 
 @login_required

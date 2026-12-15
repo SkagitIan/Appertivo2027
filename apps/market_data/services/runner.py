@@ -104,7 +104,9 @@ def start_run(restaurant, *, user=None, force_refresh=False, budget_usd=None, ow
 
 
 def active_price_run(restaurant):
-    return AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.PRICE, status=AcquisitionRun.Status.RUNNING).first()
+    """The price run in progress. One that started over `PRICE_RUN_STALE_HOURS` ago (default 6) is treated as dead, so a lost job never blocks new checks."""
+    cutoff = timezone.now() - timezone.timedelta(hours=settings.MARKET_DATA.get("PRICE_RUN_STALE_HOURS", 6))
+    return AcquisitionRun.objects.filter(restaurant=restaurant, kind=AcquisitionRun.Kind.PRICE, status=AcquisitionRun.Status.RUNNING, started_at__gte=cutoff).first()
 
 
 def price_check_plan(restaurant):
@@ -421,8 +423,10 @@ def _start_price_matching(run):
         from apps.price_check import llm_match
 
         llm_match.start(run.restaurant, user=run.initiated_by)
-    except Exception:
-        pass
+    except Exception as error:
+        from apps.activity.errors import report_error
+
+        report_error(error, "price_check.start_matching", run=run.pk)
 
 
 def _queue_report_chain(run):

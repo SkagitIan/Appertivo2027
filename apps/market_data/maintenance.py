@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.accounts.models import RateLimitHit
 from apps.integrations.models import IntegrationRequest
-from apps.market_data.models import VenueReview
+from apps.market_data.models import VenueReview, SearchCell
 
 
 def purge_expired(*, reviews=False, now=None):
@@ -16,6 +16,7 @@ def purge_expired(*, reviews=False, now=None):
     now = now or timezone.now()
     counts = {
         "rate_limit_rows": RateLimitHit.objects.filter(created_at__lt=now - timedelta(days=2)).delete()[0],
+        "search_cells": SearchCell.objects.filter(expires_at__lte=now).delete()[0],
         "provider_payloads": IntegrationRequest.objects.filter(retention_expires_at__lte=now).exclude(raw_response={}).update(raw_response={}),
     }
     if reviews:

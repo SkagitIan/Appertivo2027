@@ -26,7 +26,11 @@
       <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">Yes, that's me</button><button id="onb-change" class="link-button" type="button">Search again</button></div>
     </div>
 
+    {% if relink %}
+    <p class="onb-note">Can't find it? <a href="{% url 'contact' %}">Write to us</a> and we will set it up for you. <a href="{% url 'app-overview' %}">Back to my account</a></p>
+    {% else %}
     <button id="onb-manual-toggle" class="link-button onb-manual-link" type="button">I can't find my restaurant</button>
+    {% endif %}
     <form id="onb-manual" class="app-form" method="post" action="{% url 'onboarding-manual' %}" novalidate{% if not show_manual %} hidden{% endif %}>
       {% csrf_token %}
       {% for field in manual_form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}
@@ -42,7 +46,7 @@
       <p class="eyebrow">Step 2 of 2</p>
       <h2 id="picker-title">You're set up, <span id="picker-restaurant">{{ restaurant.name|default:"your restaurant" }}</span>.</h2>
       <p class="onb-sub">PriceGap compares your menu prices with the same dishes at nearby restaurants. We are still loading your restaurant details in the background.</p>
-      <p class="onb-note">Early access: you won't be charged.</p>
+      
       <div class="onb-actions"><button class="button button-green" type="submit" name="skip" value="1">Open PriceGap</button></div>
     </form>
     {% else %}

@@ -9,7 +9,7 @@ def manifest(request):
         "id": "/app/",
         "name": "Appertivo",
         "short_name": "Appertivo",
-        "description": "Restaurant intelligence tools for independent restaurant owners.",
+        "description": "Check your menu prices against nearby restaurants.",
         "start_url": "/app/",
         "scope": "/",
         "display": "standalone",

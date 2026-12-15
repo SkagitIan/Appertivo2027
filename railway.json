@@ -5,7 +5,7 @@
     "buildCommand": "python manage.py collectstatic --noinput"
   },
   "deploy": {
-    "preDeployCommand": ["python manage.py migrate --noinput"],
+    "preDeployCommand": ["python manage.py migrate --noinput", "python manage.py createcachetable"],
     "startCommand": "bash bin/start.sh",
     "healthcheckPath": "/",
     "healthcheckTimeout": 120,

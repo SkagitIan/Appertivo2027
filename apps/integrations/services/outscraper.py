@@ -276,5 +276,7 @@ def _record_result(request_id, payload):
                    "first_date": dates[0] if dates else None, "last_date": dates[-1] if dates else None,
                    "place_reported_total": next((g["place"].get("reviews") for g in slim["groups"] if g["place"].get("reviews") is not None), None)}
         update_log("outscraper", "reviews", "outscraper_request_id", str(request_id), "succeeded", response_metadata=summary, raw=slim)
-    except Exception:
-        pass
+    except Exception as error:  # keeping the raw copy is best effort, but a failure here should be seen
+        from apps.activity.errors import report_error
+
+        report_error(error, "outscraper.keep_raw_reviews", request_id=request_id)

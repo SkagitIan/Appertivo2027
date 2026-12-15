@@ -50,6 +50,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.activity.sentry_user.SentryUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -257,6 +258,7 @@ MARKET_DATA = {
     "PRICE_CHECK_TILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILES", "3")),
     "PRICE_CHECK_TILE_SPAN_KM": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILE_SPAN_KM", "60")),
     "PRICE_CHECK_SWEEP_REQUESTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_REQUESTS", "90")),
+    "PRICE_CHECK_CELL_CACHE_DAYS": int(os.getenv("MARKET_DATA_PRICE_CHECK_CELL_CACHE_DAYS", "6")),  # shared map-cell search results; 0 = off. Keep under the 30-day Google retention
     "PRICE_CHECK_SWEEP_PAGES": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_PAGES", "3")),
     "PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE", "6")),
     "PRICE_CHECK_SWEEP_KEEP": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_KEEP", "60")),
@@ -378,6 +380,13 @@ CONTACT_EMAIL = os.getenv("APPERTIVO_CONTACT_EMAIL", "ian@appertivo.com")  # sho
 if "test" in sys.argv:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+# Shared cache in the database so every web process, the job worker and each deploy see the same saved results
+# (the default per-process memory cache is wiped by each deploy and differs between workers). Table made by `createcachetable`.
+if "test" in sys.argv:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "django_cache", "TIMEOUT": 86400 * 7}}
+
 # Error tracking. Set SENTRY_DSN on the host to turn it on; blank (and always under the test runner) = off.
 # send_default_pii stays False: no cookies, IP addresses or user details are attached to events.
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
@@ -387,6 +396,7 @@ if SENTRY_DSN and "test" not in sys.argv:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=os.getenv("SENTRY_ENVIRONMENT", "production"),
+        release=os.getenv("SENTRY_RELEASE") or os.getenv("RAILWAY_GIT_COMMIT_SHA") or None,
         send_default_pii=False,
         traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0")),
     )

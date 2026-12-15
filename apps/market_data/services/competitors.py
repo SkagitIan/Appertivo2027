@@ -3,7 +3,7 @@ import json
 import re
 from datetime import timedelta
 from difflib import SequenceMatcher
-from math import asin, cos, radians, sin, sqrt
+from math import asin, cos, floor, radians, sin, sqrt
 
 from django.conf import settings
 from django.utils import timezone
@@ -12,7 +12,7 @@ from apps.ai_engine.models import AIRequest
 from apps.ai_engine.services.gateway import AIGateway
 from apps.integrations.services.places import fetch_place_details, search_text_near, search_text_page
 from apps.integrations.services.provider_errors import ProviderError
-from apps.market_data.models import AcquisitionTask, CompetitorEntry, CompetitorSet
+from apps.market_data.models import AcquisitionTask, CompetitorEntry, CompetitorSet, SearchCell
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
@@ -364,16 +364,48 @@ def sweep_tiles(subject):
     PRICE_CHECK_TILE_SPAN_KM either side of it, the middle tile first. Text Search stops at about 60 places a query, so smaller areas find more."""
     n, half_km = max(1, _setting("PRICE_CHECK_TILES")), _setting("PRICE_CHECK_TILE_SPAN_KM")
     lat, lng = float(subject.latitude), float(subject.longitude)
-    dlat = half_km / 111.0
-    dlng = half_km / (111.0 * max(cos(radians(lat)), 0.2))
-    step_lat, step_lng = 2 * dlat / n, 2 * dlng / n
+    # Cells sit on a fixed world grid (not centred on the subject), so restaurants near each other get the same rectangles and can share cached searches.
+    step_lat = (2 * half_km / n) / 111.0
+    step_lng = (2 * half_km / n) / (111.0 * max(cos(radians(round(lat))), 0.2))  # width fixed per whole degree of latitude so neighbours agree
+    row0, col0 = floor(lat / step_lat), floor(lng / step_lng)
     tiles = []
-    for row in range(n):
-        for col in range(n):
-            south, west = lat - dlat + row * step_lat, lng - dlng + col * step_lng
+    for row in range(row0 - n // 2, row0 - n // 2 + n):
+        for col in range(col0 - n // 2, col0 - n // 2 + n):
+            south, west = round(row * step_lat, 5), round(col * step_lng, 5)
+            box = (south, west, round(south + step_lat, 5), round(west + step_lng, 5))
             centre = ((south + step_lat / 2 - lat) ** 2 * 111 ** 2) + ((west + step_lng / 2 - lng) ** 2 * (111 * cos(radians(lat))) ** 2)
-            tiles.append((centre, (south, west, south + step_lat, west + step_lng)))
+            tiles.append((centre, box))
     return [box for _, box in sorted(tiles)]
+
+
+def _search_cell(query, tile, subject, max_distance, tally, requests_left):
+    """The places one query returns over one map cell, following next pages while they bring new places.
+    Reads the shared `SearchCell` first (no Google request); otherwise searches and saves it, unless the request cap cut the walk short.
+    Returns (places, requests_made)."""
+    days = _setting("PRICE_CHECK_CELL_CACHE_DAYS")
+    area = ",".join(f"{v:.5f}" for v in tile) if tile else ""
+    if days and tile and (hit := SearchCell.objects.filter(query=query[:200], area=area, expires_at__gt=timezone.now()).first()):
+        return hit.places, 0
+    token, used, seen, collected, complete = "", 0, set(), [], False
+    while used < _setting("PRICE_CHECK_SWEEP_PAGES"):
+        if used >= requests_left:
+            break  # the run's request cap cut this walk short: use what we have, but do not save it as the full answer
+        used += 1
+        places, token, log = search_text_page(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, rectangle=tile, page_token=token, max_results=20)
+        tally.add_log(log)
+        fresh = 0
+        for place in places:
+            if place.get("id") and place["id"] not in seen:
+                seen.add(place["id"])
+                collected.append(place)
+                fresh += 1
+        if not token or fresh < _setting("PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE"):
+            complete = True  # a page that brought almost nothing new is not worth the next request
+            break
+    complete = complete or used >= _setting("PRICE_CHECK_SWEEP_PAGES")
+    if days and tile and complete:
+        SearchCell.objects.update_or_create(query=query[:200], area=area, defaults={"places": collected, "requests_used": used, "expires_at": timezone.now() + timedelta(days=days)})
+    return collected, used
 
 
 def sweep_plan(subject):
@@ -400,28 +432,22 @@ def _sweep_first(run, subject, task):
         try:
             for query in queries:
                 for tile in tiles or [None]:
-                    token, pages = "", 0
-                    while requests_left > 0 and pages < _setting("PRICE_CHECK_SWEEP_PAGES"):
-                        requests_left -= 1
-                        pages += 1
-                        places, token, log = search_text_page(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, rectangle=tile, page_token=token, max_results=20)
-                        tally.add_log(log)
-                        fresh = 0
-                        for place in places:
-                            place_id = place.get("id")
-                            if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL" or place.get("primaryType") in NOT_A_RIVAL_TYPES:
-                                continue
-                            location = place.get("location") or {}
-                            distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
-                            if distance is not None and distance > max_distance:
-                                continue
-                            if place_id not in found:
-                                found[place_id] = {"place": place, "queries": [], "distance": distance}
-                                fresh += 1
-                            if query not in found[place_id]["queries"]:
-                                found[place_id]["queries"].append(query)
-                        if not token or fresh < _setting("PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE"):
-                            break  # a page that brought almost nothing new is not worth the next request
+                    if requests_left <= 0:
+                        break
+                    places, used = _search_cell(query, tile, subject, max_distance, tally, requests_left)
+                    requests_left -= used
+                    for place in places:
+                        place_id = place.get("id")
+                        if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL" or place.get("primaryType") in NOT_A_RIVAL_TYPES:
+                            continue
+                        location = place.get("location") or {}
+                        distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+                        if distance is not None and distance > max_distance:
+                            continue
+                        if place_id not in found:
+                            found[place_id] = {"place": place, "queries": [], "distance": distance}
+                        if query not in found[place_id]["queries"]:
+                            found[place_id]["queries"].append(query)
         finally:
             tally.apply(task)
             task.save(update_fields=["estimated_cost_usd", "cost_unknown"])

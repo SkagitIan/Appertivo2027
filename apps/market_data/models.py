@@ -53,6 +53,25 @@ class Region(models.Model):
         return ", ".join(part for part in (self.city, self.region) if part)
 
 
+class SearchCell(models.Model):
+    """One Google text-search walk (a query over one map cell, with its pages) kept so restaurants in the same area share it.
+    Cells sit on a fixed world grid, so two restaurants a few miles apart read the same rows instead of paying for the search twice.
+    Provider content: it expires with `PRICE_CHECK_CELL_CACHE_DAYS` and is removed by the nightly purge."""
+
+    query = models.CharField(max_length=200)
+    area = models.CharField(max_length=80)  # "south,west,north,east" of the cell
+    places = models.JSONField(default=list)
+    requests_used = models.PositiveSmallIntegerField(default=0)
+    fetched_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["query", "area"], name="unique_search_cell")]
+
+    def __str__(self):
+        return f"{self.query} @ {self.area}"
+
+
 class CompetitorSet(models.Model):
     """One competitor-discovery result for a subject venue."""
     class Status(models.TextChoices):

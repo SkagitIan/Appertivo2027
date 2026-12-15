@@ -3,7 +3,7 @@
 Everything here reads stored data or queues capped background jobs; nothing calls a provider inside a request.
 The comparison itself comes from `services.comparison` (the model picks matching dishes, code prices them).
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -136,6 +136,24 @@ def _bars(dish, peers):
             items.append({"label": p["venue"] + ("" if p["kind"] == "same dish" else " (similar)"), "price": p["price"], "kind": "local" if p["local"] else "far",
                           "sub": p["dish"] + (f" · {p['miles']} mi" if p["miles"] is not None else "")})
     items.sort(key=lambda i: -i["price"])
+    you = dish["price"]
+    near = Decimal("0.50")
+    below = [i for i in items if i["kind"] != "you" and i["price"] < you - near]
+    above = [i for i in items if i["kind"] != "you" and i["price"] > you + near]
+    next_cheaper = max(below, key=lambda i: i["price"]) if below else None  # the rivals either side of you: where your price sits among them
+    next_pricier = min(above, key=lambda i: i["price"]) if above else None
+    for i in items:
+        i["tag"] = ""
+        if i["kind"] == "you":
+            i["rel"] = "you"
+            continue
+        diff = i["price"] - you
+        i["rel"] = "same" if abs(diff) <= near else "cheaper" if diff < 0 else "pricier"
+        i["diff"] = "about the same" if i["rel"] == "same" else ("−" if diff < 0 else "+") + "$" + f"{abs(diff):.2f}".rstrip("0").rstrip(".") + (" cheaper" if diff < 0 else " pricier")
+        if i is next_cheaper:
+            i["tag"] = "Next cheaper"
+        elif i is next_pricier:
+            i["tag"] = "Next pricier"
     top = max([i["price"] for i in items] + [dish["median"]]) * Decimal("1.05")
     for i in items:
         i["pct"] = float(i["price"] / top * 100)
@@ -200,6 +218,7 @@ def finding(rows):
 def _light(restaurant):
     """The cheap part of the page state (a few small queries): the latest run, the latest model matching pass and the added places."""
     run = services.latest_run(restaurant)
+    llm_match.expire_stale(restaurant)
     match = restaurant.price_matches.order_by("-id").first()
     places = place_states(restaurant) if restaurant.venue is not None else []
     waiting_on_model = bool(match and match.status in ("pending", "running"))
@@ -248,7 +267,13 @@ def _comparison_rows(restaurant, light):
             else:
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -r["gap_pct"])
-    saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0}
+    saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
+    last_key = f"pricegap:last:{restaurant.pk}"
+    if matching["method"] == "model" and rows:
+        cache.set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
+    elif matching["method"] != "model" and (last := cache.get(last_key)) is not None:
+        # Menus changed and a new matching pass is not finished: keep showing the last model-matched list, marked as being updated.
+        saved = {**last, "matching": {**last["matching"]}, "stale": True}
     if key:
         cache.set(key, saved, seconds)
     return saved
@@ -265,7 +290,7 @@ def report(restaurant):
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     return {"run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
-            "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "local_miles": local_miles(),
+            "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
 
 

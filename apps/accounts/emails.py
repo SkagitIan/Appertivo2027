@@ -18,7 +18,9 @@ def send_templated_email(to_email, subject, template, context=None, headers=None
     try:
         message.send()
     except Exception as error:  # a mail outage must not block signup or a page load
-        logger.warning("Email %r not sent: %s: %s", template, type(error).__name__, str(error)[:300])
+        from apps.activity.errors import report_error
+
+        report_error(error, "email.send", template=template)
         return False
     return True
 

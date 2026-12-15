@@ -44,7 +44,9 @@ def _subscription_object(session):
 
             return stripe_client.client().v1.subscriptions.retrieve(sub)
         except Exception as error:  # the subscription webhook will fill the rest in
-            logger.warning("Could not read subscription %s: %s", sub, str(error)[:200])
+            from apps.activity.errors import report_error
+
+            report_error(error, "billing.read_subscription")
     return None
 
 

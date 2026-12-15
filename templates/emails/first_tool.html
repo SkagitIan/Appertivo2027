@@ -1,13 +1,10 @@
 {% extends "emails/_base.html" %}
-{% block preheader %}Pick one free tool and see what it does with your restaurant.{% endblock %}
-{% block heading %}Try one free tool today{% endblock %}
+{% block preheader %}See how your menu prices compare with nearby restaurants.{% endblock %}
+{% block heading %}Check your menu prices{% endblock %}
 {% block body %}
-<p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, your Appertivo account is ready. {% if has_restaurant %}Here are three things you can do in a few minutes, each free:{% else %}First, find your restaurant so the tools can start from your real menu and location. It takes about a minute.{% endif %}</p>
+<p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, your Appertivo account is ready. {% if has_restaurant %}PriceGap lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit.{% else %}First, find your restaurant so PriceGap can start from your real menu and location. It takes about a minute.{% endif %}</p>
 {% if has_restaurant %}
-<p style="margin:0 0 10px;"><strong>Generate Specials.</strong> Type the ingredients you have and get a few special ideas priced against your menu.</p>
-<p style="margin:0 0 10px;"><strong>Track Links.</strong> Make a short link and QR code for a flyer or receipt and see which ones get opened.</p>
-<p style="margin:0 0 4px;"><strong>Delivery Menu Autopilot.</strong> See which dishes belong on delivery, ranked by margin, plus new dishes to launch.</p>
-{% include "emails/_button.html" with url=specials_url label="Draft a special" %}
+{% include "emails/_button.html" with url=app_url label="Open PriceGap" %}
 {% else %}
 {% include "emails/_button.html" with url=onboarding_url label="Find my restaurant" %}
 {% endif %}

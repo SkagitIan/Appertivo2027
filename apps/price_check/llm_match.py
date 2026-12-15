@@ -28,6 +28,17 @@ def input_hash(restaurant):
     return hashlib.sha256((f"{prompts.VERSION}|{_limit('REASONING', 'high')}|x2\n" + services.menus_text(restaurant)).encode()).hexdigest()
 
 
+STALE_MINUTES = 30
+
+
+def expire_stale(restaurant):
+    """A matching pass that has sat pending or running for over half an hour (a worker was restarted mid-job) is marked failed, so the page
+    stops saying "working" and a new pass can start. Returns how many were closed."""
+    cutoff = timezone.now() - timezone.timedelta(minutes=STALE_MINUTES)
+    return PriceMatch.objects.filter(restaurant=restaurant, status__in=[PriceMatch.Status.PENDING, PriceMatch.Status.RUNNING], created_at__lt=cutoff).update(
+        status=PriceMatch.Status.FAILED, error="The matching step did not finish. Try again.")
+
+
 def latest_complete(restaurant):
     """The saved model answer for the menus as they are now, or None (menus changed or never run)."""
     return PriceMatch.objects.filter(restaurant=restaurant, status=PriceMatch.Status.COMPLETE, input_hash=input_hash(restaurant)).first()
@@ -44,6 +55,7 @@ def plan(restaurant):
 def start(restaurant, *, user=None):
     """Queue one matching pass for the current menus. Returns (PriceMatch or None, reason). Refused when there are no rival menus, the text is over
     the token limit, the daily limit is used up, or a pass is already running; reuses a saved answer for identical menus."""
+    expire_stale(restaurant)
     text = services.menus_text(restaurant)
     if "RIVAL" not in text:
         return None, "No rival menus have been read yet."

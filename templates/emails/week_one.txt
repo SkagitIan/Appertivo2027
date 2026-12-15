@@ -5,9 +5,9 @@ It has been a week since you joined Appertivo.
 So far you have:{% for line in activity %}
 - {{ line }}{% endfor %}
 {% else %}
-You have not tried a tool yet. The free ones take a few minutes: Generate Specials, Track Links and Delivery Menu Autopilot.
+You have not run a price check yet. It takes a few minutes, and you can leave the page while it works.
 {% endif %}
-What would make Appertivo more useful to you? Just reply to this email. A real person reads every answer.
+What would make PriceGap more useful to you? Just reply to this email. A real person reads every answer.
 
 {{ app_url }}
 

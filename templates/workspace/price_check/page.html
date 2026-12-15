@@ -48,6 +48,7 @@
 
   {% else %}
   {% if has_results %}
+  {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
   <section class="pc-hero" aria-label="Summary">
     <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>
     <div class="pc-hero-nums">
@@ -100,13 +101,13 @@
     <div class="pc-sheet-title"><strong>Nearby prices</strong><span>{{ r.peer_count }} place{{ r.peer_count|pluralize }}</span></div>
     <div class="pc-bars">
       {% for b in r.bars %}
-      <div class="pc-bar pc-bar-{{ b.kind }}">
-        <span class="pc-bar-label">{{ b.label }}<small>{{ b.sub }}</small></span><b>${{ b.price|floatformat:"-2" }}</b>
+      <div class="pc-bar pc-bar-{{ b.kind }} pc-rel-{{ b.rel }}{% if b.tag %} pc-bar-next{% endif %}">
+        <span class="pc-bar-label">{% if b.tag %}<em class="pc-bar-tag">{{ b.tag }}</em>{% endif %}{{ b.label }}{% if b.kind == "local" %} <em class="pc-bar-near">near</em>{% endif %}<small>{{ b.sub }}</small></span><b>${{ b.price|floatformat:"-2" }}{% if b.kind == "you" %}<small class="pc-bar-rank">{{ r.rank }}</small>{% else %}<small class="pc-bar-diff">{{ b.diff }}</small>{% endif %}</b>
         <span class="pc-bar-track"><i style="width:{{ b.pct|floatformat:1 }}%"></i><em style="left:{{ r.bar_median_pct|floatformat:1 }}%"></em></span>
       </div>
       {% endfor %}
     </div>
-    <p class="ft-hint">┆ Dashed line = {% if r.few %}their price{% else %}typical price{% endif %}. <span class="pc-local">Teal = within {{ local_miles }} mi.</span>{% if r.farther %} +{{ r.farther }} farther place{{ r.farther|pluralize }} count toward the typical price.{% endif %}</p>
+    <p class="ft-hint">┆ Amber rows are cheaper than you, green rows are pricier. Dashed line = {% if r.few %}their price{% else %}typical price{% endif %}. <span class="pc-local">Teal = within {{ local_miles }} mi.</span>{% if r.farther %} +{{ r.farther }} farther place{{ r.farther|pluralize }} count toward the typical price.{% endif %}</p>
   </dialog>
   {% endfor %}
   {% elif run %}
