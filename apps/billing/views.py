@@ -85,6 +85,23 @@ def done(request):
     return render(request, "billing/done.html", {"purchase": purchase, "signed_in": request.user.is_authenticated})
 
 
+def claim_link(request, token):
+    """The link in the payment email. Signed in with an account: attach the payment. Otherwise remember it and send them to sign up (or log in), where it attaches by itself."""
+    purchase = fulfil.purchase_from_token(token)
+    if purchase is None:
+        messages.error(request, "That link isn't valid any more. Write to us and we'll sort it out.")
+        return redirect("contact")
+    request.session[PENDING_KEY] = purchase.stripe_session_id
+    organization = user_organization(request.user)
+    if organization is not None:
+        claim_pending(request)
+        return redirect("app-pricecheck")
+    if request.user.is_authenticated:
+        return redirect("onboarding")  # signed in, no restaurant yet: it attaches once they finish
+    messages.info(request, "Your payment is saved. Create your account (or log in) and it attaches automatically.")
+    return redirect("signup")
+
+
 def canceled(request):
     messages.info(request, "No problem. You weren't charged.")
     return redirect("app-subscription" if request.user.is_authenticated else "home")

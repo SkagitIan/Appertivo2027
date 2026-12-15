@@ -39,8 +39,20 @@ def runs_left(restaurant):
     return max(0, _setting("PRICE_CHECK_OWNER_RUNS_PER_30_DAYS", 3) - used)
 
 
+NO_ACCESS = "PriceGap needs a plan. Pick the 30-day pass or monitoring on the Subscription page."
+
+
+def can_use(restaurant, user):
+    """Has this restaurant's organization paid (or is billing switched off, or is the user staff)? Gates every action that costs us money."""
+    from apps.billing import access
+
+    return access.has_access(restaurant.organization, user)
+
+
 def start_check(restaurant, user):
-    """Start a full price check for the owner. Refused without a Google place, while one is running, or over the monthly limit."""
+    """Start a full price check for the owner. Refused without a plan, without a Google place, while one is running, or over the monthly limit."""
+    if not can_use(restaurant, user):
+        raise Refused(NO_ACCESS)
     if services.runner.active_price_run(restaurant):
         raise Refused("A price check is already running.")
     if not user.is_staff and runs_left(restaurant) <= 0:
@@ -56,6 +68,8 @@ def added_places(restaurant):
 
 
 def add_place(restaurant, user, place_id, name, address):
+    if not can_use(restaurant, user):
+        raise Refused(NO_ACCESS)
     """Add a restaurant the owner knows of and read its menu in the background (website fetch, then one menu read). Capped per restaurant."""
     subject = ensure_subject_venue(restaurant)
     if place_id == subject.google_place_id:
@@ -279,7 +293,7 @@ def _comparison_rows(restaurant, light):
     return saved
 
 
-def report(restaurant):
+def report(restaurant, user=None):
     """Everything the page shows, from stored data only."""
     light = _light(restaurant)
     heavy = _comparison_rows(restaurant, light)
@@ -291,7 +305,7 @@ def report(restaurant):
     return {"run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
-            "monitor": monitor, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
+            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
 
 
 def _progress(run):

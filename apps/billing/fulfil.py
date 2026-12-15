@@ -76,7 +76,40 @@ def record_checkout_session(session):
     purchase.save()
     if purchase.paid and purchase.organization_id:
         apply_purchase(purchase)
+    elif purchase.paid:
+        send_claim_email(purchase)
     return purchase
+
+
+CLAIM_SALT = "billing-claim"
+
+
+def claim_token(purchase):
+    from django.core import signing
+
+    return signing.dumps(purchase.stripe_session_id, salt=CLAIM_SALT)
+
+
+def purchase_from_token(token, max_age=60 * 60 * 24 * 30):
+    from django.core import signing
+
+    try:
+        session_id = signing.loads(token, salt=CLAIM_SALT, max_age=max_age)
+    except signing.BadSignature:
+        return None
+    return Purchase.objects.filter(stripe_session_id=session_id).first()
+
+
+def send_claim_email(purchase):
+    """A public buyer may sign up in another browser, or never come back: email a link that attaches the payment to whichever account they open it from. Once per purchase."""
+    if purchase.claim_emailed or not purchase.email or purchase.organization_id:
+        return
+    from apps.accounts.emails import send_templated_email
+
+    url = f"{settings.SITE_URL.rstrip('/')}/billing/claim/{claim_token(purchase)}/"
+    if send_templated_email(purchase.email, "Your PriceGap payment: finish setting up", "claim_purchase", {"claim_url": url, "plan": purchase.get_plan_display()}):
+        purchase.claim_emailed = True
+        purchase.save(update_fields=["claim_emailed"])
 
 
 @transaction.atomic

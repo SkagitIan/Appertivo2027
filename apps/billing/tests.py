@@ -249,3 +249,40 @@ class WebhookTests(TestCase):
         digest = hmac.new(b"whsec_x", f"{stamp}.{body}".encode(), hashlib.sha256).hexdigest()
         self.assertEqual(self.post(body, f"t={stamp},v1={digest}").status_code, 200)
         self.assertEqual(self.post(body, f"t={stamp},v1={'0' * 64}").status_code, 400)
+
+
+class ClaimLinkAndGateTests(TestCase):
+    def setUp(self):
+        self.user, self.restaurant, self.venue = owner_with_venue()
+        self.org = self.restaurant.organization
+
+    def test_a_public_payment_emails_one_claim_link_that_attaches_it_from_another_browser(self):
+        from django.core import mail
+
+        purchase = fulfil.record_checkout_session(session())
+        fulfil.record_checkout_session(session())  # the webhook and the return page both fire: one email only
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/billing/claim/", mail.outbox[0].body)
+        token = fulfil.claim_token(purchase)
+        anonymous = self.client.get(f"/billing/claim/{token}/")
+        self.assertRedirects(anonymous, "/signup/", fetch_redirect_response=False)
+        other = self.client_class()
+        other.force_login(self.user)
+        response = other.get(f"/billing/claim/{token}/")
+        self.assertRedirects(response, "/app/price-check/", fetch_redirect_response=False)
+        self.assertTrue(access.pass_active(self.org))
+
+    def test_a_bad_claim_link_is_refused_kindly(self):
+        self.assertRedirects(self.client.get("/billing/claim/not-a-token/"), "/contact/", fetch_redirect_response=False)
+
+    @override_settings(BILLING_ENFORCED=True)
+    def test_nothing_that_costs_money_runs_without_a_plan(self):
+        from apps.price_check import owner
+
+        with self.assertRaises(owner.Refused):
+            owner.start_check(self.restaurant, self.user)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post("/app/price-check/dish/", {"query": "fish sandwich"}).status_code, 402)
+        self.assertContains(self.client.get("/app/price-check/"), "Choose a plan")
+        fulfil.record_checkout_session(session(self.org))
+        self.assertNotContains(self.client.get("/app/price-check/"), "Choose a plan")

@@ -13,6 +13,7 @@ from apps.accounts.ratelimit import rate_limit
 from apps.workspace.access import owner_app
 from apps.workspace.navigation import nav_context
 from apps.workspace.onboarding import PLACE_ID_PATTERN
+from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
 
 from . import dish_find, owner
@@ -29,9 +30,9 @@ def page(request):
     if restaurant is None:
         return redirect("onboarding")
     setup = owner.setup_state(restaurant)
-    context = owner.report(restaurant)
+    context = owner.report(restaurant, request.user)
     return render(request, "workspace/price_check/page.html", {
-        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "plans": subscription.plans(), "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
         "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
 
 
@@ -111,6 +112,8 @@ def dish_start(request):
     restaurant = _restaurant(request)
     if restaurant is None or restaurant.venue is None:
         return JsonResponse({"error": "Finish setting up your restaurant first."}, status=400)
+    if not owner.can_use(restaurant, request.user):
+        return JsonResponse({"error": owner.NO_ACCESS}, status=402)
     record, reason = dish_find.start(restaurant, request.POST.get("query", ""), request.POST.get("notes", ""), user=request.user)
     if record is None:
         return JsonResponse({"error": reason}, status=400)

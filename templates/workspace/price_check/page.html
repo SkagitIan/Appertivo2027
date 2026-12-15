@@ -36,6 +36,20 @@
     {% else %}<p class="ft-hint">Almost there. This page updates on its own.</p>{% endif %}
   </section>
 
+  {% elif not has_results and not run and not has_access %}
+  <section class="ft-card pc-start pc-paywall">
+    <h2>Choose a plan to check your prices</h2>
+    <p>Pay once and get 30 days of PriceGap, or keep it watched every week with monitoring. Then we search around you, read nearby menus and match your dishes to theirs.</p>
+    <div class="pc-plans">
+      {% for plan in plans %}
+      <div class="pc-plan"><strong>{{ plan.title }}</strong><span>{{ plan.price }} {{ plan.unit }}</span>
+        {% if plan.available %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="button button-green" type="submit">{{ plan.button }}</button></form>{% else %}<small>Not on sale yet</small>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="ft-hint"><a href="{% url 'app-subscription' %}">See what each plan includes</a>. Payment is handled by Stripe; your card never reaches us.</p>
+  </section>
+
   {% elif not has_results and not run %}
   <section class="ft-card pc-start">
     <h2>Your restaurant is set up. Check your prices.</h2>
@@ -48,6 +62,7 @@
 
   {% else %}
   {% if has_results %}
+  {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
   <section class="pc-hero" aria-label="Summary">
     <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>

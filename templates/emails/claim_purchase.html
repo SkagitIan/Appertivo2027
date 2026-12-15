@@ -1,0 +1,8 @@
+{% extends "emails/_base.html" %}
+{% block preheader %}Finish setting up PriceGap.{% endblock %}
+{% block heading %}Thanks. One more step.{% endblock %}
+{% block body %}
+<p style="margin:0 0 14px;">We got your payment ({{ plan }}). Create your account (or log in), find your restaurant, and PriceGap starts checking your prices.</p>
+<p style="margin:0 0 14px;">Use this button so your payment attaches to the right account, even from another browser or phone. The link works for 30 days.</p>
+{% include "emails/_button.html" with url=claim_url label="Finish setting up" %}
+{% endblock %}

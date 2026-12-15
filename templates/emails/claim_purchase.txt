@@ -1,0 +1,10 @@
+{% autoescape off %}Thanks for your payment ({{ plan }}).
+
+One more step: create your account (or log in), find your restaurant, and PriceGap starts checking your prices. Use this link so your payment attaches to the right account, even from another browser or device:
+
+{{ claim_url }}
+
+The link works for 30 days. Questions? Just reply to this email.
+
+- Appertivo
+{% endautoescape %}

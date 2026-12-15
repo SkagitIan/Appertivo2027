@@ -35,6 +35,7 @@ class Purchase(models.Model):
     organization = models.ForeignKey("accounts.Organization", null=True, blank=True, on_delete=models.SET_NULL, related_name="purchases")
     email = models.CharField(max_length=254, blank=True)
     paid = models.BooleanField(default=False)
+    claim_emailed = models.BooleanField(default=False)  # the "finish setting up" email with the claim link was sent
     applied = models.BooleanField(default=False)  # the pass days or subscription were added to an organization's BillingAccount
     amount_total = models.PositiveIntegerField(null=True, blank=True)  # cents
     currency = models.CharField(max_length=8, blank=True)
