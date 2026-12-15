@@ -243,13 +243,20 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "80000")),  # about 50 miles: steakhouses are a destination
     # Google searches that find rivals the AI search missed (one text search each, no AI): what a guest would type for this kind of menu
     "PRICE_CHECK_SEARCHES": [q.strip() for q in os.getenv("MARKET_DATA_PRICE_CHECK_SEARCHES", "steakhouse,prime rib,chop house,steak and seafood,pasta restaurant,Italian restaurant,fine dining restaurant,pub burgers,gastropub").split(",") if q.strip()],
-    "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "30")),  # places the Google sweep queues menu reads for
+    "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "45")),  # places the Google sweep queues menu reads for
     "PRICE_CHECK_CANDIDATES": int(os.getenv("MARKET_DATA_PRICE_CHECK_CANDIDATES", "45")),  # menu price check: fewer rivals, each costs a menu read
     # Owners review the list: our picks plus their own additions, never more than this.
     "MAX_OWNER_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_OWNER_COMPETITORS", "15")),
     # Owner-started competitive analyses per organization per 30 days (staff runs don't count).
     "OWNER_RUNS_PER_30_DAYS": int(os.getenv("MARKET_DATA_OWNER_RUNS_PER_30_DAYS", "1")),
-    "PRICE_CHECK_DISH_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCH", "true").lower() == "true",
+    "PRICE_CHECK_DISH_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCH", "false").lower() == "true",
+    "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
+    "PRICE_CHECK_TILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILES", "3")),
+    "PRICE_CHECK_TILE_SPAN_KM": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILE_SPAN_KM", "60")),
+    "PRICE_CHECK_SWEEP_REQUESTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_REQUESTS", "90")),
+    "PRICE_CHECK_SWEEP_PAGES": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_PAGES", "3")),
+    "PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE", "6")),
+    "PRICE_CHECK_SWEEP_KEEP": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_KEEP", "60")),
     "PRICE_CHECK_DISH_SEARCHES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCHES", "8")),
     "PRICE_CHECK_DISH_PER_SEARCH": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_PER_SEARCH", "12")),
     "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),

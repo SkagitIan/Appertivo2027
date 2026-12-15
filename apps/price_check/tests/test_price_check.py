@@ -56,7 +56,8 @@ class StartTests(TestCase):
 
     def test_plan_makes_no_call_and_states_the_limits(self):
         info = services.plan(self.restaurant)
-        self.assertEqual(info["discovery_calls"], 1)
+        self.assertEqual(info["discovery_calls"], 0)  # Google finds the rivals; no AI search by default
+        self.assertEqual(info["google_sweep"]["tiles"], 0 if self.restaurant.venue.latitude is None else 9)
         self.assertEqual(info["competitor_limit"], 40)
         self.assertEqual(AcquisitionRun.objects.count(), 0)
 
@@ -166,8 +167,8 @@ class SweepTests(TestCase):
         task = AcquisitionTask.objects.create(run=run, kind="discover")
         found = [self.place("a", "Prime House"), self.place("b", "Burger Barn", primaryType="fast_food_restaurant"), self.place("c", "Old Grill", businessStatus="CLOSED_PERMANENTLY"),
                  self.place("d", "Far Steaks", location={"latitude": 49.5, "longitude": -122.33}), self.place("subj", "Subject")]
-        with override_settings(MARKET_DATA={**__import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA, "PRICE_CHECK_SEARCHES": ["steakhouse"]}), \
-                mock.patch.object(competitors, "search_text_near", return_value=(found, mock.Mock(estimated_cost_usd=None))) as search:
+        with override_settings(MARKET_DATA={**__import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA, "PRICE_CHECK_SEARCHES": ["steakhouse"], "PRICE_CHECK_TILES": 1}), \
+                mock.patch.object(competitors, "search_text_page", return_value=(found, "", mock.Mock(estimated_cost_usd=None))) as search:
             first = competitors._sweep_first(run, subject, task)
             again = competitors._sweep_first(run, subject, task)  # a retry reuses the saved sweep and queues nothing twice
         self.assertEqual((first, again), (1, 1))
@@ -176,6 +177,44 @@ class SweepTests(TestCase):
         entry = CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.get()
         self.assertEqual((entry.ai_name, entry.match_status), ("Prime House", "matched"))
         self.assertTrue(entry.reason.startswith("Google search:"))
+
+
+class TileSweepTests(TestCase):
+    def test_tiles_cover_the_area_and_the_middle_one_is_first(self):
+        from apps.market_data.services import competitors
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        tiles = competitors.sweep_tiles(subject)
+        self.assertEqual(len(tiles), 9)
+        south, west, north, east = tiles[0]
+        self.assertTrue(south < 48.42 < north and west < -122.33 < east)
+        self.assertLess(min(t[0] for t in tiles), 48.42 - 0.4)
+
+    def test_sweep_pages_while_new_places_arrive_ranks_by_how_many_queries_found_them_and_stays_in_the_cap(self):
+        from apps.market_data.models import AcquisitionTask
+        from apps.market_data.services import competitors
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover")
+
+        def place(i):
+            return {"id": f"p{i}", "displayName": {"text": f"Place {i}"}, "businessStatus": "OPERATIONAL", "primaryType": "restaurant", "location": {"latitude": 48.43, "longitude": -122.33}}
+
+        def fake(query, **kwargs):
+            if kwargs.get("page_token") == "next":
+                return [place(i) for i in range(20, 30)], "", mock.Mock(estimated_cost_usd=None)
+            ids = range(10) if query == "steakhouse" else range(5, 12)
+            return [place(i) for i in ids], "next", mock.Mock(estimated_cost_usd=None)
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_SEARCHES": ["steakhouse", "pub burgers"], "PRICE_CHECK_TILES": 1, "PRICE_CHECK_SWEEP_REQUESTS": 3}), \
+                mock.patch.object(competitors, "search_text_page", side_effect=fake) as search:
+            competitors._sweep_first(run, subject, task)
+        self.assertEqual(search.call_count, 3)  # the request cap stops it
+        entries = list(CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.order_by("rank"))
+        self.assertIn(entries[0].ai_name, {"Place 5", "Place 6", "Place 7", "Place 8", "Place 9"})  # found by both queries
+        self.assertIn("steakhouse", entries[0].reason)
 
 
 class LaneTests(TestCase):
@@ -242,9 +281,11 @@ class DishSearchTests(TestCase):
         merged = dish_search.merge([a, b])
         self.assertEqual([c["name"] for c in merged["candidates"]], ["Corner Pub", "Il Granaio", "The Corner Pub"])
 
-    def test_plan_lists_one_call_per_lane_and_no_calls_when_cached(self):
+    def test_dish_search_plan_lists_one_call_per_lane_when_switched_on(self):
         subject = self._subject()
         restaurant = make_restaurant(subject)
-        plan = runner.price_check_plan(restaurant)
-        self.assertEqual(plan["discovery_calls"], len(plan["dish_searches"]))
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_DISH_SEARCH": True}):
+            plan = runner.price_check_plan(restaurant)
         self.assertGreaterEqual(plan["discovery_calls"], 3)
+        self.assertEqual(runner.price_check_plan(restaurant)["discovery_calls"], 0)

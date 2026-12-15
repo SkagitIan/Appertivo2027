@@ -304,12 +304,11 @@ def _places_error(response, operation):
     return error_from_response("google_places", response, operation)
 
 
-def search_text_near(query, *, latitude=None, longitude=None, radius_meters=30000, max_results=5, api_key=None, timeout=15):
-    """Text Search with an optional location bias. Returns (places, IntegrationRequest).
+def search_text_page(query, *, latitude=None, longitude=None, radius_meters=30000, rectangle=None, page_token=None, max_results=20, api_key=None, timeout=15):
+    """One page of Text Search. Returns (places, next_page_token or "", IntegrationRequest).
 
-    Used to match an AI-named competitor ("name, address") to a real Google place. The field mask
-    (PLACES_TEXT_SEARCH_FIELDS) already includes status, website and location, so no Details call is
-    needed to decide whether a candidate is usable.
+    `rectangle` = (south, west, north, east) is a hard boundary (locationRestriction); otherwise a latitude/longitude gives a soft
+    bias circle (radius capped at 50 km by Google). To read the next page send the same query and area with `page_token`.
     """
     from apps.integrations.services.policies import require_provider_permission
     from apps.integrations.services.provider_errors import configured_cost, error_from_exception, finish_log, start_log
@@ -320,29 +319,46 @@ def search_text_near(query, *, latitude=None, longitude=None, radius_meters=3000
         raise IntegrationNotConfigured("Set GOOGLE_PLACES_API_KEY to search Google Places.")
     fields = _field_list(settings.PLACES_TEXT_SEARCH_FIELDS, prefix="places.")
     body = {"textQuery": query.strip(), "pageSize": max(1, min(20, max_results)), "languageCode": "en"}
-    if latitude is not None and longitude is not None:
+    if rectangle is not None:
+        south, west, north, east = rectangle
+        body["locationRestriction"] = {"rectangle": {"low": {"latitude": south, "longitude": west}, "high": {"latitude": north, "longitude": east}}}
+    elif latitude is not None and longitude is not None:
         body["locationBias"] = {"circle": {"center": {"latitude": float(latitude), "longitude": float(longitude)}, "radius": float(min(radius_meters, 50000))}}
+    if page_token:
+        body["pageToken"] = page_token
     cost = configured_cost(settings.PLACES_TEXT_SEARCH_ESTIMATED_COST_USD)
-    log = start_log("google_places", "text_search", {"query_length": len(query), "biased": "locationBias" in body}, estimated_cost=cost, fields=fields)
+    log = start_log("google_places", "text_search", {"query_length": len(query), "biased": "locationBias" in body, "restricted": "locationRestriction" in body, "page": bool(page_token)}, estimated_cost=cost, fields=fields)
     try:
         response = requests.post(
             f"{settings.PLACES_API_BASE_URL.rstrip('/')}/places:searchText",
-            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": ",".join(fields), "Content-Type": "application/json"},
+            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": ",".join(["nextPageToken", *fields]), "Content-Type": "application/json"},
             json=body, timeout=timeout,
         )
         if response.status_code >= 400:
             raise _places_error(response, "text search")
-        places = response.json().get("places", [])
+        data = response.json()
+        places, next_token = data.get("places", []), data.get("nextPageToken") or ""
         from apps.integrations.services.provider_errors import bounded_raw, keep_until
 
-        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "result_count": len(places)}, raw=bounded_raw({"places": places}))
+        finish_log(log, "succeeded", response_metadata={"http_status": response.status_code, "result_count": len(places), "has_next_page": bool(next_token)}, raw=bounded_raw({"places": places}))
         log.retention_expires_at = keep_until()
         log.save(update_fields=["retention_expires_at"])
-        return places, log
+        return places, next_token, log
     except Exception as exc:
         error = error_from_exception("google_places", exc, "text search")
         finish_log(log, "failed", error=error)
         raise error from exc
+
+
+def search_text_near(query, *, latitude=None, longitude=None, radius_meters=30000, max_results=5, api_key=None, timeout=15):
+    """Text Search with an optional location bias. Returns (places, IntegrationRequest).
+
+    Used to match an AI-named competitor ("name, address") to a real Google place. The field mask
+    (PLACES_TEXT_SEARCH_FIELDS) already includes status, website and location, so no Details call is
+    needed to decide whether a candidate is usable.
+    """
+    places, _, log = search_text_page(query, latitude=latitude, longitude=longitude, radius_meters=radius_meters, max_results=max_results, api_key=api_key, timeout=timeout)
+    return places, log
 
 
 def fetch_place_details(place_id, *, fields=None, api_key=None, timeout=15):

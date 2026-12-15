@@ -110,18 +110,25 @@ def active_price_run(restaurant):
 def price_check_plan(restaurant):
     """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
     from apps.market_data.services import dish_search
-    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set
+    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, SWEEP_VERSION, _cached_set, sweep_plan
 
     venue = ensure_subject_venue(restaurant)
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
-    groups = dish_search.dish_groups(venue) if _setting("PRICE_CHECK_DISH_SEARCH") else []
-    cached = _cached_set(venue, dish_search.DISH_VERSION if groups else MENU_PROMPT_VERSION)
+    ai = _setting("PRICE_CHECK_AI_SEARCH") or _setting("PRICE_CHECK_DISH_SEARCH")
+    queries, tiles = sweep_plan(venue)
+    sweep_cached = bool(_cached_set(venue, SWEEP_VERSION))
+    ai_calls = 0
+    if ai:
+        groups = dish_search.dish_groups(venue) if _setting("PRICE_CHECK_DISH_SEARCH") else []
+        ai_calls = 0 if _cached_set(venue, dish_search.DISH_VERSION if groups else MENU_PROMPT_VERSION) else (len(groups) or 1)
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
-        "discovery_calls": 0 if cached else (len(groups) or 1),
-        "dish_searches": [f"{label}: {', '.join(dishes)}" for label, dishes in groups], "reuses_competitor_set": bool(cached),
-        "place_lookups_at_most": limit + 1 + (0 if cached else _setting("PRICE_CHECK_CANDIDATES")),
-        "google_sweep": f"runs first, in parallel with the AI search; queues menu reads for up to {_setting('PRICE_CHECK_SWEEP_MAX')} places; queries: lane queries plus {_setting('PRICE_CHECK_SEARCHES')}",
+        "discovery_calls": ai_calls, "ai_search": "on" if ai else "off (Google finds the rivals)",
+        "google_sweep": {
+            "queries": queries, "tiles": len(tiles), "requests_at_most": 0 if sweep_cached else min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), len(queries) * max(len(tiles), 1) * _setting("PRICE_CHECK_SWEEP_PAGES")),
+            "cached": sweep_cached, "menu_reads_queued_for": _setting("PRICE_CHECK_SWEEP_MAX"),
+        },
+        "place_lookups_at_most": limit + 1,
         "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",
         "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu",
         "skipped": "reviews, search results, social, regional research, dish tagging, analysis calls",
