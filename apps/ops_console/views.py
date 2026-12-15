@@ -206,6 +206,26 @@ def resume_report_chain(run_id):
     return {"queued": True, "run": run.pk, "stage": run.report_stage}
 
 
+def price_dish(params):
+    """Preview (default), queue (`run`) or read (`show` = query id) a "what do rivals charge for X?" search. Same caps as the owner tool."""
+    from apps.price_check import dish_find
+    from apps.price_check.models import DishQuery
+    from apps.restaurants.models import Restaurant
+
+    restaurant = Restaurant.objects.get(pk=params["restaurant_id"])
+    price = params.get("price") or None
+    if params.get("show"):
+        record = DishQuery.objects.get(pk=params["show"], restaurant=restaurant)
+        data = dish_find.result(restaurant, record.answer, price)
+        return {"query": record.text, "status": record.status, "error": record.error, "cost": str(record.estimated_cost_usd), "lines": dish_find.summary(record, price), "median": str(data["median"]) if data["median"] else None}
+    query, notes = params.get("query", ""), params.get("notes", "")
+    info = dish_find.plan(restaurant, query, notes)
+    if not params.get("run"):
+        return {"plan": info, "dry_run": True}
+    record, reason = dish_find.start(restaurant, query, notes)
+    return {"plan": info, "queued": bool(record), "reason": reason, "query_id": record.pk if record else None, "status": record.status if record else None}
+
+
 def price_check(params):
     """Preview (default), queue (`run`) or read (`show`) a menu price check for a restaurant. Same caps as the staff page."""
     from apps.price_check import services
@@ -295,6 +315,8 @@ def query(request):
             return JsonResponse({"result": specials_run(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "lab_run":
             return JsonResponse({"result": lab_run(body.get("params") or {})})
+        if body.get("action") == "price_dish":
+            return JsonResponse({"result": price_dish(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "price_check":
             return JsonResponse({"result": price_check(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "synthesize":

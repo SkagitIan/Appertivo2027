@@ -416,6 +416,15 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
     "DISPATCH": os.getenv("PRICE_CHECK_MATCH_DISPATCH", "queue"),  # "inline" only in tests
 }
 
+PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call that picks the matching rival dishes
+    "MAX_INPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_INPUT_TOKENS", "120000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_OUTPUT_TOKENS", "16000")),  # reasoning tokens count against this
+    "REASONING": os.getenv("PRICE_CHECK_DISH_QUERY_REASONING", "medium"),
+    "MAX_PER_DAY": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_PER_DAY", "10")),  # per organization
+    "TIMEOUT": int(os.getenv("PRICE_CHECK_DISH_QUERY_TIMEOUT", "600")),
+    "DISPATCH": os.getenv("PRICE_CHECK_DISH_QUERY_DISPATCH", "queue"),  # "inline" only in tests
+}
+
 PROMPT_LAB = {
     "MAX_RUNS_PER_DAY": int(os.getenv("PROMPT_LAB_MAX_RUNS_PER_DAY", "40")),
     "MAX_INPUT_TOKENS": int(os.getenv("PROMPT_LAB_MAX_INPUT_TOKENS", "250000")),

@@ -1,0 +1,116 @@
+from decimal import Decimal
+from io import StringIO
+from unittest import mock
+
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+
+from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue
+from apps.price_check import dish_find
+from apps.price_check.models import DishQuery
+from apps.price_check.tests.test_price_check import make_restaurant
+
+INLINE = {"MAX_INPUT_TOKENS": 120000, "MAX_OUTPUT_TOKENS": 1000, "REASONING": "low", "MAX_PER_DAY": 2, "TIMEOUT": 10, "DISPATCH": "inline"}
+
+
+@override_settings(PRICE_CHECK_DISH_QUERY=INLINE)
+class DishFindTests(TestCase):
+    def setUp(self):
+        self.subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        self.restaurant = make_restaurant(self.subject)
+        own = ExtractedMenu.objects.create(venue=self.subject, input_hash="s", status="complete")
+        MenuItem.objects.create(menu=own, name="Burger", category="Mains", price_min=Decimal("18"), price_text="$18")
+        menus = {"a": [("Cod Sandwich", "14"), ("Fish & Chips", "19")], "b": [("Fish Po'Boy", "16")], "c": [("Halibut Burger", "15")], "d": [("Cod Sandwich", "60"), ("House Wine", "9")]}
+        for place, items in menus.items():
+            rival = Venue.objects.create(google_place_id=place, name=f"Rival {place}", city="Bow")
+            menu = ExtractedMenu.objects.create(venue=rival, input_hash=place, status="complete")
+            for name, price in items:
+                MenuItem.objects.create(menu=menu, name=name, category="Wine" if "Wine" in name else "Mains", price_min=Decimal(price), price_text=f"${price}")
+            CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        MenuItem.objects.create(menu=ExtractedMenu.objects.get(venue__google_place_id="a"), name="Soup", category="Starters")  # no price: not shown to the model
+
+    ANSWER = {"matches": [
+        {"row": "V1.1", "match": "exact", "reason": "cod sandwich"}, {"row": "V1.2", "match": "similar", "reason": "plate, not a sandwich"},
+        {"row": "V2.1", "match": "exact", "reason": "po'boy"}, {"row": "V3.1", "match": "similar", "reason": "burger"},
+        {"row": "V4.1", "match": "exact", "reason": "cod sandwich"}, {"row": "V9.9", "match": "exact", "reason": "made up"},
+        {"row": "S.1", "match": "exact", "reason": "own row"}], "note": ""}
+
+    def gateway(self):
+        gateway = mock.Mock()
+        gateway.generate.return_value = {"structured_output": self.ANSWER, "request_id": "r1", "estimated_cost_usd": "0.004"}
+        return gateway
+
+    def test_model_only_sees_rival_rows_with_prices_and_the_query_comes_last(self):
+        prompt = dish_find.full_prompt(self.restaurant, "fish sandwich")
+        self.assertNotIn("YOUR RESTAURANT", prompt)
+        self.assertNotIn("| $18", prompt)  # the owner's own dish
+        self.assertNotIn("House Wine", prompt)
+        self.assertNotIn("Soup", prompt)
+        self.assertIn("Cod Sandwich", prompt)
+        self.assertLess(prompt.index("Cod Sandwich"), prompt.index("fish sandwich"))
+
+    def test_code_prices_the_picks_one_per_rival_and_flags_the_outlier(self):
+        data = dish_find.result(self.restaurant, self.ANSWER)
+        by_name = {p["venue_name"]: p for p in data["places"]}
+        self.assertEqual(by_name["Rival a"]["price"], Decimal("14.00"))  # the exact match, not the $19 plate
+        self.assertTrue(by_name["Rival d"]["outlier"])
+        self.assertEqual((data["peers"], data["low"], data["high"], data["median"]), (3, Decimal("14.00"), Decimal("16.00"), Decimal("15.00")))
+        self.assertEqual({reason for _, reason in data["dropped"]}, {"row not found"})  # V9.9 and the owner's own S.1
+        self.assertEqual(data["basis"], "exact")
+
+    def test_a_price_being_considered_is_only_placed(self):
+        self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "22")["position"], "above")
+        self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "15")["position"], "in_line")
+        self.assertIsNone(dish_find.result(self.restaurant, self.ANSWER)["position"])
+
+    def test_no_picks_gives_an_empty_result(self):
+        data = dish_find.result(self.restaurant, {"matches": [], "note": "nothing"})
+        self.assertEqual((data["peers"], data["median"]), (0, None))
+
+    def test_dry_run_plan_makes_no_call_and_run_saves_then_reuses(self):
+        info = dish_find.plan(self.restaurant, "fish sandwich")
+        self.assertEqual((info["calls"], info["rival_rows"], info["reuses_saved_answer"]), (1, 5, False))
+        gateway = self.gateway()
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=gateway):
+            record, _ = dish_find.start(self.restaurant, "Fish  Sandwich")
+            again, reason = dish_find.start(self.restaurant, "fish sandwich")
+        self.assertEqual(gateway.generate.call_count, 1)
+        self.assertEqual((record.status, again.pk), ("complete", record.pk))
+        self.assertIn("Reused", reason)
+        self.assertEqual(DishQuery.objects.count(), 1)
+
+    def test_refusals(self):
+        self.assertIsNone(dish_find.start(self.restaurant, "")[0])
+        lonely = make_restaurant(Venue.objects.create(google_place_id="lonely", name="Lonely", city="X"))
+        self.assertEqual(dish_find.start(lonely, "fish sandwich")[1], "No rival menus have been read yet.")
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
+            dish_find.start(self.restaurant, "fish sandwich")
+            dish_find.start(self.restaurant, "burger")
+            record, reason = dish_find.start(self.restaurant, "pasta")
+        self.assertIsNone(record)
+        self.assertIn("daily limit", reason)
+
+    def test_a_failed_call_is_kept_with_its_error(self):
+        gateway = mock.Mock()
+        gateway.generate.side_effect = RuntimeError("boom")
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=gateway):
+            record, _ = dish_find.start(self.restaurant, "fish sandwich")
+        record.refresh_from_db()
+        self.assertEqual(record.status, "failed")
+        self.assertIn("boom", record.error)
+
+    def test_command_dry_run_then_show(self):
+        out = StringIO()
+        call_command("price_dish", "--restaurant", str(self.restaurant.pk), "--query", "fish sandwich", stdout=out)
+        self.assertIn("Dry run only", out.getvalue())
+        self.assertEqual(DishQuery.objects.count(), 0)
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
+            out = StringIO()
+            call_command("price_dish", "--restaurant", str(self.restaurant.pk), "--query", "fish sandwich", "--run", "--price", "22", stdout=out)
+        self.assertIn("median $15.00", out.getvalue())
+        self.assertIn("would sit above", out.getvalue())
+        from apps.ops_console.views import price_dish
+
+        shown = price_dish({"restaurant_id": self.restaurant.pk, "show": DishQuery.objects.get().pk})
+        self.assertEqual(shown["median"], "15.00")
+        self.assertTrue(price_dish({"restaurant_id": self.restaurant.pk, "query": "fish sandwich"})["dry_run"])

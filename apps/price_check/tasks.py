@@ -11,3 +11,14 @@ def run_match_job(match_id):
         execute(match_id)
     finally:
         close_old_connections()
+
+
+@app.task(name="price_check.dish_query", queue="openai")
+def run_dish_query_job(query_id):
+    from apps.price_check.dish_find import execute
+
+    close_old_connections()
+    try:
+        execute(query_id)
+    finally:
+        close_old_connections()
