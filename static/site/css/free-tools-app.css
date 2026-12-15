@@ -308,26 +308,31 @@
 @keyframes pd-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pd-bar i, .pd-caret, .hg-caret { animation: none; } .pd-pop { animation: none; opacity: 1; } }
 
-/* Dish sheet: coloured rows. The You row carries the verdict; rivals are tinted by whether they undercut or exceed you. */
+/* Dish sheet: every row looks the same (name, price, bar). Colour lives in the bar only: you = your verdict, rivals amber if cheaper than you, green if pricier. */
 .pc-sheet .pc-stats { background: none; padding: 0; gap: 8px; } .pc-sheet .pc-stats > div { border-radius: 14px; padding: 12px 6px; background: #f3f5f5; }
 .pc-sheet.pc-below .pc-stat-gap { background: #fef3c7; } .pc-sheet.pc-inline .pc-stat-gap { background: #d1fae5; } .pc-sheet.pc-above .pc-stat-gap { background: #ffe4e6; }
-.pc-sheet .pc-bars { gap: 8px; }
-.pc-sheet .pc-bar { padding: 10px 12px 12px; border-radius: 12px; border: 1px solid transparent; background: #f7f8f8; }
+.pc-sheet .pc-bars { gap: 16px; }
+.pc-sheet .pc-bar { padding: 0; border: 0; background: none; border-radius: 0; }
 .pc-sheet .pc-bar > b { text-align: right; display: flex; flex-direction: column; }
-.pc-bar-diff, .pc-bar-rank { font-size: 12px; font-weight: 700; }
-.pc-rel-cheaper { background: #fffbeb !important; } .pc-rel-cheaper .pc-bar-diff { color: #b45309; } .pc-rel-cheaper .pc-bar-track i { background: #f5c26b; }
-.pc-rel-pricier { background: #ecfdf5 !important; } .pc-rel-pricier .pc-bar-diff { color: #047857; } .pc-rel-pricier .pc-bar-track i { background: #6ee7b7; }
-.pc-rel-same .pc-bar-diff { color: #697176; }
-.pc-bar-local .pc-bar-track i { background: #2db5a3 !important; }
-.pc-sheet .pc-bar-you { border-width: 2px; padding: 14px 14px 16px; background: #d1fae5; border-color: #10b981; }
-.pc-sheet.pc-below .pc-bar-you { background: #fef3c7; border-color: #f59e0b; }
-.pc-sheet.pc-above .pc-bar-you { background: #ffe4e6; border-color: #e11d48; }
-.pc-bar-you .pc-bar-rank { color: inherit; opacity: .85; }
-.pc-bar-next { border-color: #1c1b19 !important; }
-.pc-bar-tag { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #1c1b19; }
-.pc-bar-near { font-style: normal; font-size: 11px; font-weight: 700; color: #0f766e; background: #ccfbf1; border-radius: 8px; padding: 1px 7px; margin-left: 4px; }
+.pc-bar-diff, .pc-bar-rank { font-size: 12px; font-weight: 600; color: #697176; }
+.pc-sheet .pc-bar-track { height: 12px; border-radius: 6px; }
+.pc-sheet .pc-bar-track i { border-radius: 6px; }
+.pc-rel-cheaper .pc-bar-track i { background: #f5b942; } .pc-rel-pricier .pc-bar-track i { background: #34c38f; } .pc-rel-same .pc-bar-track i { background: #b9c0c3; }
+.pc-sheet .pc-bar-you .pc-bar-track i { background: #10b981; } .pc-sheet.pc-below .pc-bar-you .pc-bar-track i { background: #e08a00; } .pc-sheet.pc-above .pc-bar-you .pc-bar-track i { background: #e11d48; }
+.pc-sheet .pc-bar-you .pc-bar-label, .pc-sheet .pc-bar-you > b { color: #111416; font-weight: 800; }
+.pc-bar-tag { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #697176; display: block; }
+.pc-bar-near { font-style: normal; font-size: 12px; font-weight: 600; color: #697176; margin-left: 4px; }
 .pc-as-of { color: #697176; font-size: 13px; margin: 4px 2px 12px; }
 .pc-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; }
 .pc-plan { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid #e4e7e7; border-radius: 14px; background: #fff; }
 .pc-plan strong { font-size: 17px; } .pc-plan span { color: #697176; }
 .pc-lapsed { color: #b45309; font-weight: 600; }
+
+/* Quick "price a new menu item" bar under the summary strip */
+.pc-quick { display: flex; align-items: center; gap: 8px; height: 52px; margin: 12px 0 4px; padding: 0 6px 0 16px; background: #fff; border: 1px solid #dfe3e3; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,30,26,.04); }
+.pc-quick:focus-within { border-color: #111416; box-shadow: 0 0 0 3px rgba(17,20,22,.08); }
+.pc-quick .material-symbols-rounded { color: #8a9195; font-size: 22px; }
+.pc-quick input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: #111416; }
+.pc-quick input::placeholder { color: #8a9195; }
+.pc-quick button { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; background: #111416; color: #fff; cursor: pointer; display: grid; place-items: center; }
+.pc-quick button .material-symbols-rounded { color: #fff; font-size: 22px; }

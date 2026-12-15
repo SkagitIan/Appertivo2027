@@ -14,6 +14,18 @@
   var result = document.getElementById('pd-result'), price = document.getElementById('pd-price');
   var live = document.getElementById('pd-live'), liveText = document.getElementById('pd-live-text'), liveStep = document.getElementById('pd-live-step');
   var input = form.querySelector('[name=query]');
+  var quick = document.getElementById('pc-quick');
+  if (quick) {
+    quick.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = quick.querySelector('input').value.trim();
+      if (!text) { quick.querySelector('input').focus(); return; }
+      input.value = text;
+      quick.querySelector('input').value = '';
+      if (dialog.showModal && !dialog.open) dialog.showModal();
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+  }
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var current = null, timer = null, startedAt = 0, stepTimers = [], typer = null;
   var csrf = function () { return form.querySelector('[name=csrfmiddlewaretoken]').value; };

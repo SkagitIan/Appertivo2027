@@ -236,6 +236,9 @@ def _light(restaurant):
     match = restaurant.price_matches.order_by("-id").first()
     places = place_states(restaurant) if restaurant.venue is not None else []
     waiting_on_model = bool(match and match.status in ("pending", "running"))
+    if not waiting_on_model and run and run.status != AcquisitionRun.Status.RUNNING and run.finished_at and (match is None or match.created_at < run.started_at):
+        # The run just ended and its matching pass has not been queued yet: say "matching", not "couldn't match", for the few minutes before it appears.
+        waiting_on_model = timezone.now() - run.finished_at < timedelta(minutes=5)
     running = bool(run and run.status == AcquisitionRun.Status.RUNNING)
     working = running or waiting_on_model or any(p["state"] == "reading" for p in places)
     signature = f"{run.pk if run else 0}|{run.status if run else ''}|{match.pk if match else 0}|{match.status if match else ''}|" + ",".join(f"{p['venue'].pk}:{p['state']}" for p in places)
@@ -292,7 +295,7 @@ def _comparison_rows(restaurant, light):
     data = services.comparison(restaurant) if restaurant.venue is not None else None
     rows, left_out = [], []
     matching = (data or {}).get("matching", {"method": "code", "state": "none"})
-    waiting_on_model = matching["method"] != "model" and matching["state"] in ("pending", "running")
+    waiting_on_model = (matching["method"] != "model" and matching["state"] in ("pending", "running")) or light["waiting_on_model"]
     if data and not waiting_on_model:
         venues_by_name = {v.name: v for v in data["competitors"]}
         for dish in data["result"]["dishes"]:

@@ -197,3 +197,11 @@ class PageTests(TestCase):
         self.assertContains(self.client.get("/staff/prospects/"), "Cask Room")
         self.assertContains(self.client.get(f"/staff/prospects/{self.p.pk}/"), "Open in Gmail" if self.p.email else "Dishes shown")
         self.assertEqual(self.client.get(f"/p/{self.p.slug}/").status_code, 200)  # staff can open drafts
+
+
+class ZeroPriceTests(TestCase):
+    def test_a_zero_price_is_a_missing_price_not_a_crash(self):
+        from apps.menu_analysis.services import dish_compare
+
+        self.assertIsNone(dish_compare._price({"price": 0}))
+        self.assertIsNone(dish_compare._price({"price": Decimal("0.00")}))

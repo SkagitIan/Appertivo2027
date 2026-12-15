@@ -73,6 +73,10 @@
     </div>
   </section>
 
+  {% if has_venue %}
+  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new menu item, like fish sandwich" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span></button></form>
+  {% endif %}
+
   {% if monitor.moves %}
   <section class="pc-changes" aria-label="What changed">
     <h2>What changed{% if monitor.when %} <small>since {{ monitor.when|date:"M j" }}</small>{% endif %}</h2>
@@ -80,16 +84,6 @@
     {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
   </section>
   {% endif %}
-  <section class="pc-monitor" aria-label="Weekly monitoring">
-    {% if monitor.active or request.user.is_staff %}
-    <p><b>Weekly monitoring is on.</b> We look at nearby menus again every Monday and email what changed.</p>
-    <form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<button class="button button-green" type="submit" {% if monitor.working %}disabled{% endif %}>{% if monitor.working %}Checking now…{% else %}Check again now{% endif %}</button></form>
-    <p class="ft-hint">{{ monitor.on_demand_left }} extra check{{ monitor.on_demand_left|pluralize }} left this week.</p>
-    {% else %}
-    <p><b>Want this watched for you?</b> Monitoring looks for new competitors and menu changes every Monday, then emails you what moved.</p>
-    <a class="button button-green" href="{% url 'app-subscription' %}">See monitoring</a>
-    {% endif %}
-  </section>
 
   <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span><button type="button" class="pc-addbtn" data-open="pc-add-choice">+ Add</button></div>
   <section class="pc-list">

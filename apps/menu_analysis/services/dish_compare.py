@@ -65,7 +65,7 @@ def _proteins(item, protein_names):
 
 
 def _price(item):
-    return None if item["price"] is None else Decimal(item["price"])
+    return None if item["price"] is None or Decimal(item["price"]) <= 0 else Decimal(item["price"])  # a $0 price is a missing price, never a divisor
 
 
 def _overlap(a, b):

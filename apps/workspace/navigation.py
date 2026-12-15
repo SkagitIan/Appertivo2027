@@ -5,6 +5,7 @@ from .tool_catalog import TOOLS
 
 ACCOUNT_NAV = [
     ("restaurant", "storefront", "My restaurant", "app-restaurant", None, False),
+    ("monitoring", "monitoring", "Weekly monitoring", "app-monitoring", None, False),
     ("subscription", "credit_card", "Subscription", "app-subscription", None, False),
     ("settings", "settings", "Settings", "app-settings", None, False),
 ]

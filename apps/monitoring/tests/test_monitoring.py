@@ -194,9 +194,13 @@ class PageTests(TestCase):
                                     delta={"dishes": {"boneless ribeye": {"dir": "up", "text": "Typical up $2 to $70"}},
                                            "moves": [{"type": "rival", "text": "Only One raised Ribeye from $68 to $70."}], "has_changes": True})
         page = self.client.get("/app/price-check/").content.decode()
-        self.assertIn("Check again now", page)
+        self.assertNotIn("Check again now", page)  # the monitoring card lives on its own page now
+        self.assertIn("/app/monitoring/", page)  # and is in the navigation
         self.assertIn("Only One raised Ribeye from $68 to $70.", page)
         self.assertIn("▲ Typical up $2 to $70", page)
+        watch = self.client.get("/app/monitoring/").content.decode()
+        self.assertIn("Check again now", watch)
+        self.assertIn("Only One raised Ribeye from $68 to $70.", watch)
 
 
 class CommandTests(TestCase):

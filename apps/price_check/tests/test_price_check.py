@@ -475,3 +475,19 @@ class CacheFailureTests(TestCase):
         with mock.patch("django.core.cache.cache.get", side_effect=RuntimeError("no table")), mock.patch("django.core.cache.cache.set", side_effect=RuntimeError("no table")):
             self.assertIsNone(owner._cache_get("k"))
             owner._cache_set("k", 1, 5)  # does not raise
+
+
+class RunJustEndedTests(TestCase):
+    def test_right_after_a_run_ends_the_page_says_matching_not_couldnt_match(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.price_check import owner
+
+        subject = Venue.objects.create(google_place_id="s9", name="S9", latitude=Decimal("48.4"), longitude=Decimal("-122.3"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE, status=AcquisitionRun.Status.PARTIAL, finished_at=timezone.now())
+        self.assertTrue(owner._light(restaurant)["waiting_on_model"])
+        AcquisitionRun.objects.filter(pk=run.pk).update(finished_at=timezone.now() - timedelta(minutes=10))
+        self.assertFalse(owner._light(restaurant)["waiting_on_model"])

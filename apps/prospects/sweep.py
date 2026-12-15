@@ -19,7 +19,13 @@ def run(*, limit=25, dry_run=False):
     if dry_run:
         return out
     for venue in todo[:limit]:
-        prospect = build.build(venue)
+        try:
+            prospect = build.build(venue)
+        except Exception as error:  # one bad menu must not stop the rest of the batch
+            from apps.activity.errors import report_error
+
+            report_error(error, "prospects.build", venue=venue.pk)
+            continue
         if prospect is None:
             continue
         out["no_hook" if prospect.status == Prospect.Status.NO_HOOK else "built"] += 1
