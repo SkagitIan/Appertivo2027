@@ -3,6 +3,9 @@
 # If either process exits, stop the other and exit non-zero so Railway restarts the service.
 set -uo pipefail
 
+# The shared cache lives in a database table. Creating it is safe to repeat; do it here so a missed pre-deploy step can never take the site down.
+python manage.py createcachetable || echo "createcachetable failed; the site falls back to no cache"
+
 # Jobs mostly wait on provider APIs (Outscraper can take minutes), so run many at once (the database allows plenty of connections for 16).
 python manage.py procrastinate worker --concurrency "${WORKER_CONCURRENCY:-16}" &
 worker=$!

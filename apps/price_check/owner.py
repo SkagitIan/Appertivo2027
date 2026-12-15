@@ -259,13 +259,35 @@ def _fingerprint(restaurant):
     return f"{menus['n']}-{menus['last']}|{choices['n']}-{choices['last']}|{match}|{run.pk if run else 0}-{run.status if run else ''}|{restaurant.venue_id}"
 
 
-def _comparison_rows(restaurant, light):
-    """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
+def _cache_get(key):
+    """Read the shared cache; a cache problem (table missing, database blip) must never take the page down, it just means a slower page."""
     from django.core.cache import cache
 
+    try:
+        return cache.get(key)
+    except Exception as error:
+        from apps.activity.errors import report_error
+
+        report_error(error, "price_check.cache_get")
+        return None
+
+
+def _cache_set(key, value, seconds):
+    from django.core.cache import cache
+
+    try:
+        cache.set(key, value, seconds)
+    except Exception as error:
+        from apps.activity.errors import report_error
+
+        report_error(error, "price_check.cache_set")
+
+
+def _comparison_rows(restaurant, light):
+    """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
     seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
     key = f"pricegap:rows:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
-    if key and (saved := cache.get(key)) is not None:
+    if key and (saved := _cache_get(key)) is not None:
         return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
     rows, left_out = [], []
@@ -284,12 +306,12 @@ def _comparison_rows(restaurant, light):
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
     last_key = f"pricegap:last:{restaurant.pk}"
     if matching["method"] == "model" and rows:
-        cache.set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
-    elif matching["method"] != "model" and (last := cache.get(last_key)) is not None:
+        _cache_set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
+    elif matching["method"] != "model" and (last := _cache_get(last_key)) is not None:
         # Menus changed and a new matching pass is not finished: keep showing the last model-matched list, marked as being updated.
         saved = {**last, "matching": {**last["matching"]}, "stale": True}
     if key:
-        cache.set(key, saved, seconds)
+        _cache_set(key, saved, seconds)
     return saved
 
 

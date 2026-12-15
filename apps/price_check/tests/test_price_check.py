@@ -466,3 +466,12 @@ class ModelMatchingTests(TestCase):
             record, reason = llm_match.start(self.restaurant)
         self.assertIsNone(record)
         self.assertIn("limit", reason)
+
+
+class CacheFailureTests(TestCase):
+    def test_a_broken_cache_never_takes_the_page_down(self):
+        from apps.price_check import owner
+
+        with mock.patch("django.core.cache.cache.get", side_effect=RuntimeError("no table")), mock.patch("django.core.cache.cache.set", side_effect=RuntimeError("no table")):
+            self.assertIsNone(owner._cache_get("k"))
+            owner._cache_set("k", 1, 5)  # does not raise
