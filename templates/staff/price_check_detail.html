@@ -18,13 +18,13 @@
   {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
   {% else %}
   <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price, or fewer than {{ r.min_peers }} peers with a matching dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
-  <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Peers matched</th></tr></thead><tbody>
+  <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>
   {% for d in r.dishes %}{% if d.status == "compared" %}
   <tr><td><strong>{{ d.name }}</strong><br><span class="ft-hint">{{ d.section }}{% if d.proteins %} · {{ d.proteins|join:", " }}{% endif %}</span></td>
     <td>{% if d.price %}${{ d.price|floatformat:2 }}{% else %}<span class="ft-hint">none listed</span>{% endif %}</td>
     <td>{% if d.median %}${{ d.low|floatformat:2 }} · <strong>${{ d.median|floatformat:2 }}</strong> · ${{ d.high|floatformat:2 }}{% else %}<span class="ft-hint">{% if d.status == "no_price" %}no price to compare{% else %}not enough comparable dishes{% endif %}</span>{% endif %}</td>
     <td>{% if d.position == "above" %}${{ d.gap_abs|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap_abs|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
-    <td>{{ d.peers_with_match }}{% if d.matches %}
+    <td>{{ d.peers_with_match }} peers, {% if d.basis == "exact" %}<strong>same dish</strong>{% else %}similar dishes{% endif %}{% if d.matches %}
       <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}, shares {{ m.shared|join:", " }}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
   {% endif %}{% endfor %}</tbody></table>
   {% endif %}

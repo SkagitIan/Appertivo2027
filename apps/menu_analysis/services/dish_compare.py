@@ -29,6 +29,21 @@ def _form(name, section):
     return "plate"
 
 
+CUTS = (("ribeye", ("ribeye", "rib eye", "rib-eye", "cowboy")), ("strip", ("striploin", "strip loin", "new york", "ny strip", "ny steak", "n.y.", "kansas city", "strip steak", "strip")),
+        ("filet", ("filet", "tenderloin", "fillet", "chateaubriand")), ("prime rib", ("prime rib", "slow roasted rib", "slow-roasted rib")), ("sirloin", ("sirloin",)),
+        ("t-bone", ("t-bone", "porterhouse")), ("flat iron", ("flat iron", "flatiron")), ("hanger", ("hanger", "skirt", "flank")), ("short rib", ("short rib",)),
+        ("pork chop", ("pork chop",)), ("lamb", ("lamb",)), ("chicken", ("chicken",)))
+
+
+def _cut(name):
+    """The specific cut or dish the name says (ribeye, filet...), or '' for a generic dish such as 'Steak Dinner'."""
+    text = name.lower()
+    for cut, words in CUTS:
+        if any(word in text for word in words):
+            return cut
+    return ""
+
+
 def _proteins(item, protein_names):
     return {name for name in item["ingredients"] if name in protein_names}
 
@@ -49,7 +64,7 @@ def _dishes(items, protein_names):
             continue
         proteins = _proteins(item, protein_names)
         if proteins:
-            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins, "form": _form(item["name"], item["section"])})
+            out.append({"name": item["name"], "section": item["section"], "description": item["description"], "price": _price(item), "proteins": proteins, "form": _form(item["name"], item["section"]), "cut": _cut(item["name"])})
     return out
 
 
@@ -74,20 +89,30 @@ def price_check(subject, peers, *, items_for):
         peer_rows.append({"venue": venue.name, "has_menu": items is not None, "main_dishes": len(dishes), "priced_main_dishes": sum(1 for d in dishes if d["price"] is not None)})
     rows = []
     for dish in mine:
-        matches, per_peer = [], {}
+        matches, per_peer, exact_peer = [], {}, {}
         for venue in peers:
             for other in peer_dishes[venue.pk]:
                 overlap = _overlap(dish["proteins"], other["proteins"])
                 if overlap == 0 or dish["form"] != other["form"]:
                     continue
-                strength = "strong" if overlap >= STRONG_OVERLAP else "loose"
+                exact = bool(dish["cut"]) and dish["cut"] == other["cut"]
+                strength = "exact" if exact else ("strong" if overlap >= STRONG_OVERLAP else "loose")
                 matches.append({"venue": venue.name, "name": other["name"], "price": other["price"], "strength": strength, "shared": sorted(dish["proteins"] & other["proteins"])})
-                if strength == "strong" and other["price"] is not None:
-                    per_peer.setdefault(venue.pk, []).append(other["price"])
-        matches.sort(key=lambda m: (m["strength"] != "strong", m["price"] is None, m["venue"]))
-        peer_prices = [median(prices) for prices in per_peer.values()]  # one price per peer, so a peer with many steaks doesn't dominate
+                if other["price"] is not None:
+                    if exact:
+                        exact_peer.setdefault(venue.pk, []).append(other["price"])
+                    if strength != "loose":
+                        per_peer.setdefault(venue.pk, []).append(other["price"])
+        matches.sort(key=lambda m: (m["strength"] != "exact", m["strength"] != "strong", m["price"] is None, m["venue"]))
+        # Exact matches (same cut) win when enough peers have one; otherwise the broader like-for-like match is used and labeled.
+        exact_prices = [median(prices) for prices in exact_peer.values()]
+        if len(exact_prices) >= MIN_PEERS_FOR_POSITION:
+            peer_prices, basis = exact_prices, "exact"
+            matches = [m for m in matches if m["strength"] == "exact"]
+        else:
+            peer_prices, basis = [median(prices) for prices in per_peer.values()], "similar"  # one price per peer, so a peer with many steaks doesn't dominate
         row = {"name": dish["name"], "section": dish["section"], "description": dish["description"], "price": dish["price"], "proteins": sorted(dish["proteins"]),
-               "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None}
+               "basis": basis, "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None}
         if dish["price"] is None:
             row["status"] = "no_price"
         elif len(peer_prices) < MIN_PEERS_FOR_POSITION:

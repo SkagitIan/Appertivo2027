@@ -84,3 +84,23 @@ class DishFormTests(TestCase):
         self.assertEqual(_form("Prime Burger", "Specialty"), "burger")
         self.assertEqual(_form("Filet Mignon", "Entree"), "plate")
         self.assertEqual(_form("Steak Frites", "Specialty"), "plate")
+
+
+class ExactCutTests(TestCase):
+    def setUp(self):
+        Ingredient.objects.create(name="beef", category="protein")
+        self.subject = venue_with_menu("subj", [("Entrees", "Ribeye", ["beef"], Decimal("50")), ("Entrees", "Steak Dinner", ["beef"], Decimal("40"))])
+
+    def test_same_cut_is_used_when_three_peers_have_it_and_generic_dish_uses_all_beef(self):
+        peers = [venue_with_menu(f"p{i}", [("Entrees", "Ribeye", ["beef"], Decimal(60 + i)), ("Entrees", "Filet", ["beef"], Decimal(30))]) for i in range(3)]
+        result = api.dish_price_check(self.subject, peers)
+        ribeye = next(r for r in result["dishes"] if r["name"] == "Ribeye")
+        generic = next(r for r in result["dishes"] if r["name"] == "Steak Dinner")
+        self.assertEqual((ribeye["basis"], ribeye["median"]), ("exact", Decimal("61")))
+        self.assertEqual(generic["basis"], "similar")
+
+    def test_falls_back_to_similar_dishes_when_too_few_peers_have_the_cut(self):
+        peers = [venue_with_menu("a", [("Entrees", "Ribeye", ["beef"], Decimal("60"))]), venue_with_menu("b", [("Entrees", "Filet", ["beef"], Decimal("55"))]),
+                 venue_with_menu("c", [("Entrees", "Sirloin", ["beef"], Decimal("35"))])]
+        ribeye = next(r for r in api.dish_price_check(self.subject, peers)["dishes"] if r["name"] == "Ribeye")
+        self.assertEqual((ribeye["basis"], ribeye["status"]), ("similar", "compared"))

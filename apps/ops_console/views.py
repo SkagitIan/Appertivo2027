@@ -203,6 +203,27 @@ def resume_report_chain(run_id):
 
 @csrf_exempt
 @require_POST
+def price_check(params):
+    """Preview (default), queue (`run`) or read (`show`) a menu price check for a restaurant. Same caps as the staff page."""
+    from apps.price_check import services
+    from apps.restaurants.models import Restaurant
+
+    restaurant = Restaurant.objects.get(pk=params["restaurant_id"])
+    if params.get("show"):
+        data = services.comparison(restaurant)
+        if data is None:
+            return {"error": "no venue yet"}
+        result = data["result"]
+        rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
+        return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
+                "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    plan = services.plan(restaurant)
+    if not params.get("run"):
+        return {"queued": False, "plan": plan}
+    run = services.start(restaurant, user=None)
+    return {"queued": True, "run_id": run.pk, "status": run.status, "plan": plan}
+
+
 def query(request):
     token = getattr(settings, "OPS_TOKEN", "")
     if not token:
@@ -230,6 +251,8 @@ def query(request):
             return JsonResponse({"result": specials_run(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "lab_run":
             return JsonResponse({"result": lab_run(body.get("params") or {})})
+        if body.get("action") == "price_check":
+            return JsonResponse({"result": price_check(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "synthesize":
             return JsonResponse({"result": synthesize(body.get("run_id"))})
         if "preset" in body:
