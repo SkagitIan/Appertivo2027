@@ -1,0 +1,112 @@
+{% extends "workspace/base.html" %}
+{% load static datacheck %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}">{% endblock %}
+{% block title %}Am I Priced Right? | Appertivo{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main pc" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Am I Priced Right?</span></div>
+  <div class="ft-head"><div>
+    <p class="eyebrow">Am I Priced Right? · Free</p>
+    <h1>Your prices next to the same dishes nearby.</h1>
+    <p>For each main dish on your menu we find the same dish at restaurants around you and show where your price sits. It shows where a price sits; it does not tell you to change it.</p>
+  </div></div>
+
+  {% tool_data_check "pricecheck" %}
+
+  {% if not has_venue %}
+  <section class="ft-card"><p class="ft-note"><span class="material-symbols-rounded">info</span> Finish setting up your restaurant first so we can find nearby menus.</p></section>
+
+  {% elif running or waiting_on_model %}
+  <section class="ft-card pc-working">
+    <h2><span class="pc-spin"></span> {% if running %}Finding nearby restaurants and reading their menus…{% else %}Matching your dishes to theirs…{% endif %}</h2>
+    {% if running and progress %}<div class="pc-meter" aria-label="Menus read"><i style="width:{{ progress.pct }}%"></i></div><p class="ft-hint">{{ progress.done }} of {{ progress.total }} steps done. This takes a few minutes and this page updates on its own, so you can leave it open.</p>
+    {% else %}<p class="ft-hint">Almost there. This page updates on its own.</p>{% endif %}
+  </section>
+
+  {% elif not has_results and not run %}
+  <section class="ft-card">
+    <h2>Ready when you are</h2>
+    <p>We search about 50 miles around you, read the menus we can find, and match your main dishes to theirs. It takes a few minutes. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
+    <form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}
+      <button class="button button-green" type="submit"><span class="material-symbols-rounded">price_check</span> Check my prices</button>
+    </form>
+    <p class="ft-hint">Your own menu comes from your website or <a href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">the menu you upload</a>.</p>
+  </section>
+
+  {% else %}
+  {% if has_results %}
+  <section class="ft-card pc-summary">
+    <h2>{{ inline }} dish{{ inline|pluralize:"es" }} on target. {{ below }} below what others charge, {{ above }} above.</h2>
+    <div class="pc-stack" role="img" aria-label="{{ below }} below, {{ inline }} in line, {{ above }} above">
+      {% if below %}<i class="pc-below" style="flex:{{ below }}"></i>{% endif %}{% if inline %}<i class="pc-in" style="flex:{{ inline }}"></i>{% endif %}{% if above %}<i class="pc-above" style="flex:{{ above }}"></i>{% endif %}
+    </div>
+    <p class="pc-key"><span><b class="pc-t-below">{{ below }} below</b> room to raise</span><span><b class="pc-t-in">{{ inline }} in line</b> on target</span><span><b class="pc-t-above">{{ above }} above</b> priciest around</span></p>
+  </section>
+
+  <section class="pc-list">
+    {% for r in rows %}
+    <details class="pc-row pc-{{ r.position|cut:'_' }}">
+      <summary>
+        <div class="pc-top">
+          <span class="pc-chev" aria-hidden="true">▶</span>
+          <div class="pc-name"><strong>{{ r.name }}</strong><small>{{ r.peer_count }} place{{ r.peer_count|pluralize }}{% if r.local_count %} · <span class="pc-local">📍 {{ r.local_count }} local</span>{% endif %}</small></div>
+          <div class="pc-prices"><b>${{ r.price|floatformat:"-2" }}</b><small>others ${{ r.median|floatformat:"-2" }}</small></div>
+          <span class="pc-pill">{{ r.pill }}</span>
+        </div>
+        <div class="pc-track" aria-hidden="true"><i class="pc-band" style="left:{{ r.low_pct|floatformat:1 }}%;width:{{ r.band_pct|floatformat:1 }}%"></i><i class="pc-med" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-you" style="left:{{ r.you_pct|floatformat:1 }}%"></i></div>
+      </summary>
+      <div class="pc-peers">
+        <p class="ft-hint">Others charge ${{ r.low|floatformat:"-2" }} to ${{ r.high|floatformat:"-2" }}. The grey tick is the middle price, the dot is you.</p>
+        {% for p in r.peers %}
+        <div class="pc-peer{% if p.local %} is-local{% endif %}">
+          <div><strong>{{ p.venue }}</strong><small>{{ p.dish }} · {{ p.kind }}</small></div>
+          <span class="pc-dist">{% if p.local %}📍 {% endif %}{% if p.miles is not None %}{{ p.miles }} mi{% endif %}</span>
+          <b>${{ p.price|floatformat:"-2" }}</b>
+        </div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+  </section>
+  {% elif run %}
+  <section class="ft-card"><h2>We couldn't match any dishes yet</h2>
+    <p>{% if matching.state == "failed" %}The matching step didn't finish. Try again in a minute.{% else %}We didn't find enough priced menus nearby or on yours. Add your menu or restaurants you compete with below.{% endif %}</p></section>
+  {% endif %}
+
+  {% if left_out %}<p class="ft-hint pc-leftout">Not compared: {% for d in left_out %}{{ d.name }} ({{ d.reason }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+
+  <section class="ft-card pc-add" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
+    <h2>Know a restaurant we missed?</h2>
+    <p class="ft-hint">Search for it. We'll find its menu in the background and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
+    <input id="pc-query" type="text" autocomplete="off" placeholder="Search by name" aria-label="Search for a restaurant" {% if places|length >= cap %}disabled{% endif %}>
+    <ul id="pc-results" class="onb-results" hidden></ul>
+    <form method="post" action="{% url 'app-pricecheck-add' %}" id="pc-add-form" hidden>{% csrf_token %}<input type="hidden" name="place_id" id="pc-place"></form>
+    {% for p in places %}
+    <div class="pc-place pc-place-{{ p.state }}">
+      {% if p.state == "ready" %}<span class="pc-badge pc-badge-ok">✓</span>{% elif p.state == "reading" %}<span class="pc-spin"></span>{% else %}<span class="pc-badge pc-badge-warn">!</span>{% endif %}
+      <div class="pc-place-text"><strong>{{ p.venue.name }}</strong>{% if p.miles is not None %} <small>{{ p.miles }} mi</small>{% endif %}
+        <small>{% if p.state == "ready" %}Menu read. It's in your comparison.{% elif p.state == "reading" %}Finding and reading the menu… you can leave this page.{% else %}We couldn't find a menu we trust, so it isn't in your numbers yet.{% endif %}</small></div>
+      {% if p.state == "needs_menu" %}
+      <details class="pc-upload"><summary class="button">+ Add menu</summary>
+        <form method="post" action="{% url 'app-pricecheck-menu' p.venue.pk %}" enctype="multipart/form-data">{% csrf_token %}
+          <label class="ft-field"><span>Photos, a PDF or a text file ({{ max_files }} files, {{ max_mb }} MB each)</span><input type="file" name="menu_files" multiple accept="image/*,.pdf,.txt,.md,.csv"></label>
+          <label class="ft-field"><span>Or paste the menu</span><textarea name="menu_text" rows="4"></textarea></label>
+          <button class="button button-green" type="submit">Read this menu</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="ft-card">
+    <details><summary class="pc-how">How this was worked out</summary>
+      <p class="ft-hint">We looked at {{ searched }} restaurants within about 50 miles and read their menus. A model picked which of their dishes are the same dish as yours; prices and middle prices are then worked out by code. 📍 Local means within {{ local_miles }} miles. Portions and food cost aren't compared. AI picks the matches, so check them against what you know.</p>
+    </details>
+    {% if runs_left or request.user.is_staff %}
+    <form method="post" action="{% url 'app-pricecheck-start' %}" class="pc-again">{% csrf_token %}<button class="button" type="submit">Run a fresh check ({{ runs_left }} left this month)</button></form>{% endif %}
+  </section>
+  {% endif %}
+</main>
+<script src="{% static 'site/js/price-check.js' %}" defer></script>
+{% endblock %}

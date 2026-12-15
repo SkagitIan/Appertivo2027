@@ -463,7 +463,9 @@ def finish_menu_upload(run_id):
 
     run = AcquisitionRun.objects.select_related("subject").get(pk=run_id)
     try:
-        process_uploads(run)
+        menu = process_uploads(run)
+        if menu is not None and run.kind == AcquisitionRun.Kind.PREP:
+            _start_price_matching(run)  # a menu the owner gave for a restaurant they added joins their price comparison
     finally:
         run.refresh_from_db()
         if run.report_stage == "needs_menu":

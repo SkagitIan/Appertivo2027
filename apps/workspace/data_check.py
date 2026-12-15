@@ -24,6 +24,7 @@ TOOL_NEEDS = {
     "delivery": ["menu", "reviews", "competitors", "region"],
     "specials": ["menu", "region", "trends"],
     "competitive": ["google", "website", "menu", "reviews"],
+    "pricecheck": ["google", "website", "menu"],
 }
 
 

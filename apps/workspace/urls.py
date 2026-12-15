@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import competitive, links, menu_page, review_topup, onboarding, staff_tools, views
 from apps.delivery_builder import views as delivery_builder_views
+from apps.price_check import owner_views as price_check_views
 from apps.specials import views as specials_views
 
 urlpatterns = [
@@ -26,6 +27,11 @@ urlpatterns = [
     path("specials/saved/<int:pk>/edit/", specials_views.edit_saved, name="app-specials-edit"),
     path("delivery/", delivery_builder_views.page, name="app-delivery"),
     path("delivery/build/", delivery_builder_views.build, name="app-delivery-build"),
+    path("price-check/", price_check_views.page, name="app-pricecheck"),
+    path("price-check/start/", price_check_views.start, name="app-pricecheck-start"),
+    path("price-check/status/", price_check_views.status, name="app-pricecheck-status"),
+    path("price-check/add/", price_check_views.add, name="app-pricecheck-add"),
+    path("price-check/menu/<int:venue_id>/", price_check_views.menu, name="app-pricecheck-menu"),
     path("menu/", menu_page.page, name="app-menu"),
     path("menu/upload/", menu_page.submit, name="app-menu-upload"),
     path("reviews/more/", review_topup.more, name="app-reviews-more"),

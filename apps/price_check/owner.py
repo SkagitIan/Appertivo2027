@@ -1,0 +1,179 @@
+"""The owner-facing "Am I priced right?" tool: start a check, read the report, add a restaurant they know of, upload a menu for it.
+
+Everything here reads stored data or queues capped background jobs; nothing calls a provider inside a request.
+The comparison itself comes from `services.comparison` (the model picks matching dishes, code prices them).
+"""
+from datetime import timedelta
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, MenuUpload, Venue
+from apps.market_data.services import menu_upload as uploads
+from apps.market_data.services.competitors import _queue_competitor_lanes, distance_meters
+from apps.market_data.services.runner import ensure_subject_venue
+from apps.price_check import llm_match, services
+
+METERS_PER_MILE = 1609.344
+
+
+class Refused(ValueError):
+    """A reason the owner can read."""
+
+
+def _setting(name, default):
+    return settings.MARKET_DATA.get(name, default)
+
+
+def local_miles():
+    return _setting("PRICE_CHECK_LOCAL_MILES", 5)
+
+
+def runs_left(restaurant):
+    """Full price checks an owner can still start this month (staff runs do not count)."""
+    since = timezone.now() - timedelta(days=30)
+    used = AcquisitionRun.objects.filter(organization=restaurant.organization, kind=AcquisitionRun.Kind.PRICE, started_at__gte=since,
+                                         tasks__kind=AcquisitionTask.Kind.DISCOVER, initiated_by__is_staff=False).distinct().count()
+    return max(0, _setting("PRICE_CHECK_OWNER_RUNS_PER_30_DAYS", 3) - used)
+
+
+def start_check(restaurant, user):
+    """Start a full price check for the owner. Refused without a Google place, while one is running, or over the monthly limit."""
+    if services.runner.active_price_run(restaurant):
+        raise Refused("A price check is already running.")
+    if not user.is_staff and runs_left(restaurant) <= 0:
+        raise Refused("You've used this month's price checks. Add a restaurant or a menu to refine the one you have.")
+    try:
+        return services.start(restaurant, user=user)
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
+
+
+def added_places(restaurant):
+    return [c.venue for c in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue").order_by("created_at")]
+
+
+def add_place(restaurant, user, place_id, name, address):
+    """Add a restaurant the owner knows of and read its menu in the background (website fetch, then one menu read). Capped per restaurant."""
+    subject = ensure_subject_venue(restaurant)
+    if place_id == subject.google_place_id:
+        raise Refused("That's your own restaurant.")
+    known = {v.google_place_id for v in added_places(restaurant)}
+    if place_id not in known and len(known) >= _setting("PRICE_CHECK_MAX_OWNER_PLACES", 10):
+        raise Refused(f"You can add up to {_setting('PRICE_CHECK_MAX_OWNER_PLACES', 10)} restaurants.")
+    venue, _ = Venue.objects.get_or_create(google_place_id=place_id, defaults={"name": (name or "Restaurant")[:200], "address": (address or "")[:300]})
+    with transaction.atomic():
+        CompetitorChoice.objects.update_or_create(restaurant=restaurant, venue=venue, defaults={"choice": CompetitorChoice.Choice.INCLUDE, "created_by": user})
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, initiated_by=user, kind=AcquisitionRun.Kind.PRICE,
+                                            budget_usd=Decimal("2.00"))
+        _queue_competitor_lanes(run, venue, 1)
+    return venue
+
+
+def place_states(restaurant):
+    """[{venue, state, miles}] for the restaurants the owner added: ready (menu read), reading (working on it) or needs_menu (could not find one)."""
+    subject = restaurant.venue
+    out = []
+    for venue in added_places(restaurant):
+        working = AcquisitionTask.objects.filter(venue=venue, run__restaurant=restaurant).exclude(status__in=AcquisitionTask.TERMINAL).exists() or \
+            MenuUpload.objects.filter(venue=venue, status=MenuUpload.Status.PENDING).exists()
+        if working:
+            state = "reading"
+        elif uploads.menu_is_weak(venue):
+            state = "needs_menu"
+        else:
+            state = "ready"
+        out.append({"venue": venue, "state": state, "miles": miles_between(subject, venue)})
+    return out
+
+
+def miles_between(a, b):
+    if a is None or a.latitude is None or b is None or b.latitude is None:
+        return None
+    meters = distance_meters(a.latitude, a.longitude, b.latitude, b.longitude)
+    return round(meters / METERS_PER_MILE, 1) if meters is not None else None
+
+
+def save_place_menu(restaurant, user, venue_id, files, text):
+    """Save a menu the owner gives for a restaurant they added and queue the background read. Returns the number of items saved."""
+    venue = next((v for v in added_places(restaurant) if v.pk == venue_id), None)
+    if venue is None:
+        raise Refused("That restaurant isn't on your list.")
+    run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user, kind=AcquisitionRun.Kind.PREP,
+                                        status=AcquisitionRun.Status.COMPLETE, finished_at=timezone.now(), budget_usd=Decimal("1.00"))
+    try:
+        saved = uploads.save_uploads(run, files, text)
+    except uploads.UploadProblem as problem:
+        run.delete()
+        raise Refused(str(problem)) from problem
+
+    def defer():
+        from apps.market_data.tasks import process_menu_upload
+
+        process_menu_upload.defer(run_id=run.pk)
+
+    if _setting("DISPATCH", "queue") == "inline":
+        from apps.market_data.services.runner import finish_menu_upload
+
+        finish_menu_upload(run.pk)
+    else:
+        transaction.on_commit(defer)
+    return len(saved)
+
+
+def _row(dish, subject, venues_by_name):
+    median, low, high, price = dish["median"], dish["low"], dish["high"], dish["price"]
+    gap = price - median
+    lo, hi = min(price, low) * Decimal("0.94"), max(price, high) * Decimal("1.04")
+    span = (hi - lo) or Decimal(1)
+
+    def pos(value):
+        return float(max(Decimal(0), min(Decimal(100), (value - lo) / span * 100)))
+
+    peers = []
+    for match in dish["matches"]:
+        venue = venues_by_name.get(match["venue"])
+        miles = miles_between(subject, venue) if venue is not None else None
+        peers.append({"venue": match["venue"], "dish": match["name"], "price": match["price"], "kind": "same dish" if match["strength"] == "exact" else "similar dish",
+                      "miles": miles, "local": miles is not None and miles <= local_miles(), "why": " ".join(match.get("shared") or [])})
+    peers.sort(key=lambda p: (not p["local"], p["miles"] if p["miles"] is not None else 999, p["price"] or 0))
+    position = dish["position"]
+    word = {"above": f"${abs(round(gap))} above", "below": f"${abs(round(gap))} below", "in_line": "In line"}[position]
+    return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
+            "peer_count": len(peers), "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
+            "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
+
+
+def report(restaurant):
+    """Everything the page shows, from stored data only."""
+    run = services.latest_run(restaurant)
+    data = services.comparison(restaurant) if restaurant.venue is not None else None
+    rows, left_out = [], []
+    matching = (data or {}).get("matching", {"method": "code", "state": "none"})
+    waiting_on_model = matching["method"] != "model" and matching["state"] in ("pending", "running")
+    if data and not waiting_on_model:
+        venues_by_name = {v.name: v for v in data["competitors"]}
+        for dish in data["result"]["dishes"]:
+            if dish["status"] == "compared":
+                rows.append(_row(dish, restaurant.venue, venues_by_name))
+            else:
+                left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
+        rows.sort(key=lambda r: -r["gap_pct"])
+    count = lambda key: sum(1 for r in rows if r["position"] == key)
+    places = place_states(restaurant) if restaurant.venue is not None else []
+    running = bool(run and run.status == AcquisitionRun.Status.RUNNING)
+    working = running or waiting_on_model or any(p["state"] == "reading" for p in places)
+    signature = f"{run.pk if run else 0}|{run.status if run else ''}|{matching['method']}|{matching['state']}|" + ",".join(f"{p['venue'].pk}:{p['state']}" for p in places)
+    return {"run": run, "rows": rows, "left_out": left_out, "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": places,
+            "needs_menu": [p for p in places if p["state"] == "needs_menu"], "matching": matching, "waiting_on_model": waiting_on_model, "running": running,
+            "working": working, "signature": signature, "searched": len(data["competitors"]) if data else 0, "local_miles": local_miles(),
+            "has_results": bool(rows), "runs_left": runs_left(restaurant), "progress": _progress(run) if run else None}
+
+
+def _progress(run):
+    tasks = list(run.tasks.all())
+    reading = [t for t in tasks if t.kind in (AcquisitionTask.Kind.CRAWL, AcquisitionTask.Kind.MENU)]
+    done = sum(1 for t in reading if t.is_terminal)
+    return {"done": done, "total": len(reading), "pct": int(done * 100 / len(reading)) if reading else 0}

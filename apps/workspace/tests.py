@@ -60,7 +60,7 @@ class OverviewTests(TestCase):
         # With no menu or profile yet, the built tools ask for what they need instead.
         for cta in ["Complete your profile", "Upload an invoice", "Upload your menu", "Add your menu", "Create a tracking link"]:
             self.assertContains(response, cta)
-        self.assertContains(response, 'class="tool-tile-cta"', count=6)
+        self.assertContains(response, 'class="tool-tile-cta"', count=7)
 
     def test_free_and_paid_tools_are_treated_identically(self):
         response = self.client.get("/app/")
@@ -68,11 +68,11 @@ class OverviewTests(TestCase):
         self.assertNotIn("free-tool", html)
         self.assertNotIn("FREE UTILITY", html)
         self.assertNotIn("CORE TOOL", html)
-        self.assertEqual(html.count('<article class="tool-tile'), 6)
+        self.assertEqual(html.count('<article class="tool-tile'), 7)
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
-        self.assertEqual(nav.count('class="app-nav-item'), 7)  # Overview + the six tools
+        self.assertEqual(nav.count('class="app-nav-item'), 8)  # Overview + the seven tools
 
     def test_cards_say_what_data_is_missing(self):
         response = self.client.get("/app/")
@@ -249,7 +249,7 @@ class OnboardingTests(TestCase):
         restaurant = Restaurant.objects.get()
         self.assertEqual(restaurant.name, "Casa Maria")
         self.assertTrue(ExternalBusinessIdentity.objects.filter(restaurant=restaurant, provider="google_places", external_id=PLACE_ID).exists())
-        self.assertEqual(ToolSelection.objects.filter(organization=restaurant.organization, status="included").count(), 3)
+        self.assertEqual(ToolSelection.objects.filter(organization=restaurant.organization, status="included").count(), 4)
 
     def test_second_account_cannot_claim_same_place(self):
         self.search()
@@ -317,7 +317,7 @@ class OnboardingTests(TestCase):
         self.client.post("/app/onboarding/tools/", {"tools": ["menu"]})
         org = Restaurant.objects.get().organization
         self.assertEqual(ToolSelection.objects.get(organization=org, tool_key="menu").source, "signup_link")
-        self.assertEqual(ToolSelection.objects.filter(organization=org, status="included").count(), 3)
+        self.assertEqual(ToolSelection.objects.filter(organization=org, status="included").count(), 4)
 
     def test_bundle_selects_all_paid_tools_and_skip_selects_none(self):
         self.client.post("/app/onboarding/manual/", {"name": "Corner Cafe", "address": "", "city": "", "region": ""})

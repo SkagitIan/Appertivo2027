@@ -250,6 +250,9 @@ MARKET_DATA = {
     # Owner-started competitive analyses per organization per 30 days (staff runs don't count).
     "OWNER_RUNS_PER_30_DAYS": int(os.getenv("MARKET_DATA_OWNER_RUNS_PER_30_DAYS", "1")),
     "PRICE_CHECK_DISH_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCH", "false").lower() == "true",
+    "PRICE_CHECK_OWNER_RUNS_PER_30_DAYS": int(os.getenv("MARKET_DATA_PRICE_CHECK_OWNER_RUNS_PER_30_DAYS", "3")),  # full checks an owner can start; staff runs do not count
+    "PRICE_CHECK_MAX_OWNER_PLACES": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_OWNER_PLACES", "10")),  # restaurants an owner can add by name
+    "PRICE_CHECK_LOCAL_MILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_LOCAL_MILES", "5")),  # within this many miles a rival is flagged as local
     "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
     "PRICE_CHECK_TILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILES", "3")),
     "PRICE_CHECK_TILE_SPAN_KM": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILE_SPAN_KM", "60")),
