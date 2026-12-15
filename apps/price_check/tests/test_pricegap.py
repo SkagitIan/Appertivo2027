@@ -44,7 +44,7 @@ class OneProductTests(TestCase):
         page = self.client.get("/app/subscription/")
         self.assertContains(page, "not being charged")
         self.assertContains(page, "$30")
-        self.assertContains(page, "Coming soon")
+        self.assertContains(page, "Not on sale yet")
 
     def test_onboarding_has_no_tool_picker_for_owners(self):
         self.restaurant.delete()

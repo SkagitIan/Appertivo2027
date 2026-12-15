@@ -48,11 +48,29 @@
     </div>
   </section>
 
+  {% if monitor.moves %}
+  <section class="pc-changes" aria-label="What changed">
+    <h2>What changed{% if monitor.when %} <small>since {{ monitor.when|date:"M j" }}</small>{% endif %}</h2>
+    <ul>{% for move in monitor.moves|slice:":6" %}<li>{{ move.text }}</li>{% endfor %}</ul>
+    {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="pc-monitor" aria-label="Weekly monitoring">
+    {% if monitor.active or request.user.is_staff %}
+    <p><b>Weekly monitoring is on.</b> We look at nearby menus again every Monday and email what changed.</p>
+    <form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<button class="button button-green" type="submit" {% if monitor.working %}disabled{% endif %}>{% if monitor.working %}Checking now…{% else %}Check again now{% endif %}</button></form>
+    <p class="ft-hint">{{ monitor.on_demand_left }} extra check{{ monitor.on_demand_left|pluralize }} left this week.</p>
+    {% else %}
+    <p><b>Want this watched for you?</b> Monitoring looks for new competitors and menu changes every Monday, then emails you what moved.</p>
+    <a class="button button-green" href="{% url 'app-subscription' %}">See monitoring</a>
+    {% endif %}
+  </section>
+
   <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span><button type="button" class="pc-addbtn" data-open="pc-add-choice">+ Add</button></div>
   <section class="pc-list">
     {% for r in rows %}
     <button type="button" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
-      <span class="pc-item-main"><strong>{{ r.name }}</strong><small>${{ r.price|floatformat:"-2" }} {% if r.few %}· only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby{% else %}vs ${{ r.median|floatformat:"-2" }} typical{% endif %}</small></span>
+      <span class="pc-item-main"><strong>{{ r.name }}</strong><small>${{ r.price|floatformat:"-2" }} {% if r.few %}· only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby{% else %}vs ${{ r.median|floatformat:"-2" }} typical{% endif %}{% if r.trend.dir == 'up' or r.trend.dir == 'down' %} <em class="pc-trend pc-trend-{{ r.trend.dir }}">{% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}</em>{% elif r.trend.dir == 'new' %} <em class="pc-trend pc-trend-new">New</em>{% endif %}</small></span>
       <span class="pc-item-side"><b>{{ r.pill }}</b>
         <span class="pc-mini" aria-hidden="true"><i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:1 }}%;width:{{ r.seg_width|floatformat:1 }}%"></i><i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:1 }}%"></i></span>
       </span>

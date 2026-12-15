@@ -266,3 +266,11 @@
 .pc-addmenu { display: inline-block; cursor: pointer; list-style: none; padding: 7px 14px; border: 1px solid #ff5b35; color: #ff5b35; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .pc-upload summary::-webkit-details-marker { display: none; }
 .pc-upload { margin-left: 32px; }
+
+/* Monitoring: trend arrows, what changed, weekly status */
+.pc-trend { font-style: normal; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.pc-trend-up { color: #b3411f; } .pc-trend-down { color: #1f7a45; } .pc-trend-new { color: #5b6470; }
+.pc-changes, .pc-monitor { background: #fff; border: 1px solid #e4e7e7; border-radius: 16px; padding: 16px 18px; margin: 0 0 14px; }
+.pc-changes h2 { font-size: 18px; margin: 0 0 8px; } .pc-changes h2 small { font-weight: 500; color: #697176; font-size: 14px; }
+.pc-changes ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 15px; }
+.pc-monitor p { margin: 0 0 10px; font-size: 15px; }

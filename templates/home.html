@@ -41,6 +41,7 @@
       <h2>See who you're up against, and what they charge.</h2>
       <p>Tap any dish to see every nearby restaurant's price for it, from the closest place to the farthest we count. Nothing farther than 20 miles goes into a new-dish price.</p>
       <ul class="hg-ticks"><li>Places found from Google listings around you</li><li>Prices read from the menus they post on their own sites</li><li>Know a place we missed? Add it, or upload its menu</li></ul>
+      <p><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></p>
     </div>
     <div class="hg-art">{% include "site/_pricegap_map.html" %}</div>
   </div>
@@ -66,35 +67,72 @@
       <h2>Search it. See what everyone nearby charges.</h2>
       <p>Type "fish sandwich." PriceGap finds the same kind of dish on nearby menus, even when it's called a cod sandwich or a po'boy. Remove any match that isn't fair, and type a price you're considering to see where it would sit.</p>
       <p class="hg-note">It shows what others charge. It never tells you what to charge.</p>
+      <p><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></p>
     </div>
   </div>
+</section>
+
+<section class="hg-cta-strip">
+  <div class="hg-wrap"><p><b>Ready to see your own gaps?</b> It takes a few minutes and one button.</p><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
 </section>
 
 <section class="hg-section" id="how-it-works">
   <div class="hg-wrap">
     <p class="hg-kicker dark">How it works</p>
-    <h2 class="hg-center">From your address to your price gaps.</h2>
-    <div class="hg-steps">
-      <article><span>1</span><h3>We find who's near you</h3><p>We look up restaurants around you and read the menus they publish on their own websites.</p></article>
-      <article><span>2</span><h3>We match the dishes</h3><p>An AI model picks which dishes are the same kind as yours. The prices and math are done by code, not the model.</p></article>
-      <article><span>3</span><h3>You see the gap</h3><p>Every dish, below, in line or above. Remove any match you disagree with.</p></article>
-    </div>
-    <p class="hg-honest"><b>Good to know:</b> prices are only as current as the menus restaurants post, an AI model picks the matches so a few can be off, and portions and food cost aren't compared.</p>
+    <h2 class="hg-center">Where every number comes from.</h2>
+    <p class="hg-sub">Six steps. Each one says where the data comes from and whether an AI model is involved. The AI only reads and picks. Code does every price and every bit of math.</p>
+    <ol class="hg-flow">
+      <li>
+        <span class="hg-n">1</span>
+        <div><h3>We confirm your restaurant</h3><p>You pick your restaurant from Google's listing. We store its name, address, location and website. That's how we know where "nearby" is.</p></div>
+        <div class="hg-src"><b class="hg-chip g">Google Places</b><b class="hg-chip n">No AI</b></div>
+      </li>
+      <li>
+        <span class="hg-n">2</span>
+        <div><h3>We find the places near you</h3><p>We run Google Maps searches for the kinds of dishes on your menu (burgers, steaks, pasta, seafood) across the map around you. Fast food and places that don't compete for the dish are dropped. You can add any place we missed.</p></div>
+        <div class="hg-src"><b class="hg-chip g">Google Maps search</b><b class="hg-chip n">No AI</b></div>
+      </li>
+      <li>
+        <span class="hg-n">3</span>
+        <div><h3>We read their menus</h3><p>We open each restaurant's own website and fetch its menu page or PDF. An AI model reads that text into a list of dishes, descriptions and prices. If a menu isn't online, you can upload it.</p></div>
+        <div class="hg-src"><b class="hg-chip w">Their own website</b><b class="hg-chip a">AI reads the text</b></div>
+      </li>
+      <li>
+        <span class="hg-n">4</span>
+        <div><h3>We match the dishes</h3><p>Two separate AI passes each pick which rival dishes are the same kind as each of yours. A match only counts when both passes chose it. The AI never sets or changes a price.</p></div>
+        <div class="hg-src"><b class="hg-chip a">AI picks matches</b></div>
+      </li>
+      <li>
+        <span class="hg-n">5</span>
+        <div><h3>We work out the gap</h3><p>Code reads the stored prices, throws out odd ones, and finds the typical price, the range and where you sit: below, in line or above. No AI touches the math.</p></div>
+        <div class="hg-src"><b class="hg-chip c">Plain arithmetic</b><b class="hg-chip n">No AI</b></div>
+      </li>
+      <li>
+        <span class="hg-n">6</span>
+        <div><h3>You check it</h3><p>Every dish shows the places behind it and their prices. Remove any match you disagree with. PriceGap shows what others charge. It never tells you what to charge.</p></div>
+        <div class="hg-src"><b class="hg-chip n">You decide</b></div>
+      </li>
+    </ol>
+    <p class="hg-honest"><b>Good to know:</b> prices are only as current as the menus restaurants post. An AI model picks the matches, so a few can be off, which is why you can remove them. Portions and food cost aren't compared.</p>
+    <p class="hg-center"><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></p>
   </div>
 </section>
 
 <section class="hg-section hg-alt" id="pricing">
   <div class="hg-wrap">
-    <p class="hg-kicker dark">Planned pricing</p>
-    <h2 class="hg-center">Simple. Not switched on yet.</h2>
-    <p class="hg-sub">Billing isn't live. PriceGap is in early access and nothing is charged today. When billing starts, this is the plan.</p>
+    <p class="hg-kicker dark">Pricing</p>
+    {% if on_sale %}<h2 class="hg-center">Simple. Pay once, or keep it watched.</h2>
+    <p class="hg-sub">Pay on Stripe's secure page. We never see your card. No account needed to pay; you'll create one right after.</p>
+    {% else %}<h2 class="hg-center">Simple. Not switched on yet.</h2>
+    <p class="hg-sub">Billing isn't live. PriceGap is in early access and nothing is charged today. When billing starts, this is the plan.</p>{% endif %}
     <div class="hg-plans">
       {% for plan in plans %}
       <article class="hg-plan{% if not plan.available %} soon{% endif %}">
-        {% if not plan.available %}<span class="hg-tag">Coming soon</span>{% endif %}
+        {% if not plan.available %}<span class="hg-tag">{% if on_sale %}Not available{% else %}Coming soon{% endif %}</span>{% endif %}
         <h3>{{ plan.title }}</h3>
         <p class="hg-price"><b>{{ plan.price }}</b> {{ plan.unit }}</p>
         <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
+        {% if plan.available %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="hg-btn" type="submit" data-track="cta_click">{% if plan.key == 'monthly' %}Start monitoring{% else %}Buy 30-day pass{% endif %}</button></form>{% endif %}
       </article>
       {% endfor %}
     </div>

@@ -171,7 +171,7 @@ PRICEGAP_FAQ = [
     ("What if I want to add a new dish to my menu?",
      "Type the dish, for example a fish sandwich. PriceGap looks through nearby menus for the same kind of dish, even when it is named differently, and shows what each charges. You can enter a price you are considering to see where it would sit."),
     ("How much does it cost?",
-     "Planned pricing is $30 once for 30 days of access, including adding restaurants and pricing new menu items, and $20 a month to also have PriceGap keep watching for you (monitoring is not built yet). Billing is not switched on, so nothing is charged today."),
+     "Pricing is $30 once for 30 days of access, including adding restaurants and pricing new menu items, or $20 a month for monitoring: every Monday PriceGap looks for new competitors, reads menus again, and emails what changed. Payment is handled by Stripe, so we never see your card. If a plan isn't on sale yet, the pricing section says so."),
     ("Is PriceGap an Appertivo product?",
      "Yes. Appertivo builds tools for independent restaurant owners, and PriceGap is the one we are focused on."),
 ]

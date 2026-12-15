@@ -34,6 +34,7 @@ urlpatterns = [
     path("sitemap.xml", seo_views.sitemap, name="sitemap"),
     path("resources/", include("apps.resources.urls")),
     path("free-tools/", include("apps.free_tools.urls")),
+    path("", include("apps.billing.urls")),
     path("", include("apps.accounts.urls")),
     path("app/", include("apps.workspace.urls")),
     path("manifest.webmanifest", pwa.manifest, name="pwa-manifest"),

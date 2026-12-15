@@ -119,3 +119,22 @@
 }
 .pgm-screen .pc-list { display: flex; flex-direction: column; grid-template-columns: none; }
 .pgm-screen .pc-item { width: 100%; box-sizing: border-box; }
+
+/* How it works: where the data comes from, and where AI is used */
+.hg-flow { list-style: none; margin: 36px auto 0; padding: 0; max-width: 860px; display: grid; gap: 14px; }
+.hg-flow li { display: grid; grid-template-columns: 44px 1fr auto; gap: 18px; align-items: start; background: #f4f6f5; border-radius: 18px; padding: 22px 24px; }
+.hg-flow .hg-n { width: 40px; height: 40px; border-radius: 50%; background: #ff5b35; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.hg-flow h3 { font-size: 20px; margin: 0 0 6px; }
+.hg-flow p { margin: 0; color: #3b4247; line-height: 1.5; font-size: 16px; }
+.hg-src { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.hg-chip { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+.hg-chip.a { background: #ffe3da; color: #a23212; }
+.hg-chip.n { background: #dfe8e2; color: #1f4d33; }
+.hg-chip.g, .hg-chip.w, .hg-chip.c { background: #fff; color: #3b4247; border: 1px solid #d5dbdb; }
+.hg-cta-strip { background: #111416; color: #fff; }
+.hg-cta-strip .hg-wrap { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; padding-top: 22px; padding-bottom: 22px; }
+.hg-cta-strip p { margin: 0; font-size: 18px; }
+@media (max-width: 760px) {
+  .hg-flow li { grid-template-columns: 40px 1fr; }
+  .hg-src { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+}

@@ -245,12 +245,15 @@ def report(restaurant):
     """Everything the page shows, from stored data only."""
     light = _light(restaurant)
     heavy = _comparison_rows(restaurant, light)
-    rows = heavy["rows"]
+    from apps.monitoring import api as monitoring
+
+    monitor = monitoring.page_state(restaurant)
+    rows = [{**r, "trend": monitoring.trend_for(monitor["trends"], r["name"])} for r in heavy["rows"]]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     return {"run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "local_miles": local_miles(),
-            "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
+            "monitor": monitor, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
 
 
 def _progress(run):

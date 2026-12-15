@@ -458,6 +458,8 @@ class AcquisitionRun(models.Model):
     report_stage_at = models.DateTimeField(null=True, blank=True)
     owner_viewed_at = models.DateTimeField(null=True, blank=True)  # first time the owner opened the finished report
     force_refresh = models.BooleanField(default=False)
+    # Weekly monitoring: fetch websites again with the free fetch only (Firecrawl just for places with no menu yet); menus are re-read only when their pages changed.
+    recrawl = models.BooleanField(default=False)
     blocked_reason = models.CharField(max_length=500, blank=True)
     blocked_providers = models.JSONField(default=list, blank=True)
     budget_usd = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)

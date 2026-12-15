@@ -4,6 +4,7 @@ from .access import staff_tool
 
 from . import competitive, links, menu_page, review_topup, onboarding, staff_tools, views
 from apps.delivery_builder import views as delivery_builder_views
+from apps.monitoring import views as monitoring_views
 from apps.price_check import owner_views as price_check_views
 from apps.specials import views as specials_views
 
@@ -44,6 +45,7 @@ urlpatterns = [
     path("price-check/dish/", price_check_views.dish_start, name="app-pricecheck-dish"),
     path("price-check/dish/<int:query_id>/", price_check_views.dish_status, name="app-pricecheck-dish-status"),
     path("price-check/dish/<int:query_id>/remove/", price_check_views.dish_remove, name="app-pricecheck-dish-remove"),
+    path("price-check/recheck/", monitoring_views.recheck, name="app-pricecheck-recheck"),
     path("price-check/add/", price_check_views.add, name="app-pricecheck-add"),
     path("price-check/menu/<int:venue_id>/", price_check_views.menu, name="app-pricecheck-menu"),
     path("menu/", menu_page.page, name="app-menu"),

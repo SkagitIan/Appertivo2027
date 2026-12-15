@@ -34,7 +34,8 @@ def _items(rows, active):
 
 
 # Phone bottom tab bar: (key, short label, icon). Everything else goes under "More".
-TAB_ROWS = [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"), ("specials", "Specials", "auto_awesome"), ("delivery", "Delivery", "delivery_dining")]
+# Only what matters while PriceGap is the one product; the staff-only tools are under More.
+TAB_ROWS = [("overview", "Home", "home"), ("pricecheck", "Prices", "price_check"), ("restaurant", "Restaurant", "storefront")]
 
 
 # A tool can swap the tab bar: "@name" is a tab that opens that dialog on the page instead of going to another page.
@@ -43,7 +44,7 @@ TAB_SETS = {"pricecheck": [("overview", "Home", "home"), ("pricecheck", "Prices"
 
 def nav_context(active, user=None):
     main, account = _items(_main_rows(user), active), _items(ACCOUNT_NAV, active)
-    by_key = {item["key"]: item for item in main}
+    by_key = {item["key"]: item for item in main + account}
     tabs = []
     for key, label, icon in TAB_SETS.get(active, TAB_ROWS):
         if key.startswith("@"):

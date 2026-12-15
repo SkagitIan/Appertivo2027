@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.staff_console.apps.StaffConsoleConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.billing.apps.BillingConfig", "apps.monitoring.apps.MonitoringConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -418,6 +418,26 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
 
 # PriceGap is the one product owners see. The other tools stay built but are staff-only unless this is "false".
 STAFF_ONLY_TOOLS = os.getenv("STAFF_ONLY_TOOLS", "false" if "test" in sys.argv else "true").lower() == "true"
+
+# Stripe. Keys and Price IDs live only in the environment. With no key, nothing can be bought and the site says so.
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
+STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $30, 30-day pass (a one-time Price)
+STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $20 a month monitoring plan (a recurring Price)
+BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
+BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
+
+# Weekly monitoring for the monthly plan (apps/monitoring).
+MONITORING = {
+    "ENABLED": os.getenv("MONITORING_ENABLED", "true").lower() == "true",
+    "WEEKLY_CRON": os.getenv("MONITORING_WEEKLY_CRON", "0 14 * * 1"),  # Mondays 14:00 UTC (6 or 7 am Pacific)
+    "MAX_PER_WEEKLY_RUN": int(os.getenv("MONITORING_MAX_PER_WEEKLY_RUN", "100")),  # restaurants checked per Monday
+    "ON_DEMAND_PER_7_DAYS": int(os.getenv("MONITORING_ON_DEMAND_PER_7_DAYS", "2")),  # owner-started checks, per organization (the weekly one does not count)
+    "SEARCH_NEW_COMPETITORS": os.getenv("MONITORING_SEARCH_NEW_COMPETITORS", "true").lower() == "true",  # re-run the Google sweep each check (capped by PRICE_CHECK_SWEEP_REQUESTS)
+    "BUDGET_USD": os.getenv("MONITORING_BUDGET_USD", "3.00"),
+    "GIVE_UP_HOURS": int(os.getenv("MONITORING_GIVE_UP_HOURS", "8")),
+    "MIN_CHANGE": os.getenv("MONITORING_MIN_CHANGE", "0.25"),  # price moves smaller than this many dollars are not reported
+}
 
 PRICE_CHECK_REPORT_CACHE_SECONDS = 0 if "test" in sys.argv else int(os.getenv("PRICE_CHECK_REPORT_CACHE_SECONDS", "21600"))  # the PriceGap page keeps its comparison this long unless menus or matches change
 

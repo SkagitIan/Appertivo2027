@@ -14,6 +14,10 @@ def owner_app(view):
     @wraps(view)
     @login_required
     def wrapped(request, *args, **kwargs):
+        if request.session.get("pending_purchase"):  # paid before signing up: attach it as soon as there is an organization
+            from apps.billing.views import claim_pending
+
+            claim_pending(request)
         if not request.user.is_staff and not user_restaurants(request.user).exists():
             return redirect("onboarding")
         return view(request, *args, **kwargs)

@@ -102,10 +102,15 @@ def feedback(request):
 
 @owner_app
 def subscription(request):
-    """Where an owner will manage or cancel a subscription. Billing is not switched on, so this page only says where things stand."""
+    """The owner's plan: what they have, buttons to buy or upgrade (Stripe Checkout), and Manage plan (Stripe's customer portal: update card, cancel)."""
+    from apps.billing import access
+    from apps.billing.views import user_organization
+
     from .subscription import plans
 
-    return render(request, "workspace/subscription.html", _context(request, "subscription", plans=plans()))
+    organization = user_organization(request.user)
+    summary = access.summary(organization) if organization is not None else None
+    return render(request, "workspace/subscription.html", _context(request, "subscription", plans=plans(), billing=summary))
 
 
 @owner_app

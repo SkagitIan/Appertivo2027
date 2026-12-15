@@ -136,7 +136,7 @@ def price_check_plan(restaurant):
     }
 
 
-def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=None):
+def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=None, recrawl=False):
     """Start (or return the active) menu price check: find competitors, then read their menus. Nothing else is collected."""
     active = active_price_run(restaurant)
     if active:
@@ -145,7 +145,7 @@ def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=
         venue = ensure_subject_venue(restaurant)
         run = AcquisitionRun.objects.create(
             organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user, kind=AcquisitionRun.Kind.PRICE,
-            force_refresh=force_refresh, budget_usd=_run_budget(budget_usd),
+            force_refresh=force_refresh, recrawl=recrawl, budget_usd=_run_budget(budget_usd),
         )
         add_task(run, Kind.DISCOVER, priority=5)
         add_task(run, Kind.CRAWL, venue=venue, priority=10)

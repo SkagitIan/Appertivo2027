@@ -6,20 +6,33 @@
 <main class="app-main-v2 simple-page">
   <p class="eyebrow">Subscription</p>
   <h1>Your PriceGap plan</h1>
-  <p class="simple-page-intro">This is where you will manage or cancel your plan.</p>
+  {% if billing and billing.pass_until or billing and billing.monitoring %}
   <section class="simple-page-card">
     <span class="material-symbols-rounded">verified</span>
-    <h2>Early access: you are not being charged.</h2>
-    <p>Billing is not switched on yet, so there is nothing to pay, change or cancel today. When it is, your plan, renewal date and a Cancel button will be on this page. Nothing will be charged without you choosing a plan first.</p>
+    {% if billing.monitoring %}
+    <h2>Monitoring is on.</h2>
+    <p>{% if billing.monitoring_status == 'past_due' %}Your last payment didn't go through. Update your card in Manage plan so it keeps running.{% elif billing.cancel_at_period_end %}Canceled. It stays on until {{ billing.monitoring_until|date:"M j, Y" }}.{% elif billing.monitoring_until %}Renews {{ billing.monitoring_until|date:"M j, Y" }}.{% endif %}</p>
+    {% else %}
+    <h2>Your 30-day pass is active.</h2>
+    <p>It runs until {{ billing.pass_until|date:"M j, Y" }}.</p>
+    {% endif %}
+    {% if billing.pass_until and billing.monitoring %}<p>Your 30-day pass also runs until {{ billing.pass_until|date:"M j, Y" }}.</p>{% endif %}
+    {% if billing.can_manage %}<form method="post" action="{% url 'billing-portal' %}">{% csrf_token %}<button class="button button-green" type="submit">Manage plan</button></form><p class="ft-hint">Update your card, see invoices or cancel.</p>{% endif %}
   </section>
-  <h2 class="pg-plans-title">Planned pricing</h2>
+  {% else %}
+  <p class="simple-page-intro">{% if plans.0.available or plans.1.available %}Pick a plan when you're ready. You're taken to Stripe's secure page to pay; we never see your card.{% else %}Plans aren't on sale yet, so you're not being charged. Nothing happens until you pick a plan.{% endif %}</p>
+  {% endif %}
+  <h2 class="pg-plans-title">Plans</h2>
   <div class="pg-plans">
     {% for plan in plans %}
     <article class="pg-plan">
       <h3>{{ plan.title }}</h3>
       <p class="pg-plan-price"><strong>{{ plan.price }}</strong> {{ plan.unit }}</p>
       <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
-      <p class="pg-plan-state">{% if plan.available %}Not on sale yet{% else %}Coming soon{% endif %}</p>
+      {% if plan.available %}
+      {% if plan.key == 'monthly' and billing.monitoring %}<p class="pg-plan-state">Your current plan</p>
+      {% else %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="button button-green" type="submit">{% if plan.key == 'monthly' %}{% if billing.pass_until %}Upgrade to monitoring{% else %}Start monitoring{% endif %}{% else %}{% if billing.pass_until %}Add 30 more days{% else %}Buy 30-day pass{% endif %}{% endif %}</button></form>{% endif %}
+      {% else %}<p class="pg-plan-state">Not on sale yet</p>{% endif %}
     </article>
     {% endfor %}
   </div>

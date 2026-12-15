@@ -31,7 +31,7 @@ def home(request):
     ]
     # `<` is escaped so the JSON cannot close the script tag.
     jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c")
-    return render(request, "home.html", {"jsonld": jsonld, "faq": PRICEGAP_FAQ, "plans": plans()})
+    return render(request, "home.html", {"jsonld": jsonld, "faq": PRICEGAP_FAQ, "plans": plans(), "on_sale": any(p["available"] for p in plans())})
 
 
 def about(request):

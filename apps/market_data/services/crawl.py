@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.integrations.services.policies import require_provider_permission
 from apps.integrations.services.firecrawl import FirecrawlService
 from apps.integrations.services.provider_errors import ProviderError
-from apps.market_data.models import AcquisitionTask, CrawlSnapshot, WebPage
+from apps.market_data.models import AcquisitionTask, CrawlSnapshot, ExtractedMenu, WebPage
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services import freecrawl
 from apps.market_data.services.pages import classify_page
@@ -74,7 +74,7 @@ def run_crawl(task):
     if task.remote_job_id:
         return _check_crawl(task)
     require_provider_permission("website", "allow_store_content")
-    if not task.run.force_refresh:
+    if not (task.run.force_refresh or task.run.recrawl):
         snapshot = _fresh_snapshot(venue, start_url)
         if snapshot:
             collect_social_links(venue)
@@ -88,6 +88,8 @@ def run_crawl(task):
         done, free_note = _try_free_crawl(task, venue, start_url)
         if done:
             return done
+    if task.run.recrawl and ExtractedMenu.current_for(venue, usable_only=True):  # a weekly re-check never pays for Firecrawl where a menu is already stored
+        return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; the stored menu is kept (weekly checks do not use Firecrawl).")
     if task.run.kind == task.run.Kind.PREP:  # signup prep never spends Firecrawl credits
         return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; signup prep does not use Firecrawl.")
     if "firecrawl" in (task.run.blocked_providers or []):
