@@ -82,6 +82,7 @@ class OwnerPageTests(TestCase):
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "Boneless Ribeye")
+        self.assertContains(page, "You rank")
         self.assertContains(page, "Near Steaks")
         self.assertContains(page, "local")
 

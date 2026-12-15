@@ -45,27 +45,22 @@
 
   <section class="pc-list">
     {% for r in rows %}
-    <details class="pc-row pc-{{ r.position|cut:'_' }}">
-      <summary>
-        <div class="pc-top">
-          <span class="pc-chev" aria-hidden="true">▶</span>
-          <div class="pc-name"><strong>{{ r.name }}</strong><small>{{ r.peer_count }} place{{ r.peer_count|pluralize }}{% if r.local_count %} · <span class="pc-local">📍 {{ r.local_count }} local</span>{% endif %}</small></div>
-          <div class="pc-prices"><b>${{ r.price|floatformat:"-2" }}</b><small>others ${{ r.median|floatformat:"-2" }}</small></div>
-          <span class="pc-pill">{{ r.pill }}</span>
-        </div>
-        <div class="pc-track" aria-hidden="true"><i class="pc-band" style="left:{{ r.low_pct|floatformat:1 }}%;width:{{ r.band_pct|floatformat:1 }}%"></i><i class="pc-med" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-you" style="left:{{ r.you_pct|floatformat:1 }}%"></i></div>
-      </summary>
-      <div class="pc-peers">
-        <p class="ft-hint">Others charge ${{ r.low|floatformat:"-2" }} to ${{ r.high|floatformat:"-2" }}. The grey tick is the middle price, the dot is you.</p>
-        {% for p in r.peers %}
-        <div class="pc-peer{% if p.local %} is-local{% endif %}">
-          <div><strong>{{ p.venue }}</strong><small>{{ p.dish }} · {{ p.kind }}</small></div>
-          <span class="pc-dist">{% if p.local %}📍 {% endif %}{% if p.miles is not None %}{{ p.miles }} mi{% endif %}</span>
-          <b>${{ p.price|floatformat:"-2" }}</b>
+    <article class="pc-card pc-{{ r.position|cut:'_' }}">
+      <header>
+        <div><h3>{{ r.name }}</h3><small>You rank {{ r.rank }} of {{ r.total }} by price</small></div>
+        <span class="pc-pill">{{ r.pill }}</span>
+      </header>
+      <div class="pc-bars">
+        {% for b in r.bars %}
+        <div class="pc-bar pc-bar-{{ b.kind }}">
+          <span class="pc-bar-label">{{ b.label }}</span>
+          <span class="pc-bar-track"><i style="width:{{ b.pct|floatformat:1 }}%"></i><em style="left:{{ r.bar_median_pct|floatformat:1 }}%"></em></span>
+          <b>${{ b.price|floatformat:"-2" }}</b>
         </div>
         {% endfor %}
       </div>
-    </details>
+      <footer><span>┆ Typical peer ${{ r.median|floatformat:"-2" }}</span><span class="pc-local">📍 within {{ local_miles }} mi</span>{% if r.farther %}<span>+{{ r.farther }} farther in the middle price</span>{% endif %}</footer>
+    </article>
     {% endfor %}
   </section>
   {% elif run %}

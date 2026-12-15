@@ -123,6 +123,22 @@ def save_place_menu(restaurant, user, venue_id, files, text):
     return len(saved)
 
 
+BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
+
+
+def _bars(dish, peers):
+    """Bars for one card: you plus the nearest peers, highest price first, each as a share of the longest."""
+    items = [{"label": "You", "price": dish["price"], "kind": "you"}]
+    for p in peers[:BAR_PEERS]:
+        if p["price"] is not None:
+            items.append({"label": p["venue"] + ("" if p["kind"] == "same dish" else " (similar)"), "price": p["price"], "kind": "local" if p["local"] else "far"})
+    items.sort(key=lambda i: -i["price"])
+    top = max([i["price"] for i in items] + [dish["median"]]) * Decimal("1.05")
+    for i in items:
+        i["pct"] = float(i["price"] / top * 100)
+    return items, top
+
+
 def _row(dish, subject, venues_by_name):
     median, low, high, price = dish["median"], dish["low"], dish["high"], dish["price"]
     gap = price - median
@@ -140,10 +156,14 @@ def _row(dish, subject, venues_by_name):
                       "miles": miles, "local": miles is not None and miles <= local_miles(), "why": " ".join(match.get("shared") or [])})
     peers.sort(key=lambda p: (not p["local"], p["miles"] if p["miles"] is not None else 999, p["price"] or 0))
     position = dish["position"]
+    bars, max_price = _bars(dish, peers)
+    cheaper = sum(1 for p in peers if p["price"] is not None and p["price"] < price)
+    rank = "cheapest" if cheaper == 0 else "priciest" if cheaper == len(peers) else f"#{len(peers) - cheaper + 1} priciest"
     word = {"above": f"${abs(round(gap))} above", "below": f"${abs(round(gap))} below", "in_line": "In line"}[position]
     return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
             "peer_count": len(peers), "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
-            "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
+            "bars": bars, "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
+            "farther": max(0, len(peers) - BAR_PEERS), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
 
 
 def report(restaurant):
