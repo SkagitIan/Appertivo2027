@@ -248,3 +248,21 @@
 .pd-text { flex: 1; display: flex; flex-direction: column; }
 .pd-text small { color: #697176; }
 .pd-remove { border: 0; background: #f3f5f5; border-radius: 999px; width: 32px; height: 32px; font-size: 20px; cursor: pointer; }
+
+
+/* Add-a-restaurant dialog: compact rows that match the list on the page */
+.pc-add .pc-add-hint { margin: 6px 0 12px; font-size: 14px; }
+.pc-add input[type="text"] { padding: 10px 14px; border: 1px solid #cfd6d6; background: #f7f9f9; }
+.pc-add input[type="text"]:focus { outline: 2px solid #ff5b35; outline-offset: 1px; background: #fff; }
+.pc-place { margin-top: 0; padding: 12px 2px; gap: 12px; border: 0; border-bottom: 1px solid #e4e7e7; border-radius: 0; background: none !important; flex-wrap: nowrap; }
+.pc-place:last-child { border-bottom: 0; }
+.pc-place-text { min-width: 0; line-height: 1.3; }
+.pc-place-text strong { font-size: 16px; }
+.pc-place-text strong small { font-weight: 400; font-size: 13px; }
+.pc-place-text > small { font-size: 13px; }
+.pc-place-needs_menu { flex-wrap: wrap; }
+.pc-place-needs_menu .pc-place-text > small { color: #b45309; }
+.pc-badge { width: 20px; height: 20px; font-size: 12px; flex: none; }
+.pc-addmenu { display: inline-block; cursor: pointer; list-style: none; padding: 7px 14px; border: 1px solid #ff5b35; color: #ff5b35; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.pc-upload summary::-webkit-details-marker { display: none; }
+.pc-upload { margin-left: 32px; }

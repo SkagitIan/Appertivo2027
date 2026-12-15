@@ -87,13 +87,6 @@
     <p>{% if matching.state == "failed" %}The matching step didn't finish. Try again in a minute.{% else %}We didn't find enough priced menus nearby or on yours. Add your menu or restaurants you compete with below.{% endif %}</p></section>
   {% endif %}
 
-  {% if left_out %}<p class="ft-hint pc-leftout">Not compared: {% for d in left_out %}{{ d.name }} ({{ d.reason }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
-
-
-  <section class="ft-card">
-    {% if runs_left or request.user.is_staff %}
-    <form method="post" action="{% url 'app-pricecheck-start' %}" class="pc-again">{% csrf_token %}<button class="button" type="submit">Run a fresh check ({{ runs_left }} left this month)</button></form>{% endif %}
-  </section>
   {% endif %}
 {% if has_venue %}
   <dialog class="pc-sheet pc-choice" id="pc-add-choice" aria-label="Add">
@@ -119,17 +112,17 @@
   <dialog class="pc-sheet pc-add" id="pc-add-modal" aria-label="Add a restaurant" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>
     <header><h3>Know a restaurant we missed?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <p class="ft-hint">Search for it. We'll find its menu in the background and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
+    <p class="ft-hint pc-add-hint">We'll read its menu and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
     <input id="pc-query" type="text" autocomplete="off" placeholder="Search by name" aria-label="Search for a restaurant" {% if places|length >= cap %}disabled{% endif %}>
     <ul id="pc-results" class="onb-results" hidden></ul>
     <form method="post" action="{% url 'app-pricecheck-add' %}" id="pc-add-form" hidden>{% csrf_token %}<input type="hidden" name="place_id" id="pc-place"></form>
     {% for p in places %}
     <div class="pc-place pc-place-{{ p.state }}">
       {% if p.state == "ready" %}<span class="pc-badge pc-badge-ok">✓</span>{% elif p.state == "reading" %}<span class="pc-spin"></span>{% else %}<span class="pc-badge pc-badge-warn">!</span>{% endif %}
-      <div class="pc-place-text"><strong>{{ p.venue.name }}</strong>{% if p.miles is not None %} <small>{{ p.miles }} mi</small>{% endif %}
-        <small>{% if p.state == "ready" %}Menu read. It's in your comparison.{% elif p.state == "reading" %}Finding and reading the menu… you can leave this page.{% else %}We couldn't find a menu we trust, so it isn't in your numbers yet.{% endif %}</small></div>
+      <div class="pc-place-text"><strong>{{ p.venue.name }}{% if p.miles is not None %} <small>· {{ p.miles }} mi</small>{% endif %}</strong>
+        <small>{% if p.state == "ready" %}Menu read · in your comparison{% elif p.state == "reading" %}Reading the menu… you can leave this page{% else %}No menu found yet. Add one to include it.{% endif %}</small></div>
       {% if p.state == "needs_menu" %}
-      <details class="pc-upload"><summary class="button">+ Add menu</summary>
+      <details class="pc-upload"><summary class="pc-addmenu">+ Add menu</summary>
         <form method="post" action="{% url 'app-pricecheck-menu' p.venue.pk %}" enctype="multipart/form-data">{% csrf_token %}
           <label class="ft-field"><span>Photos, a PDF or a text file ({{ max_files }} files, {{ max_mb }} MB each)</span><input type="file" name="menu_files" multiple accept="image/*,.pdf,.txt,.md,.csv"></label>
           <label class="ft-field"><span>Or paste the menu</span><textarea name="menu_text" rows="4"></textarea></label>
