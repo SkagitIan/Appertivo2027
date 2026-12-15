@@ -17,7 +17,7 @@
   {% if not r.subject_has_menu %}<div class="ft-empty">We have no menu for this restaurant yet.</div>
   {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
   {% else %}
-  <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price on your menu, or no matching peer dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
+  <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price on your menu, or no matching peer dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} places have prices.</p>
   <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>
   {% for d in r.dishes %}{% if d.status == "compared" %}
   <tr><td><strong>{{ d.name }}</strong><br><span class="ft-hint">{{ d.section }}{% if d.proteins %} · {{ d.proteins|join:", " }}{% endif %}</span></td>
@@ -31,10 +31,14 @@
 </section>
 <section class="ft-card">
   <h2>Who it is compared with</h2>
-  <p class="ft-hint">Peers are chosen by their menus: same cuisine, shared main meats and fish, similar price band. Adjacent places are not used for price comparison.</p>
+  <p class="ft-hint">Each dish is compared with the matching dish at any of these places: steaks at steakhouses, burgers at pubs, pasta at Italian places. Peers are the ones whose whole menu is like yours.</p>
+  <form method="post" action="{% url 'price-check-add' restaurant.pk %}" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">{% csrf_token %}
+    <input name="name" placeholder="Add a place by name (for example Evelyn's)" maxlength="120" style="flex:1 1 260px;padding:8px 10px;border:1px solid #d6d2c6;border-radius:8px">
+    <button class="ft-btn" type="submit">Add</button>
+  </form>
   <table class="ft-table"><thead><tr><th>Restaurant</th><th>Role</th><th>Why</th><th>Menu</th></tr></thead><tbody>
   {% for v in data.roster %}<tr><td>{{ v.name }}</td><td>{{ v.tier|default:"&ndash;" }}</td><td>{{ v.why }}</td>
-    <td>{% if v.tier != "peer" %}<span class="ft-hint">not used</span>{% elif v.has_menu %}{{ v.priced_main_dishes }} priced main dishes{% else %}<span class="ft-hint">no menu found</span>{% endif %}</td></tr>{% endfor %}
+    <td>{% if v.has_menu is None %}<span class="ft-hint">no menu found</span>{% elif v.has_menu %}{{ v.priced_main_dishes }} priced main dishes{% else %}<span class="ft-hint">no menu found</span>{% endif %}</td></tr>{% endfor %}
   </tbody></table>
 </section>
 {% endwith %}

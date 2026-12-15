@@ -215,6 +215,9 @@ def price_check(params):
         rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
         return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
                 "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    if params.get("add"):
+        venue = services.add_competitor(restaurant, params["add"])
+        return {"added": venue.name, "place_id": venue.google_place_id, "address": venue.address}
     plan = services.plan(restaurant)
     if not params.get("run"):
         return {"queued": False, "plan": plan}

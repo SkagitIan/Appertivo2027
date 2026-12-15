@@ -177,3 +177,34 @@ class SweepTests(TestCase):
         entry = competitor_set.entries.get()
         self.assertEqual((entry.ai_name, entry.match_status), ("Prime House", "matched"))
         self.assertTrue(entry.reason.startswith("Google search:"))
+
+
+class DishPoolTests(TestCase):
+    def test_a_burger_is_compared_at_a_pub_even_though_the_pub_is_not_a_steakhouse_peer(self):
+        Ingredient.objects.create(name="beef", category="protein")
+        subject = venue_with_menu("subj", [("Specialty", "Prime Burger", ["beef"], Decimal("22"))])
+        restaurant = make_restaurant(subject)
+        competitor_set = CompetitorSet.objects.create(subject=subject, status="resolved")
+        pub = venue_with_menu("pub", [("Burgers", "Pub Burger", ["beef"], Decimal("16"))])
+        pub.primary_type = "pub"
+        pub.save()
+        CompetitorEntry.objects.create(competitor_set=competitor_set, rank=1, ai_name="Pub", match_status="matched", venue=pub)
+        row = services.comparison(restaurant)["result"]["dishes"][0]
+        self.assertEqual((row["status"], row["median"], row["peers_with_match"]), ("compared", Decimal("16"), 1))
+
+
+class AddByNameTests(TestCase):
+    def test_adds_the_closest_open_place_and_remembers_it(self):
+        from apps.market_data.models import CompetitorChoice
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        places = [{"id": "x1", "displayName": {"text": "Evelyn's Restaurant"}, "formattedAddress": "5 Main St", "businessStatus": "OPERATIONAL", "location": {"latitude": 48.4, "longitude": -122.3}},
+                  {"id": "x2", "displayName": {"text": "Totally Different"}, "businessStatus": "OPERATIONAL"}]
+        with mock.patch("apps.integrations.services.places.search_text_near", return_value=(places, mock.Mock())):
+            venue = services.add_competitor(restaurant, "Evelyn's")
+        self.assertEqual(venue.google_place_id, "x1")
+        self.assertTrue(CompetitorChoice.objects.filter(restaurant=restaurant, venue=venue, choice="include").exists())
+        with mock.patch("apps.integrations.services.places.search_text_near", return_value=([places[1]], mock.Mock())):
+            with self.assertRaises(ValueError):
+                services.add_competitor(restaurant, "Evelyn's")

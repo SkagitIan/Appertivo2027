@@ -66,7 +66,8 @@ def comparison(restaurant):
     menu_api.ensure_matched([subject, *competitors])  # a price check collects menus only; matching them to ingredients is free code
     tiers = menu_api.peer_tiers(subject, competitors)
     peers = menu_api.peers_of(subject, competitors, tiers)
-    result = menu_api.dish_price_check(subject, peers)
+    # Each dish is compared wherever a matching dish exists: burgers at pubs, pasta at Italian places, steaks at steakhouses. Roles below are for display.
+    result = menu_api.dish_price_check(subject, competitors)
     by_name = {row["venue"]: row for row in result["peers"]}
     roster = []
     for venue in competitors:
@@ -76,6 +77,30 @@ def comparison(restaurant):
                        "has_menu": peer_row["has_menu"] if peer_row else None, "priced_main_dishes": peer_row["priced_main_dishes"] if peer_row else None})
     roster.sort(key=lambda r: (r["tier"] != "peer", r["name"]))
     return {"competitors": competitors, "tiers": tiers, "peers": peers, "roster": roster, "result": result}
+
+
+def add_competitor(restaurant, name, user=None):
+    """Add a rival by name: one Google text search near the restaurant, best name match, remembered as an owner-added competitor (always included in later runs)."""
+    from difflib import SequenceMatcher
+
+    from apps.integrations.services.places import search_text_near
+    from apps.market_data.services.venues import upsert_from_search
+
+    subject = restaurant.venue
+    if subject is None:
+        raise ValueError("This restaurant has no venue yet.")
+    places, _ = search_text_near(f"{name} {subject.city}".strip(), latitude=subject.latitude, longitude=subject.longitude, radius_meters=50000, max_results=5)
+    scored = []
+    for place in places:
+        found = (place.get("displayName") or {}).get("text", "")
+        if place.get("businessStatus") == "OPERATIONAL" and place.get("id") != subject.google_place_id:
+            scored.append((SequenceMatcher(None, name.lower(), found.lower()).ratio(), place))
+    if not scored or max(scored, key=lambda x: x[0])[0] < 0.45:
+        raise ValueError(f"No open Google place close to the name \"{name}\" near {subject.city or 'the restaurant'}.")
+    place = max(scored, key=lambda x: x[0])[1]
+    venue = upsert_from_search(place)
+    CompetitorChoice.objects.update_or_create(restaurant=restaurant, venue=venue, defaults={"choice": CompetitorChoice.Choice.INCLUDE, "created_by": user})
+    return venue
 
 
 def latest_run(restaurant):

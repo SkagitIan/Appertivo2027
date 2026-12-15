@@ -258,8 +258,8 @@ def review_candidates(run):
     return venues[:_setting("MAX_OWNER_COMPETITORS")]
 
 
-NOT_A_RIVAL_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "sandwich_shop", "pizza_restaurant", "bar", "pub", "night_club", "meal_takeaway",
-                     "hamburger_restaurant", "mexican_restaurant", "chinese_restaurant", "japanese_restaurant", "sushi_restaurant", "thai_restaurant", "indian_restaurant",
+NOT_A_RIVAL_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "sandwich_shop", "pizza_restaurant", "night_club", "meal_takeaway",
+                     "mexican_restaurant", "chinese_restaurant", "japanese_restaurant", "sushi_restaurant", "thai_restaurant", "indian_restaurant",
                      "vietnamese_restaurant", "korean_restaurant", "brunch_restaurant", "breakfast_restaurant", "donut_shop", "juice_shop", "dessert_shop", "catering_service"}
 SWEEP_MARK = "Google search:"
 
@@ -372,7 +372,8 @@ def run_resolve(task):
     total = competitor_set.entries.count()
     added = 0
     for venue in included:  # the owner's own additions always make the list, up to the overall cap
-        if venue.google_place_id in accepted_place_ids or accepted + added >= _setting("MAX_OWNER_COMPETITORS"):
+        owner_cap = 1000 if run.kind == run.Kind.PRICE else _setting("MAX_OWNER_COMPETITORS")  # a price check always keeps the places staff added by name
+        if venue.google_place_id in accepted_place_ids or (accepted + added >= owner_cap):
             continue
         accepted_place_ids.add(venue.google_place_id)
         added += 1

@@ -60,3 +60,21 @@ def detail(request, pk):
     return render(request, "staff/price_check_detail.html", {
         "restaurant": restaurant, "run": run, "progress": services.run_progress(run) if run else {}, "data": data,
         "running": bool(run and run.status == AcquisitionRun.Status.RUNNING), "nav": "price"})
+
+
+@staff_only
+@require_POST
+def add(request, pk):
+    restaurant = get_object_or_404(Restaurant.objects.select_related("venue"), pk=pk)
+    name = request.POST.get("name", "").strip()[:120]
+    if not name:
+        messages.error(request, "Type the name of the place to add.")
+    else:
+        try:
+            venue = services.add_competitor(restaurant, name, user=request.user)
+            messages.success(request, f"Added {venue.name}, {venue.address}. Start a new check to read its menu.")
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        except Exception:
+            messages.error(request, "Couldn't look that up on Google just now.")
+    return redirect("price-check-detail", pk=restaurant.pk)
