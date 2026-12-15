@@ -17,7 +17,7 @@ from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
 PROMPT_VERSION = 1
-MENU_PROMPT_VERSION = 102  # price checks: rivals chosen by what is on the menu, not by occasion
+MENU_PROMPT_VERSION = 103  # price checks: rivals chosen by what is on the menu, not by occasion
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
@@ -76,7 +76,7 @@ SUBJECT
 {json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
 
 TASK
-Return {count} restaurants (at least 20) whose MENUS are most like the subject's. Search the whole region a diner would drive to for a special-occasion meal, about 40 miles around the subject (for example every nearby town and city), not just the subject's own town. Their menus should be like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Be precise: every restaurant must have a menu you can name dishes from. Order them from most similar menu to least.
+Return {count} restaurants (at least 20) whose MENUS are most like the subject's. Search the whole region a diner would drive to for a special-occasion meal, about 50 miles around the subject (for example every nearby town and city), not just the subject's own town. Their menus should be like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Be precise: every restaurant must have a menu you can name dishes from. Order them from most similar menu to least.
 
 For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the dishes they share with the subject, and the source URLs you relied on.
 
@@ -265,6 +265,7 @@ def run_resolve(task):
         return Done(Status.SKIPPED, "No competitor set to resolve.")
     subject = run.subject
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS" if run.kind == run.Kind.PRICE else "MAX_COMPETITORS")
+    max_distance = _setting("PRICE_CHECK_MAX_DISTANCE_METERS" if run.kind == run.Kind.PRICE else "MAX_DISTANCE_METERS")
     tally = CostTally()
     excluded, included = _owner_choices(run)
     accepted_place_ids = set()
@@ -285,7 +286,7 @@ def run_resolve(task):
                 entry.save(update_fields=["match_status"])
                 continue
             query = ", ".join(part for part in (entry.ai_name, entry.ai_address) if part)
-            places, log = search_text_near(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=_setting("MAX_DISTANCE_METERS"), max_results=5)
+            places, log = search_text_near(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, max_results=5)
             tally.add_log(log)
             match, score = best_match(entry, places)
             entry.match_score = round(score, 3) if score else None
@@ -301,7 +302,7 @@ def run_resolve(task):
                 location = match.get("location") or {}
                 distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
                 entry.distance_meters = distance
-                if distance is not None and distance > _setting("MAX_DISTANCE_METERS"):
+                if distance is not None and distance > max_distance:
                     entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.TOO_FAR, f"{distance / 1000:.1f} km away"
                 else:
                     venue = upsert_from_search(match)

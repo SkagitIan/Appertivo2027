@@ -143,8 +143,8 @@ class MatchingTests(TestCase):
 
 
 class ChainTests(TestCase):
-    def test_a_chain_counts_once(self):
-        a = Venue.objects.create(google_place_id="a", name="Chain A", website="https://www.chain.example/a")
-        b = Venue.objects.create(google_place_id="b", name="Chain B", website="https://chain.example/b")
-        c = Venue.objects.create(google_place_id="c", name="Other", website="https://other.example")
-        self.assertEqual([v.name for v in services._one_per_site([a, b, c])], ["Chain A", "Other"])
+    def test_a_chain_counts_once_even_on_different_websites(self):
+        names = ["Anthony\u2019s at Cap Sante Marina", "Anthony's Hearthfire Grill, Bellingham", "The Oyster Bar", "Cask & Cleaver Steakhouse", "13moons Restaurant", "The Steak House"]
+        venues = [Venue.objects.create(google_place_id=f"c{i}", name=n) for i, n in enumerate(names)]
+        kept = [v.name for v in services._one_per_chain(venues)]
+        self.assertEqual(kept, [names[0], "The Oyster Bar", "Cask & Cleaver Steakhouse", "13moons Restaurant", "The Steak House"])

@@ -1,5 +1,5 @@
 """Menu price check (staff experiment): collect competitor menus, then compare dishes. Thin: collection is market_data, comparison is menu_analysis."""
-from urllib.parse import urlparse
+import re
 
 from django.conf import settings
 
@@ -30,7 +30,7 @@ def competitors_for(restaurant):
     if latest:
         entries = latest.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED, venue__isnull=False).select_related("venue").order_by("rank")
         venues = [e.venue for e in entries if choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE and e.venue_id != subject.pk]
-    venues = _one_per_site(venues)[:limit]
+    venues = _one_per_chain(venues)[:limit]
     have = {v.pk for v in venues}
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue"):
         if choice.venue_id not in have and choice.venue_id != subject.pk:
@@ -38,14 +38,21 @@ def competitors_for(restaurant):
     return venues
 
 
-def _one_per_site(venues):
-    """A chain's locations share one menu and one website: count the chain once (the first, strongest-ranked location)."""
+def chain_key(venue):
+    """The chain a venue belongs to: its first real word ("Anthony's at Cap Sante" and "Anthony's Hearthfire Grill" are one chain)."""
+    words = re.findall(r"[a-z0-9]+", venue.name.lower().replace("\u2019", "").replace("'", ""))
+    words = [w for w in words if w not in ("the", "a", "an")]
+    return words[0] if words and len(words[0]) >= 4 else " ".join(words)
+
+
+def _one_per_chain(venues):
+    """A chain's locations share a menu: count the chain once (the first, strongest-ranked location)."""
     seen, out = set(), []
     for venue in venues:
-        host = urlparse(venue.website or "").netloc.lower().removeprefix("www.")
-        if host and host in seen:
+        key = chain_key(venue)
+        if key in seen:
             continue
-        seen.add(host)
+        seen.add(key)
         out.append(venue)
     return out
 

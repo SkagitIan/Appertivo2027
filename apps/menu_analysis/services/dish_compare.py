@@ -9,7 +9,8 @@ from statistics import median
 
 from apps.menu_analysis.models import Ingredient
 
-MIN_PEERS_FOR_POSITION = 3  # strong matches at this many peers before saying where a price sits
+MIN_PEERS_FOR_POSITION = 1  # one matching peer dish is enough to show a pair; the row says how many peers it rests on
+THIN_PEERS = 3  # fewer than this is marked thin
 STRONG_OVERLAP = 0.67  # share of the two dishes' meats and fish that is the same
 IN_LINE = Decimal("0.10")  # within 10% of the peer median counts as in line
 PROTEIN_CATEGORIES = (Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD)
@@ -140,4 +141,4 @@ def price_check(subject, peers, *, items_for):
         rows.append(row)
     return {"subject": subject.name, "subject_has_menu": mine_items is not None, "dishes": rows, "peers": peer_rows,
             "peers_with_prices": sum(1 for p in peer_rows if p["priced_main_dishes"]),
-            "compared": sum(1 for r in rows if r["status"] == "compared"), "not_compared": sum(1 for r in rows if r["status"] != "compared"), "min_peers": MIN_PEERS_FOR_POSITION}
+            "compared": sum(1 for r in rows if r["status"] == "compared"), "not_compared": sum(1 for r in rows if r["status"] != "compared"), "min_peers": MIN_PEERS_FOR_POSITION, "thin_below": THIN_PEERS}

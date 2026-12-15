@@ -49,10 +49,13 @@ class DishPriceCheckTests(TestCase):
         self.assertEqual(ribeye["position"], "above")
         self.assertEqual(ribeye["gap"], Decimal("8"))
 
-    def test_too_few_matching_peers_is_stated_not_guessed(self):
-        salmon = self.row(self.check(), "Salmon")  # only two peers list salmon
-        self.assertEqual((salmon["status"], salmon["position"], salmon["median"]), ("not_enough_matches", None, None))
-        self.assertEqual(salmon["peers_with_match"], 2)
+    def test_a_thin_match_is_shown_with_its_peer_count_and_no_match_is_not_guessed(self):
+        result = self.check()
+        salmon = self.row(result, "Salmon")  # only two peers list salmon: still shown, resting on two
+        self.assertEqual((salmon["status"], salmon["peers_with_match"]), ("compared", 2))
+        self.assertEqual(result["thin_below"], 3)
+        chicken_less = api.dish_price_check(self.subject, [venue_with_menu("z", [("Entrees", "Salad", ["potato"], Decimal("9"))])])
+        self.assertEqual(self.row(chicken_less, "Salmon")["status"], "not_enough_matches")
 
     def test_dish_without_a_price_is_not_compared(self):
         self.assertEqual(self.row(self.check(), "Chicken")["status"], "no_price")
@@ -99,11 +102,10 @@ class ExactCutTests(TestCase):
         self.assertEqual((ribeye["basis"], ribeye["median"]), ("exact", Decimal("61")))
         self.assertEqual(generic["basis"], "similar")
 
-    def test_falls_back_to_similar_dishes_when_too_few_peers_have_the_cut(self):
-        peers = [venue_with_menu("a", [("Entrees", "Ribeye", ["beef"], Decimal("60"))]), venue_with_menu("b", [("Entrees", "Filet", ["beef"], Decimal("55"))]),
-                 venue_with_menu("c", [("Entrees", "Sirloin", ["beef"], Decimal("35"))])]
+    def test_falls_back_to_similar_dishes_when_no_peer_has_the_cut(self):
+        peers = [venue_with_menu("b", [("Entrees", "Filet", ["beef"], Decimal("55"))]), venue_with_menu("c", [("Entrees", "Sirloin", ["beef"], Decimal("35"))])]
         ribeye = next(r for r in api.dish_price_check(self.subject, peers)["dishes"] if r["name"] == "Ribeye")
-        self.assertEqual((ribeye["basis"], ribeye["status"]), ("similar", "compared"))
+        self.assertEqual((ribeye["basis"], ribeye["status"], ribeye["median"]), ("similar", "compared", Decimal("45")))
 
 
 class PortionAndCutTests(TestCase):

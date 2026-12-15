@@ -13,18 +13,18 @@
 {% with r=data.result %}
 <section class="ft-card">
   <h2>What the prices show</h2>
-  <p class="ft-hint">Observed prices only. A dish is compared with the same main meat or fish at like-for-like peers, one price per peer, and only when at least {{ r.min_peers }} peers have one. This does not say a price should change: portions, cost, demand and what comes with the dish are not known here.</p>
+  <p class="ft-hint">Observed prices only. A dish is compared with the same main meat or fish at like-for-like peers, one price per peer. One matching peer dish is enough to show a row; rows resting on fewer than {{ r.thin_below }} peers are marked thin. This does not say a price should change: portions, cost, demand and what comes with the dish are not known here.</p>
   {% if not r.subject_has_menu %}<div class="ft-empty">We have no menu for this restaurant yet.</div>
   {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
   {% else %}
-  <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price, or fewer than {{ r.min_peers }} peers with a matching dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
+  <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price on your menu, or no matching peer dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} peers have prices.</p>
   <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>
   {% for d in r.dishes %}{% if d.status == "compared" %}
   <tr><td><strong>{{ d.name }}</strong><br><span class="ft-hint">{{ d.section }}{% if d.proteins %} · {{ d.proteins|join:", " }}{% endif %}</span></td>
     <td>{% if d.price %}${{ d.price|floatformat:2 }}{% else %}<span class="ft-hint">none listed</span>{% endif %}</td>
     <td>{% if d.median %}${{ d.low|floatformat:2 }} · <strong>${{ d.median|floatformat:2 }}</strong> · ${{ d.high|floatformat:2 }}{% else %}<span class="ft-hint">{% if d.status == "no_price" %}no price to compare{% else %}not enough comparable dishes{% endif %}</span>{% endif %}</td>
     <td>{% if d.position == "above" %}${{ d.gap_abs|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap_abs|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
-    <td>{{ d.peers_with_match }} peers, {% if d.basis == "exact" %}<strong>same dish</strong>{% else %}similar dishes{% endif %}{% if d.matches %}
+    <td>{{ d.peers_with_match }} peer{{ d.peers_with_match|pluralize }}{% if d.peers_with_match < r.thin_below %} <span class="ft-hint">(thin)</span>{% endif %}, {% if d.basis == "exact" %}<strong>same dish</strong>{% else %}similar dishes{% endif %}{% if d.matches %}
       <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}, shares {{ m.shared|join:", " }}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
   {% endif %}{% endfor %}</tbody></table>
   {% endif %}
