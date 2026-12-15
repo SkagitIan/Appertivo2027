@@ -304,3 +304,27 @@ class StopTests(TestCase):
         task.refresh_from_db()
         self.assertEqual((run.status, task.status), ("failed", "failed"))
         self.assertIsNone(runner.active_price_run(restaurant))
+
+
+class MenusTextTests(TestCase):
+    def test_text_has_row_ids_skips_drinks_and_unpriced_rival_rows(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        restaurant = make_restaurant(subject)
+        own = ExtractedMenu.objects.create(venue=subject, input_hash="s", status="complete")
+        MenuItem.objects.create(menu=own, name="Prime Rib", category="Entrees", price_text="$43")
+        rival = Venue.objects.create(google_place_id="r", name="Rival", city="Bow")
+        menu = ExtractedMenu.objects.create(venue=rival, input_hash="r", status="complete")
+        MenuItem.objects.create(menu=menu, name="Ribeye", category="Steaks", price_text="$50", description="12 oz")
+        MenuItem.objects.create(menu=menu, name="House Wine", category="Wine", price_text="$9")
+        MenuItem.objects.create(menu=menu, name="Soup", category="Starters")
+        from apps.market_data.models import CompetitorChoice
+
+        CompetitorChoice.objects.create(restaurant=restaurant, venue=rival, choice="include")
+        text = services.menus_text(restaurant)
+        self.assertIn("S.1 | Entrees | Prime Rib | $43", text)
+        self.assertIn("V1.", text)
+        self.assertIn("Ribeye | $50 | 12 oz", text)
+        self.assertNotIn("House Wine", text)
+        self.assertNotIn("Soup", text)

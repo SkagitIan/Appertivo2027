@@ -87,6 +87,42 @@ def comparison(restaurant):
     return {"competitors": competitors, "tiers": tiers, "peers": peers, "roster": roster, "result": result}
 
 
+DRINK_WORDS = ("wine", "beer", "cocktail", "drink", "beverage", "spirit", "liquor", "whiskey", "bourbon", "coffee", "soda", "draft", "cider", "mocktail")
+
+
+def menus_text(restaurant):
+    """The stored menus of the restaurant and its rivals as one plain-text block with row ids, ready to send to a model (no calls).
+    Rival rows without a price and drink sections are left out; the restaurant's own rows are all kept. Used by the prompt lab test."""
+    from apps.market_data.models import ExtractedMenu
+
+    subject = restaurant.venue
+    if subject is None:
+        return ""
+
+    def lines(venue, tag, priced_only):
+        menu = ExtractedMenu.current_for(venue, usable_only=True)
+        if menu is None:
+            return []
+        out = []
+        for number, item in enumerate(menu.items.all(), start=1):
+            category = item.category or ""
+            if any(word in category.lower() or word in item.name.lower() for word in DRINK_WORDS):
+                continue
+            if priced_only and not (item.price_text or item.price_min):
+                continue
+            price = item.price_text or (f"${item.price_min}" if item.price_min else "no price")
+            description = " ".join((item.description or "").split())[:110]
+            out.append(f"{tag}.{number} | {category[:30]} | {item.name} | {price} | {description}")
+        return out
+
+    blocks = [f"YOUR RESTAURANT S: {subject.name}, {subject.city}", *lines(subject, "S", False)]
+    for index, venue in enumerate(competitors_for(restaurant), start=1):
+        rows = lines(venue, f"V{index}", True)
+        if rows:
+            blocks += ["", f"RIVAL V{index}: {venue.name}, {venue.city} (row | section | dish | price | description)", *rows]
+    return "\n".join(blocks)
+
+
 def add_competitor(restaurant, name, user=None):
     """Add a rival by name: one Google text search near the restaurant, best name match, remembered as an owner-added competitor (always included in later runs)."""
     from difflib import SequenceMatcher

@@ -91,8 +91,13 @@ def lab_run(params):
     from apps.prompt_lab.services import lab
 
     parent = LabRun.objects.get(pk=params["parent"]) if params.get("parent") else None
-    if parent and not (params.get("restaurant_id") or params.get("synthesis_run_id") or params.get("text")):
+    if parent and not (params.get("restaurant_id") or params.get("price_menus_restaurant_id") or params.get("synthesis_run_id") or params.get("text")):
         context = {"text": parent.context_text, "source": parent.context_source, "venue": parent.venue, "competitor_ids": parent.competitor_ids}
+    elif params.get("price_menus_restaurant_id"):  # the price check's stored menus as plain text (no calls)
+        from apps.price_check import services as price_services
+        from apps.restaurants.models import Restaurant
+
+        context = lab.context_from("text", text=price_services.menus_text(Restaurant.objects.get(pk=params["price_menus_restaurant_id"])))
     elif params.get("restaurant_id"):
         context = lab.context_from("restaurant", restaurant_id=params["restaurant_id"])
     elif params.get("synthesis_run_id"):
