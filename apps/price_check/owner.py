@@ -123,6 +123,7 @@ def save_place_menu(restaurant, user, venue_id, files, text):
     return len(saved)
 
 
+MIN_PEERS = 3  # a dish needs this many matching restaurants before the page shows it
 BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
 
 
@@ -176,8 +177,10 @@ def report(restaurant):
     if data and not waiting_on_model:
         venues_by_name = {v.name: v for v in data["competitors"]}
         for dish in data["result"]["dishes"]:
-            if dish["status"] == "compared":
+            if dish["status"] == "compared" and len(dish["matches"]) >= MIN_PEERS:
                 rows.append(_row(dish, restaurant.venue, venues_by_name))
+            elif dish["status"] == "compared":
+                left_out.append({"name": dish["name"], "reason": f"only {len(dish['matches'])} matching dish{'es' if len(dish['matches']) != 1 else ''} nearby; we need {MIN_PEERS}"})
             else:
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -r["gap_pct"])

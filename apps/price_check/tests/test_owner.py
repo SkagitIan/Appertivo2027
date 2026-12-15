@@ -73,10 +73,12 @@ class OwnerPageTests(TestCase):
         far = Venue.objects.create(google_place_id="f", name="Far Steaks", latitude=Decimal("49.20"), longitude=Decimal("-122.33"))
         menu_for(near, [("Ribeye", 70)])
         menu_for(far, [("Ribeye", 62)])
-        for venue in (near, far):
+        third = Venue.objects.create(google_place_id="t", name="Third Steaks", latitude=Decimal("48.60"), longitude=Decimal("-122.33"))
+        menu_for(third, [("Ribeye", 64)])
+        for venue in (near, far, third):
             CompetitorChoice.objects.create(restaurant=self.restaurant, venue=venue, choice="include")
         answer = {"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [
-            {"row": "V1.1", "match": "exact", "reason": "same cut"}, {"row": "V2.1", "match": "exact", "reason": "same cut"}]}]}
+            {"row": "V1.1", "match": "exact", "reason": "same cut"}, {"row": "V2.1", "match": "exact", "reason": "same cut"}, {"row": "V3.1", "match": "exact", "reason": "same cut"}]}]}
         from apps.price_check import llm_match
 
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
@@ -97,3 +99,16 @@ class OwnerPageTests(TestCase):
         page = self.client.post(f"/app/price-check/menu/{stranger.pk}/", {"files": upload})
         self.assertIn(page.status_code, (302, 403, 404))
         self.assertFalse(ExtractedMenu.objects.filter(venue=stranger, origin="owner").exists())
+
+    def test_a_dish_with_fewer_than_three_matching_restaurants_is_left_out(self):
+        menu_for(self.venue, [("Boneless Ribeye", 50)])
+        other = Venue.objects.create(google_place_id="o", name="Only One", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
+        menu_for(other, [("Ribeye", 70)])
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=other, choice="include")
+        answer = {"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [{"row": "V1.1", "match": "exact", "reason": "same cut"}]}]}
+        from apps.price_check import llm_match
+
+        PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
+        data = owner.report(self.restaurant)
+        self.assertEqual(data["rows"], [])
+        self.assertIn("we need 3", data["left_out"][0]["reason"])

@@ -379,19 +379,32 @@ class ModelMatchingTests(TestCase):
         gateway.generate.return_value = {"structured_output": self.answer, "request_id": "r1", "estimated_cost_usd": "0.008"}
         return gateway
 
-    def test_one_call_is_saved_and_the_comparison_uses_it(self):
+    def test_two_calls_are_saved_and_the_comparison_uses_them(self):
         from apps.price_check import llm_match
         from apps.price_check.models import PriceMatch
 
         match = PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant))
         gateway = self.gateway()
         llm_match.execute(match.pk, gateway=gateway)
-        gateway.generate.assert_called_once()
+        self.assertEqual(gateway.generate.call_count, 2)
         self.assertEqual(PriceMatch.objects.get().status, "complete")
+        self.assertIsNotNone(PriceMatch.objects.get().second_answer)
         data = services.comparison(self.restaurant)
         self.assertEqual(data["matching"]["method"], "model")
         row = data["result"]["dishes"][0]
         self.assertEqual((row["status"], row["basis"], row["median"], row["position"]), ("compared", "exact", Decimal("60"), "below"))
+
+    def test_only_matches_both_passes_chose_are_kept_and_exact_needs_both(self):
+        from apps.price_check import llm_match
+        from apps.price_check.models import PriceMatch
+
+        def dish(*matches):
+            return {"dishes": [{"owner_row": "S.1", "owner_dish": "X", "note": "", "matches": [{"row": r, "match": k, "reason": ""} for r, k in matches]}]}
+
+        match = PriceMatch(answer=dish(("V1.1", "exact"), ("V2.1", "exact"), ("V3.1", "similar")), second_answer=dish(("V1.1", "similar"), ("V3.1", "similar"), ("V4.1", "exact")))
+        kept = {m["row"]: m["match"] for m in llm_match.agreed(match)["dishes"][0]["matches"]}
+        self.assertEqual(kept, {"V1.1": "similar", "V3.1": "similar"})  # V2 and V4 only one pass chose; V1 exact only once
+        self.assertEqual(llm_match.agreed(PriceMatch(answer=dish(("V1.1", "exact"))))["dishes"][0]["matches"][0]["match"], "exact")  # no second pass: as is
 
     def test_identical_menus_reuse_the_saved_answer_and_changed_menus_do_not(self):
         from apps.market_data.models import ExtractedMenu, MenuItem

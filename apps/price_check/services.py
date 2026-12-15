@@ -81,7 +81,7 @@ def comparison(restaurant):
     saved = llm_match.latest_complete(restaurant)
     matching = {"method": "model" if saved else "code", "state": "saved" if saved else ""}
     if saved:  # the model picked the matching dishes; code priced them
-        result = llm_match.as_result(restaurant, saved.answer, result)
+        result = llm_match.as_result(restaurant, llm_match.agreed(saved), result)
     else:
         pending = restaurant.price_matches.order_by("-id").first()
         matching["state"] = pending.status if pending else "none"

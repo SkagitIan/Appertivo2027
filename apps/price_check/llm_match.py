@@ -25,7 +25,7 @@ def _limit(name, default):
 
 
 def input_hash(restaurant):
-    return hashlib.sha256((f"{prompts.VERSION}|{_limit('REASONING', 'high')}\n" + services.menus_text(restaurant)).encode()).hexdigest()
+    return hashlib.sha256((f"{prompts.VERSION}|{_limit('REASONING', 'high')}|x2\n" + services.menus_text(restaurant)).encode()).hexdigest()
 
 
 def latest_complete(restaurant):
@@ -37,7 +37,7 @@ def plan(restaurant):
     """What a model matching pass would do (no calls): reused, or one call of about this many input tokens."""
     text = services.menus_text(restaurant)
     tokens = (len(text) + len(prompts.INSTRUCTION) + len(prompts.SYSTEM)) // 4
-    return {"reuses_saved_answer": latest_complete(restaurant) is not None, "calls": 0 if latest_complete(restaurant) else 1,
+    return {"reuses_saved_answer": latest_complete(restaurant) is not None, "calls": 0 if latest_complete(restaurant) else 2,
             "approx_input_tokens": tokens, "input_token_limit": _limit("MAX_INPUT_TOKENS", 120000), "within_limit": tokens <= _limit("MAX_INPUT_TOKENS", 120000)}
 
 
@@ -69,7 +69,7 @@ def start(restaurant, *, user=None):
 
 
 def execute(match_id, *, gateway=None):
-    """Job body: one capped call; the answer is kept as is and checked only when it is read (`compare`)."""
+    """Job body: two independent capped calls (the model is not repeatable); the answers are kept as is and checked when read (`agreed`, `compare`)."""
     match = PriceMatch.objects.select_related("restaurant").get(pk=match_id)
     if match.status != PriceMatch.Status.PENDING:
         return match
@@ -77,22 +77,48 @@ def execute(match_id, *, gateway=None):
     match.save(update_fields=["status"])
     try:
         text = services.menus_text(match.restaurant)
-        result = (gateway or AIGateway()).generate(
-            text + "\n\n" + prompts.INSTRUCTION, task_category="structured", response_schema=prompts.SCHEMA, system_instruction=prompts.SYSTEM,
-            max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 40000), reasoning_effort=_limit("REASONING", "high"), timeout=_limit("TIMEOUT", 900),
-            organization=match.restaurant.organization, restaurant=match.restaurant, user=match.created_by)
-        answer = result.get("structured_output")
-        if answer is None:
-            answer = json.loads(result.get("text") or "{}")
-        match.answer, match.ai_request_id = answer, str(result.get("request_id") or "")[:64]
-        cost = result.get("estimated_cost_usd")
-        match.estimated_cost_usd = Decimal(str(cost)) if cost is not None else None
+        answers, cost, request_ids = [], Decimal(0), []
+        for _ in range(2):
+            result = (gateway or AIGateway()).generate(
+                text + "\n\n" + prompts.INSTRUCTION, task_category="structured", response_schema=prompts.SCHEMA, system_instruction=prompts.SYSTEM,
+                max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 40000), reasoning_effort=_limit("REASONING", "high"), timeout=_limit("TIMEOUT", 900),
+                organization=match.restaurant.organization, restaurant=match.restaurant, user=match.created_by)
+            answer = result.get("structured_output")
+            if answer is None:
+                answer = json.loads(result.get("text") or "{}")
+            answers.append(answer)
+            request_ids.append(str(result.get("request_id") or ""))
+            if result.get("estimated_cost_usd") is not None:
+                cost += Decimal(str(result["estimated_cost_usd"]))
+        match.answer, match.second_answer = answers
+        match.ai_request_id = ",".join(request_ids)[:64]
+        match.estimated_cost_usd = cost or None
         match.status = PriceMatch.Status.COMPLETE
     except Exception as exc:
         match.error, match.status = f"{type(exc).__name__}: {exc}"[:500], PriceMatch.Status.FAILED
     match.finished_at = timezone.now()
     match.save()
     return match
+
+
+def agreed(match):
+    """The saved matches both passes chose. A dish pair stays only when both passes picked the same rival row for it; it is "exact"
+    only when both said exact. A match with no second pass (older rows) is used as it is."""
+    first, second = match.answer or {}, match.second_answer
+    if not second:
+        return first
+    other = {d.get("owner_row"): {m.get("row"): m for m in d.get("matches") or []} for d in second.get("dishes") or []}
+    dishes = []
+    for dish in first.get("dishes") or []:
+        theirs = other.get(dish.get("owner_row"), {})
+        kept = []
+        for m in dish.get("matches") or []:
+            twin = theirs.get(m.get("row"))
+            if twin is not None:
+                both_exact = m.get("match") == "exact" and twin.get("match") == "exact"
+                kept.append({**m, "match": "exact" if both_exact else "similar"})
+        dishes.append({**dish, "matches": kept})
+    return {"dishes": dishes}
 
 
 def as_result(restaurant, answer, code_result):
