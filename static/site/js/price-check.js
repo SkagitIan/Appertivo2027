@@ -20,8 +20,16 @@
     });
   });
   document.querySelectorAll('.pc-sheet').forEach(function (sheet) {
-    sheet.addEventListener('click', function (e) { if (e.target === sheet || e.target.closest('.pc-sheet-close')) sheet.close(); });
+    sheet.addEventListener('click', function (e) {
+      var r = sheet.getBoundingClientRect();
+      var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      if (outside || e.target.closest('.pc-sheet-close')) sheet.close();
+    });
   });
+
+  // After adding a restaurant or a menu the page reloads with #add: reopen the dialog so the progress shows.
+  var addDialog = document.getElementById('pc-add-modal');
+  if (addDialog && window.location.hash === '#add' && addDialog.showModal) addDialog.showModal();
 
   var input = document.getElementById('pc-query');
   if (!input) return;

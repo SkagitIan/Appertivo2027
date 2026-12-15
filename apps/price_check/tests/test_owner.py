@@ -121,3 +121,27 @@ class OwnerPageTests(TestCase):
         self.assertContains(page, 'id="app-more"')
         self.assertContains(page, "Track Links")  # under More
         self.assertContains(page, "Log out")
+
+    def test_this_tools_tab_bar_has_add_instead_of_specials_and_delivery(self):
+        page = self.client.get("/app/price-check/")
+        bar = page.content.decode().split('class="app-tabbar"')[1].split("</nav>")[0]
+        self.assertIn('data-open="pc-add-modal"', bar)
+        self.assertNotIn("Delivery", bar)
+        self.assertNotIn("Specials", bar)
+        self.assertContains(page, 'id="pc-add-modal"')
+
+    def test_the_page_opens_with_one_finding_and_has_no_data_check(self):
+        menu_for(self.venue, [("Boneless Ribeye", 50)])
+        for i, price in enumerate((70, 62, 64)):
+            v = Venue.objects.create(google_place_id=f"f{i}", name=f"Rival {i}", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
+            menu_for(v, [("Ribeye", price)])
+            CompetitorChoice.objects.create(restaurant=self.restaurant, venue=v, choice="include")
+        answer = {"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [{"row": f"V{i}.1", "match": "exact", "reason": "x"} for i in (1, 2, 3)]}]}
+        from apps.price_check import llm_match
+
+        PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
+        data = owner.report(self.restaurant)
+        self.assertIn("Your Boneless Ribeye is $14 below what 3 nearby places charge", data["finding"]["text"])
+        page = self.client.get("/app/price-check/")
+        self.assertContains(page, "Biggest gap")
+        self.assertNotContains(page, "Data check")

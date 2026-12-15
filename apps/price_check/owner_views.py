@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -68,7 +69,7 @@ def add(request):
             messages.error(request, str(refusal))
         except ValueError as error:
             messages.error(request, str(error))
-    return redirect("app-pricecheck")
+    return redirect(reverse("app-pricecheck") + "#add")
 
 
 @owner_app
@@ -81,4 +82,4 @@ def menu(request, venue_id):
         messages.success(request, f"Got it: reading {saved} item(s). It will be added to your comparison when it's ready.")
     except owner.Refused as refusal:
         messages.error(request, str(refusal))
-    return redirect("app-pricecheck")
+    return redirect(reverse("app-pricecheck") + "#add")

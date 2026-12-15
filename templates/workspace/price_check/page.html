@@ -1,17 +1,21 @@
 {% extends "workspace/base.html" %}
-{% load static datacheck %}
+{% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}">{% endblock %}
 {% block title %}Am I Priced Right? | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Am I Priced Right?</span></div>
   <div class="ft-head"><div>
+    {% if finding %}
+    <p class="eyebrow">Biggest gap</p>
+    <h1>{{ finding.text }}</h1>
+    <p><button type="button" class="pc-link" data-sheet="pc-sheet-{{ finding.index }}">See the nearby prices ›</button></p>
+    {% else %}
     <p class="eyebrow">Am I Priced Right? · Free</p>
     <h1>Your prices next to the same dishes nearby.</h1>
-    <p>For each main dish on your menu we find the same dish at restaurants around you and show where your price sits. It shows where a price sits; it does not tell you to change it.</p>
+    <p class="pc-lede">For each main dish on your menu we find the same dish at restaurants around you and show where your price sits. It shows where a price sits; it does not tell you to change it.</p>
+    {% endif %}
   </div></div>
-
-  {% tool_data_check "pricecheck" %}
 
   {% if not has_venue %}
   <section class="ft-card"><p class="ft-note"><span class="material-symbols-rounded">info</span> Finish setting up your restaurant first so we can find nearby menus.</p></section>
@@ -44,7 +48,7 @@
     </div>
   </section>
 
-  <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span></div>
+  <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span><button type="button" class="pc-addbtn" data-open="pc-add-modal">+ Add a restaurant</button></div>
   <section class="pc-list">
     {% for r in rows %}
     <button type="button" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
@@ -85,8 +89,19 @@
 
   {% if left_out %}<p class="ft-hint pc-leftout">Not compared: {% for d in left_out %}{{ d.name }} ({{ d.reason }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 
-  <section class="ft-card pc-add" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
-    <h2>Know a restaurant we missed?</h2>
+
+  <section class="ft-card">
+    <details><summary class="pc-how">How this was worked out</summary>
+      <p class="ft-hint">We looked at {{ searched }} restaurants within about 50 miles and read their menus. A model picked which of their dishes are the same dish as yours; prices and middle prices are then worked out by code. 📍 Local means within {{ local_miles }} miles. Portions and food cost aren't compared. AI picks the matches, so check them against what you know.</p>
+    </details>
+    {% if runs_left or request.user.is_staff %}
+    <form method="post" action="{% url 'app-pricecheck-start' %}" class="pc-again">{% csrf_token %}<button class="button" type="submit">Run a fresh check ({{ runs_left }} left this month)</button></form>{% endif %}
+  </section>
+  {% endif %}
+{% if has_venue %}
+  <dialog class="pc-sheet pc-add" id="pc-add-modal" aria-label="Add a restaurant" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
+    <div class="pc-sheet-grip" aria-hidden="true"></div>
+    <header><h3>Know a restaurant we missed?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
     <p class="ft-hint">Search for it. We'll find its menu in the background and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
     <input id="pc-query" type="text" autocomplete="off" placeholder="Search by name" aria-label="Search for a restaurant" {% if places|length >= cap %}disabled{% endif %}>
     <ul id="pc-results" class="onb-results" hidden></ul>
@@ -107,16 +122,8 @@
       {% endif %}
     </div>
     {% endfor %}
-  </section>
-
-  <section class="ft-card">
-    <details><summary class="pc-how">How this was worked out</summary>
-      <p class="ft-hint">We looked at {{ searched }} restaurants within about 50 miles and read their menus. A model picked which of their dishes are the same dish as yours; prices and middle prices are then worked out by code. 📍 Local means within {{ local_miles }} miles. Portions and food cost aren't compared. AI picks the matches, so check them against what you know.</p>
-    </details>
-    {% if runs_left or request.user.is_staff %}
-    <form method="post" action="{% url 'app-pricecheck-start' %}" class="pc-again">{% csrf_token %}<button class="button" type="submit">Run a fresh check ({{ runs_left }} left this month)</button></form>{% endif %}
-  </section>
-  {% endif %}
+  </dialog>
+{% endif %}
 </main>
 <script src="{% static 'site/js/price-check.js' %}" defer></script>
 {% endblock %}

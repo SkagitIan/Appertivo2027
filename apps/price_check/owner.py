@@ -169,6 +169,21 @@ def _row(dish, subject, venues_by_name):
             "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
 
 
+def finding(rows):
+    """The one headline: the dish with the biggest dollar gap (dishes with 3+ matching places first), in plain words. None when no rows."""
+    if not rows:
+        return None
+    pool = [r for r in rows if not r["few"]] or rows
+    top = max(pool, key=lambda r: abs(r["price"] - r["median"]))
+    gap = abs(top["price"] - top["median"])
+    index = rows.index(top) + 1
+    whom = f"what {top['peer_count']} nearby places charge" if not top["few"] else f"the {top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''} that "+("have" if top["peer_count"] != 1 else "has")+" it"
+    if top["position"] == "in_line":
+        return {"text": f"Your prices are in line with nearby places. Your biggest gap is {top['name']}.", "index": index, "tone": "in"}
+    word = "below" if top["position"] == "below" else "above"
+    return {"text": f"Your {top['name']} is ${gap:.0f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
+
+
 def report(restaurant):
     """Everything the page shows, from stored data only."""
     run = services.latest_run(restaurant)
@@ -194,7 +209,7 @@ def report(restaurant):
     return {"run": run, "rows": rows, "left_out": left_out, "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": places,
             "needs_menu": [p for p in places if p["state"] == "needs_menu"], "matching": matching, "waiting_on_model": waiting_on_model, "running": running,
             "working": working, "signature": signature, "searched": len(data["competitors"]) if data else 0, "local_miles": local_miles(),
-            "has_results": bool(rows), "runs_left": runs_left(restaurant), "progress": _progress(run) if run else None}
+            "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(run) if run else None}
 
 
 def _progress(run):
