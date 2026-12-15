@@ -76,6 +76,16 @@ def comparison(restaurant):
     peers = menu_api.peers_of(subject, competitors, tiers)
     # Each dish is compared wherever a matching dish exists: burgers at pubs, pasta at Italian places, steaks at steakhouses. Roles below are for display.
     result = menu_api.dish_price_check(subject, competitors)
+    from apps.price_check import llm_match
+
+    saved = llm_match.latest_complete(restaurant)
+    matching = {"method": "model" if saved else "code", "state": "saved" if saved else ""}
+    if saved:  # the model picked the matching dishes; code priced them
+        result = llm_match.as_result(restaurant, saved.answer, result)
+    else:
+        pending = restaurant.price_matches.order_by("-id").first()
+        matching["state"] = pending.status if pending else "none"
+        matching["error"] = pending.error if pending and pending.status == "failed" else ""
     by_name = {row["venue"]: row for row in result["peers"]}
     roster = []
     for venue in competitors:
@@ -84,7 +94,7 @@ def comparison(restaurant):
         roster.append({"name": venue.name, "tier": tier.get("tier", ""), "why": tier.get("why", ""), "website": venue.website,
                        "has_menu": peer_row["has_menu"] if peer_row else None, "priced_main_dishes": peer_row["priced_main_dishes"] if peer_row else None})
     roster.sort(key=lambda r: (r["tier"] != "peer", r["name"]))
-    return {"competitors": competitors, "tiers": tiers, "peers": peers, "roster": roster, "result": result}
+    return {"competitors": competitors, "tiers": tiers, "peers": peers, "roster": roster, "result": result, "matching": matching}
 
 
 DRINK_WORDS = ("wine", "beer", "cocktail", "drink", "beverage", "spirit", "liquor", "whiskey", "bourbon", "coffee", "soda", "draft", "cider", "mocktail")

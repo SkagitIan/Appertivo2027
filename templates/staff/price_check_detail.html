@@ -1,5 +1,5 @@
 {% extends "staff/base.html" %}
-{% block extra_head %}{{ block.super }}{% if running %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if running or data.matching.state == "pending" or data.matching.state == "running" %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block staff_title %}Price check: {{ restaurant.name }}{% endblock %}
 {% block staff_content %}
 <div class="ft-head"><div>
@@ -13,6 +13,13 @@
 {% with r=data.result %}
 <section class="ft-card">
   <h2>What the prices show</h2>
+  <p class="ft-hint"><strong>Dishes matched by:</strong>
+    {% if data.matching.method == "model" %}the model (one call), prices read and added up by code.
+    {% elif data.matching.state == "pending" or data.matching.state == "running" %}waiting for the model matching pass; showing the code-only matches meanwhile (this page refreshes).
+    {% elif data.matching.state == "failed" %}code only: the model pass failed ({{ data.matching.error }}).
+    {% else %}code only: the model matching pass has not run for these menus.{% endif %}
+    {% if data.matching.method != "model" and data.matching.state != "pending" and data.matching.state != "running" %}<form method="post" action="{% url 'price-check-match' restaurant.pk %}" style="display:inline">{% csrf_token %}<button class="ft-btn ft-btn-secondary" type="submit">Run model matching (1 call)</button></form>{% endif %}
+  </p>
   <p class="ft-hint">Observed prices only. A dish is compared with the same main meat or fish at like-for-like peers, one price per peer. One matching peer dish is enough to show a row; rows resting on fewer than {{ r.thin_below }} peers are marked thin. This does not say a price should change: portions, cost, demand and what comes with the dish are not known here.</p>
   {% if not r.subject_has_menu %}<div class="ft-empty">We have no menu for this restaurant yet.</div>
   {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
@@ -25,7 +32,7 @@
     <td>{% if d.median %}${{ d.low|floatformat:2 }} · <strong>${{ d.median|floatformat:2 }}</strong> · ${{ d.high|floatformat:2 }}{% else %}<span class="ft-hint">{% if d.status == "no_price" %}no price to compare{% else %}not enough comparable dishes{% endif %}</span>{% endif %}</td>
     <td>{% if d.position == "above" %}${{ d.gap_abs|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap_abs|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
     <td>{{ d.peers_with_match }} peer{{ d.peers_with_match|pluralize }}{% if d.peers_with_match < r.thin_below %} <span class="ft-hint">(thin)</span>{% endif %}, {% if d.basis == "exact" %}<strong>same dish</strong>{% else %}similar dishes{% endif %}{% if d.matches %}
-      <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}, shares {{ m.shared|join:", " }}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
+      <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}{% if m.shared %}: {{ m.shared|join:", " }}{% endif %}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
   {% endif %}{% endfor %}</tbody></table>
   {% endif %}
 </section>

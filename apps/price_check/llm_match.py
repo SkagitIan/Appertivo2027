@@ -6,11 +6,120 @@ Guards in code, whatever the model says: an unknown row id is dropped; "exact" n
 (otherwise it is shown as similar); a rival price under half or over double the restaurant's price is left out; one price per rival
 restaurant (the exact match first, then the closest in price); prices come from the stored numeric price, never from the model.
 """
+import hashlib
+import json
 from decimal import Decimal
 from statistics import median
 
+from django.conf import settings
+from django.utils import timezone
+
+from apps.ai_engine.services.gateway import AIGateway
 from apps.menu_analysis.services import dish_compare as dc
-from apps.price_check import services
+from apps.price_check import prompts, services
+from apps.price_check.models import PriceMatch
+
+
+def _limit(name, default):
+    return getattr(settings, "PRICE_CHECK_MATCH", {}).get(name, default)
+
+
+def input_hash(restaurant):
+    return hashlib.sha256((prompts.VERSION + "\n" + services.menus_text(restaurant)).encode()).hexdigest()
+
+
+def latest_complete(restaurant):
+    """The saved model answer for the menus as they are now, or None (menus changed or never run)."""
+    return PriceMatch.objects.filter(restaurant=restaurant, status=PriceMatch.Status.COMPLETE, input_hash=input_hash(restaurant)).first()
+
+
+def plan(restaurant):
+    """What a model matching pass would do (no calls): reused, or one call of about this many input tokens."""
+    text = services.menus_text(restaurant)
+    tokens = (len(text) + len(prompts.INSTRUCTION) + len(prompts.SYSTEM)) // 4
+    return {"reuses_saved_answer": latest_complete(restaurant) is not None, "calls": 0 if latest_complete(restaurant) else 1,
+            "approx_input_tokens": tokens, "input_token_limit": _limit("MAX_INPUT_TOKENS", 120000), "within_limit": tokens <= _limit("MAX_INPUT_TOKENS", 120000)}
+
+
+def start(restaurant, *, user=None):
+    """Queue one matching pass for the current menus. Returns (PriceMatch or None, reason). Refused when there are no rival menus, the text is over
+    the token limit, the daily limit is used up, or a pass is already running; reuses a saved answer for identical menus."""
+    text = services.menus_text(restaurant)
+    if "RIVAL" not in text:
+        return None, "No rival menus have been read yet."
+    saved = latest_complete(restaurant)
+    if saved:
+        return saved, "Reused the saved matches for these menus."
+    info = plan(restaurant)
+    if not info["within_limit"]:
+        return None, f"The menus are about {info['approx_input_tokens']} tokens; the limit is {info['input_token_limit']}."
+    if PriceMatch.objects.filter(restaurant=restaurant, status__in=[PriceMatch.Status.PENDING, PriceMatch.Status.RUNNING]).exists():
+        return None, "A matching pass is already running."
+    since = timezone.now() - timezone.timedelta(days=1)
+    if PriceMatch.objects.filter(restaurant=restaurant, created_at__gte=since).count() >= _limit("MAX_PER_DAY", 5):
+        return None, "The daily limit for model matching on this restaurant is used up."
+    match = PriceMatch.objects.create(restaurant=restaurant, created_by=user, input_hash=input_hash(restaurant), approx_input_tokens=info["approx_input_tokens"])
+    if _limit("DISPATCH", "queue") == "inline":
+        execute(match.pk)
+    else:
+        from apps.price_check.tasks import run_match_job
+
+        run_match_job.defer(match_id=match.pk)
+    return match, "Queued the model matching pass."
+
+
+def execute(match_id, *, gateway=None):
+    """Job body: one capped call; the answer is kept as is and checked only when it is read (`compare`)."""
+    match = PriceMatch.objects.select_related("restaurant").get(pk=match_id)
+    if match.status != PriceMatch.Status.PENDING:
+        return match
+    match.status = PriceMatch.Status.RUNNING
+    match.save(update_fields=["status"])
+    try:
+        text = services.menus_text(match.restaurant)
+        result = (gateway or AIGateway()).generate(
+            text + "\n\n" + prompts.INSTRUCTION, task_category="structured", response_schema=prompts.SCHEMA, system_instruction=prompts.SYSTEM,
+            max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 30000), reasoning_effort="medium", timeout=_limit("TIMEOUT", 900),
+            organization=match.restaurant.organization, restaurant=match.restaurant, user=match.created_by)
+        answer = result.get("structured_output")
+        if answer is None:
+            answer = json.loads(result.get("text") or "{}")
+        match.answer, match.ai_request_id = answer, str(result.get("request_id") or "")[:64]
+        cost = result.get("estimated_cost_usd")
+        match.estimated_cost_usd = Decimal(str(cost)) if cost is not None else None
+        match.status = PriceMatch.Status.COMPLETE
+    except Exception as exc:
+        match.error, match.status = f"{type(exc).__name__}: {exc}"[:500], PriceMatch.Status.FAILED
+    match.finished_at = timezone.now()
+    match.save()
+    return match
+
+
+def as_result(restaurant, answer, code_result):
+    """The comparison page's result: the model's matches priced by code, in the shape of the code-only result. Dishes the model
+    did not return keep the code-only status (no price on the menu, or no match)."""
+    mine = {row["name"]: row for row in compare(restaurant, answer)["dishes"]}
+    dishes = []
+    for dish in code_result["dishes"]:
+        row = mine.get(dish["name"])
+        out = {**dish, "matches": [], "peers_with_match": 0, "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None, "basis": "similar"}
+        if dish["price"] is None:
+            out["status"] = "no_price"
+        elif row is None or not row["peers"]:
+            out["status"] = "not_enough_matches"
+        else:
+            out.update(status="compared", basis=row["basis"], peers_with_match=row["peers"], low=row["low"], median=row["median"], high=row["high"],
+                       position=row["position"], gap=dish["price"] - row["median"], gap_abs=abs(dish["price"] - row["median"]),
+                       matches=[{"venue": m["venue"], "name": m["dish"], "price": m["price"], "strength": m["match"], "shared": [m["reason"]]} for m in row["matches"]])
+        dishes.append(out)
+    seen = {d["name"] for d in dishes}
+    for name, row in mine.items():  # a dish the model matched that the ingredient list did not call a main meat or fish
+        if name not in seen and row["peers"] and row["price"] is not None:
+            dishes.append({"name": name, "section": "", "description": "", "price": row["price"], "proteins": [], "status": "compared", "basis": row["basis"],
+                           "peers_with_match": row["peers"], "low": row["low"], "median": row["median"], "high": row["high"], "position": row["position"],
+                           "gap": row["price"] - row["median"], "gap_abs": abs(row["price"] - row["median"]),
+                           "matches": [{"venue": m["venue"], "name": m["dish"], "price": m["price"], "strength": m["match"], "shared": [m["reason"]]} for m in row["matches"]]})
+    return {**code_result, "dishes": dishes, "compared": sum(1 for r in dishes if r["status"] == "compared"), "not_compared": sum(1 for r in dishes if r["status"] != "compared")}
 
 
 def _price(item):

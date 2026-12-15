@@ -404,6 +404,14 @@ DELIVERY_BUILDER = {
 }
 
 # Staff prompt lab: one capped call per experiment, run as a job. Identical experiments are answered from the saved run.
+PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu price check
+    "MAX_INPUT_TOKENS": int(os.getenv("PRICE_CHECK_MATCH_MAX_INPUT_TOKENS", "120000")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("PRICE_CHECK_MATCH_MAX_OUTPUT_TOKENS", "30000")),
+    "MAX_PER_DAY": int(os.getenv("PRICE_CHECK_MATCH_MAX_PER_DAY", "5")),
+    "TIMEOUT": int(os.getenv("PRICE_CHECK_MATCH_TIMEOUT", "900")),
+    "DISPATCH": os.getenv("PRICE_CHECK_MATCH_DISPATCH", "queue"),  # "inline" only in tests
+}
+
 PROMPT_LAB = {
     "MAX_RUNS_PER_DAY": int(os.getenv("PROMPT_LAB_MAX_RUNS_PER_DAY", "40")),
     "MAX_INPUT_TOKENS": int(os.getenv("PROMPT_LAB_MAX_INPUT_TOKENS", "250000")),

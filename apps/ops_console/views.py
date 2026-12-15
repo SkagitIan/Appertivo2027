@@ -220,6 +220,11 @@ def price_check(params):
         rows = [{k: r[k] for k in ("name", "price", "status", "basis", "low", "median", "high", "position", "peers_with_match")} for r in result["dishes"]]
         return {"compared": result["compared"], "not_compared": result["not_compared"], "roster": data["roster"], "dishes": rows,
                 "matches": {r["name"]: r["matches"] for r in result["dishes"] if r["status"] == "compared"}}
+    if params.get("match"):  # queue the model matching pass for the current menus (one capped call; identical menus reuse the saved answer)
+        from apps.price_check import llm_match
+
+        record, reason = llm_match.start(restaurant)
+        return {"queued": bool(record), "reason": reason, "match_id": record.pk if record else None, "status": record.status if record else None, "plan": llm_match.plan(restaurant)}
     if params.get("llm_lab_id"):  # side by side: the code-only comparison and the model-picked matches priced by code
         import json as _json
         from apps.price_check import llm_match

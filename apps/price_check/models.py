@@ -1,0 +1,28 @@
+from django.conf import settings
+from django.db import models
+
+
+class PriceMatch(models.Model):
+    """One model pass that picks, for each of the restaurant's dishes, the rival dishes that match it (code then does the prices).
+    Kept so an unchanged set of menus is never sent twice."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        RUNNING = "running", "Working"
+        COMPLETE = "complete", "Done"
+        FAILED = "failed", "Failed"
+
+    restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="price_matches")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    input_hash = models.CharField(max_length=64, db_index=True)  # prompt version + the menus text
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    answer = models.JSONField(default=dict, blank=True)
+    approx_input_tokens = models.PositiveIntegerField(default=0)
+    ai_request_id = models.CharField(max_length=64, blank=True)
+    estimated_cost_usd = models.DecimalField(max_digits=10, decimal_places=6, null=True, blank=True)
+    error = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]

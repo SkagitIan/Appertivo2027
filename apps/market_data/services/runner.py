@@ -128,6 +128,7 @@ def price_check_plan(restaurant):
             "queries": queries, "tiles": len(tiles), "requests_at_most": 0 if sweep_cached else min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), len(queries) * max(len(tiles), 1) * _setting("PRICE_CHECK_SWEEP_PAGES")),
             "cached": sweep_cached, "menu_reads_queued_for": _setting("PRICE_CHECK_SWEEP_MAX"),
         },
+        "model_matching": __import__("apps.price_check.llm_match", fromlist=["plan"]).plan(restaurant),
         "place_lookups_at_most": limit + 1,
         "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",
         "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu",
@@ -403,11 +404,25 @@ def refresh_run(run):
     if run.status != status or not run.finished_at:
         run.status, run.finished_at = status, timezone.now()
         run.save(update_fields=["status", "finished_at"])
+    if run.kind == AcquisitionRun.Kind.PRICE and status in (AcquisitionRun.Status.COMPLETE, AcquisitionRun.Status.PARTIAL):
+        _start_price_matching(run)
     if run.owner_review and not run.notified_at:
         if status != AcquisitionRun.Status.BLOCKED and _queue_report_chain(run):
             return run  # the chain emails the owner when the findings are written
         notify_owner(run)
     return run
+
+
+def _start_price_matching(run):
+    """A finished menu price check queues the one capped model pass that picks matching dishes (identical menus reuse the saved answer). Never raises."""
+    if settings.MARKET_DATA.get("DISPATCH") == "inline":
+        return
+    try:
+        from apps.price_check import llm_match
+
+        llm_match.start(run.restaurant, user=run.initiated_by)
+    except Exception:
+        pass
 
 
 def _queue_report_chain(run):

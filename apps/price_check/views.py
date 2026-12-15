@@ -78,3 +78,14 @@ def add(request, pk):
         except Exception:
             messages.error(request, "Couldn't look that up on Google just now.")
     return redirect("price-check-detail", pk=restaurant.pk)
+
+
+@staff_only
+@require_POST
+def match(request, pk):
+    from apps.price_check import llm_match
+
+    restaurant = get_object_or_404(Restaurant.objects.select_related("venue"), pk=pk)
+    record, reason = llm_match.start(restaurant, user=request.user)
+    (messages.success if record else messages.error)(request, reason)
+    return redirect("price-check-detail", pk=restaurant.pk)

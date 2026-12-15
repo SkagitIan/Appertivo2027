@@ -13,6 +13,7 @@ urlpatterns = [
     path("price-check/start/", price.start, name="price-check-start"),
     path("price-check/<int:pk>/", price.detail, name="price-check-detail"),
     path("price-check/<int:pk>/add/", price.add, name="price-check-add"),
+    path("price-check/<int:pk>/match/", price.match, name="price-check-match"),
     path("lab/", lab.home, name="lab-home"),
     path("lab/new/", lab.new, name="lab-new"),
     path("lab/compare/", lab.compare, name="lab-compare"),

@@ -356,3 +356,59 @@ class LlmMatchTests(TestCase):
         self.assertEqual(kinds["Rival a"], "exact")
         self.assertEqual(kinds["Rival b"], "similar")  # 20 oz is not 14 oz
         self.assertEqual({reason for _, reason in result["dropped"]}, {"price $12.00 is a different class from $50.00", "row not found"})
+
+
+class ModelMatchingTests(TestCase):
+    def setUp(self):
+        from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem
+
+        for name, category in (("beef", "protein"),):
+            Ingredient.objects.create(name=name, category=category)
+        self.subject = Venue.objects.create(google_place_id="subj", name="Subject", city="Mount Vernon")
+        self.restaurant = make_restaurant(self.subject)
+        own = ExtractedMenu.objects.create(venue=self.subject, input_hash="s", status="complete")
+        MenuItem.objects.create(menu=own, name="Boneless Ribeye", category="Steaks", price_min=Decimal("50"), price_text="$50", description="14 oz")
+        rival = Venue.objects.create(google_place_id="a", name="Rival A", city="Bow")
+        menu = ExtractedMenu.objects.create(venue=rival, input_hash="a", status="complete")
+        MenuItem.objects.create(menu=menu, name="Ribeye", category="Steaks", price_min=Decimal("60"), price_text="$60", description="14 oz")
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        self.answer = {"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [{"row": "V1.1", "match": "exact", "reason": "same cut"}]}]}
+
+    def gateway(self):
+        gateway = mock.Mock()
+        gateway.generate.return_value = {"structured_output": self.answer, "request_id": "r1", "estimated_cost_usd": "0.008"}
+        return gateway
+
+    def test_one_call_is_saved_and_the_comparison_uses_it(self):
+        from apps.price_check import llm_match
+        from apps.price_check.models import PriceMatch
+
+        match = PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant))
+        gateway = self.gateway()
+        llm_match.execute(match.pk, gateway=gateway)
+        gateway.generate.assert_called_once()
+        self.assertEqual(PriceMatch.objects.get().status, "complete")
+        data = services.comparison(self.restaurant)
+        self.assertEqual(data["matching"]["method"], "model")
+        row = data["result"]["dishes"][0]
+        self.assertEqual((row["status"], row["basis"], row["median"], row["position"]), ("compared", "exact", Decimal("60"), "below"))
+
+    def test_identical_menus_reuse_the_saved_answer_and_changed_menus_do_not(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.price_check import llm_match
+        from apps.price_check.models import PriceMatch
+
+        PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=self.answer)
+        record, reason = llm_match.start(self.restaurant)
+        self.assertEqual((record.status, PriceMatch.objects.count()), ("complete", 1))
+        MenuItem.objects.create(menu=ExtractedMenu.objects.get(venue=self.subject), name="Prime Rib", category="Steaks", price_min=Decimal("43"))
+        self.assertIsNone(llm_match.latest_complete(self.restaurant))
+        self.assertEqual(services.comparison(self.restaurant)["matching"]["method"], "code")
+
+    def test_start_refuses_without_rival_menus_and_over_the_token_limit(self):
+        from apps.price_check import llm_match
+
+        with override_settings(PRICE_CHECK_MATCH={"MAX_INPUT_TOKENS": 10, "DISPATCH": "queue"}):
+            record, reason = llm_match.start(self.restaurant)
+        self.assertIsNone(record)
+        self.assertIn("limit", reason)
