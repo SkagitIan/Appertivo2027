@@ -224,6 +224,7 @@ def price_check(params):
     return {"queued": True, "run_id": run.pk, "status": run.status, "plan": plan}
 
 
+@csrf_exempt
 def query(request):
     token = getattr(settings, "OPS_TOKEN", "")
     if not token:
