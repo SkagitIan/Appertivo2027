@@ -243,6 +243,7 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "80000")),  # about 50 miles: steakhouses are a destination
     # Google searches that find rivals the AI search missed (one text search each, no AI): what a guest would type for this kind of menu
     "PRICE_CHECK_SEARCHES": [q.strip() for q in os.getenv("MARKET_DATA_PRICE_CHECK_SEARCHES", "steakhouse,prime rib,chop house,steak and seafood,pasta restaurant,Italian restaurant,fine dining restaurant,pub burgers,gastropub").split(",") if q.strip()],
+    "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "30")),  # places the Google sweep queues menu reads for
     "PRICE_CHECK_CANDIDATES": int(os.getenv("MARKET_DATA_PRICE_CHECK_CANDIDATES", "45")),  # menu price check: fewer rivals, each costs a menu read
     # Owners review the list: our picks plus their own additions, never more than this.
     "MAX_OWNER_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_OWNER_COMPETITORS", "15")),

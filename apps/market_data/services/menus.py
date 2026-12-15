@@ -312,7 +312,12 @@ TAGGING_STOPPED = "Tagging stopped (account or billing problem):"
 
 def _tag(menu, task, run):
     """Tag the menu's dishes when not done yet. Best effort: a failure leaves it untagged for the next run."""
-    if not needs_tags(menu) or run.kind == run.Kind.PRICE:  # a price check compares prices; trend tags are not needed
+    if run.kind == run.Kind.PRICE:  # a price check compares prices; trend tags are not needed. Match dishes to ingredients here (free code), spread across workers
+        from apps.menu_analysis.api import ensure_matched
+
+        ensure_matched([menu.venue])
+        return ""
+    if not needs_tags(menu):
         return ""
     if run.tasks.filter(kind=AcquisitionTask.Kind.MENU, detail__contains=TAGGING_STOPPED).exists():
         return f" {TAGGING_STOPPED} earlier in this run."  # an account problem: don't repeat a call that can't succeed
