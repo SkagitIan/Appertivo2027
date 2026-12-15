@@ -25,7 +25,7 @@ def _limit(name, default):
 
 
 def input_hash(restaurant):
-    return hashlib.sha256((prompts.VERSION + "\n" + services.menus_text(restaurant)).encode()).hexdigest()
+    return hashlib.sha256((f"{prompts.VERSION}|{_limit('REASONING', 'high')}\n" + services.menus_text(restaurant)).encode()).hexdigest()
 
 
 def latest_complete(restaurant):
@@ -79,7 +79,7 @@ def execute(match_id, *, gateway=None):
         text = services.menus_text(match.restaurant)
         result = (gateway or AIGateway()).generate(
             text + "\n\n" + prompts.INSTRUCTION, task_category="structured", response_schema=prompts.SCHEMA, system_instruction=prompts.SYSTEM,
-            max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 30000), reasoning_effort="medium", timeout=_limit("TIMEOUT", 900),
+            max_output_tokens=_limit("MAX_OUTPUT_TOKENS", 40000), reasoning_effort=_limit("REASONING", "high"), timeout=_limit("TIMEOUT", 900),
             organization=match.restaurant.organization, restaurant=match.restaurant, user=match.created_by)
         answer = result.get("structured_output")
         if answer is None:
