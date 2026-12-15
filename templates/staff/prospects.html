@@ -1,0 +1,37 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Prospects{% endblock %}
+{% block staff_content %}
+<h1>Prospects</h1>
+<p class="ft-hint">Restaurants we already know, each with a drafted email and a preview page. Nothing goes out until you approve it. {{ visited }} opened their page, {{ signed_up }} signed up.</p>
+{% if not address_set %}<p class="ft-card" style="background:#fef3c7">Set <code>PROSPECTS_POSTAL_ADDRESS</code> on Railway before sending from here. Every marketing email must carry a postal address. You can still use "Open in Gmail" without it.</p>{% endif %}
+<nav class="staff-tabs" style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
+  {% for key, label, n in tabs %}<a class="button {% if key == tab %}button-green{% else %}button-ghost{% endif %}" href="?tab={{ key }}">{{ label }} ({{ n }})</a>{% endfor %}
+</nav>
+<form method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}
+  <div class="ft-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    {% if tab == 'review' %}
+    <label>Send <input type="number" name="per_day" value="{{ per_day }}" min="1" max="{{ per_day }}" style="width:70px"> a day</label>
+    <button class="button button-green" name="action" value="schedule" type="submit">Approve and schedule ticked</button>
+    <button class="button button-ghost" name="action" value="skip" type="submit">Skip ticked</button>
+    {% endif %}
+    {% if tab != 'sent' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Rebuild ticked from latest menus</button>{% endif %}
+    <button class="button button-ghost" name="action" value="draft_more" type="submit">Draft more ({{ waiting }} restaurants waiting)</button>
+    <span class="ft-hint">Sent today by the app: {{ sent_today }} of {{ per_day }}.</span>
+  </div>
+  <table class="staff-table" style="width:100%;border-collapse:collapse;margin-top:12px">
+    <thead><tr><th></th><th align="left">Restaurant</th><th align="left">Subject</th><th align="left">To</th><th>Status</th><th>Visits</th></tr></thead>
+    <tbody>
+    {% for p in rows %}
+      <tr style="border-top:1px solid #e4e7e7">
+        <td><input type="checkbox" name="ids" value="{{ p.pk }}"></td>
+        <td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><br><small>{{ p.venue.city }}</small></td>
+        <td>{{ p.subject|default:p.note }}</td>
+        <td>{% if p.email %}{{ p.email }}{% else %}<em>no address</em>{% endif %}</td>
+        <td align="center">{{ p.get_status_display }}{% if p.scheduled_for %}<br><small>{{ p.scheduled_for|date:"M j, g:i a" }}</small>{% endif %}</td>
+        <td align="center">{{ p.visits }}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6"><p class="ft-hint">Nothing here.</p></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</form>
+{% endblock %}

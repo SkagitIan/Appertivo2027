@@ -1,0 +1,14 @@
+{% extends "site/base.html" %}
+{% block title %}Unsubscribe{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block content %}
+<main class="legal-page" style="max-width:520px;margin:64px auto;padding:0 20px;">
+  {% if done %}
+    <h1>You're unsubscribed.</h1><p>We won't email you again. Sorry for the interruption.</p>
+  {% else %}
+    <h1>Stop these emails?</h1>
+    <p>We'll never email {{ prospect.email|default:"this address" }} again.</p>
+    <form method="post">{% csrf_token %}<button class="button button-green" type="submit">Unsubscribe me</button></form>
+  {% endif %}
+</main>
+{% endblock %}

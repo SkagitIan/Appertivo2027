@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.billing.apps.BillingConfig", "apps.monitoring.apps.MonitoringConfig", "apps.staff_console.apps.StaffConsoleConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.billing.apps.BillingConfig", "apps.monitoring.apps.MonitoringConfig", "apps.prospects.apps.ProspectsConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -436,6 +436,25 @@ STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $30, 30-da
 STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $30 a month monitoring plan (a recurring Price)
 BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
+
+# Outreach previews (apps/prospects): a personalised preview page and one drafted email per restaurant we already know. Staff review and send.
+PROSPECTS = {
+    "SWEEP_CRON": os.getenv("PROSPECTS_SWEEP_CRON", "7,37 * * * *"),  # finds new restaurants with a menu and drafts them
+    "SEND_CRON": os.getenv("PROSPECTS_SEND_CRON", "*/10 * * * *"),  # sends approved emails that are due
+    "SWEEP_BATCH": int(os.getenv("PROSPECTS_SWEEP_BATCH", "25")),
+    "MIN_PEERS": 3,  # nearby places that must have a matching dish before we say anything about its price
+    "MIN_GAP_DOLLARS": 2,
+    "MIN_GAP_PCT": 8,
+    "MAX_GAP_PCT": 50,  # bigger gaps are usually a bad match (a starter against an entree), so they are never a hook
+    "RADIUS_KM": 40,
+    "MAX_NEARBY": 30,
+    "PREVIEW_DISHES": 4,
+    "MAX_PER_DAY": int(os.getenv("PROSPECTS_MAX_PER_DAY", "30")),
+    "SEND_START_HOUR": 9, "SEND_END_HOUR": 16,  # local time (TIME_ZONE); nothing is sent outside it
+    "FROM_EMAIL": os.getenv("PROSPECTS_FROM_EMAIL", ""),  # blank = DEFAULT_FROM_EMAIL. Best a separate address or domain from account emails
+    "SENDER_NAME": os.getenv("PROSPECTS_SENDER_NAME", "Ian"),
+    "POSTAL_ADDRESS": os.getenv("PROSPECTS_POSTAL_ADDRESS", ""),  # required by CAN-SPAM; nothing is sent from the app until it is set
+}
 
 # Weekly monitoring for the monthly plan (apps/monitoring).
 MONITORING = {

@@ -1,0 +1,58 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}{{ p.venue.name }}{% endblock %}
+{% block staff_content %}
+<p><a href="{% url 'prospects-home' %}">← All prospects</a></p>
+<h1>{{ p.venue.name }} <small style="font-size:15px">{{ p.get_status_display }}</small></h1>
+<p class="ft-hint">{{ p.venue.address }} · <a href="{{ p.venue.website }}" target="_blank" rel="noopener">their website</a> · <a href="{{ preview_url }}" target="_blank">preview page</a> ({{ p.visits }} visit{{ p.visits|pluralize }}{% if p.clicked_at %}, clicked the button{% endif %}{% if p.signed_up_at %}, signed up{% endif %}){% if p.sent_at %} · sent {{ p.sent_at|date:"M j, g:i a" }} ({{ p.sent_how }}){% endif %}</p>
+{% if menu_changed %}<p class="ft-card" style="background:#fef3c7">A newer menu has been read since this was drafted. <em>Rebuild from latest menu</em> below refreshes it (your text edits are replaced).</p>{% endif %}
+{% if p.send_error %}<p class="ft-card" style="background:#ffe4e6">Last send failed: {{ p.send_error }}</p>{% endif %}
+{% if p.status == 'no_hook' %}<p class="ft-card">No email drafted: {{ p.note }}</p>{% endif %}
+
+{% if p.findings.dishes %}
+<form method="post" action="{% url 'prospects-act' p.pk %}" class="ft-card">{% csrf_token %}
+  <h2>Dishes shown on the page and used in the email</h2>
+  <p class="ft-hint">Tick what to show (the page shows them in this order). The dot marks the dish the subject line is about. Prices are from their website menu against the median of nearby places that serve a matching dish.</p>
+  <table style="width:100%;border-collapse:collapse">
+    <tr><th></th><th></th><th align="left">Dish</th><th>Price</th><th>Median</th><th>Gap</th><th>Places</th></tr>
+    {% for r in candidates %}
+    <tr style="border-top:1px solid #e4e7e7">
+      <td><input type="checkbox" name="dish" value="{{ r.name }}" {% if r.name in p.selected %}checked{% endif %}></td>
+      <td><input type="radio" name="hook" value="{{ r.name }}" {% if r.name == p.hook %}checked{% endif %}></td>
+      <td>{{ r.name }}</td><td align="center">${{ r.price|floatformat:"-2" }}</td><td align="center">${{ r.median|floatformat:"-2" }}</td>
+      <td align="center">{{ r.gap|floatformat:"-2" }} ({{ r.gap_pct }}%)</td><td align="center">{{ r.peer_count }}{% if r.basis == 'similar' %} similar{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if editable %}<p><button class="button button-ghost" name="action" value="save_dishes" type="submit">Save dishes and rewrite the email</button></p>{% endif %}
+</form>
+{% endif %}
+
+{% if p.subject or p.body or editable %}
+<form method="post" action="{% url 'prospects-act' p.pk %}" class="ft-card">{% csrf_token %}
+  <h2>The email</h2>
+  <label>To <input type="email" name="email" value="{{ p.email }}" style="width:100%" {% if not editable %}readonly{% endif %}></label>
+  <p class="ft-hint">{% if p.email_source %}Found on: {{ p.email_source }}{% else %}No address found on their website. Add one to send.{% endif %}{% if blocked %} <strong>This address is on the do-not-contact list.</strong>{% endif %}</p>
+  <label>Subject <input type="text" name="subject" value="{{ p.subject }}" maxlength="200" style="width:100%" {% if not editable %}readonly{% endif %}></label>
+  <label>Body <textarea name="body" rows="14" style="width:100%" {% if not editable %}readonly{% endif %}>{{ p.body }}</textarea></label>
+  <p class="ft-hint">The footer (postal address and unsubscribe link) is added automatically when it is sent.</p>
+  {% if problem and editable %}<p class="ft-hint"><strong>Can't send yet:</strong> {{ problem }}</p>{% endif %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    {% if editable %}
+    <button class="button button-ghost" name="action" value="save_text" type="submit">Save</button>
+    <button class="button button-ghost" name="action" value="test" type="submit">Send test to me</button>
+    {% if gmail %}<a class="button button-ghost" href="{{ gmail }}" target="_blank" rel="noopener">Open in Gmail</a>
+    <button class="button button-ghost" name="action" value="mark_sent" type="submit">I sent it from Gmail</button>{% endif %}
+    <button class="button button-green" name="action" value="approve" type="submit">Approve and schedule</button>
+    <button class="button button-green" name="action" value="send_now" type="submit" onclick="return confirm('Send this email to {{ p.email }} now?')">Send now</button>
+    {% endif %}
+  </div>
+</form>
+<form method="post" action="{% url 'prospects-act' p.pk %}" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">{% csrf_token %}
+  {% if p.status == 'approved' %}<button class="button button-ghost" name="action" value="unschedule" type="submit">Unschedule</button>{% endif %}
+  {% if p.status == 'skipped' %}<button class="button button-ghost" name="action" value="restore" type="submit">Put back in review</button>{% endif %}
+  {% if p.status == 'draft' or p.status == 'approved' %}<button class="button button-ghost" name="action" value="skip" type="submit">Skip</button>{% endif %}
+  {% if p.status != 'sent' and p.status != 'signed_up' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Rebuild from latest menu</button>{% endif %}
+  {% if p.email and not blocked %}<button class="button button-ghost" name="action" value="dnc" type="submit" onclick="return confirm('Never email this address?')">Do not contact</button>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

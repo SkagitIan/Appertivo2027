@@ -94,6 +94,9 @@ def signup(request):
     form = SignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
+        from apps.prospects.views import note_signup
+
+        note_signup(request)
         send_welcome_email(user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("onboarding")

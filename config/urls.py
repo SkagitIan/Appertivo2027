@@ -5,6 +5,7 @@ from apps.activity.views import track_event
 from apps.workspace import views as workspace_views
 from config.health import healthz, sentry_debug
 from apps.workspace import pwa
+from apps.prospects import views as prospect_views
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
 from apps.workspace import sample_report
@@ -43,5 +44,8 @@ urlpatterns = [
     path("events/track/", track_event, name="track-event"),
     path("ops/", include("apps.ops_console.urls")),
     path("staff/", include("apps.staff_console.urls")),
+    path("p/unsubscribe/<str:token>/", prospect_views.unsubscribe, name="prospect-unsubscribe"),
+    path("p/<slug:slug>/go/", prospect_views.go, name="prospect-go"),
+    path("p/<slug:slug>/", prospect_views.preview, name="prospect-preview"),
     path("admin/", admin.site.urls),
 ]

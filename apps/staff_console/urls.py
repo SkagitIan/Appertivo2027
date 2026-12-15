@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.price_check import views as price
 from apps.prompt_lab import views as lab
+from apps.prospects import staff_views as prospects
 from . import views
 
 urlpatterns = [
@@ -14,6 +15,10 @@ urlpatterns = [
     path("price-check/<int:pk>/", price.detail, name="price-check-detail"),
     path("price-check/<int:pk>/add/", price.add, name="price-check-add"),
     path("price-check/<int:pk>/match/", price.match, name="price-check-match"),
+    path("prospects/", prospects.home, name="prospects-home"),
+    path("prospects/bulk/", prospects.bulk, name="prospects-bulk"),
+    path("prospects/<int:pk>/", prospects.detail, name="prospects-detail"),
+    path("prospects/<int:pk>/do/", prospects.act, name="prospects-act"),
     path("lab/", lab.home, name="lab-home"),
     path("lab/new/", lab.new, name="lab-new"),
     path("lab/compare/", lab.compare, name="lab-compare"),
