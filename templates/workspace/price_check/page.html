@@ -35,34 +35,49 @@
 
   {% else %}
   {% if has_results %}
-  <section class="ft-card pc-summary">
-    <h2>{{ inline }} dish{{ inline|pluralize:"es" }} on target. {{ below }} below what others charge, {{ above }} above.</h2>
-    <div class="pc-stack" role="img" aria-label="{{ below }} below, {{ inline }} in line, {{ above }} above">
-      {% if below %}<i class="pc-below" style="flex:{{ below }}"></i>{% endif %}{% if inline %}<i class="pc-in" style="flex:{{ inline }}"></i>{% endif %}{% if above %}<i class="pc-above" style="flex:{{ above }}"></i>{% endif %}
+  <section class="pc-hero" aria-label="Summary">
+    <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>
+    <div class="pc-hero-nums">
+      <div><b>{{ below }}</b><span>Below</span></div>
+      <div><b>{{ inline }}</b><span>In line</span></div>
+      <div><b>{{ above }}</b><span>Above</span></div>
     </div>
-    <p class="pc-key"><span><b class="pc-t-below">{{ below }} below</b> room to raise</span><span><b class="pc-t-in">{{ inline }} in line</b> on target</span><span><b class="pc-t-above">{{ above }} above</b> priciest around</span></p>
   </section>
 
+  <div class="pc-listhead"><h2>All dishes <small>{{ rows|length }}</small></h2><span>Largest gap first</span></div>
   <section class="pc-list">
     {% for r in rows %}
-    <article class="pc-card pc-{{ r.position|cut:'_' }}">
-      <header>
-        <div><h3>{{ r.name }}</h3><small>You rank {{ r.rank }} of {{ r.total }} by price</small></div>
-        <span class="pc-pill">{{ r.pill }}</span>
-      </header>
-      <div class="pc-bars">
-        {% for b in r.bars %}
-        <div class="pc-bar pc-bar-{{ b.kind }}">
-          <span class="pc-bar-label">{{ b.label }}</span>
-          <span class="pc-bar-track"><i style="width:{{ b.pct|floatformat:1 }}%"></i><em style="left:{{ r.bar_median_pct|floatformat:1 }}%"></em></span>
-          <b>${{ b.price|floatformat:"-2" }}</b>
-        </div>
-        {% endfor %}
-      </div>
-      <footer>{% if r.few %}<span>┆ Only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby {{ r.peer_count|pluralize:"has,have" }} this dish</span>{% else %}<span>┆ Typical peer ${{ r.median|floatformat:"-2" }}</span>{% endif %}<span class="pc-local">📍 within {{ local_miles }} mi</span>{% if r.farther %}<span>+{{ r.farther }} farther in the middle price</span>{% endif %}</footer>
-    </article>
+    <button type="button" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
+      <span class="pc-item-main"><strong>{{ r.name }}</strong><small>${{ r.price|floatformat:"-2" }} {% if r.few %}· only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby{% else %}vs ${{ r.median|floatformat:"-2" }} typical{% endif %}</small></span>
+      <span class="pc-item-side"><b>{{ r.pill }}</b>
+        <span class="pc-mini" aria-hidden="true"><i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:1 }}%;width:{{ r.seg_width|floatformat:1 }}%"></i><i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:1 }}%"></i></span>
+      </span>
+      <span class="pc-chev" aria-hidden="true">›</span>
+    </button>
     {% endfor %}
   </section>
+
+  {% for r in rows %}
+  <dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
+    <div class="pc-sheet-grip" aria-hidden="true"></div>
+    <header><h3>{{ r.name }}</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
+    <div class="pc-stats">
+      <div><small>Your price</small><b>${{ r.price|floatformat:"-2" }}</b></div>
+      <div><small>{% if r.few %}Their price{% else %}Typical{% endif %}</small><b>${{ r.median|floatformat:"-2" }}</b></div>
+      <div class="pc-stat-gap"><small>Gap</small><b>{{ r.gap_text }}</b></div>
+    </div>
+    <div class="pc-sheet-title"><strong>Nearby prices</strong><span>{{ r.peer_count }} place{{ r.peer_count|pluralize }}</span></div>
+    <div class="pc-bars">
+      {% for b in r.bars %}
+      <div class="pc-bar pc-bar-{{ b.kind }}">
+        <span class="pc-bar-label">{{ b.label }}<small>{{ b.sub }}</small></span><b>${{ b.price|floatformat:"-2" }}</b>
+        <span class="pc-bar-track"><i style="width:{{ b.pct|floatformat:1 }}%"></i><em style="left:{{ r.bar_median_pct|floatformat:1 }}%"></em></span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="ft-hint">┆ Dashed line = {% if r.few %}their price{% else %}typical price{% endif %}. <span class="pc-local">Teal = within {{ local_miles }} mi.</span>{% if r.farther %} +{{ r.farther }} farther place{{ r.farther|pluralize }} count toward the typical price.{% endif %}</p>
+  </dialog>
+  {% endfor %}
   {% elif run %}
   <section class="ft-card"><h2>We couldn't match any dishes yet</h2>
     <p>{% if matching.state == "failed" %}The matching step didn't finish. Try again in a minute.{% else %}We didn't find enough priced menus nearby or on yours. Add your menu or restaurants you compete with below.{% endif %}</p></section>

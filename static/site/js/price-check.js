@@ -12,6 +12,17 @@
     }, 5000);
   }
 
+  // Tap a dish to open its bottom sheet; close with the x, the backdrop or Escape.
+  document.querySelectorAll('.pc-item[data-sheet]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var sheet = document.getElementById(btn.dataset.sheet);
+      if (sheet && sheet.showModal) sheet.showModal();
+    });
+  });
+  document.querySelectorAll('.pc-sheet').forEach(function (sheet) {
+    sheet.addEventListener('click', function (e) { if (e.target === sheet || e.target.closest('.pc-sheet-close')) sheet.close(); });
+  });
+
   var input = document.getElementById('pc-query');
   if (!input) return;
   var list = document.getElementById('pc-results');
