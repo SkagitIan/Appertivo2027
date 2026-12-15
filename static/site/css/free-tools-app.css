@@ -274,3 +274,36 @@
 .pc-changes h2 { font-size: 18px; margin: 0 0 8px; } .pc-changes h2 small { font-weight: 500; color: #697176; font-size: 14px; }
 .pc-changes ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 15px; }
 .pc-monitor p { margin: 0 0 10px; font-size: 15px; }
+
+/* Get started card */
+.pc-start h2 { margin-bottom: 6px; }
+.pc-steps { margin: 12px 0 16px; padding-left: 20px; line-height: 1.55; display: grid; gap: 6px; }
+
+/* The one PriceGap card: tight on desktop */
+.pg-card { max-width: 640px; gap: 16px; padding: 18px 20px; border-radius: 16px; box-shadow: 0 6px 18px rgba(255, 91, 53, .22); }
+.pg-card-icon { font-size: 28px; padding: 10px; border-radius: 12px; }
+.pg-card-body { gap: 3px; }
+.pg-card-kicker { font-size: 11px; }
+.pg-card-body strong { font-size: 19px; }
+.pg-card-body > span:last-child { font-size: 14px; max-width: none; }
+.pg-card-go { padding: 10px 16px; font-size: 14px; border-radius: 10px; }
+@media (max-width: 760px) { .pg-card { max-width: none; } .pg-card-body strong { font-size: 20px; } }
+
+.pg-plan-tag { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #c2410c; }
+.pg-next { margin-top: 28px; max-width: 760px; } .pg-next h2 { font-size: 20px; margin: 0 0 8px; }
+.pg-next ol { margin: 0; padding-left: 20px; line-height: 1.6; display: grid; gap: 6px; }
+
+/* Dish search: live indicator and results that appear one by one */
+.pd-live { margin-top: 16px; padding: 16px; border: 1px solid #e4e7e7; border-radius: 14px; background: #fff; }
+.pd-live-q { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
+.pd-live-q i { color: #697176; }
+.pd-caret, .hg-caret { display: inline-block; width: 2px; height: 1.1em; background: #ff5b35; margin-left: 1px; animation: pd-blink 1s steps(2) infinite; }
+.pd-bar { height: 6px; border-radius: 99px; background: #eef1f1; overflow: hidden; }
+.pd-bar i { display: block; height: 100%; width: 38%; border-radius: 99px; background: linear-gradient(90deg, #ff5b35, #ff8a4c); animation: pd-slide 1.3s ease-in-out infinite; }
+.pd-live-step { margin: 10px 0 0; color: #697176; font-size: 14px; }
+.pd-pop { opacity: 0; animation: pd-pop .45s cubic-bezier(.2, .8, .2, 1) forwards; }
+.pd-gone { opacity: .3; transform: scale(.98); transition: all .2s; }
+@keyframes pd-pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pd-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(270%); } }
+@keyframes pd-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pd-bar i, .pd-caret, .hg-caret { animation: none; } .pd-pop { animation: none; opacity: 1; } }

@@ -59,7 +59,7 @@ class LandingTests(TestCase):
         page = self.client.get("/")
         self.assertContains(page, "PriceGap")
         self.assertContains(page, "$30")
-        self.assertContains(page, "$20")
+        self.assertContains(page, "a month")
         self.assertContains(page, "Coming soon")
         self.assertContains(page, "made-up")
         self.assertContains(page, "Example map")  # the map is drawn, not live
@@ -147,3 +147,72 @@ class ReportCacheTests(TestCase):
             self.client.force_login(user)
             self.assertEqual(self.client.get("/app/price-check/status/").status_code, 200)
             comparison.assert_not_called()
+
+
+class GetStartedTests(TestCase):
+    def test_owner_who_finished_onboarding_is_not_told_to_finish_setup_again(self):
+        """The shared Venue is only linked when a check starts, so a Google-linked restaurant used to look 'not set up'."""
+        from apps.restaurants.models import ExternalBusinessIdentity
+        from django.utils import timezone
+
+        user, restaurant = make_owner("new@example.com", "Fresh Cafe")
+        ExternalBusinessIdentity.objects.create(restaurant=restaurant, provider="google_places", external_id="ChIJfresh12345", selected_at=timezone.now())
+        self.assertIsNone(restaurant.venue)
+        self.client.force_login(user)
+        page = self.client.get("/app/price-check/").content.decode()
+        self.assertIn("Check my prices", page)
+        self.assertNotIn("Finish setting up", page)
+        restaurant.refresh_from_db()
+        self.assertIsNotNone(restaurant.venue)
+
+    def test_a_restaurant_entered_by_hand_gets_a_get_started_card_that_goes_to_the_google_search(self):
+        user, restaurant = make_owner("hand@example.com", "Hand Made")
+        self.client.force_login(user)
+        page = self.client.get("/app/price-check/").content.decode()
+        self.assertIn("Get started with PriceGap", page)
+        self.assertIn("/app/onboarding/?relink=1", page)
+        self.assertNotIn("Am I Priced Right", page)
+
+    def test_relink_shows_the_find_step_for_a_hand_entered_restaurant_only(self):
+        user, restaurant = make_owner("hand2@example.com", "Hand Two")
+        self.client.force_login(user)
+        self.assertContains(self.client.get("/app/onboarding/?relink=1"), "Find your restaurant.")
+        self.assertRedirects(self.client.get("/app/onboarding/"), "/app/", fetch_redirect_response=False)
+
+    def test_confirm_links_the_google_place_to_the_existing_restaurant(self):
+        import json
+
+        user, restaurant = make_owner("hand3@example.com", "Hand Three")
+        self.client.force_login(user)
+        session = self.client.session
+        session["places_suggestions"] = {"ChIJhandthree99": {"name": "Hand Three", "address": "1 Main St"}}
+        session.save()
+        response = self.client.post("/app/onboarding/places/confirm/", data=json.dumps({"place_id": "ChIJhandthree99"}), content_type="application/json")
+        self.assertEqual(response.json()["ok"], True)
+        self.assertTrue(restaurant.external_identities.filter(provider="google_places", external_id="ChIJhandthree99").exists())
+
+    def test_overview_card_says_get_started_until_a_check_has_finished(self):
+        user, restaurant, venue = owner_with_venue("card@example.com", "Card Cafe", place_id="card1")
+        self.client.force_login(user)
+        card = self.client.get("/app/").content.decode()
+        self.assertIn("Get started", card)
+        from apps.market_data.models import AcquisitionRun
+
+        AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, kind="price", status="complete")
+        self.assertIn("Open PriceGap", self.client.get("/app/").content.decode())
+
+    def test_one_price_two_ways_and_what_happens_next(self):
+        user, restaurant, _ = owner_with_venue("pay@example.com", "Pay Cafe", place_id="pay1")
+        self.client.force_login(user)
+        page = self.client.get("/app/subscription/").content.decode()
+        self.assertEqual(page.count("$30"), 2)
+        self.assertNotIn("$20", page)
+        self.assertIn("What happens after you pay", page)
+        home = self.client.get("/").content.decode()
+        self.assertNotIn("$20", home)
+        self.assertIn("Is this going to tell me what to charge?", home)
+
+    def test_login_and_signup_talk_about_pricegap(self):
+        self.assertContains(self.client.get("/login/"), "Welcome back.")
+        self.assertContains(self.client.get("/signup/"), "See where your menu prices sit.")
+        self.assertNotContains(self.client.get("/login/"), "restaurant intelligence")

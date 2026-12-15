@@ -24,7 +24,7 @@ from apps.integrations.services.places import GooglePlacesService, IntegrationNo
 
 from .forms import ManualRestaurantForm
 from .services import (
-    RestaurantAlreadyClaimed, claim_google_place, create_owner_restaurant, foundation_status, google_identity,
+    RestaurantAlreadyClaimed, claim_google_place, link_google_place, create_owner_restaurant, foundation_status, google_identity,
     load_foundation, places_attribution, primary_restaurant, save_tool_selections, tool_statuses,
 )
 from .tool_catalog import FREE_KEYS, FULL_TOOLKIT, PAID_KEYS, TOOLS, TOOLS_BY_KEY
@@ -62,13 +62,15 @@ def _tool_picker_context(request, restaurant):
 def page(request):
     restaurant = primary_restaurant(request.user)
     wants_tools = request.GET.get("step") == "tools"
-    if restaurant and not wants_tools:
+    # A restaurant entered by hand has no Google place, so nothing can be compared yet: "?relink=1" lets them find it on Google now.
+    relink = bool(restaurant and request.GET.get("relink") and google_identity(restaurant) is None)
+    if restaurant and not wants_tools and not relink:
         return redirect("app-overview")
     status = foundation_status(restaurant) if restaurant else None
     context = {
-        "step": "tools" if restaurant else "find",
+        "step": "find" if (relink or not restaurant) else "tools",
         "restaurant": restaurant,
-        "session_token": _session_token(request) if not restaurant else "",
+        "session_token": _session_token(request) if (relink or not restaurant) else "",
         "attribution": places_attribution(),
         "manual_form": ManualRestaurantForm(),
         "single_product": settings.STAFF_ONLY_TOOLS and not request.user.is_staff,
@@ -122,7 +124,7 @@ def _json_body(request):
 @require_POST
 def confirm(request):
     existing = primary_restaurant(request.user)
-    if existing:
+    if existing and google_identity(existing) is not None:
         return JsonResponse({"ok": True, "restaurant": existing.name})
     place_id = str(_json_body(request).get("place_id", ""))
     # Only places this visitor was actually shown can be claimed.
@@ -130,6 +132,9 @@ def confirm(request):
     if not suggestion:
         return JsonResponse({"ok": False, "error": "Please search for your restaurant again."}, status=400)
     try:
+        if existing:  # entered by hand earlier: link the Google place they just picked to it
+            link_google_place(existing, place_id)
+            return JsonResponse({"ok": True, "restaurant": existing.name, "address": suggestion["address"]})
         restaurant = claim_google_place(request.user, place_id, suggestion["name"] or "My restaurant")
     except RestaurantAlreadyClaimed:
         return JsonResponse({

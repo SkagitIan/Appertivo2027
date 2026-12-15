@@ -50,15 +50,18 @@
 <section class="hg-section hg-alt" id="new-dish">
   <div class="hg-wrap hg-split hg-flip">
     <div class="hg-art">
-      <figure class="hg-dish pc" aria-label="Example: pricing a new fish sandwich">
-        <p class="hg-dish-q"><i class="material-symbols-rounded">search</i> fish sandwich</p>
-        <div class="pd-sum"><div><span>Typical</span><b>$16.00</b></div><div><span>Range</span><b>$13–$19</b></div><div><span>5 places</span><b>within 20 mi</b></div></div>
+      <figure class="hg-dish pc" data-demo="fish sandwich" aria-label="Example: pricing a new fish sandwich">
+        <p class="hg-dish-q"><i class="material-symbols-rounded">search</i><span class="hg-typed">fish sandwich</span><b class="hg-caret" hidden></b></p>
+        <div class="hg-live" hidden><div class="pd-bar"><i></i></div><p class="pd-live-step"></p></div>
+        <div class="hg-results">
+        <div class="pd-sum"><div><span>Typical</span><b>$16.00</b></div><div><span>Range</span><b>$13–$19</b></div><div><span>4 places</span><b>within 20 mi</b></div></div>
         <ul class="pd-list">
           <li><span class="pd-price">$13</span><span class="pd-text"><strong>Harbor Grill</strong><small>Cod Sandwich · 3.1 mi · same kind of dish</small></span><span class="pd-remove">×</span></li>
           <li><span class="pd-price">$15</span><span class="pd-text"><strong>The Dockside</strong><small>Fish Po'Boy · 6.4 mi · same kind of dish</small></span><span class="pd-remove">×</span></li>
           <li><span class="pd-price">$16</span><span class="pd-text"><strong>Oak &amp; Anchor</strong><small>Halibut Sandwich · 8.0 mi · similar dish</small></span><span class="pd-remove">×</span></li>
           <li><span class="pd-price">$19</span><span class="pd-text"><strong>Tidewater Pub</strong><small>Fish Burger · 11.2 mi · similar dish</small></span><span class="pd-remove">×</span></li>
         </ul>
+        </div>
         <figcaption>Example with made-up places and prices.</figcaption>
       </figure>
     </div>
@@ -129,10 +132,11 @@
       {% for plan in plans %}
       <article class="hg-plan{% if not plan.available %} soon{% endif %}">
         {% if not plan.available %}<span class="hg-tag">{% if on_sale %}Not available{% else %}Coming soon{% endif %}</span>{% endif %}
+        <p class="hg-plan-tag">{{ plan.tagline }}</p>
         <h3>{{ plan.title }}</h3>
         <p class="hg-price"><b>{{ plan.price }}</b> {{ plan.unit }}</p>
         <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
-        {% if plan.available %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="hg-btn" type="submit" data-track="cta_click">{% if plan.key == 'monthly' %}Start monitoring{% else %}Buy 30-day pass{% endif %}</button></form>{% endif %}
+        {% if plan.available %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="hg-btn" type="submit" data-track="cta_click">{{ plan.button }}</button></form>{% endif %}
       </article>
       {% endfor %}
     </div>
@@ -149,7 +153,8 @@
 </section>
 
 <section class="hg-cta">
-  <div class="hg-wrap"><h2>See where your prices sit.</h2><p>Create an account, confirm your restaurant, and press one button.</p><a class="hg-btn dark" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
+  <div class="hg-wrap"><h2>See where your prices sit.</h2><p>Create an account, find your restaurant, and press one button. It takes about ten minutes, and most of that happens while you do something else.</p><a class="hg-btn dark" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
 </section>
 </main>
 {% endblock %}
+{% block extra_scripts %}{% load static %}<script src="{% static 'site/js/home-demo.js' %}" defer></script>{% endblock %}

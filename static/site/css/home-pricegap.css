@@ -138,3 +138,13 @@
   .hg-flow li { grid-template-columns: 40px 1fr; }
   .hg-src { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
 }
+
+.hg-plan-tag { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #c2410c; }
+.hg-plan form { margin-top: 20px; }
+
+/* The new-dish example plays like the real search */
+.hg-dish { min-height: 410px; }
+.hg-results.is-hidden { visibility: hidden; }
+.hg-live { margin: 0 0 14px; }
+.hg-live .pd-live-step { margin-top: 10px; }
+.hg-typed { min-height: 1.2em; }

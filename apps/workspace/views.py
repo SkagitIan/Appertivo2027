@@ -53,8 +53,13 @@ def overview(request):
             if tool["key"] == "competitive" and badge:
                 tool.update(badge=badge, description=badge["line"], cta=badge["cta"])
         _flag_missing_data(tools, restaurant, badge)
+    from apps.price_check import services as price_services
+
+    run = price_services.latest_run(restaurant) if restaurant else None
+    started = bool(run and run.status in ("complete", "partial"))
+    pg_label, pg_line = ("Open PriceGap", "See where your prices sit.") if started else ("Get started", "Find your restaurant, we read the menus, and you see your price gaps.")
     return render(request, "workspace/overview.html", _context(
-        request, "overview", greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant)))
+        request, "overview", greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant), pg_label=pg_label, pg_line=pg_line))
 
 
 def _flag_missing_data(tools, restaurant, badge):

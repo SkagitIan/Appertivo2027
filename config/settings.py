@@ -423,7 +423,7 @@ STAFF_ONLY_TOOLS = os.getenv("STAFF_ONLY_TOOLS", "false" if "test" in sys.argv e
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $30, 30-day pass (a one-time Price)
-STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $20 a month monitoring plan (a recurring Price)
+STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $30 a month monitoring plan (a recurring Price)
 BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
 

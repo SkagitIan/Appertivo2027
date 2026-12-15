@@ -1,24 +1,33 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}">{% endblock %}
-{% block title %}Am I Priced Right? | Appertivo{% endblock %}
+{% block title %}PriceGap | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Am I Priced Right?</span></div>
+  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>PriceGap</span></div>
   <div class="ft-head"><div>
     {% if finding %}
     <p class="eyebrow">Biggest gap</p>
     <h1>{{ finding.text }}</h1>
     <p><button type="button" class="pc-link" data-sheet="pc-sheet-{{ finding.index }}">See the nearby prices ›</button></p>
     {% else %}
-    <p class="eyebrow">Am I Priced Right? · Free</p>
+    <p class="eyebrow">PriceGap</p>
     <h1>Your prices next to the same dishes nearby.</h1>
     <p class="pc-lede">For each main dish on your menu we find the same dish at restaurants around you and show where your price sits. It shows where a price sits; it does not tell you to change it.</p>
     {% endif %}
   </div></div>
 
   {% if not has_venue %}
-  <section class="ft-card"><p class="ft-note"><span class="material-symbols-rounded">info</span> Finish setting up your restaurant first so we can find nearby menus.</p></section>
+  <section class="ft-card pc-start">
+    <h2>Get started with PriceGap</h2>
+    <p>Three steps, about ten minutes. Most of it happens while you do something else.</p>
+    <ol class="pc-steps">
+      <li><b>Find your restaurant.</b> Search for it by name so we know where "nearby" is. About a minute.</li>
+      <li><b>We read the menus.</b> Yours, and the ones nearby. A few minutes, and you can close the page.</li>
+      <li><b>See your gaps.</b> Each dish next to the same dish at places around you.</li>
+    </ol>
+    <p><a class="button button-green" href="{{ setup.url|default:'/app/onboarding/?relink=1' }}">{{ setup.label|default:'Find my restaurant' }}</a></p>
+  </section>
 
   {% elif running or waiting_on_model %}
   <section class="ft-card pc-working">
@@ -28,9 +37,9 @@
   </section>
 
   {% elif not has_results and not run %}
-  <section class="ft-card">
-    <h2>Ready when you are</h2>
-    <p>We search about 50 miles around you, read the menus we can find, and match your main dishes to theirs. It takes a few minutes. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
+  <section class="ft-card pc-start">
+    <h2>Your restaurant is set up. Check your prices.</h2>
+    <p>We search around you, read the menus we can find, and match your main dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
     <form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}
       <button class="button button-green" type="submit"><span class="material-symbols-rounded">price_check</span> Check my prices</button>
     </form>
@@ -121,6 +130,11 @@
       <label class="ft-field"><span>Anything that helps? (optional)</span><input name="notes" type="text" maxlength="300" placeholder="e.g. battered cod on a brioche bun"></label>
       <button class="button button-green" type="submit">Find nearby prices</button>
     </form>
+    <div id="pd-live" class="pd-live" hidden aria-live="polite">
+      <p class="pd-live-q"><i class="material-symbols-rounded">search</i><span id="pd-live-text"></span><b class="pd-caret"></b></p>
+      <div class="pd-bar"><i></i></div>
+      <p id="pd-live-step" class="pd-live-step"></p>
+    </div>
     <p id="pd-msg" class="ft-hint" hidden></p>
     <div id="pd-out" class="pd-out" hidden>
       <label class="ft-field pd-price-in"><span>Where would my price sit? (optional)</span><input id="pd-price" type="text" inputmode="decimal" placeholder="$ price you are thinking of"></label>

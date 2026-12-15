@@ -63,5 +63,5 @@ class TagTests(TestCase):
 
     def test_home_links_to_the_calculators_and_contact(self):
         home = self.client.get("/")
-        for href in ("/free-tools/delivery-fee-calculator/", "/free-tools/menu-price-calculator/", "/contact/"):
+        for href in ("/free-tools/menu-price-calculator/", "/contact/"):
             self.assertContains(home, href)

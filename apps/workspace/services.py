@@ -76,6 +76,18 @@ def claim_google_place(user, place_id, name):
     return restaurant
 
 
+def link_google_place(restaurant, place_id):
+    """Attach a confirmed Google place to a restaurant that was entered by hand. A place can belong to one account."""
+    if ExternalBusinessIdentity.objects.filter(provider="google_places", external_id=place_id).exists():
+        raise RestaurantAlreadyClaimed(place_id)
+    try:
+        with transaction.atomic():
+            GooglePlacesService().select_place(restaurant, place_id)
+    except IntegrityError as exc:
+        raise RestaurantAlreadyClaimed(place_id) from exc
+    return restaurant
+
+
 def places_attribution():
     policy = ProviderDataPolicy.objects.filter(provider="google_places").first()
     return (policy.attribution if policy and policy.attribution else "Google Maps")

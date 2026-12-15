@@ -1,24 +1,24 @@
 {% extends "site/base.html" %}
 {% block title %}About us | Appertivo{% endblock %}
-{% block description %}Appertivo builds practical intelligence tools for independent restaurant owners.{% endblock %}
+{% block description %}Appertivo makes PriceGap, which shows independent restaurant owners what nearby places charge for the same dishes.{% endblock %}
 {% block content %}
 <main class="legal-page">
   <p class="eyebrow">About us</p>
-  <h1>Better information for independent restaurants.</h1>
-  <p>Appertivo is building practical tools that help independent restaurant owners make everyday decisions with better information: who your local competitors are, what your menu is telling you, what your vendors are charging, and how delivery services compare.</p>
+  <h1>Know your prices before your guests do.</h1>
+  <p>Appertivo makes PriceGap. It lines up each dish on your menu against the same dish at restaurants near you, so you can see where you're below, in line or above.</p>
 
   <h2>Why we exist</h2>
-  <p>Large restaurant groups have analysts and data teams. Independent owners usually have a busy kitchen and a few spare minutes. We want to give owners the same kind of clear, usable information without needing a spreadsheet or a consultant.</p>
+  <p>Big restaurant groups have analysts who watch what everyone else charges. Independent owners have a busy kitchen and a few spare minutes, and usually price from gut feel. We want you to have the same view without a spreadsheet or a consultant.</p>
 
   <h2>How we work</h2>
   <ul>
-    <li><strong>Sourced data.</strong> We keep track of where information comes from, such as Google Places, so you can tell third-party data apart from your own and from AI-generated suggestions.</li>
-    <li><strong>Honest about what is built.</strong> Tools that are not ready are labeled “Coming soon,” and example numbers are labeled as examples.</li>
-    <li><strong>Your information stays yours.</strong> See our <a href="{% url 'privacy' %}">privacy policy</a> for what we collect and why.</li>
+    <li><strong>We show our sources.</strong> Prices come from the menus restaurants post on their own websites. An AI model reads those menus and picks matching dishes; code does the math. <a href="{% url 'home' %}#how-it-works">Here's how.</a></li>
+    <li><strong>We don't set your prices.</strong> PriceGap shows what others charge. It never tells you what to charge.</li>
+    <li><strong>Your information stays yours.</strong> We never ask for sales or costs. See our <a href="{% url 'privacy' %}">privacy policy</a>.</li>
   </ul>
 
-  <h2>Where we are today</h2>
-  <p>Appertivo is in early access. You can create a free account and find your restaurant; additional tools are being released over time.</p>
-  <p><a class="button button-green" href="{% url 'signup' %}">Get started free</a></p>
+  <h2>Who's behind it</h2>
+  <p>Appertivo is a small company building tools for independent restaurants. Questions or ideas? <a href="{% url 'contact' %}">Write to us</a>. A person reads every note.</p>
+  <p><a class="button button-green" href="{% url 'signup' %}">Try PriceGap</a></p>
 </main>
 {% endblock %}

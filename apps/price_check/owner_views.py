@@ -28,9 +28,10 @@ def page(request):
     restaurant = _restaurant(request)
     if restaurant is None:
         return redirect("onboarding")
+    setup = owner.setup_state(restaurant)
     context = owner.report(restaurant)
     return render(request, "workspace/price_check/page.html", {
-        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
         "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
 
 

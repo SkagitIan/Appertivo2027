@@ -2,13 +2,13 @@
 {% block robots %}noindex,follow{% endblock %}
 {% block shell %}
 <div class="auth-page">
-  <div class="auth-brand"><a class="auth-back" href="{% url 'home' %}">← Back to Appertivo</a><a class="auth-wordmark" href="{% url 'home' %}">appertivo<span>✦</span></a></div>
+  <div class="auth-brand"><a class="auth-back" href="{% url 'home' %}">← Back to home</a><a class="auth-wordmark" href="{% url 'home' %}">appertivo<span>✦</span></a></div>
   <main class="auth-layout">
     <section class="auth-intro">
-      <p class="eyebrow">Restaurant intelligence for independent owners</p>
+      <p class="eyebrow">PriceGap · by Appertivo</p>
       <h1>{% block intro_title %}{% endblock %}</h1>
       <p>{% block intro_copy %}{% endblock %}</p>
-      <div class="auth-proof"><span class="material-symbols-rounded">verified</span><span>One account for every Appertivo tool.</span></div>
+      <div class="auth-proof"><span class="material-symbols-rounded">verified</span><span>Your menu next to nearby menus, in one place.</span></div>
     </section>
     <section class="auth-card">
       <div class="auth-tabs"><a href="{% url 'login' %}" class="{% block login_tab %}{% endblock %}">Log in</a><a href="{% url 'signup' %}" class="{% block signup_tab %}{% endblock %}">Create account</a></div>

@@ -26,15 +26,25 @@
   <div class="pg-plans">
     {% for plan in plans %}
     <article class="pg-plan">
+      <p class="pg-plan-tag">{{ plan.tagline }}</p>
       <h3>{{ plan.title }}</h3>
       <p class="pg-plan-price"><strong>{{ plan.price }}</strong> {{ plan.unit }}</p>
       <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
       {% if plan.available %}
       {% if plan.key == 'monthly' and billing.monitoring %}<p class="pg-plan-state">Your current plan</p>
-      {% else %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="button button-green" type="submit">{% if plan.key == 'monthly' %}{% if billing.pass_until %}Upgrade to monitoring{% else %}Start monitoring{% endif %}{% else %}{% if billing.pass_until %}Add 30 more days{% else %}Buy 30-day pass{% endif %}{% endif %}</button></form>{% endif %}
+      {% else %}<form method="post" action="{% url 'billing-buy' plan.key %}">{% csrf_token %}<button class="button button-green" type="submit">{% if plan.key == 'monthly' %}{% if billing.pass_until %}Upgrade to monitoring{% else %}{{ plan.button }}{% endif %}{% elif billing.pass_until %}Add 30 more days{% else %}{{ plan.button }}{% endif %}</button></form>{% endif %}
       {% else %}<p class="pg-plan-state">Not on sale yet</p>{% endif %}
     </article>
     {% endfor %}
   </div>
+  <section class="pg-next">
+    <h2>What happens after you pay</h2>
+    <ol>
+      <li><b>Find your restaurant.</b> Search for it by name so we know where "nearby" is. About a minute.</li>
+      <li><b>We read the menus.</b> Yours and the ones nearby. A few minutes; you can close the page and come back.</li>
+      <li><b>See your gaps.</b> Every dish next to the same dish at places around you, plus a box to price a new dish.</li>
+      <li><b>Monitoring only:</b> every Monday we look for new competitors and menu changes, and email you what moved.</li>
+    </ol>
+  </section>
 </main>
 {% endblock %}

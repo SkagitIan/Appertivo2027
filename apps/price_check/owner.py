@@ -169,6 +169,19 @@ def _row(dish, subject, venues_by_name):
             "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
 
 
+def setup_state(restaurant):
+    """Why the page cannot run a check yet, with where to fix it, or None when it can.
+    The restaurant's shared Venue is linked here (a free database step) so owners who finished onboarding are never told to finish it again."""
+    from apps.market_data.services.venues import ensure_subject_venue
+
+    if restaurant.venue is None:
+        try:
+            ensure_subject_venue(restaurant)
+        except ValueError:
+            return {"kind": "no_google", "url": "/app/onboarding/?relink=1", "label": "Find my restaurant"}
+    return None
+
+
 def finding(rows):
     """The one headline: the dish with the biggest dollar gap (dishes with 3+ matching places first), in plain words. None when no rows."""
     if not rows:
