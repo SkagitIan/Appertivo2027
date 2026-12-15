@@ -17,7 +17,7 @@ from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
 PROMPT_VERSION = 1
-MENU_PROMPT_VERSION = 101  # price checks: rivals chosen by what is on the menu, not by occasion
+MENU_PROMPT_VERSION = 102  # price checks: rivals chosen by what is on the menu, not by occasion
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
@@ -76,7 +76,7 @@ SUBJECT
 {json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
 
 TASK
-Return up to {count} nearby restaurants whose MENUS are most like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Order them from most similar menu to least.
+Return {count} restaurants (at least 20) whose MENUS are most like the subject's. Search the whole region a diner would drive to for a special-occasion meal, about 40 miles around the subject (for example every nearby town and city), not just the subject's own town. Their menus should be like the subject's: they serve the same kinds of main dishes (the same meats, fish and cooking style), in the same cuisine and a similar price range, and publish a menu online. Choose by the dishes on the menu, not by the occasion or atmosphere. Do not include other cuisines, bars, pubs or fast casual places just because they are nearby or serve some of the same meat. Be precise: every restaurant must have a menu you can name dishes from. Order them from most similar menu to least.
 
 For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the dishes they share with the subject, and the source URLs you relied on.
 
@@ -116,8 +116,8 @@ def run_discover(task):
     gateway = AIGateway()
     if not task.remote_job_id:
         started = gateway.submit_background(
-            discovery_prompt(subject, _setting("DISCOVERY_CANDIDATES"), by_menu), task_category="structured",
-            response_schema=DISCOVERY_SCHEMA, max_output_tokens=_setting("DISCOVERY_MAX_OUTPUT_TOKENS"),
+            discovery_prompt(subject, _setting("PRICE_CHECK_CANDIDATES" if by_menu else "DISCOVERY_CANDIDATES"), by_menu), task_category="structured",
+            response_schema=DISCOVERY_SCHEMA, max_output_tokens=max(_setting("DISCOVERY_MAX_OUTPUT_TOKENS"), 16000 if by_menu else 0),
             tools=[{"type": "web_search", "search_context_size": _setting("DISCOVERY_SEARCH_CONTEXT")}],
             strict=False,  # matches the tested experiment (web search + non-strict JSON); output is validated here
             organization=run.organization, restaurant=run.restaurant, user=run.initiated_by,

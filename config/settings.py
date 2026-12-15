@@ -239,7 +239,8 @@ SERPAPI_TIMEOUT = int(os.getenv("SERPAPI_TIMEOUT", "30"))
 SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
 MARKET_DATA = {
     "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
-    "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "8")),  # menu price check: fewer rivals, each costs a menu read
+    "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "24")),  # menu reads are cached by hash; peers are chosen from these by menu
+    "PRICE_CHECK_CANDIDATES": int(os.getenv("MARKET_DATA_PRICE_CHECK_CANDIDATES", "30")),  # menu price check: fewer rivals, each costs a menu read
     # Owners review the list: our picks plus their own additions, never more than this.
     "MAX_OWNER_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_OWNER_COMPETITORS", "15")),
     # Owner-started competitive analyses per organization per 30 days (staff runs don't count).

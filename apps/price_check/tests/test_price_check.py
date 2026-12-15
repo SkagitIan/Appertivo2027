@@ -57,7 +57,7 @@ class StartTests(TestCase):
     def test_plan_makes_no_call_and_states_the_limits(self):
         info = services.plan(self.restaurant)
         self.assertEqual(info["discovery_calls"], 1)
-        self.assertEqual(info["competitor_limit"], 8)
+        self.assertEqual(info["competitor_limit"], 24)
         self.assertEqual(AcquisitionRun.objects.count(), 0)
 
 

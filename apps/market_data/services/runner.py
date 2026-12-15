@@ -117,7 +117,7 @@ def price_check_plan(restaurant):
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
         "discovery_calls": 0 if cached else 1, "reuses_competitor_set": bool(cached),
-        "place_lookups_at_most": limit + 1 + (0 if cached else _setting("DISCOVERY_CANDIDATES")),
+        "place_lookups_at_most": limit + 1 + (0 if cached else _setting("PRICE_CHECK_CANDIDATES")),
         "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",
         "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu",
         "skipped": "reviews, search results, social, regional research, dish tagging, analysis calls",
