@@ -38,3 +38,11 @@ def summary(organization):
         "monitoring_status": account.monitoring_status if account else "none", "monitoring_until": account.monitoring_until if account else None,
         "cancel_at_period_end": bool(account and account.cancel_at_period_end), "can_manage": bool(account and account.stripe_customer_id),
     }
+
+
+def can_manage(user, organization):
+    from apps.accounts.models import OrganizationMembership
+
+    return OrganizationMembership.objects.filter(
+        user=user, organization=organization, role=OrganizationMembership.Role.OWNER
+    ).exists()

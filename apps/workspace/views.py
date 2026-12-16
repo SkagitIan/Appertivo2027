@@ -122,6 +122,8 @@ def subscription(request):
 
     organization = user_organization(request.user)
     summary = access.summary(organization) if organization is not None else None
+    if summary and summary["can_manage"]:
+        summary["can_manage"] = access.can_manage(request.user, organization)
     return render(request, "workspace/subscription.html", _context(request, "subscription", plans=plans(), billing=summary))
 
 

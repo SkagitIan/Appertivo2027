@@ -11,16 +11,30 @@
     <span class="material-symbols-rounded">verified</span>
     {% if billing.monitoring %}
     <h2>Monitoring is on.</h2>
-    <p>{% if billing.monitoring_status == 'past_due' %}Your last payment didn't go through. Update your card in Manage plan so it keeps running.{% elif billing.cancel_at_period_end %}Canceled. It stays on until {{ billing.monitoring_until|date:"M j, Y" }}.{% elif billing.monitoring_until %}Renews {{ billing.monitoring_until|date:"M j, Y" }}.{% endif %}</p>
+    <p>{% if billing.monitoring_status == 'past_due' %}Your last payment didn't go through. Update your card in Manage plan so it keeps running.{% elif billing.cancel_at_period_end %}Renewal is off. Monitoring ends {% if billing.monitoring_until %}{{ billing.monitoring_until|date:"M j, Y" }}{% else %}at the end of your billing period{% endif %}.{% elif billing.monitoring_until %}Renews {{ billing.monitoring_until|date:"M j, Y" }}.{% endif %}</p>
     {% else %}
     <h2>Your 30-day pass is active.</h2>
     <p>It runs until {{ billing.pass_until|date:"M j, Y" }}.</p>
     {% endif %}
     {% if billing.pass_until and billing.monitoring %}<p>Your 30-day pass also runs until {{ billing.pass_until|date:"M j, Y" }}.</p>{% endif %}
-    {% if billing.can_manage %}<form method="post" action="{% url 'billing-portal' %}">{% csrf_token %}<button class="button button-green" type="submit">Manage plan</button></form><p class="ft-hint">Update your card, see invoices or cancel.</p>{% endif %}
   </section>
   {% else %}
   <p class="simple-page-intro">{% if plans.0.available or plans.1.available %}Pick a plan when you're ready. You're taken to Stripe's secure page to pay; we never see your card.{% else %}Plans aren't on sale yet, so you're not being charged. Nothing happens until you pick a plan.{% endif %}</p>
+  {% endif %}
+  {% if billing.can_manage %}
+  <section class="simple-page-card">
+    <h2>Manage billing</h2>
+    <p>View invoices and manage your payment method securely with Stripe.</p>
+    <form method="post" action="{% url 'billing-portal' %}">
+      {% csrf_token %}
+      <button class="button button-green" type="submit">{% if billing.monitoring %}Manage plan and invoices{% else %}View billing history{% endif %}</button>
+      <button class="button" type="submit" name="action" value="card">Update payment method</button>
+      {% if billing.monitoring and billing.account.stripe_subscription_id and not billing.cancel_at_period_end %}
+      <button class="button" type="submit" name="action" value="cancel">Cancel subscription</button>
+      <p class="ft-hint">Confirm cancellation on Stripe. Monitoring continues through the end of your billing period.</p>
+      {% endif %}
+    </form>
+  </section>
   {% endif %}
   <h2 class="pg-plans-title">Plans</h2>
   <div class="pg-plans">

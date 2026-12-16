@@ -113,11 +113,19 @@ def canceled(request):
 def portal(request):
     organization = user_organization(request.user)
     account = getattr(organization, "billing", None) if organization is not None else None
+    if not access.can_manage(request.user, organization):
+        return HttpResponse(status=403)
     if account is None or not account.stripe_customer_id:
         messages.info(request, "There's no plan to manage yet.")
         return redirect("app-subscription")
+    action = request.POST.get("action", "manage")
+    if action not in ("manage", "card", "cancel"):
+        return HttpResponseBadRequest()
+    if action == "cancel" and (not account.stripe_subscription_id or account.cancel_at_period_end
+                               or account.monitoring_status not in access.ACTIVE_STATUSES):
+        return redirect("app-subscription")
     try:
-        return redirect(stripe_client.portal_url(account.stripe_customer_id))
+        return redirect(stripe_client.portal_url(account.stripe_customer_id, action, account.stripe_subscription_id))
     except Exception as error:
         logger.error("Portal could not open: %s: %s", type(error).__name__, str(error)[:300])
         messages.error(request, "We couldn't open the plan manager. Please try again in a minute.")

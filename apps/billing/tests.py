@@ -238,6 +238,27 @@ class CheckoutTests(TestCase):
     def test_return_page_ignores_junk(self):
         self.assertRedirects(self.client.get("/billing/done/?session_id=nope"), "/", fetch_redirect_response=False)
 
+    def test_management_flows_use_only_owner_account(self):
+        from apps.accounts.models import OrganizationMembership
+
+        self.client.force_login(self.user)
+        account = BillingAccount.objects.create(organization=self.org, stripe_customer_id="cus_1",
+            stripe_subscription_id="sub_1", monitoring_status="active")
+        create = self.fake.v1.billing_portal.sessions.create
+        create.return_value = {"url": "https://billing.stripe.com/p/x"}
+        self.assertContains(self.client.get("/app/subscription/"), "Cancel subscription")
+        self.client.post("/billing/portal/", {"action": "cancel", "subscription": "sub_other"})
+        self.assertEqual(create.call_args.kwargs["params"]["flow_data"]["subscription_cancel"], {"subscription": "sub_1"})
+        self.client.post("/billing/portal/", {"action": "card"})
+        self.assertEqual(create.call_args.kwargs["params"]["flow_data"]["type"], "payment_method_update")
+        account.monitoring_status = "canceled"
+        account.save()
+        self.assertContains(self.client.get("/app/subscription/"), "View billing history")
+        self.client.post("/billing/portal/", {"action": "cancel"})
+        OrganizationMembership.objects.filter(user=self.user).update(role="member")
+        self.assertEqual(self.client.post("/billing/portal/").status_code, 403)
+        self.assertEqual(create.call_count, 2)
+
     def test_portal_needs_a_customer(self):
         self.client.force_login(self.user)
         self.assertRedirects(self.client.post("/billing/portal/"), "/app/subscription/", fetch_redirect_response=False)
@@ -314,6 +335,25 @@ class WebhookTests(TestCase):
             digest = hmac.new(b"whsec_x", f"{stamp}.{body}".encode(), hashlib.sha256).hexdigest()
             self.assertEqual(self.post(body, f"t={stamp},v1={digest}").status_code, 200)
             self.assertEqual(access.pass_active(org), app == "pricegap")
+
+    @override_settings(STRIPE_TEST_PROD_SUB="prod_test")
+    def test_signed_subscription_lifecycle(self):
+        import hashlib, hmac, time
+
+        org = owner_with_venue()[1].organization
+        account = BillingAccount.objects.create(organization=org, stripe_customer_id="cus_1")
+        for change in ("created", "updated", "deleted"):
+            obj = sub(cancel=change == "updated")
+            obj["object"] = "subscription"
+            obj["metadata"]["application"] = "pricegap"
+            body = json.dumps({"id": "evt_" + change, "object": "event", "type": "customer.subscription." + change,
+                               "data": {"object": obj}})
+            stamp = str(int(time.time()))
+            digest = hmac.new(b"whsec_x", f"{stamp}.{body}".encode(), hashlib.sha256).hexdigest()
+            self.assertEqual(self.post(body, f"t={stamp},v1={digest}").status_code, 200)
+            account.refresh_from_db()
+            self.assertEqual(account.monitoring_status, "canceled" if change == "deleted" else "active")
+            self.assertEqual(account.cancel_at_period_end, change == "updated")
 
     def test_the_real_signature_check_runs(self):
         import hashlib, hmac, time

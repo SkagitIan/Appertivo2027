@@ -430,6 +430,7 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
 STAFF_ONLY_TOOLS = "test" not in sys.argv
 
 # Stripe. Keys and Price IDs live only in the environment. With no key, nothing can be bought and the site says so.
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
 if not STRIPE_SECRET_KEY or STRIPE_SECRET_KEY.startswith("whsec_"):
     STRIPE_SECRET_KEY = os.getenv("STRIPE_PRIVATE_KEY", "").strip()

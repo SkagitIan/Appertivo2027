@@ -105,6 +105,8 @@ def client():
 
 
 def _url(name):
+    if _test_catalog() and settings.RAILWAY_PUBLIC_DOMAIN:
+        return "https://" + settings.RAILWAY_PUBLIC_DOMAIN + reverse(name)
     return settings.SITE_URL + reverse(name)
 
 
@@ -156,6 +158,10 @@ def retrieve_session(session_id):
     return session
 
 
-def portal_url(customer_id):
-    session = client().v1.billing_portal.sessions.create(params={"customer": customer_id, "return_url": _url("app-subscription")})
-    return session["url"]
+def portal_url(customer_id, action="manage", subscription_id=""):
+    params = {"customer": customer_id, "return_url": _url("app-subscription")}
+    if action == "card":
+        params["flow_data"] = {"type": "payment_method_update"}
+    elif action == "cancel":
+        params["flow_data"] = {"type": "subscription_cancel", "subscription_cancel": {"subscription": subscription_id}}
+    return client().v1.billing_portal.sessions.create(params=params)["url"]
