@@ -39,7 +39,7 @@ def competitors_for(restaurant):
     venues = [v for v in venues if is_rival_type(v)]  # teriyaki, Mexican, fast food and the like are not rivals for a dish
     venues = _one_per_chain(venues)[:limit]
     have = {v.pk for v in venues}
-    for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue"):
+    for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue").order_by("pk"):
         if choice.venue_id not in have and choice.venue_id != subject.pk:
             venues.append(choice.venue)
     return venues
