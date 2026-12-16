@@ -33,7 +33,7 @@
     <p class="ft-hint"><a href="{% url 'app-subscription' %}">See what each plan includes</a>. Payment is handled by Stripe; your card never reaches us.</p>
   </section>
 
-  {% elif not has_results and not run and not matching.choices %}
+  {% elif not has_results and not run and not matching.choices and not can_rematch %}
   <section class="ft-card pc-start">
     <h2>Ready to compare?</h2>
     <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
@@ -44,6 +44,15 @@
   </section>
 
   {% else %}
+  {% if has_access and can_rematch %}
+  <section class="ft-card pc-start">
+    <h2>Check all menu sections</h2>
+    <p>Include appetizers, sides, desserts and kids’ meals. This uses saved menus and won’t use a full check.</p>
+    <form method="post" action="{% url 'app-pricecheck-rematch' %}">{% csrf_token %}
+      <button class="button button-green" type="submit">Match all sections</button>
+    </form>
+  </section>
+  {% endif %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
   <p class="pg-label">My Menu · {{ rows|length }} dishes</p>

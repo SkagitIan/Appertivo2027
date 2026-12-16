@@ -153,3 +153,31 @@ def review_pair(request, match_id):
     else:
         messages.success(request, "Prices updated.")
     return redirect(reverse("app-pricecheck") + "?review=1#possible")
+
+
+@owner_app
+@require_POST
+@rate_limit("price_check_rematch", 6, 3600)
+def rematch(request):
+    from . import llm_match, services
+
+    restaurant = _restaurant(request)
+    if restaurant is None or not restaurant.venue_id:
+        return redirect("onboarding")
+    if not owner.can_use(restaurant, request.user):
+        messages.error(request, owner.NO_ACCESS)
+    elif services.runner.active_price_run(restaurant):
+        messages.info(request, "A price check is already running.")
+    elif not restaurant.price_matches.filter(status__in=["complete", "failed"]).exists():
+        messages.info(request, "Run a price check first.")
+    elif not any(tag.startswith("S.") and item.price_min for tag, _, item in services.menu_rows(restaurant)):
+        messages.error(request, "Add your menu with prices before matching again.")
+    else:
+        match, reason = llm_match.start(restaurant, user=request.user)
+        if not match:
+            messages.error(request, reason)
+        elif match.status == "complete":
+            messages.info(request, "These menus have already been checked with the latest rules.")
+        else:
+            messages.success(request, "Checking all food sections using your saved menus.")
+    return redirect("app-pricecheck")

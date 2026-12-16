@@ -77,6 +77,21 @@ class ReviewTests(TestCase):
         dishes = services.comparison(self.restaurant)["result"]["dishes"]
         self.assertEqual([d["median"] for d in dishes if d["status"] == "compared"], [9, 9, 9])
 
+    def test_owner_rematches_saved_menu_without_full_scan(self):
+        from unittest.mock import patch
+
+        self.match.input_hash = llm_match.input_hash(self.restaurant, version="price_match_v2")
+        self.match.save()
+        self.assertContains(self.client.get(reverse("app-pricecheck")), "Match all sections")
+        url = reverse("app-pricecheck-rematch")
+        with patch("apps.price_check.tasks.run_match_job.defer") as queue:
+            self.client.post(url, {"restaurant": 99999})
+            self.client.post(url)
+            new = self.restaurant.price_matches.get(status="pending")
+            queue.assert_called_once_with(match_id=new.pk)
+            self.assertEqual(new.input_hash, llm_match.input_hash(self.restaurant))
+            self.assertEqual(new.created_by, self.user)
+
     def test_old_pass_is_readable_but_not_reused_by_new_scans(self):
         self.match.input_hash = llm_match.input_hash(self.restaurant, version="price_match_v2")
         self.match.save()

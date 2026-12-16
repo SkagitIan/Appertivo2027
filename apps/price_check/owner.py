@@ -341,7 +341,10 @@ def report(restaurant, user=None):
     if not rows and restaurant.venue_id and not light["working"]:
         menu = ExtractedMenu.current_for(restaurant.venue)
         own_prices = menu.items.filter(price_min__gt=0).count() if menu else 0
-    return {"own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
+    previous = light["match"]
+    can_rematch = bool(previous and previous.status in ("complete", "failed") and
+                       (heavy["matching"].get("legacy") or heavy["matching"]["method"] == "code" or heavy.get("stale")))
+    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
