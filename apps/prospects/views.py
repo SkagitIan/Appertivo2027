@@ -52,8 +52,9 @@ def preview(request, slug):
         record(prospect, "preview_visited", source=source or "direct")
     total = len(prospect.findings.get("dishes", []))
     hidden = max(0, total - len(rows))
+    display_rows = [_display(r) for r in rows]
     return render(request, "prospects/preview.html", {
-        "prospect": prospect, "venue": prospect.venue, "rows": [_display(r) for r in rows], "hidden": hidden, "skeletons": range(min(hidden, 4)),
+        "prospect": prospect, "venue": prospect.venue, "hero": display_rows[0], "rows": display_rows, "rest_rows": display_rows[1:], "hidden": hidden, "skeletons": range(min(hidden, 4)),
         "counts": prospect.findings.get("counts", {}), "total": total, "nearby": prospect.findings.get("nearby", 0),
         "read_on": prospect.built_at, "draft": prospect.status not in LIVE})
 

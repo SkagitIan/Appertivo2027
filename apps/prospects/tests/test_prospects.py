@@ -206,11 +206,14 @@ class PageTests(TestCase):
         self.p.selected = ["Ribeye", "Fish Tacos"]
         self.p.save()
         page = self.client.get(f"/p/{self.p.slug}/")
+        self.assertContains(page, "Your menu has a story.")
+        self.assertContains(page, "See the full comparison")
         self.assertContains(page, "Ribeye")
         self.assertContains(page, "+3 more dishes")
+        self.assertNotContains(page, "Nearby place 1")
         for hidden in ("Burger", "Pasta", "Salmon"):
             self.assertNotContains(page, hidden)
-        self.assertContains(page, "Nearby place 1")
+        self.assertContains(page, "Compared with 6 nearby places")
         self.p.refresh_from_db()
         self.assertEqual(self.p.visits, 1)
 

@@ -1,52 +1,70 @@
 {% extends "site/base.html" %}
 {% load static %}
-{% block title %}{{ venue.name }}: your menu prices against nearby restaurants{% endblock %}
-{% block description %}A PriceGap preview for {{ venue.name }}.{% endblock %}
+{% block title %}{{ venue.name }}: your menu in context{% endblock %}
+{% block description %}A private PriceGap preview for {{ venue.name }}.{% endblock %}
+{% block og_title %}{{ venue.name }}: your menu in context{% endblock %}
+{% block og_description %}A private PriceGap preview built from {{ venue.name }}'s published menu.{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+{% block body_class %}prospect-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/prospects.css' %}">{% endblock %}
 {% block content %}
 <main class="pv">
-  {% if draft %}<p class="pv-draft">Staff preview. This page is not public yet.</p>{% endif %}
-  <header class="pv-head">
-    <p class="pv-kicker">PriceGap preview</p>
-    <h1>{{ venue.name }}</h1>
-    <p class="pv-lede">We lined up your menu against {{ nearby }} nearby restaurant{{ nearby|pluralize }}. Of {{ total }} dish{{ total|pluralize:"es" }} we could compare, <strong>{{ counts.below|default:0 }}</strong> {{ counts.below|default:0|pluralize:"is,are" }} priced below nearby places, <strong>{{ counts.in_line|default:0 }}</strong> in line and <strong>{{ counts.above|default:0 }}</strong> above. Here are {{ rows|length }}.</p>
-    <p class="pv-fine">Made from the menu on your website{% if read_on %}, read {{ read_on|date:"M j, Y" }}{% endif %}. Nearby places are shown by distance, not by name, on the preview.</p>
+  {% if draft %}<p class="pv-draft">Staff preview · not live yet</p>{% endif %}
+  <header class="pv-topbar">
+    <a class="pv-brand" href="{% url 'home' %}">PriceGap</a>
+    <span class="pv-byline">by Appertivo</span>
   </header>
 
-  {% for r in rows %}
-  <article class="pv-dish pv-{{ r.position }}">
-    <h2>{{ r.name }}</h2>
-    <div class="pv-nums">
-      <div><small>Your price</small><b>{{ r.price_text }}</b></div>
-      <div><small>Typical nearby</small><b>{{ r.median_text }}</b></div>
-      <div class="pv-gap"><small>Gap</small><b>{{ r.gap_text }}</b></div>
+  <section class="pv-hero pv-{{ hero.position }}">
+    <div class="pv-hero-art" aria-hidden="true"><img src="{% static 'site/img/prospect-menu-hero.png' %}" alt=""></div>
+    <div class="pv-hero-copy">
+      <p class="pv-kicker">A private menu preview</p>
+      <h1>Your menu has a story.</h1>
+      <p class="pv-lede">Here’s a personalized preview for <strong>{{ venue.name }}</strong>.</p>
+      <p class="pv-proof">Built from your published menu{% if read_on %} · read {{ read_on|date:"M j, Y" }}{% endif %}</p>
     </div>
-    <div class="pv-bars">
-      {% for b in r.bars %}
-      <div class="pv-bar pv-bar-{{ b.kind }}"><span>{{ b.label }}{% if b.sub %}<small>{{ b.sub }}</small>{% endif %}</span><b>${{ b.price|floatformat:"-2" }}</b>
-        <i class="pv-track"><u style="width:{{ b.pct }}%"></u><em style="left:{{ r.median_pct }}%"></em></i></div>
+
+    <div class="pv-spotlight">
+      <div class="pv-spotlight-dish"><h2>{{ hero.name }}</h2><span>One dish worth a closer look</span></div>
+      <div class="pv-spotlight-number"><small>Your menu</small><b>{{ hero.price_text }}</b></div>
+      <div class="pv-spotlight-number"><small>Nearby median</small><b>{{ hero.median_text }}</b></div>
+      <div class="pv-insight"><span class="material-symbols-rounded">north_east</span><strong>{% if hero.position == 'above' %}You’re priced higher than nearby restaurants.{% elif hero.position == 'below' %}You’re priced lower than nearby restaurants.{% else %}You’re close to nearby restaurants.{% endif %}</strong></div>
+    </div>
+
+    <div class="pv-hero-actions">
+      <a class="pv-cta" href="{% url 'prospect-go' prospect.slug %}">See the full comparison <span class="material-symbols-rounded">arrow_forward</span></a>
+      <span class="pv-progress">1 of {{ total }} dishes</span>
+    </div>
+  </section>
+
+  {% if rest_rows %}
+  <section class="pv-more" aria-labelledby="pv-more-title">
+    <div class="pv-section-head"><h2 id="pv-more-title">A few more menu signals</h2><span>Compared with {{ nearby }} nearby place{{ nearby|pluralize }}</span></div>
+    <div class="pv-row-list">
+      {% for r in rest_rows %}
+      <article class="pv-row pv-{{ r.position }}">
+        <div class="pv-row-name"><strong>{{ r.name }}</strong><small>{{ r.peer_count }} nearby match{{ r.peer_count|pluralize }}</small></div>
+        <div><small>Your menu</small><b>{{ r.price_text }}</b></div>
+        <div><small>Nearby median</small><b>{{ r.median_text }}</b></div>
+        <div class="pv-row-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
+      </article>
       {% endfor %}
     </div>
-    <p class="pv-fine">Based on {{ r.peer_count }} nearby place{{ r.peer_count|pluralize }}. Dashed line = typical price.</p>
-  </article>
-  {% endfor %}
+  </section>
+  {% endif %}
 
   {% if hidden %}
   <section class="pv-locked" aria-label="More dishes">
-    <div class="pv-skeletons" aria-hidden="true">
-      {% for i in skeletons %}<div class="pv-skel"><i></i><i></i><i></i></div>{% endfor %}
-    </div>
+    <div class="pv-skeletons" aria-hidden="true">{% for i in skeletons %}<div class="pv-skel"><i></i><i></i><i></i></div>{% endfor %}</div>
     <div class="pv-lock-card">
+      <span class="pv-lock-kicker">There’s more here</span>
       <h2>+{{ hidden }} more dish{{ hidden|pluralize:"es" }} on your menu</h2>
-      <p>See every dish, every nearby place by name, and where you sit on each one.</p>
-      <a class="button button-green" href="{% url 'prospect-go' prospect.slug %}">Get the full list</a>
-      <p class="pv-fine">$39 once for 30 days, or $29 a month for a weekly watch with an email of what changed. No contract.</p>
+      <p>See every dish in context, with the nearby names kept private until you open the full report.</p>
+      <a class="pv-cta pv-cta-small" href="{% url 'prospect-go' prospect.slug %}">Open my comparison <span class="material-symbols-rounded">arrow_forward</span></a>
     </div>
   </section>
-  {% else %}
-  <section class="pv-lock-card pv-solo"><a class="button button-green" href="{% url 'prospect-go' prospect.slug %}">Get the full list</a></section>
   {% endif %}
-  <p class="pv-fine pv-foot">Prices come from public menus and can change. PriceGap reports what it found and never tells you what to charge. Not what you expected? <a href="{% url 'contact' %}">Write to us</a>.</p>
+
+  <footer class="pv-foot">PriceGap by Appertivo · Based on public menus · PriceGap shows what nearby restaurants charge; it never tells you what to charge.</footer>
 </main>
 {% endblock %}
