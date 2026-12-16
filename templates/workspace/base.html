@@ -5,7 +5,7 @@
 {% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}
 <div id="app-shell" class="app-shell">
   <header class="app-header-v2">
-    <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
+    <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
     <div class="app-header-right">
       <span>{{ restaurant_name }}</span>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Log out</button></form>
@@ -14,8 +14,8 @@
   </header>
   <div class="app-layout-v2">
     <aside class="app-sidebar-v2">
-      <a class="app-logo-button" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
-      <nav aria-label="Tools">
+      <a class="app-logo-button" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
+      <nav aria-label="PriceGap">
         {% for item in nav_main %}<a class="app-nav-item {% if item.selected %}selected{% endif %}" data-route="{{ item.key }}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
         <a class="app-nav-item" href="{% url 'app-pricecheck' %}#explore"><span class="material-symbols-rounded">travel_explore</span>Explore</a>
       </nav>

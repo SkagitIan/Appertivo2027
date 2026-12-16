@@ -4,7 +4,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.specials.models import SpecialRequest
+from apps.market_data.models import AcquisitionRun, Venue
 from apps.workspace import lifecycle
 from apps.workspace.models import LifecycleEmail
 from apps.workspace.tests import make_owner
@@ -27,18 +27,18 @@ class LifecycleEmailTests(TestCase):
         self.assertEqual(lifecycle.send_due(), [])  # never twice
         self.assertTrue(LifecycleEmail.objects.filter(user=user, kind="first_tool").exists())
 
-    def test_no_nudge_when_a_tool_was_already_used_or_account_is_too_new_or_stale(self):
+    def test_no_nudge_when_pricegap_was_already_used_or_account_is_too_new_or_stale(self):
         used, restaurant = self.owner("b@example.com")
-        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}], status="complete")
+        AcquisitionRun.objects.create(initiated_by=used, restaurant=restaurant, organization=restaurant.organization, kind="price", subject=Venue.objects.create(name="Cafe", google_place_id="cafe"))
         self.owner("new@example.com", days=0)
         self.owner("old@example.com", days=30)
         self.assertEqual(lifecycle.send_due(), [])
 
     def test_week_one_checkin_lists_activity(self):
         user, restaurant = self.owner("c@example.com", days=8)
-        SpecialRequest.objects.create(restaurant=restaurant, ingredients="x", input_hash="h", ideas=[{"name": "d"}], status="complete")
+        AcquisitionRun.objects.create(initiated_by=user, restaurant=restaurant, organization=restaurant.organization, kind="price", subject=Venue.objects.create(name="Cafe", google_place_id="cafe"))
         self.assertEqual(lifecycle.send_due(), [("c@example.com", "week_one")])
-        self.assertIn("Found a special: d", mail.outbox[0].body)
+        self.assertIn("Started 1 price check", mail.outbox[0].body)
 
     def test_staff_unsubscribed_and_pre_launch_accounts_are_skipped(self):
         staff, _ = self.owner("s@example.com"); staff.is_staff = True; staff.save()

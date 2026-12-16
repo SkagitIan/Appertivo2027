@@ -1,78 +1,29 @@
-"""Public calculators. GET-driven so results are shareable links; nothing is stored."""
+"""Free PriceGap comparison and staff previews of retired products."""
 from decimal import Decimal
 
-from django.shortcuts import render
-
-from . import calculators as calc
-from .catalog import FREE_TOOLS, SECTIONS
-
-HUNDRED = Decimal("100")
+from django import forms
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
 
 
-def index(request):
-    from django.conf import settings
-    from django.shortcuts import redirect
-
-    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
-        return redirect("home")
-    return render(request, "free_tools/index.html", {"sections": SECTIONS, "tools": FREE_TOOLS})
+class ComparisonForm(forms.Form):
+    yours = forms.DecimalField(label="Your price ($)", min_value=Decimal("0.01"), max_digits=7, decimal_places=2)
+    nearby = forms.DecimalField(label="Nearby restaurant ($)", min_value=Decimal("0.01"), max_digits=7, decimal_places=2)
 
 
-def _read(request, name, errors, default=None, minimum=Decimal("0"), maximum=Decimal("100000")):
-    raw = request.GET.get(name)
-    if raw is None or raw.strip() == "":
-        return default
-    try:
-        return calc.parse_decimal(raw, minimum, maximum)
-    except ValueError:
-        errors[name] = "Enter a valid number."
-        return default
-
-
-def delivery_calculator(request):
-    errors = {}
-    values = {name: request.GET.get(name, "") for name in ("subtotal", "commission", "other_fees", "food_cost", "packaging", "promo")}
+@require_http_methods(["GET", "POST"])
+def comparison(request):
+    form = ComparisonForm(request.POST if request.method == "POST" else None)
     result = None
-    if "subtotal" in request.GET:
-        subtotal = _read(request, "subtotal", errors, minimum=Decimal("0.01"))
-        if subtotal is None and "subtotal" not in errors:
-            errors["subtotal"] = "Enter the order subtotal."
-        commission = _read(request, "commission", errors, Decimal("0"), maximum=HUNDRED)
-        other = _read(request, "other_fees", errors, Decimal("0"), maximum=HUNDRED)
-        food = _read(request, "food_cost", errors, Decimal("0"), maximum=HUNDRED)
-        packaging = _read(request, "packaging", errors, Decimal("0"))
-        promo = _read(request, "promo", errors, Decimal("0"))
-        if not errors:
-            result = calc.delivery_breakdown(subtotal, commission, other, food, packaging, promo)
-    return render(request, "free_tools/delivery.html", {"values": values, "errors": errors, "result": result})
+    if form.is_valid():
+        gap = form.cleaned_data["yours"] - form.cleaned_data["nearby"]
+        result = (f"Your price is ${abs(gap):.2f} {'higher' if gap > 0 else 'lower'}."
+                  if gap else "Both prices are the same.")
+    return render(request, "free_tools/comparison.html", {"form": form, "result": result})
 
 
-def menu_price_calculator(request):
-    errors = {}
-    names = request.GET.getlist("ingredient")
-    costs = request.GET.getlist("cost")
-    rows = []
-    for index in range(max(len(names), len(costs), 5)):
-        rows.append({"name": names[index] if index < len(names) else "", "cost": costs[index] if index < len(costs) else ""})
-    values = {"price": request.GET.get("price", ""), "target": request.GET.get("target", "")}
-    result = None
-    if request.GET:
-        ingredients = []
-        for index, row in enumerate(rows):
-            if row["cost"].strip() == "":
-                continue
-            try:
-                ingredients.append((row["name"].strip()[:80], calc.parse_decimal(row["cost"])))
-            except ValueError:
-                row["error"] = "Enter a valid cost."
-                errors[f"cost{index}"] = True
-        price = _read(request, "price", errors, minimum=Decimal("0.01"))
-        target = _read(request, "target", errors, minimum=Decimal("1"), maximum=Decimal("99"))
-        if not ingredients and not errors:
-            errors["ingredients"] = "Add at least one ingredient cost."
-        if not errors:
-            result = calc.menu_pricing(calc.plate_cost(ingredients), price, target)
-    return render(request, "free_tools/menu_price.html", {"rows": rows, "values": values, "errors": errors, "result": result})
+def retired(request):
+    return redirect("product-demo", permanent=True)
 
 
 FAQ = [
@@ -181,5 +132,5 @@ PRICEGAP_FAQ = [
     ("What does it cost?",
      "$30, one of two ways. Pay once for 30 days of PriceGap, or pay $30 a month and we keep watching: every Monday we look for new competitors and menu changes and email you what moved. Cancel any time. Payment is on Stripe's secure page; we never see your card."),
     ("Is PriceGap an Appertivo product?",
-     "Yes. Appertivo builds tools for independent restaurant owners, and PriceGap is the one we're focused on."),
+     "Yes. Appertivo makes PriceGap for independent restaurant owners."),
 ]

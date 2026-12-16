@@ -40,7 +40,7 @@ class SeoTests(SimpleTestCase):
         body = self.client.get("/sitemap.xml").content.decode()
         self.assertIn("https://appertivo.example/</loc>", body)
         self.assertIn("https://appertivo.example/resources/", body)
-        self.assertIn("https://appertivo.example/free-tools/delivery-fee-calculator/", body)
+        self.assertIn("https://appertivo.example/tools/restaurant-competitive-analysis/", body)
         for article in ARTICLES:
             self.assertIn(f"/resources/{article['slug']}/</loc>", body)
         for private in ("/app/", "/login/", "/admin/", "/staff/"):

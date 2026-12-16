@@ -20,7 +20,7 @@
       <h1>Know if your menu prices are right.</h1>
       <p class="hg-lede">PriceGap lines up each of your dishes against the same dish at nearby restaurants. You see what you charge, what they charge, and where the gap is.</p>
       <div class="hg-actions"><a class="hg-btn" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a><a class="hg-link" href="#how-it-works">How it works ↓</a></div>
-      <p class="hg-fine">$30 once for 30 days, or $30 a month for ongoing monitoring.</p>
+      <p class="hg-fine">{% if on_sale %}See plans below.{% else %}Free during early access. No card required.{% endif %}</p>
     </div>
     <div class="hg-hero-art">{% include "site/_pricegap_mock.html" %}</div>
   </div>
@@ -126,7 +126,7 @@
     <p class="hg-kicker dark">Pricing</p>
     {% if on_sale %}<h2 class="hg-center">Simple. Pay once, or keep it watched.</h2>
     <p class="hg-sub">Pay on Stripe's secure page. We never see your card. No account needed to pay; you'll create one right after.</p>
-    {% else %}<h2 class="hg-center">Simple. Not switched on yet.</h2>
+    {% else %}<h2 class="hg-center">PriceGap is free during early access.</h2>
     <p class="hg-sub">Billing isn't live. PriceGap is in early access and nothing is charged today. When billing starts, this is the plan.</p>{% endif %}
     <div class="hg-plans">
       {% for plan in plans %}

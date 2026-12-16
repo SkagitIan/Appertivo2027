@@ -355,3 +355,16 @@
 @keyframes pc-fill { to { width: 100%; } }
 @keyframes pc-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pc-scan-ring, .pc-scan-bar i, .pc-reveal * { animation: none !important; } }
+
+/* Public one-dish comparison */
+.section.pg-comparison { max-width: 760px; margin-inline: auto; padding-block: clamp(32px, 6vw, 76px); }
+.pg-comparison .ft-card { display: grid; gap: 20px; margin-block: 24px 36px; }
+.pg-comparison .button { justify-self: start; }
+.pg-comparison .errorlist { color: #a12618; padding: 0; list-style: none; }
+.pg-comparison .pg-result { padding: 18px; border-radius: 12px; background: #eef6f2; color: #123e33; }
+.pg-comparison .pg-result h2 { margin: 0 0 8px; }
+.pg-comparison .pg-result p { margin: 0; }
+@media (min-width: 640px) {
+  .pg-comparison .ft-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-comparison .ft-card > :is(button, .pg-result) { grid-column: 1 / -1; }
+}

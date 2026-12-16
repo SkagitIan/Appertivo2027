@@ -1,18 +1,18 @@
 # Go-to-market checklist: PriceGap
 
-Rewritten 2026-12-16 for the single-product direction (PriceGap only). It replaces the 2026-12-11 checklist, which was written for the multi-tool product and is no longer accurate. `GO_TO_MARKET_PLAN.md` is the older plan and is also out of date.
+Use with the [PriceGap launch plan](GO_TO_MARKET_PLAN.md). Local review on 2026-12-16. Railway checks apply only to development. Production remains unverified.
 
 How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = open. **You** = only the product owner can do it (accounts, money, legal, people). **Unverified** = depends on production settings I cannot see from the sandbox.
 
 ## 1. Money (blocks charging anyone)
 
 - [ ] **You:** Create the two Stripe Prices ($30 one time, $30 monthly), a webhook endpoint at `SITE_URL/stripe/webhook/` with the five events in AGENTS.md, and enable the customer portal with cancellation allowed.
-- [ ] **You:** Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ONE_TIME`, `STRIPE_PRICE_MONTHLY` on Railway. Until then the site says "Not on sale yet" (verified in the Subscription page and home pricing).
+- [ ] **Stripe setup.** Development has STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. STRIPE_PRICE_ONE_TIME and STRIPE_PRICE_MONTHLY are missing. Verify account mode and webhook destination. Adding price IDs exposes checkout independently of billing enforcement.
 - [ ] Do one real test purchase of each plan in Stripe test mode, then live mode: pay signed out, create account, claim; pay signed in; cancel in the portal; let a card fail. Fulfilment code is covered by mocked tests only, never against real Stripe.
 - [ ] **You:** Flip `BILLING_ENFORCED=true` only after the test purchases pass. While it is false every owner has free access.
 - [ ] **You:** Decide refund policy and sales tax (Stripe Tax or an accountant). Refunds, invoices pages and tax are not built.
 - [ ] **You:** Work out real cost per price check and per weekly monitor check (the main paid pieces are Google Places, Firecrawl when the free fetch fails, and the AI calls; check whether a price run also triggers Outscraper before assuming it does not). Compare with $30. Set the per-unit cost env vars so runs stop showing "unknown" cost.
-- [ ] Decide the free-vs-paid line. Today an owner gets 3 price checks per 30 days (`PRICE_CHECK_OWNER_RUNS_PER_30_DAYS`) and 10 new-dish searches a day, free, until enforcement is on.
+- [ ] Decide free access after early access. Default limits are 3 full checks per rolling 30 days (MARKET_DATA_PRICE_CHECK_OWNER_RUNS_PER_30_DAYS) and 10 dish searches per day. Keep the manual comparison free.
 
 ## 2. Legal
 
@@ -60,18 +60,17 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 - [x] Contact page, `docs/RUNBOOK.md`, staff console, Menu audit, prompt lab.
 - [ ] **You:** Make sure `ian@appertivo.com` (the default `APPERTIVO_CONTACT_EMAIL`) is monitored and tell me if support should come from another address.
 - [ ] Decide who answers "this price looks wrong". Owners can remove a match or approve one, but there is no "report this" button on a dish.
-- [ ] Getting-started emails are written for the old multi-tool product (nudge after 1 day if "no tool was tried"). Read them (`apps/workspace/lifecycle.py`, `templates/emails/`) before turning real signups loose.
+- [x] Welcome, first-check nudge and first-week email use PriceGap. New reminders look for the owner’s price runs. Delivery verification remains open.
 
 ## 7. Launch and selling
 
 - [ ] **You:** Pick the launch area. Local data (regional profile, rival discovery) is per town; Skagit County and Seattle have been tested.
 - [ ] **You:** Choose the first 10 to 20 restaurants and contact them yourself. The outreach previews (`/staff/prospects/`) exist to help; nothing sends until staff approve.
-- [ ] Decide the story for the free calculators and resource articles (SEO); the sitemap lists home, about, contact, privacy, terms, the resource center, 15 articles and the two calculators (verified).
-- [ ] Product analytics (opt-in, privacy-safe): none yet. Without it you cannot see signup → scan → paid drop-off.
+- [x] The free comparison is the sole public tool in the sitemap. Retired calculator, directory and Menu Profit URLs redirect to it. Guides point to PriceGap.
+- [ ] Basic clicks and prospect attribution exist. Add a consent-aware signup → useful match → paid funnel. See the launch plan for stages.
 - [ ] Set up Google Search Console for the production domain once `SITE_URL` is right.
-- [ ] Turn off or decide on the other tools: `STAFF_ONLY_TOOLS` is true by default so owners only see PriceGap. Keep it that way for launch.
+- [x] Owner navigation and onboarding stay on PriceGap. Other product workflows are staff-only in deployed settings.
 
 ## Later
 
 - Refunds, invoices page, tax, coupons beyond Stripe's promotion box, free trials, seats, multi-location owners.
-- Re-enable the other tools one at a time (Specials, Delivery, Competitive Analysis) by setting `STAFF_ONLY_TOOLS=false` once each has its own pricing story.

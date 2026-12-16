@@ -36,9 +36,9 @@ class HomePageTests(SimpleTestCase):
         self.assertContains(response, 'rel="manifest"')
         self.assertContains(response, 'name="theme-color"')
 
-    def test_old_demo_urls_go_to_the_home_page_until_a_sample_report_is_published(self):
-        for path in ("/tools/restaurant-competitive-analysis/", "/tools/menu-profit/"):
-            self.assertRedirects(self.client.get(path), "/", fetch_redirect_response=False)
+    def test_home_links_to_free_pricegap_comparison(self):
+        self.assertContains(self.client.get("/"), 'href="/tools/restaurant-competitive-analysis/"')
+        self.assertNotContains(self.client.get("/"), "/free-tools/")
 
 
 class PublicInfoPageTests(SimpleTestCase):

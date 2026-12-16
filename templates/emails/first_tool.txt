@@ -1,6 +1,6 @@
 {% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
 
-Your Appertivo account is ready.
+Your PriceGap account is ready.
 {% if has_restaurant %}
 PriceGap lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit:
 {{ app_url }}

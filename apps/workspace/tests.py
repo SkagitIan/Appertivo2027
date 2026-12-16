@@ -69,7 +69,7 @@ class OverviewTests(TestCase):
         self.assertNotIn("FREE UTILITY", html)
         self.assertNotIn("CORE TOOL", html)
         self.assertEqual(html.count('<article class="tool-tile'), 6)
-        nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
+        nav = html[html.index('aria-label="PriceGap"'):html.index('aria-label="Account"')]
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
         self.assertEqual(nav.count('class="app-nav-item'), 9)  # Overview + the seven tools + Explore

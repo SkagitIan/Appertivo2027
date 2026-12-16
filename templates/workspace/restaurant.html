@@ -1,10 +1,10 @@
 {% extends "workspace/base.html" %}
-{% block title %}My restaurant | Appertivo{% endblock %}
+{% block title %}My restaurant | PriceGap{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 simple-page">
   <p class="eyebrow">My restaurant</p>
-  <h1>The information Appertivo uses to help you decide.</h1>
-  <p class="simple-page-intro">Keep your restaurant details current so every tool starts from the right place.</p>
+  <h1>Your restaurant details.</h1>
+  <p class="simple-page-intro">Keep your restaurant details current so PriceGap can find restaurants near you.</p>
   {% if data_summary %}{% include "workspace/_data_check.html" %}{% endif %}
   {% include "workspace/_foundation.html" %}
   {% if form %}

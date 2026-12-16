@@ -19,19 +19,24 @@ def home(request):
     from apps.workspace.subscription import plans
 
     site = settings.SITE_URL
+    offers = plans()
+    on_sale = any(plan["available"] for plan in offers)
+    faq = [(q, a if on_sale or q != "What does it cost?" else
+            "PriceGap is free during early access. Planned pricing is $30 for 30 days or $30 a month with weekly monitoring.")
+           for q, a in PRICEGAP_FAQ]
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
          "logo": f"{site}/static/site/icons/icon-512.png"},
-        {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "Appertivo", "publisher": {"@id": f"{site}/#org"}},
+        {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "PriceGap", "publisher": {"@id": f"{site}/#org"}},
         {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
          "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
          "publisher": {"@id": f"{site}/#org"}},
         {"@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in PRICEGAP_FAQ]},
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
     ]
     # `<` is escaped so the JSON cannot close the script tag.
     jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c")
-    return render(request, "home.html", {"jsonld": jsonld, "faq": PRICEGAP_FAQ, "plans": plans(), "on_sale": any(p["available"] for p in plans())})
+    return render(request, "home.html", {"jsonld": jsonld, "faq": faq, "plans": offers, "on_sale": on_sale})
 
 
 def about(request):

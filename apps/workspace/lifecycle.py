@@ -1,4 +1,4 @@
-"""Getting-started emails: a nudge a day after signup if no tool has been tried, and a check-in after a week.
+"""Getting-started emails: a nudge a day after signup if no price check has started, and a check-in after a week.
 
 Reads the database and sends mail; no provider calls and nothing is charged. Each kind is sent once per user
 (`LifecycleEmail`), only to accounts created on or after `LIFECYCLE_EMAILS_SINCE`, never to staff or to people who
@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.accounts.emails import send_templated_email
 from apps.accounts.models import User
 from .models import LifecycleEmail
-from .services import primary_restaurant, recent_activity
+from .services import primary_restaurant
 
 SALT = "lifecycle-unsubscribe"
 # kind -> (earliest age, latest age, subject)
@@ -44,11 +44,13 @@ def _wants(user, kind, now):
     age = now - user.date_joined
     if not (low <= age <= high):
         return False
-    restaurant = primary_restaurant(user)
-    activity = recent_activity(restaurant, limit=3) if restaurant else []
-    if kind == "first_tool":
-        return not activity  # anyone who already tried a tool does not need a nudge
-    return True
+    return kind != "first_tool" or not _checks(user, primary_restaurant(user)).exists()
+
+
+def _checks(user, restaurant):
+    from apps.market_data.models import AcquisitionRun
+
+    return AcquisitionRun.objects.filter(initiated_by=user, restaurant=restaurant, kind=AcquisitionRun.Kind.PRICE)
 
 
 def due(now=None):
@@ -67,15 +69,14 @@ def due(now=None):
 
 def _context(user, kind):
     restaurant = primary_restaurant(user)
-    activity = recent_activity(restaurant, limit=5) if restaurant else []
+    count = _checks(user, restaurant).count()
     site = settings.SITE_URL
     unsubscribe = f"{site}{reverse('lifecycle-unsubscribe', args=[unsubscribe_token(user)])}"
     return {
         "first_name": (user.display_name or "").split(" ")[0],
         "has_restaurant": restaurant is not None,
-        "activity": [a["text"] for a in activity],
+        "activity": [f"Started {count} price check{'s' if count != 1 else ''}"] if count else [],
         "app_url": f"{site}/app/", "onboarding_url": f"{site}/app/onboarding/",
-        "specials_url": f"{site}/app/specials/", "links_url": f"{site}/app/links/", "delivery_url": f"{site}/app/delivery/",
         "unsubscribe_url": unsubscribe,
     }
 

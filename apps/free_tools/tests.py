@@ -44,32 +44,20 @@ class MenuMathTests(SimpleTestCase):
         self.assertEqual(r["target_price"], Decimal("12.14"))
 
 
-class FreeToolPageTests(SimpleTestCase):
-    def test_index_and_forms_render_without_input(self):
-        for path in ("/free-tools/", "/free-tools/delivery-fee-calculator/", "/free-tools/menu-price-calculator/"):
-            self.assertEqual(self.client.get(path).status_code, 200, path)
+class FreeComparisonTests(SimpleTestCase):
+    url = "/tools/restaurant-competitive-analysis/"
 
-    def test_delivery_result(self):
-        r = self.client.get("/free-tools/delivery-fee-calculator/", {"subtotal": "40", "commission": "20", "food_cost": "30", "packaging": "1.50"})
-        self.assertContains(r, "You keep $18.50")
+    def test_price_gaps(self):
+        for yours, text in [("12.5", "$2.50 higher"), ("9", "$1.00 lower"), ("10", "same")]:
+            self.assertContains(self.client.post(self.url, {"yours": yours, "nearby": "10"}), text)
 
-    def test_delivery_rejects_bad_input(self):
-        r = self.client.get("/free-tools/delivery-fee-calculator/", {"subtotal": "abc", "commission": "150"})
-        self.assertContains(r, "Enter a valid number.")
-        self.assertNotContains(r, "You keep")
+    def test_invalid_price(self):
+        for bad in ("0", "-9", "12.345", "NaN", ""):
+            self.assertTrue(self.client.post(self.url, {"yours": bad, "nearby": "10"}).context["form"].errors)
 
-    def test_delivery_input_is_escaped(self):
-        r = self.client.get("/free-tools/delivery-fee-calculator/", {"subtotal": '"><script>alert(1)</script>'})
-        self.assertNotContains(r, "<script>alert(1)</script>")
-
-    def test_menu_price_result(self):
-        r = self.client.get("/free-tools/menu-price-calculator/", {"ingredient": ["a", "b"], "cost": ["2.40", "1.00"], "price": "14", "target": "28"})
-        self.assertContains(r, "Plate cost: $3.40")
-        self.assertContains(r, "24.29%")
-
-    def test_menu_price_needs_an_ingredient(self):
-        r = self.client.get("/free-tools/menu-price-calculator/", {"price": "14"})
-        self.assertContains(r, "Add at least one ingredient cost.")
+    def test_retired_links_drop_old_query_parameters(self):
+        for path in ("/free-tools/", "/free-tools/delivery-fee-calculator/", "/free-tools/menu-price-calculator/", "/tools/menu-profit/"):
+            self.assertRedirects(self.client.get(path + "?price=20"), self.url, status_code=301)
 
 
 class DeliveryProductPageTests(TestCase):
@@ -84,10 +72,6 @@ class DeliveryProductPageTests(TestCase):
         self.assertNotContains(r, 'content="noindex')
         self.assertContains(r, "/static/site/img/delivery-menu-mark.svg")
 
-    def test_page_is_in_the_sitemap_and_linked_from_free_tools(self):
-        self.assertContains(self.client.get("/sitemap.xml"), "/tools/delivery-menu-autopilot/")
-        self.assertContains(self.client.get("/free-tools/"), "/tools/delivery-menu-autopilot/")
-
 
 class SpecialsProductPageTests(TestCase):
     def test_public_page_is_indexable_and_has_structured_data(self):
@@ -100,10 +84,6 @@ class SpecialsProductPageTests(TestCase):
         self.assertContains(r, "made-up restaurant")
         self.assertNotContains(r, 'content="noindex')
         self.assertContains(r, "/static/site/img/specials-mark.svg")
-
-    def test_page_is_in_the_sitemap_nav_and_free_tools(self):
-        self.assertContains(self.client.get("/sitemap.xml"), "/tools/generate-specials/")
-        self.assertContains(self.client.get("/free-tools/"), "/tools/generate-specials/")
 
 
 class SpecialsPublicGalleryTests(TestCase):

@@ -7,8 +7,8 @@ from django.templatetags.static import static
 def manifest(request):
     data = {
         "id": "/app/",
-        "name": "Appertivo",
-        "short_name": "Appertivo",
+        "name": "PriceGap",
+        "short_name": "PriceGap",
         "description": "Check your menu prices against nearby restaurants.",
         "start_url": "/app/",
         "scope": "/",

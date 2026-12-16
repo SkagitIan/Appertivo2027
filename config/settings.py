@@ -426,8 +426,8 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
     "DISPATCH": os.getenv("PRICE_CHECK_MATCH_DISPATCH", "queue"),  # "inline" only in tests
 }
 
-# PriceGap is the one product owners see. The other tools stay built but are staff-only unless this is "false".
-STAFF_ONLY_TOOLS = os.getenv("STAFF_ONLY_TOOLS", "false" if "test" in sys.argv else "true").lower() == "true"
+# Legacy workflow tests exercise the original catalog. Deployments always restrict it to staff.
+STAFF_ONLY_TOOLS = "test" not in sys.argv
 
 # Stripe. Keys and Price IDs live only in the environment. With no key, nothing can be bought and the site says so.
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")

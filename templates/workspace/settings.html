@@ -1,9 +1,9 @@
 {% extends "workspace/base.html" %}
-{% block title %}Settings | Appertivo{% endblock %}
+{% block title %}Settings | PriceGap{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 simple-page">
   <p class="eyebrow">Settings</p>
-  <h1>Make Appertivo work the way you do.</h1>
+  <h1>Your PriceGap account.</h1>
   <p class="simple-page-intro">Your account details, your plan and your data.</p>
   <section class="simple-page-card">
     <form class="app-form" method="post" novalidate>
@@ -13,16 +13,16 @@
       <input id="account-email" type="email" value="{{ user.email }}" disabled>
       <button class="button button-green" type="submit">Save settings</button>
     </form>
-    <p class="install-hint">Add Appertivo to your phone's home screen from your browser's menu to open it like an app.</p>
+    <p class="install-hint">Add PriceGap to your phone's home screen from your browser's menu to open it like an app.</p>
   </section>
   <section class="simple-page-card">
     <h2>Your data</h2>
-    <p>Download everything we hold about your account: restaurant details, special drafts, delivery plans, tracked links and their visit counts.</p>
+    <p>Download your account and restaurant data.</p>
     <p><a class="button" href="{% url 'app-account-export' %}">Download my data (JSON)</a></p>
   </section>
   <section class="simple-page-card">
     <h2>Delete my account</h2>
-    <p>This permanently deletes your account and, if you are its only member, your organization, restaurant record, tracked links and saved drafts. It can't be undone. Tracked links stop working. Public business data we collected about other restaurants is not personal and stays.</p>
+    <p>This permanently deletes your account and, if you are its only member, your organization, restaurant record and saved data. This cannot be undone. Public business data we collected about other restaurants is not personal and stays.</p>
     {% if user.is_staff %}<p><em>Staff accounts can't be deleted here.</em></p>{% else %}
     <form class="app-form" method="post" action="{% url 'app-account-delete' %}">{% csrf_token %}
       <label for="del-password">Password</label><input id="del-password" type="password" name="password" autocomplete="current-password" required>

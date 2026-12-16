@@ -1,12 +1,12 @@
 {% extends "site/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
-{% block title %}Set up your restaurant | Appertivo{% endblock %}
+{% block title %}Set up your restaurant | PriceGap{% endblock %}
 {% block shell %}
 <main class="onboarding pg-entry" {% if single_product %}data-direct="{% url 'app-pricecheck' %}"{% endif %} data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
   data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}">
   {% csrf_token %}
-  <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">appertivo<span>✦</span></a>
+  <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">PriceGap<span>✦</span></a>
 
   <section id="onb-find" class="onb-card"{% if step == "tools" %} hidden{% endif %}>
     <p class="eyebrow">{% if single_product %}PriceGap{% else %}Step 1 of 2{% endif %}</p>

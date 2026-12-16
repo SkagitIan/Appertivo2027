@@ -16,18 +16,11 @@ def robots(request):
 
 def sitemap_entries():
     """(path, lastmod-or-None) for every public, indexable page."""
-    from apps.free_tools.catalog import FREE_TOOLS
     from apps.resources.content import ARTICLES
 
     entries = [(reverse("home"), None), (reverse("about"), None), (reverse("contact"), None), (reverse("privacy"), None), (reverse("terms"), None), (reverse("resources-index"), None)]
-    if not settings.STAFF_ONLY_TOOLS:  # these pages are hidden while PriceGap is the one product
-        entries += [(reverse("free-tools-index"), None), (reverse("product-delivery"), None), (reverse("product-specials"), None)]
+    entries.append((reverse("product-demo"), None))
     entries += [(reverse("resources-article", args=[a["slug"]]), a["updated"]) for a in ARTICLES]
-    entries += [(reverse(t["url_name"]), None) for t in FREE_TOOLS if t.get("public")]
-    from apps.workspace.sample_report import sample_run
-
-    if sample_run() is not None and not settings.STAFF_ONLY_TOOLS:
-        entries.append((reverse("sample-report"), None))
     return entries
 
 

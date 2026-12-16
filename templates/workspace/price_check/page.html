@@ -4,7 +4,7 @@
 {% block title %}PriceGap | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
-  <header class="pg-brand"><b>appertivo<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   {% if not has_venue %}
   <section class="ft-card"><h1>Connect your restaurant</h1>
     <p>Choose your Google listing so we can find nearby menus.</p>
@@ -31,16 +31,18 @@
       {% endfor %}
     </div>
     <p class="ft-hint"><a href="{% url 'app-subscription' %}">See what each plan includes</a>. Payment is handled by Stripe; your card never reaches us.</p>
+    <p class="ft-hint"><a href="{% url 'product-demo' %}">Compare one dish manually for free</a></p>
   </section>
 
   {% elif not has_results and not run and not matching.choices and not can_rematch %}
   <section class="ft-card pc-start">
     <h2>Ready to compare?</h2>
-    <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
+    <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left in the current 30-day window.</p>
     <form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}
       <button class="button button-green" type="submit"><span class="material-symbols-rounded">price_check</span> Check my prices</button>
     </form>
     <p class="ft-hint">Your own menu comes from your website or <a href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">the menu you upload</a>.</p>
+    <p class="ft-hint"><a href="{% url 'product-demo' %}">Compare one dish manually for free</a></p>
   </section>
 
   {% else %}

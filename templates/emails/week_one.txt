@@ -1,6 +1,6 @@
 {% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
 
-It has been a week since you joined Appertivo.
+It has been a week since you joined PriceGap.
 {% if activity %}
 So far you have:{% for line in activity %}
 - {{ line }}{% endfor %}

@@ -43,7 +43,7 @@ class OwnerPageTests(TestCase):
     def test_first_visit_offers_the_check_and_the_tile_and_sidebar_link_to_it(self):
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "Check my prices")
-        self.assertContains(page, "3 checks left this month")
+        self.assertContains(page, "3 checks left in the current 30-day window")
         overview = self.client.get("/app/")
         self.assertContains(overview, 'class="pg-card"')
         self.assertContains(overview, 'href="/app/price-check/"')

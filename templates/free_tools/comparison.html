@@ -1,0 +1,25 @@
+{% extends "site/base.html" %}
+{% load static %}
+{% block title %}Free competitive analysis for one dish | PriceGap{% endblock %}
+{% block description %}Enter two menu prices to compare one dish for free. See the dollar gap before you scan nearby menus with PriceGap.{% endblock %}
+{% block og_title %}Compare one dish free with PriceGap{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block content %}
+<main class="section pg-comparison">
+  <p class="eyebrow">PriceGap · Free competitive analysis</p>
+  <h1>How does one dish compare?</h1>
+  <p>Pick the same dish on two menus. Check that the portions, sides and service are similar.</p>
+  <form method="post" class="ft-card">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="ft-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <button class="button button-green" type="submit">Compare prices</button>
+    {% if result %}<div class="pg-result"><h2 role="status">{{ result }}</h2><p>This compares the two prices you entered. It doesn't account for differences in food costs or portions.</p></div>{% endif %}
+  </form>
+  <h2>Compare your whole menu</h2>
+  <p>PriceGap finds nearby menus and matches dishes for you. You can review each match.</p>
+  {% if user.is_authenticated %}<a class="button button-green" href="{% url 'app-pricecheck' %}">Open PriceGap</a>
+  {% else %}<a class="button button-green" href="{% url 'signup' %}">Try PriceGap</a>{% endif %}
+</main>
+{% endblock %}

@@ -39,6 +39,13 @@ class OneProductTests(TestCase):
         self.assertEqual(self.client.get("/app/price-check/").status_code, 200)
         self.assertEqual(self.client.get("/app/menu/").status_code, 200)
 
+    def test_account_pages_stay_focused_on_pricegap(self):
+        for path in ("restaurant", "settings", "menu", "monitoring", "subscription", "price-check"):
+            page = self.client.get(f"/app/{path}/")
+            self.assertContains(page, "PriceGap")
+            for retired in ("every tool", "special drafts", "delivery plans", "/app/specials/", "/app/links/", "/app/delivery/"):
+                self.assertNotContains(page, retired)
+
     def test_staff_still_see_everything(self):
         self.user.is_staff = True
         self.user.save()
@@ -76,9 +83,10 @@ class LandingTests(TestCase):
     def test_pages_for_the_other_tools_are_hidden(self):
         for path in ("/tools/delivery-menu-autopilot/", "/tools/generate-specials/", "/sample-report/"):
             self.assertEqual(self.client.get(path).status_code, 404, path)
-        self.assertRedirects(self.client.get("/free-tools/"), "/", fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/free-tools/"), "/tools/restaurant-competitive-analysis/", status_code=301, fetch_redirect_response=False)
         sitemap = self.client.get("/sitemap.xml").content.decode()
-        for gone in ("/tools/", "/free-tools/</loc>", "sample-report"):
+        self.assertIn("/tools/restaurant-competitive-analysis/", sitemap)
+        for gone in ("/tools/generate-specials/", "/tools/delivery-menu-autopilot/", "/free-tools/", "sample-report"):
             self.assertNotIn(gone, sitemap)
         home = self.client.get("/").content.decode()
         self.assertNotIn("Generate Specials", home)

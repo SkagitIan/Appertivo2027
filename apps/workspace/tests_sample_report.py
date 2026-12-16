@@ -27,8 +27,8 @@ class SampleReportViewTests(TestCase):
     def test_404_until_a_run_is_chosen(self):
         self.assertEqual(self.client.get("/sample-report/").status_code, 404)
 
-    def test_old_demo_link_goes_home_when_off(self):
-        self.assertRedirects(self.client.get("/tools/restaurant-competitive-analysis/"), "/", fetch_redirect_response=False)
+    def test_free_comparison_works_without_publishing_a_report(self):
+        self.assertContains(self.client.get("/tools/restaurant-competitive-analysis/"), "Compare prices")
 
     def test_published_sample_hides_real_names(self):
         user, restaurant = make_owner("a@example.com", "Casa Secreta")
@@ -44,5 +44,5 @@ class SampleReportViewTests(TestCase):
             for secret in ("Casa Secreta", "Luigi", "casasecreta.example", "luigis.example"):
                 self.assertNotIn(secret, body)
             self.assertIn("Sample report.", body)
-            self.assertRedirects(self.client.get("/tools/restaurant-competitive-analysis/"), "/sample-report/", fetch_redirect_response=False)
-            self.assertIn("/sample-report/", self.client.get("/sitemap.xml").content.decode())
+            self.assertContains(self.client.get("/tools/restaurant-competitive-analysis/"), "Compare prices")
+            self.assertNotIn("/sample-report/", self.client.get("/sitemap.xml").content.decode())

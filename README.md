@@ -1,6 +1,6 @@
 # Appertivo2027
 
-The local Django foundation for a future platform of practical AI tools for independent restaurant operators. This phase builds the reusable platform engine only; individual restaurant tools are intentionally out of scope.
+PriceGap by Appertivo helps independent restaurant owners compare their menu prices with nearby restaurants. See the [launch plan](docs/GO_TO_MARKET_PLAN.md) and [release checklist](docs/GO_TO_MARKET_CHECKLIST.md).
 
 ## Local setup
 

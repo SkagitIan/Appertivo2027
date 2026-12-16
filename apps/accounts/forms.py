@@ -87,7 +87,7 @@ class ContactForm(forms.Form):
     name = forms.CharField(label="Your name", max_length=100, widget=forms.TextInput(attrs={"autocomplete": "name"}))
     email = forms.EmailField(label="Your email", widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@yourrestaurant.com"}))
     topic = forms.ChoiceField(label="What is this about?", choices=[])
-    message = forms.CharField(label="Message", max_length=3000, widget=forms.Textarea(attrs={"rows": 6, "placeholder": "Tell us the restaurant, the tool and what you expected, or just ask."}))
+    message = forms.CharField(label="Message", max_length=3000, widget=forms.Textarea(attrs={"rows": 6, "placeholder": "Tell us the restaurant, the dish and what you expected, or just ask."}))
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
 
     def __init__(self, *args, **kwargs):

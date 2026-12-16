@@ -2,7 +2,7 @@
 {% block preheader %}See how your menu prices compare with nearby restaurants.{% endblock %}
 {% block heading %}Check your menu prices{% endblock %}
 {% block body %}
-<p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, your Appertivo account is ready. {% if has_restaurant %}PriceGap lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit.{% else %}First, find your restaurant so PriceGap can start from your real menu and location. It takes about a minute.{% endif %}</p>
+<p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, your PriceGap account is ready. {% if has_restaurant %}PriceGap lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit.{% else %}First, find your restaurant so PriceGap can start from your real menu and location. It takes about a minute.{% endif %}</p>
 {% if has_restaurant %}
 {% include "emails/_button.html" with url=app_url label="Open PriceGap" %}
 {% else %}

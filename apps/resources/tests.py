@@ -19,7 +19,7 @@ class ResourceCenterTests(SimpleTestCase):
             response = self.client.get(f"/resources/{article['slug']}/")
             self.assertEqual(response.status_code, 200, article["slug"])
             html = response.content.decode()
-            self.assertIn(f"<title>{article['title']} | Appertivo</title>", html.replace("&amp;", "&"))
+            self.assertIn(f"<title>{article['title']} | PriceGap</title>", html.replace("&amp;", "&"))
             self.assertEqual(html.count("<h1>"), 1, article["slug"])
             block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
             self.assertEqual(json.loads(block)["@type"], "Article")
@@ -34,10 +34,12 @@ class ResourceCenterTests(SimpleTestCase):
     def test_unknown_article_is_404(self):
         self.assertEqual(self.client.get("/resources/not-a-real-article/").status_code, 404)
 
-    def test_tool_links_point_to_existing_tools(self):
+    def test_guides_offer_only_pricegap(self):
         for article in ARTICLES:
-            if article["tool"]:
-                self.assertContains(self.client.get(f"/resources/{article['slug']}/"), "Do the math for you")
+            page = self.client.get(f"/resources/{article['slug']}/")
+            self.assertContains(page, "/tools/restaurant-competitive-analysis/")
+            for retired in ("/free-tools/", "/app/specials/", "Track Links", "Generate Specials"):
+                self.assertNotContains(page, retired)
 
     def test_slugs_unique(self):
         self.assertEqual(len(ARTICLES_BY_SLUG), len(ARTICLES))
@@ -61,7 +63,7 @@ class TagTests(TestCase):
             self.assertContains(r, "?tag=specials")
         self.assertContains(self.client.get("/sitemap.xml"), "/resources/why-daily-specials-matter/")
 
-    def test_home_links_to_the_calculators_and_contact(self):
+    def test_home_links_to_comparison_and_contact(self):
         home = self.client.get("/")
-        for href in ("/free-tools/menu-price-calculator/", "/contact/"):
+        for href in ("/tools/restaurant-competitive-analysis/", "/contact/"):
             self.assertContains(home, href)
