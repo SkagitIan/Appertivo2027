@@ -17,6 +17,63 @@ The platform engine is reviewed and approved. It includes: Django project config
 - Railway deploys the `development` branch. Do not add other deployment automation (CI/CD pipelines, infrastructure-as-code) without asking.
 - Do not make live provider calls in tests or as part of normal site rendering.
 
+## Working agreement: Codex Cloud, GitHub and Railway
+
+This repository is edited in a Codex Cloud workspace and delivered through the GitHub repository at `origin`. The cloud workspace is a task environment, not the system of record: source changes, migrations, templates and documentation must be committed to Git so another agent or developer can reproduce them.
+
+### Branch and promotion flow
+
+Use this flow for normal work:
+
+1. Inspect the checkout before editing: `git status --short`, `git branch --show-current`, and the relevant diff. Preserve unrelated user changes.
+2. Implement and verify the change on the current task branch. The repository may also contain a local `work` branch; do not infer deployment behavior from that name.
+3. Push the reviewed change to `origin/development`. `development` is the integration/staging branch and is the branch Railway currently deploys.
+4. Review the diff and the deployed behavior. Check tests, logs, the health check, migrations and any provider-specific behavior that the change touches.
+5. Once the change is approved, promote it to `main` through the repository's normal reviewed merge/PR process. Do not push directly to `main`, force-push, or change branch protection without explicit owner authorization.
+
+The current Railway configuration deploys `development`, so code appearing on `main` is not automatically live. If production is later moved to `main`, update this file, `railway.json` documentation, and the runbook together. Never assume a branch is deployed without checking the GitHub/Railway configuration.
+
+### Codex Cloud rules
+
+- The repository checkout is normally `/workspace/Appertivo2027`; use the active task checkout reported by the environment if it differs. Cloud workspaces may be temporary, so do not keep important work only in an uncommitted file or an environment variable.
+- Check environment readiness, repository access, network access and available service portals through the cloud environment status before diagnosing an infrastructure problem. Do not guess at a missing runtime variable or secret.
+- Runtime variables and credentials belong in the managed Cloud/Railway environment. They do not belong in Git, `AGENTS.md`, tickets, browser screenshots, logs or database fixtures. Never print secret values while debugging.
+- Read the service-preview/runtime guidance before starting a server or exposing a preview. Use the configured service port/portal; do not claim that a local process is a deployed service.
+- Ask before changing GitHub branch rules, Railway services/domains, production variables, billing/provider configuration, or the `main` branch.
+
+### Settings and service boundaries
+
+- `config/settings.py` is the source of truth for Django defaults and environment-variable wiring. It owns database, security, email, Sentry, cache, static files, AI/provider settings, billing and feature/cost controls.
+- `.env.example` documents local variable names. A local `.env` is private and ignored by Git; never overwrite an existing one. Railway variables and Cloud runtime variables are the deployed values, not `.env.example`.
+- `config/urls.py` is the top-level route map. `/app/` is the signed-in owner product, `/staff/` is the staff console, `/p/<slug>/` is the public prospect preview, `/ops/` is the token-protected operations endpoint, and `/admin/` is Django admin.
+- `railway.json` defines the deployment contract: RAILPACK build, `collectstatic`, pre-deploy migrations/cache-table creation, `bin/start.sh`, `/` health check and restart-on-failure.
+- `bin/start.sh` creates the shared database cache table, validates the Stripe catalog when configured, then runs the Procrastinate worker and Gunicorn web process in the same Railway service. If either process exits, the service exits so Railway can restart it.
+- PostgreSQL is the shared source of truth for application data, Procrastinate jobs and the database cache. There is no Redis, Celery, container, separate MCP server or separate worker service.
+- `docs/RUNBOOK.md` contains operational procedures; `docs/STRIPE.md`, `docs/COMPETITIVE_DATA_PIPELINE.md` and the other `docs/` files contain feature-specific setup and recovery notes. Update the relevant runbook when an operational assumption changes.
+
+### Common change and handoff commands
+
+Run the checks that match the change before committing:
+
+```bash
+git status --short
+git diff --check
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+Then make a focused commit and push only the intended branch:
+
+```bash
+git diff --stat
+git add <intended-files>
+git commit -m "Describe the change"
+git push origin development
+```
+
+Use the repository's review/merge process for `development` to `main`. Do not use `git push --force`, destructive resets, or a direct main-branch push as a shortcut. If PostgreSQL or another required service is unavailable, report the exact check that could not run instead of weakening settings or silently skipping it.
+
 ## Directory structure
 
 - `config/`: settings, URL routing, ASGI and WSGI entry points.
@@ -194,7 +251,8 @@ Never replace an existing `.env` while following setup instructions. Keep creden
 
 ## Railway considerations
 
-- "Push it" from the owner means: commit, push the working branch, merge it into `development` (Railway deploys `development`), push, and confirm the Railway deploy succeeded. Run the tests first.
+- The normal delivery path is: commit the task work, push the reviewed change to `development`, confirm the Railway deployment and health check, then promote `development` to `main` through the reviewed GitHub merge process. Railway currently deploys `development`; verify the Railway service and branch before describing a change as live.
+- When the owner says "push it" without naming a branch, push the intended work to `development` after the checks above. Do not promote to `main` unless the owner or an authorized reviewer explicitly asks for that promotion.
 - Use Railway's managed PostgreSQL and environment variables; do not ship local credentials.
 - Apply migrations as an explicit release/startup step and provide a production WSGI server.
 - Configure static assets, persistent/private document storage, HTTPS proxy headers, allowed hosts, trusted CSRF origins, health checks, database connection behavior, and backups before accepting users.
