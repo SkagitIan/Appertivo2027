@@ -95,6 +95,36 @@ class BuildTests(TestCase):
             self.assertEqual(sweep.run()["waiting"], 0)
         self.assertEqual(Prospect.objects.count(), 1)
 
+    @mock.patch("apps.prospects.build.AIGateway.generate")
+    def test_ai_copy_is_grounded_and_kept_separate_until_staff_accepts_it(self, generate):
+        v = venue()
+        menu(v)
+        with mock.patch.object(build, "comparison", return_value=(ROWS, 6)):
+            p = build.build(v)
+        url = build.public_url(p, source="email")
+        generate.return_value = {
+            "request_id": "ai-1", "provider": "openai", "model": "copy-model", "estimated_cost_usd": "0.01",
+            "structured_output": {"hook": "Ribeye", "subject": "One Ribeye detail worth a look", "body": f"Hi,\n\nI noticed one detail on your menu.\n{url}\n\nWould you like the full list?", "why": "It is specific without overclaiming."},
+        }
+        suggestion = build.ai_copy(p)
+        p.refresh_from_db()
+        self.assertEqual(suggestion["hook"], "Ribeye")
+        self.assertEqual(p.ai_copy_status, "ready")
+        self.assertEqual(p.subject, "Your Ribeye is $13 below the median of 4 nearby places")
+        self.assertEqual(p.ai_copy["provider"], "openai")
+
+    @mock.patch("apps.prospects.build.AIGateway.generate")
+    def test_ai_copy_rejects_unsupported_claims(self, generate):
+        v = venue()
+        menu(v)
+        with mock.patch.object(build, "comparison", return_value=(ROWS, 6)):
+            p = build.build(v)
+        generate.return_value = {
+            "structured_output": {"hook": "Ribeye", "subject": "Guaranteed savings for you", "body": build.public_url(p, source="email"), "why": ""},
+        }
+        with self.assertRaises(ValueError):
+            build.ai_copy(p)
+
 
 @override_settings(PROSPECTS=ADDRESS)
 class SendTests(TestCase):
@@ -114,10 +144,16 @@ class SendTests(TestCase):
         self.assertIn("List-Unsubscribe", message.extra_headers)
         self.p.refresh_from_db()
         self.assertEqual(self.p.status, Prospect.Status.SENT)
+        self.assertTrue(self.p.events.filter(event_type="email_sent", source="app").exists())
 
     @override_settings(PROSPECTS={**ADDRESS, "POSTAL_ADDRESS": ""})
     def test_nothing_sends_without_a_postal_address(self):
         self.assertIn("postal address", send.send_now(self.p))
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
+    def test_nothing_sends_when_the_real_email_service_is_not_configured(self):
+        self.assertIn("Email service is not configured", send.send_now(self.p))
         self.assertEqual(mail.outbox, [])
 
     def test_a_blocked_address_is_never_emailed(self):
@@ -181,11 +217,15 @@ class PageTests(TestCase):
     def test_the_button_remembers_the_preview_and_signup_records_it(self):
         self.p.status = Prospect.Status.SENT
         self.p.save()
+        self.client.get(f"/p/{self.p.slug}/?src=email")
         self.assertRedirects(self.client.get(f"/p/{self.p.slug}/go/"), "/signup/", fetch_redirect_response=False)
         self.client.post("/signup/", {"name": "Owner", "email": "o@cask-room.com", "password": "a-long-pass-123"})
         self.p.refresh_from_db()
         self.assertIsNotNone(self.p.clicked_at)
         self.assertEqual(self.p.status, Prospect.Status.SIGNED_UP)
+        self.assertEqual(self.p.events.filter(event_type="preview_visited").count(), 1)
+        self.assertTrue(self.p.events.filter(event_type="cta_clicked").exists())
+        self.assertTrue(self.p.events.filter(event_type="signed_up").exists())
 
     def test_staff_pages_are_staff_only(self):
         self.assertEqual(self.client.get("/staff/prospects/").status_code, 302)

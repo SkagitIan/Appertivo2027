@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "apps.competitive_analysis.apps.CompetitiveAnalysisConfig",
     "apps.workspace.apps.WorkspaceConfig", "apps.ops_console.apps.OpsConsoleConfig",
     "apps.seo.apps.SeoConfig", "apps.resources.apps.ResourcesConfig", "apps.free_tools.apps.FreeToolsConfig",
-    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.billing.apps.BillingConfig", "apps.monitoring.apps.MonitoringConfig", "apps.prospects.apps.ProspectsConfig", "apps.staff_console.apps.StaffConsoleConfig",
+    "apps.market_data.apps.MarketDataConfig", "apps.review_analysis.apps.ReviewAnalysisConfig", "apps.menu_analysis.apps.MenuAnalysisConfig", "apps.market_synthesis.apps.MarketSynthesisConfig", "apps.prompt_lab.apps.PromptLabConfig", "apps.delivery_builder.apps.DeliveryBuilderConfig", "apps.price_check.apps.PriceCheckConfig", "apps.billing.apps.BillingConfig", "apps.monitoring.apps.MonitoringConfig", "apps.prospects.apps.ProspectsConfig", "apps.social_content.apps.SocialContentConfig", "apps.staff_console.apps.StaffConsoleConfig",
     "apps.menu_acquisition.apps.MenuAcquisitionConfig", "apps.delivery_menu.apps.DeliveryMenuConfig", "apps.specials.apps.SpecialsConfig",
     "procrastinate.contrib.django",
 ]
@@ -462,6 +462,20 @@ PROSPECTS = {
     "FROM_EMAIL": os.getenv("PROSPECTS_FROM_EMAIL", ""),  # blank = DEFAULT_FROM_EMAIL. Best a separate address or domain from account emails
     "SENDER_NAME": os.getenv("PROSPECTS_SENDER_NAME", "Ian"),
     "POSTAL_ADDRESS": os.getenv("PROSPECTS_POSTAL_ADDRESS", ""),  # required by CAN-SPAM; nothing is sent from the app until it is set
+    # AI copy is an optional, review-only assist. It never replaces the factual draft or sends by itself.
+    "AI_COPY_MAX_PER_DAY": int(os.getenv("PROSPECTS_AI_COPY_MAX_PER_DAY", "20")),
+    "AI_COPY_MAX_OUTPUT_TOKENS": int(os.getenv("PROSPECTS_AI_COPY_MAX_OUTPUT_TOKENS", "900")),
+}
+
+# Staff social content studio: one grounded copy pack plus one crop-safe image. Nothing is published automatically.
+SOCIAL_CONTENT = {
+    "MAX_PER_DAY": int(os.getenv("SOCIAL_CONTENT_MAX_PER_DAY", "10")),
+    "MAX_OUTPUT_TOKENS": int(os.getenv("SOCIAL_CONTENT_MAX_OUTPUT_TOKENS", "2400")),
+    "IMAGES": os.getenv("SOCIAL_CONTENT_IMAGES", "true").lower() == "true",
+    "IMAGE_MODEL": os.getenv("SOCIAL_CONTENT_IMAGE_MODEL", "gpt-image-2"),
+    "IMAGE_SIZE": os.getenv("SOCIAL_CONTENT_IMAGE_SIZE", "1536x1024"),
+    "IMAGE_QUALITY": os.getenv("SOCIAL_CONTENT_IMAGE_QUALITY", "medium"),
+    "DISPATCH": os.getenv("SOCIAL_CONTENT_DISPATCH", "queue"),
 }
 
 # Weekly monitoring for the monthly plan (apps/monitoring).

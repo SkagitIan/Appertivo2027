@@ -1,0 +1,72 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Content studio{% endblock %}
+{% block staff_content %}
+<div class="social-head">
+  <div>
+    <p class="eyebrow">Staff · Content studio</p>
+    <h1>One idea. Three platform voices.</h1>
+    <p>Give the creator a promotion, insight, or story. It returns reviewable Facebook, Instagram, and X/Twitter copy plus one crop-safe image.</p>
+  </div>
+  <div class="social-budget"><b>{{ remaining }}</b><span>packs left today<br>of {{ max_per_day }}</span></div>
+</div>
+
+<section class="ft-card social-create-card">
+  <div class="social-create-copy">
+    <p class="eyebrow">Create a pack</p>
+    <h2>What do you want people to care about?</h2>
+    <p class="ft-hint">Be specific about the point of view. The model can make it sharper, but it will not invent results, testimonials, or statistics.</p>
+  </div>
+  <form method="post" action="{% url 'social-content-generate' %}" class="social-form">
+    {% csrf_token %}
+    <label class="ft-field"><span>Brief <em>required</em></span><textarea name="brief" rows="4" required placeholder="Example: Show restaurant owners why checking prices before a menu refresh is useful."></textarea></label>
+    <div class="social-form-grid">
+      <label class="ft-field"><span>Audience</span><input type="text" name="audience" value="independent restaurant owners" maxlength="200"></label>
+      <label class="ft-field"><span>Tone</span><select name="tone"><option>warm and direct</option><option>curious and useful</option><option>bold but grounded</option><option>friendly and local</option></select></label>
+    </div>
+    <div class="social-form-grid">
+      <label class="ft-field"><span>Call to action</span><input type="text" name="call_to_action" placeholder="See how PriceGap works." maxlength="240"></label>
+      <label class="ft-field"><span>Link to include</span><input type="url" name="destination_url" value="{{ site_url }}" maxlength="500"></label>
+    </div>
+    <div class="social-form-actions"><button class="button button-green" type="submit" {% if not remaining %}disabled{% endif %}>Create copy + image</button><span class="ft-hint">Uses one text call and one image call.</span></div>
+  </form>
+</section>
+
+{% if working or image_working %}
+<div class="social-working"><span class="material-symbols-rounded">progress_activity</span><div><strong>{% if working %}Writing the three versions{% else %}Finishing the image{% endif %}</strong><span>Refresh this page in a moment. The work runs in the background.</span></div></div>
+{% endif %}
+
+{% for item in records %}
+{% with r=item.record %}
+<section class="ft-card social-result {% if forloop.first %}social-result-latest{% endif %}">
+  <div class="social-result-head">
+    <div><span class="social-status social-status-{{ r.status }}">{{ r.get_status_display }}</span><span class="social-date">{{ r.created_at|date:"M j, Y · g:i a" }}</span><h2>{{ r.brief }}</h2></div>
+    {% if r.image_status == 'ready' %}<a class="button button-ghost" href="{% url 'social-content-image' r.pk %}?download=1">Download image</a>{% endif %}
+  </div>
+  {% if r.status == 'failed' %}<div class="prospect-alert prospect-alert-error"><span class="material-symbols-rounded">error</span><span>{{ r.error }}</span></div>{% endif %}
+  {% if r.status == 'complete' and r.error %}<div class="prospect-alert"><span class="material-symbols-rounded">info</span><span>Copy is ready, but the image needs attention: {{ r.error }}</span></div>{% endif %}
+  {% if r.status == 'complete' %}
+  <div class="social-output-grid">
+    <div class="social-image-panel">
+      {% if r.image_status == 'ready' %}<img src="{% url 'social-content-image' r.pk %}" alt="Generated social image for {{ r.brief }}">{% elif r.image_status == 'pending' or r.image_status == 'generating' %}<div class="social-image-empty"><span class="material-symbols-rounded">image</span><span>Image is being created…</span></div>{% else %}<div class="social-image-empty"><span class="material-symbols-rounded">image_not_supported</span><span>No image generated</span></div>{% endif %}
+      <small>One image, composed with the subject centered for easier cropping across platforms.</small>
+    </div>
+    <div class="social-platform-list">
+      {% for p in item.platforms %}
+      <article class="social-platform">
+        <div class="social-platform-head"><h3>{{ p.label }}</h3><span>{{ p.length }} / {{ p.limit }}</span></div>
+        <pre>{{ p.copy }}</pre>
+        <button class="ft-copy ft-chip" type="button" data-copy="{{ p.copy|escapejs }}">Copy {{ p.label }} post</button>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endwith %}
+{% empty %}
+<div class="ft-card ft-empty">No packs yet. Start with a single idea you want a restaurant owner to remember.</div>
+{% endfor %}
+
+<p class="social-note">This is a creation and review tool. It does not publish directly to Facebook, Instagram, or X/Twitter yet; copy and download are intentional so you can approve the message first.</p>
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
+{% endblock %}

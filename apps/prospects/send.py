@@ -7,6 +7,7 @@ from django.core import signing
 from django.core.mail import EmailMessage
 from django.utils import timezone
 
+from .events import record
 from .models import DoNotContact, Prospect
 
 SALT = "prospect-unsubscribe"
@@ -41,6 +42,8 @@ def blocked(email):
 
 def problem(prospect, *, test=False):
     """Why this prospect cannot be sent right now, or "" when it can."""
+    if not test and settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
+        return "Email service is not configured. Set EMAIL_HOST or CLOUDFLARE_API_KEY before sending from the app."
     if not _setting("POSTAL_ADDRESS").strip():
         return "Set PROSPECTS_POSTAL_ADDRESS first: a postal address is required in every marketing email."
     if not prospect.subject.strip() or not prospect.body.strip():
@@ -75,6 +78,7 @@ def send_test(prospect, to):
     message = _message(prospect, to)
     message.subject = "[TEST] " + message.subject
     message.send()
+    record(prospect, "email_tested", source="app")
     return ""
 
 
@@ -96,6 +100,7 @@ def send_now(prospect, *, respect_cap=True):
         return prospect.send_error
     prospect.status, prospect.sent_at, prospect.sent_how, prospect.send_error, prospect.scheduled_for = Prospect.Status.SENT, timezone.now(), "app", "", None
     prospect.save()
+    record(prospect, "email_sent", source="app", metadata={"to_domain": prospect.email.rsplit("@", 1)[-1] if "@" in prospect.email else ""})
     return ""
 
 

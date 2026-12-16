@@ -11,8 +11,11 @@ from django.utils.text import slugify
 from apps.market_data.models import ExtractedMenu, Venue, WebPage
 from apps.market_data.services.competitors import distance_meters
 from apps.menu_analysis import api as menu_api
+from apps.ai_engine.services.gateway import AIGateway
+from apps.ai_engine.services.guards import UNSUPPORTED_WORDS
 
 from .models import DoNotContact, Prospect
+from .events import record
 
 # Places that do not sell comparable plated dishes. Cuisines are fine: a pizza place is compared with other pizza places.
 SKIP_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "night_club", "donut_shop", "juice_shop", "dessert_shop", "catering_service", "meal_takeaway"}
@@ -160,8 +163,9 @@ def build(venue, *, force=False):
     return prospect
 
 
-def public_url(prospect):
-    return f"{settings.SITE_URL.rstrip('/')}/p/{prospect.slug}/"
+def public_url(prospect, *, source=""):
+    url = f"{settings.SITE_URL.rstrip('/')}/p/{prospect.slug}/"
+    return f"{url}?src={source}" if source else url
 
 
 def selected_rows(prospect):
@@ -185,6 +189,107 @@ def compose(prospect):
     sender = _setting("SENDER_NAME")
     body = (f"Hi,\n\nI'm {sender}. I built PriceGap, which lines up each dish on a menu against the same dish at nearby restaurants.\n\n"
             f"I ran it on {prospect.venue.name} using the menu on your website. A few things stood out:\n\n{bullets}\n\n"
-            f"I put your top {len(rows)} on a page, no signup needed:\n{public_url(prospect)}\n\n"
+            f"I put your top {len(rows)} on a page, no signup needed:\n{public_url(prospect, source='email')}\n\n"
             f"The full list is $39 for 30 days, or $29 a month if you want it watched every week. No contract.\n\n{sender}\nAppertivo")
     return subject[:200], body
+
+
+def _copy_prompt(prospect, rows):
+    facts = "\n".join(
+        f"- {row['name']}: their price {money(row['price'])}; nearby median {money(row['median'])}; "
+        f"gap {money(abs(row['gap']))} {'below' if row['gap'] < 0 else 'above'}; "
+        f"{row['peer_count']} nearby places; comparison basis: {row.get('basis', 'similar')}"
+        for row in rows
+    )
+    return f"""Write a thoughtful first-contact email for the owner of {prospect.venue.name}.
+
+This is a reviewable draft for a small restaurant software company. It should feel like a person noticed one useful thing, not like a mass-marketing blast. Choose one dish as the hook from the allowed list and make the message specific, concise, and easy to answer. Mention the preview link exactly once.
+
+FACTS YOU MAY USE (and no others):
+- Restaurant: {prospect.venue.name}
+- City: {prospect.venue.city or 'unknown'}
+- Sender: {_setting('SENDER_NAME')}, from Appertivo / PriceGap
+- Preview URL: {public_url(prospect, source='email')}
+- Nearby menus considered: {prospect.findings.get('nearby', 0)}
+{facts}
+
+Allowed hooks (choose exactly one): {', '.join(row['name'] for row in rows)}
+
+Return a subject under 90 characters and a body under 170 words. Use plain text. Do not invent the owner's name, menu details, review quotes, competitor names, business outcomes, urgency, or claims about revenue or savings. Do not recommend a new price. Do not say the comparison proves anything. Keep the tone warm and direct, and end with a simple question.
+"""
+
+
+def _copy_schema(rows):
+    hooks = [row["name"] for row in rows]
+    return {
+        "type": "object",
+        "properties": {
+            "hook": {"type": "string", "enum": hooks},
+            "subject": {"type": "string"},
+            "body": {"type": "string"},
+            "why": {"type": "string"},
+        },
+        "required": ["hook", "subject", "body", "why"],
+        "additionalProperties": False,
+    }
+
+
+def ai_copy_used_today():
+    """Count attempted prospect-copy calls, not just successful ones."""
+    from apps.ai_engine.models import AIRequest
+
+    start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    return AIRequest.objects.filter(task_category="prospect_copy", created_at__gte=start).count()
+
+
+def ai_copy(prospect, *, user=None):
+    """Generate a grounded copy suggestion and keep it separate from staff-approved copy."""
+    rows = selected_rows(prospect)
+    if not rows:
+        raise ValueError("Choose at least one dish before generating an AI draft.")
+    limit = _setting("AI_COPY_MAX_PER_DAY")
+    if ai_copy_used_today() >= limit:
+        raise ValueError(f"The AI draft limit of {limit} per day is used up.")
+    result = AIGateway().generate(
+        _copy_prompt(prospect, rows),
+        task_category="prospect_copy",
+        system_instruction=(
+            "You are a careful editorial assistant. Use only the supplied facts. "
+            "The result is a draft a human must review before sending. Never make "
+            "financial promises or unsupported claims."
+        ),
+        response_schema=_copy_schema(rows),
+        max_output_tokens=_setting("AI_COPY_MAX_OUTPUT_TOKENS"),
+        user=user,
+    )
+    output = result.get("structured_output") or {}
+    hook = output.get("hook", "")
+    subject = (output.get("subject", "") or "").strip()
+    body = (output.get("body", "") or "").strip()
+    why = (output.get("why", "") or "").strip()
+    url = public_url(prospect, source="email")
+    if hook not in {row["name"] for row in rows}:
+        raise ValueError("The AI draft selected a dish that is not in the preview.")
+    if not subject or len(subject) > 200 or not body or len(body) > 1400:
+        raise ValueError("The AI draft did not meet the copy limits.")
+    if url not in body:
+        raise ValueError("The AI draft omitted the preview link.")
+    if UNSUPPORTED_WORDS.search(f"{subject}\n{body}"):
+        raise ValueError("The AI draft made a claim that needs a human rewrite.")
+    copy = {
+        "hook": hook,
+        "subject": subject,
+        "body": body,
+        "why": why[:500],
+        "provider": result.get("provider", ""),
+        "model": result.get("model", ""),
+        "request_id": result.get("request_id", ""),
+        "estimated_cost_usd": result.get("estimated_cost_usd"),
+    }
+    prospect.ai_copy = copy
+    prospect.ai_copy_status = "ready"
+    prospect.ai_copy_error = ""
+    prospect.ai_copy_generated_at = timezone.now()
+    prospect.save(update_fields=["ai_copy", "ai_copy_status", "ai_copy_error", "ai_copy_generated_at", "updated_at"])
+    record(prospect, "ai_copy_generated", metadata={"provider": copy["provider"], "model": copy["model"]})
+    return copy

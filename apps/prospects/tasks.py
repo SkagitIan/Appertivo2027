@@ -38,3 +38,27 @@ def backfill(limit=200):
         run(limit=limit)
     finally:
         close_old_connections()
+
+
+@app.task(name="prospects.generate_copy", queue="openai")
+def generate_copy(prospect_id, user_id=None):
+    """Generate one grounded, review-only AI copy suggestion for staff."""
+    from apps.accounts.models import User
+    from . import build
+    from .models import Prospect
+
+    close_old_connections()
+    try:
+        prospect = Prospect.objects.get(pk=prospect_id)
+        user = User.objects.filter(pk=user_id).first() if user_id else None
+        prospect.ai_copy_status, prospect.ai_copy_error = "pending", ""
+        prospect.save(update_fields=["ai_copy_status", "ai_copy_error", "updated_at"])
+        try:
+            build.ai_copy(prospect, user=user)
+        except Exception as error:
+            prospect.ai_copy_status = "failed"
+            prospect.ai_copy_error = f"{type(error).__name__}: {str(error)[:260]}"
+            prospect.save(update_fields=["ai_copy_status", "ai_copy_error", "updated_at"])
+            raise
+    finally:
+        close_old_connections()
