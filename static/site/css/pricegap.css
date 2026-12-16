@@ -94,3 +94,6 @@
 .pg-review form { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid #dbe5e0; }
 .pg-review button { justify-self: start; background: #103e33; color: white; padding: 12px 16px; border: none; border-radius: 22px; cursor: pointer; }
 .pg-review button[value="undo"] { background: #e4f1ea; color: #103e33; }
+
+/* The desktop header and sidebar already show the logo; keep the in-page brand for phones only. */
+@media (min-width: 760px) { .pg-brand { display: none; } }

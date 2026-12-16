@@ -72,7 +72,7 @@ class OverviewTests(TestCase):
         nav = html[html.index('aria-label="Tools"'):html.index('aria-label="Account"')]
         for tool in ["Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"]:
             self.assertIn(tool, nav)
-        self.assertEqual(nav.count('class="app-nav-item'), 8)  # Overview + the seven tools
+        self.assertEqual(nav.count('class="app-nav-item'), 9)  # Overview + the seven tools + Explore
 
     def test_cards_say_what_data_is_missing(self):
         response = self.client.get("/app/")

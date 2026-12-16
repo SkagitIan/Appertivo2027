@@ -55,7 +55,7 @@
   {% endif %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <p class="pg-label">My Menu · {{ rows|length }} dishes</p>
+  <p class="pg-label">My Menu · {{ rows|length }} dish{{ rows|length|pluralize:"es" }}</p>
   {% if finding %}<button type="button" class="pg-feature pc-item" data-sheet="pc-sheet-{{ finding.index }}">{{ finding.text }} <span aria-hidden="true">↗</span></button>{% endif %}
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}

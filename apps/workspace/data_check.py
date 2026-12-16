@@ -104,7 +104,7 @@ def checks(restaurant):
 
 def summary(items):
     """One line for the overview: good to go, or the first thing the owner can fix."""
-    order = ["menu", "website", "google", "reviews", "competitors"]
+    order = [k for k in ("menu", "website", "google", "reviews", "competitors") if k in items]
     todo = next((items[k] for k in order if items[k]["state"] in ("missing", "thin") and (items[k]["url"] or items[k]["action"])), None)
     return {"good": todo is None, "todo": todo,
             "message": "Good to go. Your tools have what they need." if todo is None else f"{todo['label']}: {todo['detail'].lower()}."}

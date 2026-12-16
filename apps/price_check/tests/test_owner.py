@@ -143,7 +143,7 @@ class OwnerPageTests(TestCase):
 
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         data = owner.report(self.restaurant)
-        self.assertIn("Your Boneless Ribeye is $14 below what 3 nearby places charge", data["finding"]["text"])
+        self.assertIn("Your Boneless Ribeye is $14.00 below the median at 3 nearby places", data["finding"]["text"])
         page = self.client.get("/app/price-check/")
-        self.assertContains(page, "Biggest gap")
+        self.assertContains(page, "pg-feature")
         self.assertNotContains(page, "Data check")

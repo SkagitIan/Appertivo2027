@@ -142,6 +142,9 @@ def my_restaurant(request):
             messages.success(request, "Restaurant details saved.")
             return redirect("app-restaurant")
     items = data_check.checks(restaurant) if restaurant else {}
+    if items and settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
+        # PriceGap reads only the listing, website and menu; the other rows point at tools owners cannot open.
+        items = {k: v for k, v in items.items() if k in data_check.TOOL_NEEDS["pricecheck"]}
     return render(request, "workspace/restaurant.html", _context(
         request, "restaurant", form=form, foundation=foundation_status(restaurant) if restaurant else None,
         data_items=list(items.values()), data_summary=data_check.summary(items) if items else None))

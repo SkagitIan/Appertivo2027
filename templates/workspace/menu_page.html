@@ -7,7 +7,7 @@
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Your menu</span></div>
   <div class="ft-head"><div>
     <p class="eyebrow">Your menu</p>
-    <h1>Add your menu once. Every tool uses it.</h1>
+    <h1>Add your menu once.{% if not request.user.is_staff %} PriceGap compares it.{% else %} Every tool uses it.{% endif %}</h1>
     <p>Upload photos, a PDF or a text file, or paste it. We read the dishes and prices into a structured menu you can check below. Your newest upload replaces the one we read from your website.</p>
   </div></div>
 

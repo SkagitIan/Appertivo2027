@@ -19,12 +19,19 @@ class OneProductTests(TestCase):
         self.client.force_login(self.user)
 
     def test_owner_sees_only_pricegap(self):
-        page = self.client.get("/app/").content.decode()
-        self.assertIn('class="pg-card"', page)
+        self.assertRedirects(self.client.get("/app/"), "/app/price-check/", fetch_redirect_response=False)
+        page = self.client.get("/app/price-check/").content.decode()
         for name in ("Competitive Analysis", "PriceWatcher", "Menu Analysis", "Generate Specials", "Track Links", "Delivery Menu Autopilot"):
             self.assertNotIn(name, page)
-        self.assertIn("PriceGap", page)
+        self.assertIn("My Menu", page)
         self.assertNotIn("Data check", page)
+
+    def test_my_restaurant_data_check_only_lists_what_pricegap_reads(self):
+        page = self.client.get("/app/restaurant/").content.decode()
+        for gone in ("Run analysis", "Get more reviews", "National food trends", "Local research", "Nearby restaurants"):
+            self.assertNotIn(gone, page)
+        self.assertIn("Google listing", page)
+        self.assertIn("Menu", page)
 
     def test_the_other_tools_are_hidden_from_owners(self):
         for path in ("/app/specials/", "/app/delivery/", "/app/competitive-analysis/", "/app/links/", "/app/tools/menu/"):
@@ -169,7 +176,7 @@ class GetStartedTests(TestCase):
         user, restaurant = make_owner("hand@example.com", "Hand Made")
         self.client.force_login(user)
         page = self.client.get("/app/price-check/").content.decode()
-        self.assertIn("Get started with PriceGap", page)
+        self.assertIn("Connect your restaurant", page)
         self.assertIn("/app/onboarding/?relink=1", page)
         self.assertNotIn("Am I Priced Right", page)
 
