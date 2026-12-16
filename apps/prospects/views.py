@@ -6,6 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import build, send
+from .events import record
 from .models import Prospect
 
 LIVE = (Prospect.Status.APPROVED, Prospect.Status.SENT, Prospect.Status.SIGNED_UP)
@@ -41,10 +42,14 @@ def preview(request, slug):
         raise Http404
     if not request.user.is_staff:
         now = timezone.now()
+        source = request.GET.get("src", "")
+        if source not in {"email", "preview", ""}:
+            source = ""
         prospect.visits += 1
         prospect.first_visit_at = prospect.first_visit_at or now
         prospect.last_visit_at = now
         prospect.save(update_fields=["visits", "first_visit_at", "last_visit_at"])
+        record(prospect, "preview_visited", source=source or "direct")
     total = len(prospect.findings.get("dishes", []))
     hidden = max(0, total - len(rows))
     return render(request, "prospects/preview.html", {
@@ -63,6 +68,7 @@ def go(request, slug):
         if prospect.clicked_at is None:
             prospect.clicked_at = timezone.now()
             prospect.save(update_fields=["clicked_at"])
+        record(prospect, "cta_clicked", source="preview")
     return redirect("signup")
 
 
@@ -72,6 +78,7 @@ def unsubscribe(request, token):
         raise Http404
     if request.method == "POST":
         send.block(prospect, "unsubscribed from the email")
+        record(prospect, "unsubscribed", source="email")
         return render(request, "prospects/unsubscribe.html", {"done": True})
     return render(request, "prospects/unsubscribe.html", {"done": False, "prospect": prospect})
 
@@ -84,3 +91,4 @@ def note_signup(request):
         prospect.signed_up_at = timezone.now()
         prospect.status = Prospect.Status.SIGNED_UP
         prospect.save(update_fields=["signed_up_at", "status", "updated_at"])
+        record(prospect, "signed_up", source="preview")

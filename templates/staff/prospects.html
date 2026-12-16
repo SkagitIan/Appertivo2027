@@ -1,37 +1,78 @@
 {% extends "staff/base.html" %}
 {% block staff_title %}Prospects{% endblock %}
 {% block staff_content %}
-<h1>Prospects</h1>
-<p class="ft-hint">Restaurants we already know, each with a drafted email and a preview page. Nothing goes out until you approve it. {{ visited }} opened their page, {{ signed_up }} signed up.</p>
-{% if not address_set %}<p class="ft-card" style="background:#fef3c7">Set <code>PROSPECTS_POSTAL_ADDRESS</code> on Railway before sending from here. Every marketing email must carry a postal address. You can still use "Open in Gmail" without it.</p>{% endif %}
-<nav class="staff-tabs" style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
-  {% for key, label, n in tabs %}<a class="button {% if key == tab %}button-green{% else %}button-ghost{% endif %}" href="?tab={{ key }}">{{ label }} ({{ n }})</a>{% endfor %}
+<div class="prospect-head">
+  <div>
+    <p class="eyebrow">Growth console</p>
+    <h1>Turn useful comparisons into conversations.</h1>
+    <p class="prospect-lede">Each prospect gets a private preview, one clear price insight, and a human-reviewed email. The goal is a quality conversation—not a spray-and-pray list.</p>
+  </div>
+  <div class="prospect-head-action"><span class="material-symbols-rounded">outgoing_mail</span><span>{{ waiting }} restaurants waiting to be drafted</span></div>
+</div>
+
+{% if not address_set %}
+<div class="prospect-alert"><span class="material-symbols-rounded">warning</span><span>Set <code>PROSPECTS_POSTAL_ADDRESS</code> on Railway before sending from here. Gmail handoff and preview work without it.</span></div>
+{% endif %}
+{% if not email_ready %}
+<div class="prospect-alert"><span class="material-symbols-rounded">mail_lock</span><span>The app is using Django’s console email backend, so “Send now” is not connected to a real inbox. Set <code>EMAIL_HOST</code> or <code>CLOUDFLARE_API_KEY</code>; Gmail handoff remains available.</span></div>
+{% endif %}
+
+<div class="ft-stats prospect-stats" aria-label="Prospect funnel">
+  <div class="ft-stat"><b>{{ draft_count }}</b><span>Need a decision</span><small>review queue</small></div>
+  <div class="ft-stat"><b>{{ scheduled_count }}</b><span>Scheduled</span><small>approved to go</small></div>
+  <div class="ft-stat"><b>{{ sent_count }}</b><span>Sent</span><small>including signups</small></div>
+  <div class="ft-stat"><b>{{ visited }}</b><span>Preview visits</span><small>page signal, not email opens</small></div>
+  <div class="ft-stat"><b>{{ clicked }}</b><span>CTA clicks</span><small>preview → signup</small></div>
+  <div class="ft-stat"><b>{{ signed_up }}</b><span>Signed up</span><small>{{ signup_rate }}% of sent</small></div>
+</div>
+
+<section class="prospect-steps" aria-label="Outreach flow">
+  <div><b>1. Find the hook</b><span>Use one defensible menu comparison.</span></div>
+  <div><b>2. Share the preview</b><span>Send a link with the details intentionally shaded.</span></div>
+  <div><b>3. Earn the next click</b><span>Track visits, CTA clicks, and signups.</span></div>
+</section>
+
+<nav class="staff-tabs prospect-tabs" aria-label="Prospect status">
+  {% for key, label, n in tabs %}<a class="button {% if key == tab %}button-green{% else %}button-ghost{% endif %}" href="?tab={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ label }} ({{ n }})</a>{% endfor %}
 </nav>
-<form method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}
-  <div class="ft-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+
+<form method="get" class="prospect-search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label for="prospect-search">Search this queue</label>
+  <input id="prospect-search" type="search" name="q" value="{{ query }}" placeholder="Restaurant, city, or email">
+  <button class="button button-ghost" type="submit">Search</button>
+  {% if query %}<a class="button button-ghost" href="?tab={{ tab }}">Clear</a>{% endif %}
+</form>
+
+<form method="post" action="{% url 'prospects-bulk' %}">
+  {% csrf_token %}
+  <div class="ft-card prospect-toolbar">
     {% if tab == 'review' %}
-    <label>Send <input type="number" name="per_day" value="{{ per_day }}" min="1" max="{{ per_day }}" style="width:70px"> a day</label>
+    <label>Send <input type="number" name="per_day" value="{{ per_day }}" min="1" max="{{ per_day }}"> a day</label>
     <button class="button button-green" name="action" value="schedule" type="submit">Approve and schedule ticked</button>
     <button class="button button-ghost" name="action" value="skip" type="submit">Skip ticked</button>
     {% endif %}
-    {% if tab != 'sent' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Rebuild ticked from latest menus</button>{% endif %}
-    <button class="button button-ghost" name="action" value="draft_more" type="submit">Draft more ({{ waiting }} restaurants waiting)</button>
-    <span class="ft-hint">Sent today by the app: {{ sent_today }} of {{ per_day }}.</span>
+    {% if tab != 'sent' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Rebuild ticked</button>{% endif %}
+    <button class="button button-ghost" name="action" value="draft_more" type="submit">Draft more</button>
+    <span class="ft-hint">{{ sent_today }} of {{ per_day }} app emails sent today.</span>
   </div>
-  <table class="staff-table" style="width:100%;border-collapse:collapse;margin-top:12px">
-    <thead><tr><th></th><th align="left">Restaurant</th><th align="left">Subject</th><th align="left">To</th><th>Status</th><th>Visits</th></tr></thead>
-    <tbody>
-    {% for p in rows %}
-      <tr style="border-top:1px solid #e4e7e7">
-        <td><input type="checkbox" name="ids" value="{{ p.pk }}"></td>
-        <td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><br><small>{{ p.venue.city }}</small></td>
-        <td>{{ p.subject|default:p.note }}</td>
-        <td>{% if p.email %}{{ p.email }}{% else %}<em>no address</em>{% endif %}</td>
-        <td align="center">{{ p.get_status_display }}{% if p.scheduled_for %}<br><small>{{ p.scheduled_for|date:"M j, g:i a" }}</small>{% endif %}</td>
-        <td align="center">{{ p.visits }}</td>
-      </tr>
-    {% empty %}<tr><td colspan="6"><p class="ft-hint">Nothing here.</p></td></tr>{% endfor %}
-    </tbody>
-  </table>
+  <div class="ft-card prospect-table-wrap">
+    <table class="ft-table prospect-table">
+      <thead><tr><th></th><th>Restaurant</th><th>Hook / subject</th><th>To</th><th>Status</th><th>Signal</th></tr></thead>
+      <tbody>
+      {% for p in rows %}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{ p.pk }}" aria-label="Select {{ p.venue.name }}"></td>
+          <td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><small>{{ p.venue.city }}</small></td>
+          <td>{% if p.hook %}<span class="prospect-hook">{{ p.hook }}</span>{% endif %}<small>{{ p.subject|default:p.note }}</small></td>
+          <td>{% if p.email %}{{ p.email }}{% else %}<em>no address</em>{% endif %}</td>
+          <td><span class="prospect-status prospect-status-{{ p.status }}">{{ p.get_status_display }}</span>{% if p.scheduled_for %}<small>{{ p.scheduled_for|date:"M j, g:i a" }}</small>{% endif %}</td>
+          <td>{% if p.signed_up_at %}<span class="prospect-signal good">Signed up</span>{% elif p.clicked_at %}<span class="prospect-signal">CTA clicked</span>{% elif p.visits %}<span class="prospect-signal">{{ p.visits }} visit{{ p.visits|pluralize }}</span>{% else %}<span class="prospect-signal muted">No visit yet</span>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6"><div class="ft-empty">{% if query %}No prospects match “{{ query }}”.{% else %}Nothing here yet. Draft more to turn stored restaurant data into reviewable prospects.{% endif %}</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
 </form>
+<p class="prospect-disclaimer">Preview visits are first-party funnel signals and may include mail scanners or link previews. Email delivery, opens, and replies need provider webhooks before they should be treated as reliable metrics.</p>
 {% endblock %}

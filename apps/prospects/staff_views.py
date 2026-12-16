@@ -2,6 +2,7 @@
 from urllib.parse import urlencode
 
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -10,6 +11,7 @@ from apps.market_data.models import ExtractedMenu
 from apps.staff_console.access import staff_only
 
 from . import build, send, sweep
+from .events import record
 from .models import DoNotContact, Prospect
 
 TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Scheduled", [Prospect.Status.APPROVED]), ("sent", "Sent", [Prospect.Status.SENT, Prospect.Status.SIGNED_UP]),
@@ -20,14 +22,26 @@ TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Schedul
 def home(request):
     tab = request.GET.get("tab", "review")
     statuses = next((s for key, _, s in TABS if key == tab), TABS[0][2])
-    rows = Prospect.objects.filter(status__in=statuses).select_related("venue").order_by("-built_at", "-id")[:300]
+    query = request.GET.get("q", "").strip()
+    base = Prospect.objects.filter(status__in=statuses)
+    if query:
+        base = base.filter(Q(venue__name__icontains=query) | Q(venue__city__icontains=query) | Q(email__icontains=query))
+    rows = base.select_related("venue").order_by("-built_at", "-id")[:300]
     counts = {key: Prospect.objects.filter(status__in=s).count() for key, _, s in TABS}
     from django.conf import settings
 
+    sent_count = Prospect.objects.filter(status__in=[Prospect.Status.SENT, Prospect.Status.SIGNED_UP]).count()
+    visited = Prospect.objects.filter(visits__gt=0).count()
+    clicked = Prospect.objects.filter(clicked_at__isnull=False).count()
+    signed_up = Prospect.objects.filter(signed_up_at__isnull=False).count()
+
     return render(request, "staff/prospects.html", {
-        "nav": "prospects", "tab": tab, "tabs": [(k, label, counts[k]) for k, label, _ in TABS], "rows": rows, "waiting": len(sweep.candidates()),
-        "address_set": bool(settings.PROSPECTS["POSTAL_ADDRESS"].strip()), "per_day": settings.PROSPECTS["MAX_PER_DAY"], "sent_today": send.sent_today(),
-        "visited": Prospect.objects.filter(visits__gt=0).count(), "signed_up": Prospect.objects.filter(signed_up_at__isnull=False).count()})
+        "nav": "prospects", "tab": tab, "query": query, "tabs": [(k, label, counts[k]) for k, label, _ in TABS], "rows": rows, "waiting": len(sweep.candidates()),
+        "address_set": bool(settings.PROSPECTS["POSTAL_ADDRESS"].strip()), "email_ready": not settings.EMAIL_BACKEND.endswith("console.EmailBackend"), "per_day": settings.PROSPECTS["MAX_PER_DAY"], "sent_today": send.sent_today(),
+        "draft_count": counts["review"], "scheduled_count": counts["scheduled"], "sent_count": sent_count,
+        "visited": visited, "clicked": clicked, "signed_up": signed_up,
+        "signup_rate": round(signed_up / sent_count * 100, 1) if sent_count else 0,
+    })
 
 
 @staff_only
@@ -72,10 +86,15 @@ def detail(request, pk):
     prospect = get_object_or_404(Prospect.objects.select_related("venue"), pk=pk)
     candidates = prospect.findings.get("dishes", [])
     current = ExtractedMenu.current_for(prospect.venue, usable_only=True)
+    ai_limit = build._setting("AI_COPY_MAX_PER_DAY")
+    ai_used = build.ai_copy_used_today()
     return render(request, "staff/prospect.html", {
         "nav": "prospects", "p": prospect, "candidates": candidates, "text": send.full_text(prospect), "gmail": _gmail_link(prospect) if prospect.email else "",
-        "preview_url": build.public_url(prospect), "problem": send.problem(prospect), "menu_changed": bool(current and current.pk != prospect.menu_id),
-        "blocked": send.blocked(prospect.email), "sent_today": send.sent_today(), "editable": prospect.status in (Prospect.Status.DRAFT, Prospect.Status.APPROVED, Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK)})
+        "preview_url": build.public_url(prospect), "email_preview_url": build.public_url(prospect, source="email"), "problem": send.problem(prospect), "menu_changed": bool(current and current.pk != prospect.menu_id),
+        "blocked": send.blocked(prospect.email), "sent_today": send.sent_today(), "editable": prospect.status in (Prospect.Status.DRAFT, Prospect.Status.APPROVED, Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK),
+        "ai_copy": prospect.ai_copy or {}, "ai_limit": ai_limit, "ai_used": ai_used, "ai_remaining": max(0, ai_limit - ai_used),
+        "events": prospect.events.all()[:12],
+    })
 
 
 @staff_only
@@ -112,7 +131,37 @@ def act(request, pk):
     elif action == "mark_sent":
         prospect.status, prospect.sent_at, prospect.sent_how, prospect.scheduled_for = Prospect.Status.SENT, timezone.now(), "manual", None
         prospect.save()
+        record(prospect, "email_sent", source="gmail")
         messages.success(request, "Marked as sent. The preview page is now live.")
+    elif action == "generate_ai":
+        if prospect.status not in (Prospect.Status.DRAFT, Prospect.Status.APPROVED, Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK):
+            messages.error(request, "AI copy is only available before a prospect is sent.")
+        elif prospect.ai_copy_status == "pending":
+            messages.info(request, "An AI draft is already queued for this prospect.")
+        elif build.ai_copy_used_today() >= build._setting("AI_COPY_MAX_PER_DAY"):
+            messages.error(request, f"The AI draft limit of {build._setting('AI_COPY_MAX_PER_DAY')} per day is used up.")
+        else:
+            from .tasks import generate_copy
+
+            prospect.ai_copy_status, prospect.ai_copy_error = "pending", ""
+            prospect.save(update_fields=["ai_copy_status", "ai_copy_error", "updated_at"])
+            generate_copy.defer(prospect.pk, request.user.pk)
+            messages.success(request, "AI draft queued. Refresh this page in a moment; it will appear beside the factual draft.")
+    elif action == "use_ai":
+        suggestion = prospect.ai_copy or {}
+        if prospect.ai_copy_status != "ready" or not suggestion.get("body"):
+            messages.error(request, "Generate an AI draft first, then review it here.")
+        elif prospect.status not in (Prospect.Status.DRAFT, Prospect.Status.APPROVED, Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK):
+            messages.error(request, "AI copy can only be accepted before a prospect is sent.")
+        else:
+            prospect.subject = suggestion.get("subject", "")[:200]
+            prospect.body = suggestion.get("body", "")
+            if suggestion.get("hook") in prospect.selected:
+                prospect.hook = suggestion["hook"]
+            prospect.ai_copy_status = "accepted"
+            prospect.save(update_fields=["subject", "body", "hook", "ai_copy_status", "updated_at"])
+            record(prospect, "ai_copy_accepted", source="staff")
+            messages.success(request, "AI draft accepted into the editable email. Review it before sending.")
     elif action == "unschedule":
         prospect.status, prospect.scheduled_for = Prospect.Status.DRAFT, None
         prospect.save(update_fields=["status", "scheduled_for", "updated_at"])

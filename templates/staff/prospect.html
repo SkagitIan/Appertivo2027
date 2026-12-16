@@ -3,10 +3,35 @@
 {% block staff_content %}
 <p><a href="{% url 'prospects-home' %}">← All prospects</a></p>
 <h1>{{ p.venue.name }} <small style="font-size:15px">{{ p.get_status_display }}</small></h1>
-<p class="ft-hint">{{ p.venue.address }} · <a href="{{ p.venue.website }}" target="_blank" rel="noopener">their website</a> · <a href="{{ preview_url }}" target="_blank">preview page</a> ({{ p.visits }} visit{{ p.visits|pluralize }}{% if p.clicked_at %}, clicked the button{% endif %}{% if p.signed_up_at %}, signed up{% endif %}){% if p.sent_at %} · sent {{ p.sent_at|date:"M j, g:i a" }} ({{ p.sent_how }}){% endif %}</p>
+<div class="prospect-detail-meta">
+  <span>{{ p.venue.address }}</span>
+  <a href="{{ p.venue.website }}" target="_blank" rel="noopener">Their website</a>
+  <a href="{{ preview_url }}" target="_blank">Open preview</a>
+  <button class="ft-copy ft-chip" type="button" data-copy="{{ preview_url }}">Copy preview link</button>
+  <span class="prospect-detail-signal">{{ p.visits }} page visit{{ p.visits|pluralize }}{% if p.clicked_at %} · CTA clicked{% endif %}{% if p.signed_up_at %} · signed up{% endif %}{% if p.sent_at %} · sent {{ p.sent_at|date:"M j, g:i a" }}{% endif %}</span>
+</div>
 {% if menu_changed %}<p class="ft-card" style="background:#fef3c7">A newer menu has been read since this was drafted. <em>Rebuild from latest menu</em> below refreshes it (your text edits are replaced).</p>{% endif %}
 {% if p.send_error %}<p class="ft-card" style="background:#ffe4e6">Last send failed: {{ p.send_error }}</p>{% endif %}
 {% if p.status == 'no_hook' %}<p class="ft-card">No email drafted: {{ p.note }}</p>{% endif %}
+
+<section class="ft-card prospect-copy-studio">
+  <div class="prospect-card-head">
+    <div><p class="eyebrow">Copy studio</p><h2>Make the first line feel noticed.</h2><p class="ft-hint">The factual draft is grounded in the comparison. AI can suggest a warmer version using those same facts; it never sends automatically.</p></div>
+    {% if editable %}<form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}<button class="button button-green" name="action" value="generate_ai" type="submit" {% if ai_remaining == 0 or not p.selected %}disabled{% endif %}>Generate AI draft</button></form>{% endif %}
+  </div>
+  <p class="prospect-ai-budget">{% if ai_remaining %}{{ ai_remaining }} AI draft{{ ai_remaining|pluralize }} left today.{% else %}The AI draft limit is used up for today.{% endif %} One call, then a human review.</p>
+  {% if p.ai_copy_status == 'pending' %}<div class="prospect-ai-state"><span class="material-symbols-rounded">progress_activity</span>Generating a draft in the background. Refresh in a moment.</div>{% endif %}
+  {% if p.ai_copy_status == 'failed' %}<div class="prospect-alert prospect-alert-error"><span class="material-symbols-rounded">error</span><span>AI draft failed: {{ p.ai_copy_error }}. The factual draft is still available.</span></div>{% endif %}
+  {% if ai_copy.body %}
+  <div class="prospect-ai-draft">
+    <div class="prospect-ai-draft-head"><div><span class="prospect-status prospect-status-ready">AI draft ready</span>{% if ai_copy.provider %}<small>{{ ai_copy.provider }}{% if ai_copy.model %} · {{ ai_copy.model }}{% endif %}</small>{% endif %}</div>{% if editable and p.ai_copy_status == 'ready' %}<form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}<button class="button button-ghost" name="action" value="use_ai" type="submit">Use this draft</button></form>{% endif %}</div>
+    <p><strong>Hook:</strong> {{ ai_copy.hook }}{% if ai_copy.why %} · <span class="ft-hint">{{ ai_copy.why }}</span>{% endif %}</p>
+    <p><strong>Subject:</strong> {{ ai_copy.subject }}</p>
+    <pre class="prospect-copy-preview">{{ ai_copy.body }}</pre>
+    <p class="ft-hint">AI copy is a suggestion. Check every detail, tone, and recipient before sending.</p>
+  </div>
+  {% endif %}
+</section>
 
 {% if p.findings.dishes %}
 <form method="post" action="{% url 'prospects-act' p.pk %}" class="ft-card">{% csrf_token %}
@@ -55,4 +80,12 @@
   {% if p.email and not blocked %}<button class="button button-ghost" name="action" value="dnc" type="submit" onclick="return confirm('Never email this address?')">Do not contact</button>{% endif %}
 </form>
 {% endif %}
+{% if events %}
+<section class="ft-card prospect-activity">
+  <h2>Activity</h2>
+  <p class="ft-hint">First-party funnel signals only. A page visit can include a mail scanner or link preview.</p>
+  <ol>{% for event in events %}<li><span>{{ event.get_event_type_display }}</span><small>{{ event.occurred_at|date:"M j, Y · g:i a" }}{% if event.source %} · {{ event.source }}{% endif %}</small></li>{% endfor %}</ol>
+</section>
+{% endif %}
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var t=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=t},1200)})</script>
 {% endblock %}
