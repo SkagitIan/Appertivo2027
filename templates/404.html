@@ -1,0 +1,25 @@
+{% extends "site/base.html" %}
+
+{% block title %}Page not found | PriceGap{% endblock %}
+{% block description %}That PriceGap page is not available. Return to your menu or go back to the PriceGap home page.{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block content %}
+<main class="legal-page error-page">
+  <p class="eyebrow">404</p>
+  <h1>That page isn't here.</h1>
+  <p>It may have moved, or you may not have access to it. PriceGap keeps staff pages private and shows owners the pages meant for their account.</p>
+  <p class="error-page-actions">
+    {% if user.is_authenticated %}
+    <a class="button button-green" href="{% url 'app-pricecheck' %}">Open PriceGap</a>
+    <a class="text-button" href="{% url 'app-overview' %}">Go to your dashboard</a>
+    {% else %}
+    <a class="button button-green" href="{% url 'home' %}">Back to PriceGap</a>
+    <a class="text-button" href="{% url 'login' %}">Log in</a>
+    {% endif %}
+  </p>
+</main>
+<style>
+  .error-page { max-width: 680px; min-height: 46vh; padding-top: 9vh; }
+  .error-page-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 28px; }
+</style>
+{% endblock %}
