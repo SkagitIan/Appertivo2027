@@ -27,7 +27,8 @@
 .pg-brand b span { color: var(--coral); margin-left: 3px; }
 .pg-brand > span { text-align: right; overflow-wrap: anywhere; }
 .pg .pg-feature { font-size: clamp(24px, 5vw, 34px); line-height: 1.12; font-weight: 720; letter-spacing: -.045em; padding: 0; color: var(--forest); border: none; }
-.pg-feature span { color: var(--coral); }
+.pg-feature > span:first-child { color: var(--forest); }
+.pg-feature > span:last-child { color: var(--coral); }
 .pg .pc-hero, .pg-live { border-radius: 24px; color: white; background: var(--forest); padding: 18px; }
 .pg .pc-hero-nums button { background: transparent; font: inherit; color: inherit; border: 1px solid transparent; border-radius: 14px; padding: 9px 0; cursor: pointer; }
 .pg .pc-hero-nums b { display: block; font-size: 30px; margin: 0; }
@@ -101,3 +102,65 @@
 .pg-peers .pg-rating::after {display:none}
 .pg-rating .thumb {width:44px;height:44px;font-size:18px}
 .pg-rating .thumb.is-on {outline:2px solid #155b4a;outline-offset:-3px}
+
+/* Desktop PriceGap is a focused report, not a generic multi-tool dashboard. */
+.pg-report-head { display: none; }
+.pg-finding { display: block; }
+.pg-finding > small { display: none; }
+@media (min-width: 761px) {
+  body.owner-pricegap-page { background: #f4f0e7; }
+  body.owner-pricegap-page .app-shell { background: #f4f0e7; }
+  body.owner-pricegap-page .app-header-v2 { height: 76px; padding: 0 42px; background: #f4f0e7; border-bottom-color: #e2dbcf; }
+  body.owner-pricegap-page .app-header-logo .app-logo-wordmark { font-size: 25px; }
+  body.owner-pricegap-page .app-header-right { color: #625f58; }
+  body.owner-pricegap-page .app-layout-v2 { grid-template-columns: 218px minmax(0, 1fr); min-height: calc(100vh - 76px); }
+  body.owner-pricegap-page .app-sidebar-v2 { padding: 36px 16px; background: #f4f0e7; border-right: 1px solid #e2dbcf; }
+  body.owner-pricegap-page .app-sidebar-v2 .app-logo-button { display: none; }
+  body.owner-pricegap-page .app-sidebar-v2 > nav:first-of-type .app-nav-item:not([data-route="pricecheck"]) { display: none; }
+  body.owner-pricegap-page .app-sidebar-v2 .app-nav-item { color: #6c6e68; }
+  body.owner-pricegap-page .app-sidebar-v2 .app-nav-item:hover { background: #ebe5d9; color: #1e342b; }
+  body.owner-pricegap-page .app-sidebar-v2 .app-nav-item.selected { background: #1e3b31; color: #fff; }
+  body.owner-pricegap-page .app-sidebar-v2 > .app-nav-item { margin-top: 4px; color: #6c6e68; }
+  body.owner-pricegap-page .app-sidebar-v2 > .app-nav-item:hover { background: #ebe5d9; color: #1e342b; }
+  body.owner-pricegap-page .app-sidebar-rule { background: #e2dbcf; margin: 22px 8px; }
+  body.owner-pricegap-page .app-main-v2.pg { max-width: none; padding: 48px clamp(34px, 5.5vw, 96px) 88px; background: #f4f0e7; }
+  body.owner-pricegap-page .pg-brand { display: none; }
+
+  .pg-report-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin: 0 auto 36px; max-width: 1180px; }
+  .pg-report-copy .pg-label { margin-bottom: 8px; color: #6c756c; }
+  .pg-report-copy h1 { margin: 0; color: #1e342b; font-size: clamp(38px, 4.4vw, 64px); line-height: .98; letter-spacing: -.065em; }
+  .pg-report-copy > p:last-child { margin: 13px 0 0; color: #77746d; font-size: 16px; }
+  .pg-report-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; color: #817c73; font-size: 13px; white-space: nowrap; }
+  .pg-report-meta a { display: inline-flex; align-items: center; gap: 6px; color: #1e5a49; font-weight: 700; text-decoration: none; }
+  .pg-report-meta a:hover { text-decoration: underline; }
+  .pg-report-meta .material-symbols-rounded { font-size: 18px; }
+
+  .pg .pg-review { max-width: 1180px; margin: 0 auto 18px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .pg .pg-review summary { display: inline-flex; align-items: center; gap: 7px; padding: 8px 0; color: #756f65; font-size: 13px; }
+  .pg .pg-review summary::before { content: "checklist"; font-family: "Material Symbols Rounded"; font-size: 18px; color: #d36b49; }
+  .pg .pg-review[open] { padding: 14px 18px; border: 1px solid #e2dbcf; border-radius: 14px; background: #fffdfa; }
+  .pg .pg-review[open] summary { padding-top: 0; }
+
+  .pg-finding { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; max-width: 1180px; margin: 0 auto 28px; }
+  .pg-finding > div { min-width: 0; }
+  .pg-finding .pg-label { margin: 0 0 8px; color: #b85e40; }
+  .pg-finding > small { display: block; color: #857f76; font-size: 13px; padding-bottom: 15px; white-space: nowrap; }
+  .pg .pg-feature { display: flex; align-items: center; justify-content: space-between; gap: 26px; width: min(780px, 100%); box-sizing: border-box; padding: 22px 24px; border: 0; border-radius: 16px; background: #fffdfa; color: #1e342b; box-shadow: 0 8px 24px rgba(79, 61, 42, .08); text-align: left; font-size: clamp(22px, 2.2vw, 33px); line-height: 1.1; letter-spacing: -.045em; }
+  .pg .pg-feature:hover { background: #fff; box-shadow: 0 12px 28px rgba(79, 61, 42, .13); transform: translateY(-1px); }
+  .pg .pg-feature > .material-symbols-rounded { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #1e3b31; color: #fff; font-size: 20px; }
+
+  .pg .pc-hero { max-width: 1180px; margin: 0 auto 24px; padding: 22px 28px 24px; border-radius: 20px; box-shadow: 0 10px 25px rgba(19, 53, 44, .12); }
+  .pg .pc-hero-nums b { font-size: 36px; }
+  .pg .pc-quick { max-width: 760px; margin: 0 auto 30px; }
+  .pg .pc-listhead { max-width: 1180px; margin: 0 auto 12px; }
+  .pg .pc-listhead h2 { color: #1e342b; font-size: 22px; }
+  .pg .pc-list { max-width: 1180px; margin: 0 auto; padding: 0; background: transparent; border-radius: 0; row-gap: 12px; column-gap: 18px; }
+  .pg .pc-item { min-height: 76px; padding: 16px 18px; border: 1px solid #e2dbcf; border-radius: 14px; background: #fffdfa; }
+  .pg .pc-item:hover { border-color: #cbbfae; background: #fff; box-shadow: 0 8px 20px rgba(79, 61, 42, .07); transform: translateY(-1px); }
+  .pg .pc-item-main strong { color: #1e342b; font-size: 16px; }
+  .pg .pc-item-main small { color: #77746d; font-size: 13px; }
+  .pg .pc-item-side { flex-basis: 138px; }
+  .pg .pc-as-of { max-width: 1180px; margin-left: auto; margin-right: auto; }
+  .pg > .pc-as-of:not(.pc-lapsed) { display: none; }
+  .pg .pg-review + .pg-report-head { margin-top: 4px; }
+}

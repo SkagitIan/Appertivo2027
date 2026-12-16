@@ -2,6 +2,7 @@
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}PriceGap | Appertivo{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
@@ -57,8 +58,18 @@
   {% endif %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <p class="pg-label">My Menu · {{ rows|length }} dish{{ rows|length|pluralize:"es" }}</p>
-  {% if finding %}<button type="button" class="pg-feature pc-item" data-sheet="pc-sheet-{{ finding.index }}">{{ finding.text }} <span aria-hidden="true">↗</span></button>{% endif %}
+  <header class="pg-report-head">
+    <div class="pg-report-copy">
+      <p class="pg-label">PriceGap report</p>
+      <h1>{{ restaurant_name }}</h1>
+      <p>{{ rows|length }} dish{{ rows|length|pluralize:"es" }} compared with nearby menus.</p>
+    </div>
+    <div class="pg-report-meta">
+      {% if as_of %}<span>Last checked {{ as_of_date|date:"M j, Y" }}</span>{% endif %}
+      <a href="{% url 'app-restaurant' %}">Menu settings <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+    </div>
+  </header>
+  {% if finding %}<section class="pg-finding" aria-label="Featured pricing insight"><div><p class="pg-label">Worth a closer look</p><button type="button" class="pg-feature pc-item" data-sheet="pc-sheet-{{ finding.index }}"><span>{{ finding.text }}</span><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button></div><small>Open the insight to see the matches behind it.</small></section>{% endif %}
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
   <section class="pc-hero" aria-label="Summary">
