@@ -172,8 +172,13 @@ def foundation(request):
     ok, message = load_foundation(restaurant, session_token=request.session.get("places_session_token"))
     if ok:
         _clear_search_session(request)
-        _queue_local_research(restaurant, request.user)
-        return JsonResponse({"ok": True, "message": message})
+        from apps.price_check.owner import can_use
+
+        can_scan = can_use(restaurant, request.user)
+        # A direct PriceGap scan already collects the subject menu.
+        if not (can_scan and request.content_type == "application/json" and _json_body(request).get("direct_scan") and settings.STAFF_ONLY_TOOLS and not request.user.is_staff):
+            _queue_local_research(restaurant, request.user)
+        return JsonResponse({"ok": True, "message": message, "can_scan": can_scan})
     return JsonResponse({"ok": False, "error": message}, status=502)
 
 
@@ -186,6 +191,7 @@ def manual(request):
     if not form.is_valid():
         return render(request, "workspace/onboarding.html", {
             "step": "find", "restaurant": None, "session_token": _session_token(request), "attribution": places_attribution(),
+            "single_product": settings.STAFF_ONLY_TOOLS and not request.user.is_staff,
             "manual_form": form, "show_manual": True, "autoload_foundation": False, **_tool_picker_context(request, None),
         })
     data = form.cleaned_data
