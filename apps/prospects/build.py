@@ -88,7 +88,7 @@ def money(value):
 
 
 def _row(dish, subject, venues_by_name):
-    """One compared dish, kept small and anonymous: prices and distances of the nearby places, never their names."""
+    """One compared dish, retaining names only so a private preview can show careful proof."""
     peers = []
     seen = set()
     for match in dish["matches"]:
@@ -97,7 +97,7 @@ def _row(dish, subject, venues_by_name):
             continue
         seen.add(match["venue"])
         meters = distance_meters(subject.latitude, subject.longitude, venue.latitude, venue.longitude) if venue is not None else None
-        peers.append({"price": float(match["price"]), "miles": round(meters / MILE, 1) if meters is not None else None, "similar": match["strength"] != "exact"})
+        peers.append({"name": venue.name if venue is not None else "", "price": float(match["price"]), "miles": round(meters / MILE, 1) if meters is not None else None, "similar": match["strength"] != "exact"})
     peers.sort(key=lambda p: (p["miles"] is None, p["miles"] or 0))
     gap = float(dish["price"] - dish["median"])
     return {"name": tidy(dish["name"]), "price": float(dish["price"]), "median": float(dish["median"]), "low": float(dish["low"]), "high": float(dish["high"]),

@@ -25,7 +25,7 @@ class Prospect(models.Model):
     ai_copy_status = models.CharField(max_length=12, default="", blank=True)  # pending, ready, accepted, failed
     ai_copy_error = models.CharField(max_length=300, blank=True)
     ai_copy_generated_at = models.DateTimeField(null=True, blank=True)
-    findings = models.JSONField(default=dict, blank=True)  # built from stored data by `build.py`; no rival names are kept
+    findings = models.JSONField(default=dict, blank=True)  # built from stored data by `build.py`; names are shown only as grounded preview proof
     selected = models.JSONField(default=list, blank=True)  # dish names shown on the preview and used in the email
     hook = models.CharField(max_length=300, blank=True)  # the dish the subject line is about
     note = models.CharField(max_length=500, blank=True)  # why there is no hook, or a staff note
@@ -68,6 +68,8 @@ class ProspectEvent(models.Model):
         UNSUBSCRIBED = "unsubscribed", "Unsubscribed"
         AI_COPY_GENERATED = "ai_copy_generated", "AI copy generated"
         AI_COPY_ACCEPTED = "ai_copy_accepted", "AI copy accepted"
+        RESTAURANT_CONFIRMED = "restaurant_confirmed", "Restaurant confirmed"
+        FIRST_REPORT_OPENED = "first_report_opened", "First report opened"
 
     prospect = models.ForeignKey(Prospect, on_delete=models.CASCADE, related_name="events")
     event_type = models.CharField(max_length=32, choices=Type.choices, db_index=True)

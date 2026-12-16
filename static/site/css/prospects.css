@@ -15,6 +15,12 @@ body.prospect-page #landing{background:#111416;min-height:100vh}
 .pv-lede{max-width:640px;margin:24px 0 0;color:#e6e9e9;font-size:23px;line-height:1.25;letter-spacing:-.02em}
 .pv-lede strong{color:#ff785b;font-weight:750}
 .pv-proof{margin:18px 0 0;color:#9da6a8;font-size:13px}
+.pv-competitors{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:17px 0 0;color:#c4cbcc;font-size:13px}
+.pv-competitors span{color:#858f91;text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:750}
+.pv-competitors strong{color:#fff;font-weight:650}
+.pv-competitors small{color:#858f91;font-size:11px}
+.pv-competitors i{color:#667073;font-style:normal}
+.pv-competitors em{color:#858f91;font-style:normal}
 .pv-spotlight{position:relative;z-index:2;display:grid;grid-template-columns:1.25fr .75fr .75fr 1.3fr;align-items:stretch;max-width:1080px;border:1px solid #707779;border-radius:18px;background:#111416e8;box-shadow:0 18px 50px #0005;overflow:hidden}
 .pv-spotlight>div{min-height:132px;padding:26px 24px;display:flex;flex-direction:column;justify-content:center}
 .pv-spotlight-number,.pv-insight{border-left:1px solid #4b5254}
@@ -30,7 +36,7 @@ body.prospect-page #landing{background:#111416;min-height:100vh}
 .pv-cta:hover{background:#ff735c;color:#fff;transform:translateY(-2px)}
 .pv-cta .material-symbols-rounded{font-size:24px}
 .pv-cta-small{min-height:50px;padding:0 24px;font-size:15px}
-.pv-progress{color:#9da6a8;font-size:13px}
+.pv-cta-note{color:#b7c0c1;font-size:13px}
 .pv-more{margin:26px 0 0;padding:34px 34px 10px;border:1px solid #2f3638;border-radius:22px;background:#181c1e}
 .pv-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;margin-bottom:12px}
 .pv-section-head h2{margin:0;color:#fff;font-size:24px;letter-spacing:-.035em}
@@ -53,6 +59,8 @@ body.prospect-page #landing{background:#111416;min-height:100vh}
 .pv-lock-card h2{margin:8px 0 7px;font-size:25px;letter-spacing:-.04em}
 .pv-lock-card p{margin:0 auto 18px;max-width:370px;color:#697176;font-size:14px;line-height:1.45}
 .pv-foot{margin:24px 0 0;color:#7f898b;font-size:12px;line-height:1.5;text-align:center}
+.pv-not-you{margin:24px 0 0;text-align:center;color:#8d9799;font-size:13px}
+.pv-not-you a{color:#ff987f;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:900px){
   .pv-hero{padding-left:22px;padding-right:22px}
   .pv-hero-copy{max-width:600px}
@@ -69,6 +77,7 @@ body.prospect-page #landing{background:#111416;min-height:100vh}
   .pv-hero-copy{padding:38px 0 28px}
   .pv-hero h1{font-size:50px}
   .pv-lede{font-size:19px}
+  .pv-competitors{gap:6px;font-size:12px}
   .pv-spotlight{grid-template-columns:1fr 1fr;border-radius:14px}
   .pv-spotlight>div{min-height:105px;padding:18px 16px}
   .pv-spotlight-dish{grid-column:1/-1;min-height:90px!important}

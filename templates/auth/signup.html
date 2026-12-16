@@ -1,10 +1,10 @@
 {% extends "auth/_layout.html" %}
 {% block title %}Create your account | PriceGap{% endblock %}
 {% block signup_tab %}active{% endblock %}
-{% block intro_title %}See where your menu prices sit.{% endblock %}
-{% block intro_copy %}Create your account, find your restaurant, and PriceGap lines up your dishes against the same dishes nearby.{% endblock %}
+{% block intro_title %}{% if prospect %}Your menu comparison is ready.{% else %}See where your menu prices sit.{% endif %}{% endblock %}
+{% block intro_copy %}{% if prospect %}Your private preview is ready. Create an account to carry it into your full comparison.{% else %}Create your account, find your restaurant, and PriceGap lines up your dishes against the same dishes nearby.{% endif %}{% endblock %}
 {% block card_title %}Create your account{% endblock %}
-{% block card_copy %}Takes about a minute. Nothing is charged until you choose a plan.{% endblock %}
+{% block card_copy %}{% if prospect %}Set up PriceGap for {{ prospect.venue.name }}. Takes about a minute; no card required.{% else %}Takes about a minute. Nothing is charged until you choose a plan.{% endif %}{% endblock %}
 {% block fields %}
   {% include "auth/_field.html" with field=form.name %}
   {% include "auth/_field.html" with field=form.email %}

@@ -15,6 +15,7 @@ from apps.workspace.navigation import nav_context
 from apps.workspace.onboarding import PLACE_ID_PATTERN
 from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
+from apps.prospects.flow import record_first_report
 
 from . import dish_find, owner, signals
 from .models import DishQuery
@@ -29,6 +30,7 @@ def page(request):
     restaurant = _restaurant(request)
     if restaurant is None:
         return redirect("onboarding")
+    record_first_report(request)
     setup = owner.setup_state(restaurant)
     context = owner.report(restaurant, request.user)
     signals.prepare(request.user, restaurant, context)

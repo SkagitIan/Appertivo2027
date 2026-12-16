@@ -105,7 +105,9 @@ def signup(request):
         send_welcome_email(user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("onboarding")
-    return render(request, "auth/signup.html", {"form": form})
+    from apps.prospects.flow import session_prospect
+
+    return render(request, "auth/signup.html", {"form": form, "prospect": session_prospect(request)})
 
 
 def password_reset_sent(request):

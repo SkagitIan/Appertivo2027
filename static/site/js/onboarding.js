@@ -139,6 +139,14 @@
     if (!form.hidden) form.querySelector('input[type=text]').focus();
   });
 
+  // A prospect preview seeds the exact place the owner was sent, so the first
+  // onboarding action is confirmation rather than another search.
+  if (root.dataset.prefillPlaceId) {
+    chosen = {place_id: root.dataset.prefillPlaceId};
+    confirmBox.hidden = false;
+    el('onb-search-wrap').hidden = true;
+  }
+
   if (root.dataset.step === 'tools') {
     openPicker();
     if (root.dataset.autoload === '1') loadFoundation();
