@@ -17,6 +17,7 @@ class PriceMatch(models.Model):
     input_hash = models.CharField(max_length=64, db_index=True)  # prompt version + the menus text
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     answer = models.JSONField(default=dict, blank=True)
+    approved = models.JSONField(default=dict, blank=True)
     second_answer = models.JSONField(null=True, blank=True)  # a second, independent pass; only matches both passes chose are used
     approx_input_tokens = models.PositiveIntegerField(default=0)
     ai_request_id = models.CharField(max_length=64, blank=True)

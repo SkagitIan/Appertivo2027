@@ -134,3 +134,22 @@ def dish_remove(request, query_id):
     record = get_object_or_404(DishQuery, pk=query_id, restaurant=_restaurant(request))
     dish_find.remove_row(record, request.POST.get("row", ""))
     return JsonResponse(_dish_payload(request, record))
+
+
+@owner_app
+@require_POST
+@rate_limit("price_check_review", 180, 3600)
+def review_pair(request, match_id):
+    from .review import decide
+
+    restaurant = _restaurant(request)
+    action = request.POST.get("action")
+    if not restaurant or not owner.can_use(restaurant, request.user):
+        messages.error(request, owner.NO_ACCESS)
+    elif action not in ("approve", "undo") or not decide(
+        restaurant, match_id, request.POST.get("owner"), request.POST.get("row"), action == "approve"
+    ):
+        messages.error(request, "This comparison has changed. Review the latest prices.")
+    else:
+        messages.success(request, "Prices updated.")
+    return redirect(reverse("app-pricecheck") + "?review=1#possible")

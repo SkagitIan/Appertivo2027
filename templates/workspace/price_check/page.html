@@ -33,10 +33,10 @@
     <p class="ft-hint"><a href="{% url 'app-subscription' %}">See what each plan includes</a>. Payment is handled by Stripe; your card never reaches us.</p>
   </section>
 
-  {% elif not has_results and not run %}
+  {% elif not has_results and not run and not matching.choices %}
   <section class="ft-card pc-start">
     <h2>Ready to compare?</h2>
-    <p>We search around you, read the menus we can find, and match your main dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
+    <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left this month.</p>
     <form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}
       <button class="button button-green" type="submit"><span class="material-symbols-rounded">price_check</span> Check my prices</button>
     </form>
@@ -44,6 +44,7 @@
   </section>
 
   {% else %}
+  {% include "workspace/price_check/review.html" %}
   {% if has_results %}
   <p class="pg-label">My Menu · {{ rows|length }} dishes</p>
   {% if finding %}<button type="button" class="pg-feature pc-item" data-sheet="pc-sheet-{{ finding.index }}">{{ finding.text }} <span aria-hidden="true">↗</span></button>{% endif %}
@@ -83,6 +84,11 @@
     {% endfor %}
   </section>
 
+  {% if left_out %}
+  <details class="pg-review"><summary>Unmatched dishes · {{ left_out|length }}</summary>
+    {% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}
+  </details>
+  {% endif %}
   {% for r in rows %}
   <dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>
@@ -117,7 +123,7 @@
     {% elif own_prices == 0 %}<p>We couldn't read prices from your menu. Upload a photo or PDF, or run again to check your website.</p>
     {% elif left_out %}<p>We checked {{ searched }} nearby restaurant{{ searched|pluralize }}.</p>
     <details><summary>See unmatched dishes</summary>{% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}</details>
-    {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a main dish. Review your menu or add another restaurant.</p>{% endif %}
+    {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a dish. Review your menu or add another restaurant.</p>{% endif %}
     {% if has_access %}
     <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">Review or upload menu</a>
     <button data-open="pc-add-modal">Add a restaurant</button>

@@ -54,11 +54,13 @@ def start(request):
 
 @staff_only
 def detail(request, pk):
+    from . import audit
+
     restaurant = get_object_or_404(Restaurant.objects.select_related("venue"), pk=pk)
     run = services.latest_run(restaurant)
     data = services.comparison(restaurant)
     return render(request, "staff/price_check_detail.html", {
-        "restaurant": restaurant, "run": run, "progress": services.run_progress(run) if run else {}, "data": data,
+        "restaurant": restaurant, "run": run, "progress": services.run_progress(run) if run else {}, "data": data, "audit": audit.report(restaurant.venue, data) if data else None,
         "running": bool(run and run.status == AcquisitionRun.Status.RUNNING), "nav": "price"})
 
 

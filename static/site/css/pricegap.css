@@ -88,3 +88,9 @@
   .pg-peers > *::after { transition: width .14s; }
 }
 @media (prefers-reduced-motion:reduce) { .pg .pc-sheet[open] { animation: none; } }
+
+.pg-review { margin: 12px 0 20px; background: #fff; border: 1px solid #dbe5e0; border-radius: 16px; padding: 16px; }
+.pg-review summary { color: #103e33; font-weight: 700; cursor: pointer; }
+.pg-review form { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid #dbe5e0; }
+.pg-review button { justify-self: start; background: #103e33; color: white; padding: 12px 16px; border: none; border-radius: 22px; cursor: pointer; }
+.pg-review button[value="undo"] { background: #e4f1ea; color: #103e33; }

@@ -24,8 +24,8 @@ def _limit(name, default):
     return getattr(settings, "PRICE_CHECK_MATCH", {}).get(name, default)
 
 
-def input_hash(restaurant):
-    return hashlib.sha256((f"{prompts.VERSION}|{_limit('REASONING', 'high')}|x2\n" + services.menus_text(restaurant)).encode()).hexdigest()
+def input_hash(restaurant, version=prompts.VERSION, text=None):
+    return hashlib.sha256((f"{version}|{_limit('REASONING', 'high')}|x2\n" + (services.menus_text(restaurant) if text is None else text)).encode()).hexdigest()
 
 
 STALE_MINUTES = 30
@@ -39,16 +39,29 @@ def expire_stale(restaurant):
         status=PriceMatch.Status.FAILED, error="The matching step did not finish. Try again.")
 
 
-def latest_complete(restaurant):
-    """The saved model answer for the menus as they are now, or None (menus changed or never run)."""
-    return PriceMatch.objects.filter(restaurant=restaurant, status=PriceMatch.Status.COMPLETE, input_hash=input_hash(restaurant)).first()
+def latest_complete(restaurant, *, text=None, version=prompts.VERSION):
+    return PriceMatch.objects.filter(restaurant=restaurant, status=PriceMatch.Status.COMPLETE,
+                                     input_hash=input_hash(restaurant, version, text)).first()
 
 
-def plan(restaurant):
-    """What a model matching pass would do (no calls): reused, or one call of about this many input tokens."""
-    text = services.menus_text(restaurant)
+def display_match(restaurant, rows):
+    """Allow reading old results without reusing their narrower prompt for new scans."""
+    text = services.menus_text(restaurant, rows)
+    current = latest_complete(restaurant, text=text)
+    if current:
+        return current, False
+    old_text = services.menus_text(restaurant, services.menu_rows(restaurant, legacy=True))
+    saved = latest_complete(restaurant, text=old_text, version="price_match_v2")
+    return saved, bool(saved)
+
+
+def plan(restaurant, *, text=None):
+    """What a model matching pass would do (no calls): reused, or two calls of about this many input tokens each."""
+    if text is None:
+        text = services.menus_text(restaurant)
+    reuse = latest_complete(restaurant, text=text) is not None
     tokens = (len(text) + len(prompts.INSTRUCTION) + len(prompts.SYSTEM)) // 4
-    return {"reuses_saved_answer": latest_complete(restaurant) is not None, "calls": 0 if latest_complete(restaurant) else 2,
+    return {"reuses_saved_answer": reuse, "calls": 0 if reuse else 2,
             "approx_input_tokens": tokens, "input_token_limit": _limit("MAX_INPUT_TOKENS", 120000), "within_limit": tokens <= _limit("MAX_INPUT_TOKENS", 120000)}
 
 
@@ -59,10 +72,10 @@ def start(restaurant, *, user=None):
     text = services.menus_text(restaurant)
     if "RIVAL" not in text:
         return None, "No rival menus have been read yet."
-    saved = latest_complete(restaurant)
+    saved = latest_complete(restaurant, text=text)
     if saved:
         return saved, "Reused the saved matches for these menus."
-    info = plan(restaurant)
+    info = plan(restaurant, text=text)
     if not info["within_limit"]:
         return None, f"The menus are about {info['approx_input_tokens']} tokens; the limit is {info['input_token_limit']}."
     if PriceMatch.objects.filter(restaurant=restaurant, status__in=[PriceMatch.Status.PENDING, PriceMatch.Status.RUNNING]).exists():
@@ -70,7 +83,7 @@ def start(restaurant, *, user=None):
     since = timezone.now() - timezone.timedelta(days=1)
     if PriceMatch.objects.filter(restaurant=restaurant, created_at__gte=since).count() >= _limit("MAX_PER_DAY", 5):
         return None, "The daily limit for model matching on this restaurant is used up."
-    match = PriceMatch.objects.create(restaurant=restaurant, created_by=user, input_hash=input_hash(restaurant), approx_input_tokens=info["approx_input_tokens"])
+    match = PriceMatch.objects.create(restaurant=restaurant, created_by=user, input_hash=input_hash(restaurant, text=text), approx_input_tokens=info["approx_input_tokens"])
     if _limit("DISPATCH", "queue") == "inline":
         execute(match.pk)
     else:
@@ -89,6 +102,8 @@ def execute(match_id, *, gateway=None):
     match.save(update_fields=["status"])
     try:
         text = services.menus_text(match.restaurant)
+        if match.input_hash != input_hash(match.restaurant, text=text):
+            raise ValueError("Menus or matching rules changed before matching started. Run matching again.")
         answers, cost, request_ids = [], Decimal(0), []
         for _ in range(2):
             result = (gateway or AIGateway()).generate(
@@ -117,8 +132,8 @@ def agreed(match):
     """The saved matches both passes chose. A dish pair stays only when both passes picked the same rival row for it; it is "exact"
     only when both said exact. A match with no second pass (older rows) is used as it is."""
     first, second = match.answer or {}, match.second_answer
-    if not second:
-        return first
+    if second is None:
+        return {"dishes": first.get("dishes") or []}
     other = {d.get("owner_row"): {m.get("row"): m for m in d.get("matches") or []} for d in second.get("dishes") or []}
     dishes = []
     for dish in first.get("dishes") or []:
@@ -133,39 +148,26 @@ def agreed(match):
     return {"dishes": dishes}
 
 
-def as_result(restaurant, answer, code_result):
-    """The comparison page's result: the model's matches priced by code, in the shape of the code-only result. Dishes the model
-    did not return keep the code-only status (no price on the menu, or no match)."""
-    mine = {row["name"]: row for row in compare(restaurant, answer)["dishes"]}
+def as_result(restaurant, answer, code_result, rows):
     dishes = []
-    for dish in code_result["dishes"]:
-        row = mine.get(dish["name"])
-        out = {**dish, "matches": [], "peers_with_match": 0, "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None, "basis": "similar"}
-        if dish["price"] is None:
-            out["status"] = "no_price"
-        elif row is None or not row["peers"]:
-            out["status"] = "not_enough_matches"
-        else:
-            out.update(status="compared", basis=row["basis"], peers_with_match=row["peers"], low=row["low"], median=row["median"], high=row["high"],
-                       position=row["position"], gap=dish["price"] - row["median"], gap_abs=abs(dish["price"] - row["median"]),
-                       matches=[{"venue": m["venue"], "name": m["dish"], "price": m["price"], "strength": m["match"], "shared": [m["reason"]]} for m in row["matches"]])
-        dishes.append(out)
-    seen = {d["name"] for d in dishes}
-    for name, row in mine.items():  # a dish the model matched that the ingredient list did not call a main meat or fish
-        if name not in seen and row["peers"] and row["price"] is not None:
-            dishes.append({"name": name, "section": "", "description": "", "price": row["price"], "proteins": [], "status": "compared", "basis": row["basis"],
-                           "peers_with_match": row["peers"], "low": row["low"], "median": row["median"], "high": row["high"], "position": row["position"],
-                           "gap": row["price"] - row["median"], "gap_abs": abs(row["price"] - row["median"]),
-                           "matches": [{"venue": m["venue"], "name": m["dish"], "price": m["price"], "strength": m["match"], "shared": [m["reason"]]} for m in row["matches"]]})
-    return {**code_result, "dishes": dishes, "compared": sum(1 for r in dishes if r["status"] == "compared"), "not_compared": sum(1 for r in dishes if r["status"] != "compared")}
+    for row in compare(restaurant, answer, rows=rows)["dishes"]:
+        price = row["price"]
+        status = "no_price" if not price else "compared" if row["peers"] else "not_enough_matches"
+        gap = price - row["median"] if status == "compared" else None
+        dishes.append({**row, "status": status, "gap": gap, "gap_abs": abs(gap) if gap is not None else None,
+                       "peers_with_match": row["peers"], "proteins": [],
+                       "matches": [{"venue": m["venue"], "name": m["dish"], "price": m["price"],
+                                    "strength": m["match"], "shared": [m["reason"]]} for m in row["matches"]]})
+    count = sum(d["status"] == "compared" for d in dishes)
+    return {**code_result, "dishes": dishes, "compared": count, "not_compared": len(dishes) - count}
 
 
 def _price(item):
     return Decimal(item.price_min) if item.price_min else None
 
 
-def compare(restaurant, answer):
-    rows = {tag: (venue, item) for tag, venue, item in services.menu_rows(restaurant)}
+def compare(restaurant, answer, *, rows=None):
+    rows = {tag: (venue, item) for tag, venue, item in (services.menu_rows(restaurant) if rows is None else rows)}
     out, dropped = [], []
     for dish in (answer or {}).get("dishes") or []:
         owned = rows.get(dish.get("owner_row"))
@@ -200,7 +202,7 @@ def compare(restaurant, answer):
         matches = sorted(by_venue.values(), key=lambda m: (m["match"] != "exact", m["price"]))
         prices = [m["price"] for m in matches]
         has_exact = any(m["match"] == "exact" for m in matches)
-        row = {"name": own_item.name, "price": own_price, "basis": "exact" if has_exact else "similar", "peers": len(matches),
+        row = {"tag": dish["owner_row"], "section": own_item.category, "description": own_item.description, "name": own_item.name, "price": own_price, "basis": "exact" if has_exact else "similar", "peers": len(matches),
                "low": min(prices) if prices else None, "high": max(prices) if prices else None,
                "median": Decimal(str(median(prices))) if prices else None, "matches": matches, "note": dish.get("note", "")}
         row["position"] = dc._position(own_price, row["median"]) if own_price and prices else None

@@ -40,6 +40,7 @@ urlpatterns = [
     staff_path("delivery/", delivery_builder_views.page, name="app-delivery"),
     staff_path("delivery/build/", delivery_builder_views.build, name="app-delivery-build"),
     path("price-check/", price_check_views.page, name="app-pricecheck"),
+    path("price-check/review/<int:match_id>/", price_check_views.review_pair, name="app-pricecheck-review"),
     path("price-check/start/", price_check_views.start, name="app-pricecheck-start"),
     path("price-check/status/", price_check_views.status, name="app-pricecheck-status"),
     path("price-check/dish/", price_check_views.dish_start, name="app-pricecheck-dish"),

@@ -188,7 +188,7 @@ def _row(dish, subject, venues_by_name):
     for match in dish["matches"]:
         venue = venues_by_name.get(match["venue"])
         miles = miles_between(subject, venue) if venue is not None else None
-        peers.append({"venue": match["venue"], "dish": match["name"], "price": match["price"], "kind": "same dish" if match["strength"] == "exact" else "similar dish",
+        peers.append({"venue": match["venue"], "dish": match["name"], "price": match["price"], "kind": "Direct" if match["strength"] == "exact" else "Comparable",
                       "miles": miles, "local": miles is not None and miles <= local_miles(), "why": " ".join(match.get("shared") or [])})
     peers.sort(key=lambda p: (not p["local"], p["miles"] if p["miles"] is not None else 999, p["price"] or 0))
     position = dish["position"]
@@ -257,11 +257,16 @@ def _fingerprint(restaurant):
     """Changes whenever anything the comparison reads changes: a new menu anywhere, the competitor list, or the model matching pass."""
     from django.db.models import Count, Max
 
+    import hashlib
+
     menus = ExtractedMenu.objects.aggregate(n=Count("id"), last=Max("id"))
     choices = CompetitorChoice.objects.filter(restaurant=restaurant).aggregate(n=Count("id"), last=Max("updated_at"))
     match = restaurant.price_matches.order_by("-id").values_list("id", "status").first()
     run = services.latest_run(restaurant)
-    return f"{menus['n']}-{menus['last']}|{choices['n']}-{choices['last']}|{match}|{run.pk if run else 0}-{run.status if run else ''}|{restaurant.venue_id}"
+    decisions = restaurant.price_matches.filter(status="complete").exclude(approved={}).values_list("id", "approved")
+    revision = list(decisions)
+    state = f"{revision}-{menus['n']}-{menus['last']}|{choices['n']}-{choices['last']}|{match}|{run.pk if run else 0}-{run.status if run else ''}|{restaurant.venue_id}"
+    return hashlib.sha256(state.encode()).hexdigest()
 
 
 def _cache_get(key):
@@ -291,7 +296,7 @@ def _cache_set(key, value, seconds):
 def _comparison_rows(restaurant, light):
     """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
     seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
-    key = f"pricegap:rows:v2:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
+    key = f"pricegap:rows:v3:{int(light['waiting_on_model'])}:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
     if key and (saved := _cache_get(key)) is not None:
         return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
@@ -300,17 +305,20 @@ def _comparison_rows(restaurant, light):
     waiting_on_model = (matching["method"] != "model" and matching["state"] in ("pending", "running")) or light["waiting_on_model"]
     if data and not waiting_on_model:
         venues_by_name = {v.name: v for v in data["competitors"]}
+        pending_pairs = {c["owner"] for c in matching.get("choices", []) if not c["approved"]}
         for dish in data["result"]["dishes"]:
             if dish["status"] == "compared" and len(dish["matches"]) >= MIN_PEERS:
                 rows.append(_row(dish, restaurant.venue, venues_by_name))
+            elif dish.get("tag") in pending_pairs:
+                left_out.append({"name": dish["name"], "reason": "possible match awaiting review"})
             elif dish["status"] == "compared":
                 left_out.append({"name": dish["name"], "reason": f"only {len(dish['matches'])} matching dish{'es' if len(dish['matches']) != 1 else ''} nearby; we need {MIN_PEERS}"})
             else:
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -abs(r["price"] - r["median"]))
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
-    last_key = f"pricegap:last:{restaurant.pk}"
-    if matching["method"] == "model" and rows:
+    last_key = f"pricegap:last:v3:{restaurant.pk}"
+    if matching["method"] == "model" and not waiting_on_model:
         _cache_set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
     elif matching["method"] != "model" and (last := _cache_get(last_key)) is not None:
         # Menus changed and a new matching pass is not finished: keep showing the last model-matched list, marked as being updated.

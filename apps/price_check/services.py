@@ -78,11 +78,19 @@ def comparison(restaurant):
     result = menu_api.dish_price_check(subject, competitors)
     from apps.price_check import llm_match
 
-    saved = llm_match.latest_complete(restaurant)
+    rows = menu_rows(restaurant)
+    saved, legacy = llm_match.display_match(restaurant, rows)
     matching = {"method": "model" if saved else "code", "state": "saved" if saved else ""}
     if saved:  # the model picked the matching dishes; code priced them
-        result = llm_match.as_result(restaurant, llm_match.agreed(saved), result)
+        from .review import assess
+
+        answer, choices, skipped = assess(saved, rows)
+        matching.update(choices=choices, skipped=skipped, match_id=saved.pk, legacy=legacy)
+        result = llm_match.as_result(restaurant, answer, result, rows)
     else:
+        from .review import extend_fallback
+
+        result = extend_fallback(restaurant, rows, result)
         pending = restaurant.price_matches.order_by("-id").first()
         matching["state"] = pending.status if pending else "none"
         matching["error"] = pending.error if pending and pending.status == "failed" else ""
@@ -100,7 +108,14 @@ def comparison(restaurant):
 DRINK_WORDS = ("wine", "beer", "cocktail", "drink", "beverage", "spirit", "liquor", "whiskey", "bourbon", "coffee", "soda", "draft", "cider", "mocktail")
 
 
-def menu_rows(restaurant):
+def excluded(item):
+    section = (item.category or "").lower()
+    return (any(re.search(rf"\b{word}s?\b", section) for word in DRINK_WORDS)
+            or section.strip() in {"modifiers", "add-ons", "add ons", "extras & add-ons"}
+            or item.name.lower().strip() in DRINK_WORDS)
+
+
+def menu_rows(restaurant, *, legacy=False):
     """[(tag, venue, item)] for the rows `menus_text` shows: the restaurant's own rows (S.n) and each rival's priced food rows (Vk.n). No calls.
     The number is the item's position in its menu, so a row id always names one stored MenuItem."""
     from apps.market_data.models import ExtractedMenu
@@ -114,9 +129,11 @@ def menu_rows(restaurant):
         if menu is None:
             return []
         out = []
-        for number, item in enumerate(menu.items.all(), start=1):
-            category = item.category or ""
-            if any(word in category.lower() or word in item.name.lower() for word in DRINK_WORDS):
+        for number, item in enumerate(menu.items.order_by("category", "name", "pk"), start=1):
+            if legacy:
+                if any(word in item.category.lower() or word in item.name.lower() for word in DRINK_WORDS):
+                    continue
+            elif excluded(item):
                 continue
             if priced_only and not (item.price_text or item.price_min):
                 continue
@@ -129,14 +146,14 @@ def menu_rows(restaurant):
     return result
 
 
-def menus_text(restaurant):
+def menus_text(restaurant, rows=None):
     """The stored menus of the restaurant and its rivals as one plain-text block with row ids, ready to send to a model (no calls).
     Rival rows without a price and drink sections are left out; the restaurant's own rows are all kept. Used by the prompt lab test."""
     subject = restaurant.venue
     if subject is None:
         return ""
     blocks, last = [], None
-    for tag, venue, item in menu_rows(restaurant):
+    for tag, venue, item in (menu_rows(restaurant) if rows is None else rows):
         owner = tag.startswith("S.")
         group = "S" if owner else tag.split(".")[0]
         if group != last:

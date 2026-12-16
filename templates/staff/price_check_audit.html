@@ -1,0 +1,35 @@
+<section class="ft-card" id="menu-audit">
+  <h2>Menu audit</h2>
+  {% if audit.latest %}<p>Latest extraction · {{ audit.latest.get_status_display }} · {{ audit.latest.extracted_at }}
+    {% for note in audit.latest.coverage_notes %}<br>{{ note }}{% endfor %}</p>{% endif %}
+  {% if audit.menu %}<p>Using {{ audit.menu.origin }} menu · {{ audit.menu.extracted_at }} · {{ audit.menu.get_status_display }}</p>
+    {% for note in audit.menu.coverage_notes %}<p class="ft-hint">{{ note }}</p>{% endfor %}
+  {% else %}<p>No usable menu saved.</p>{% endif %}
+  <details>
+    <summary>Menu sources · {{ audit.sources|length }} records</summary>
+    <p>PDFs and images found in the latest completed crawl, plus sources from the menu in use. An attempt alone doesn't confirm a successful read.</p>
+    <ol>{% for s in audit.sources %}<li>
+      {% if s.link %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.url|truncatechars:85 }}</a>{% else %}{{ s.url|truncatechars:85 }}{% endif %}
+      · {% if s.attempted %}Attempted{% elif s.count %}Item citation{% else %}Found only{% endif %} · {{ s.count }} items attributed
+    </li>{% empty %}<li>No source recorded.</li>{% endfor %}</ol>
+    {% if audit.unattributed %}{{ audit.unattributed }} items without a source.{% endif %}
+  </details>
+  <details>
+    <summary>{{ audit.items|length }} items extracted · {{ audit.counts.priced|default:0 }} priced after filters</summary>
+    <table class="ft-table"><thead><tr><th>Section</th><th>Item</th><th>Listed price</th><th>Outcome</th></tr></thead>
+    <tbody>{% for d in audit.items %}<tr><td>{{ d.item.category }}</td><td>{{ d.item.name }}</td>
+      <td>{{ d.item.price_text|default:d.item.price_min|default:"—" }}</td><td>{{ d.state }}{% if d.pending %} · {{ d.pending }} possible{% endif %}
+      {% if d.row.note and d.state == "No comparable retained" %}<br>{{ d.row.note }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% if data.matching.method == "model" %}
+    <p>{{ audit.counts.matched|default:0 }} matched · {{ audit.counts.possible|default:0 }} possible only · {{ audit.counts.unmatched|default:0 }} without a retained comparison</p>
+    <details><summary>Pairs picked by one pass · {{ audit.pending }} pending</summary>
+      {% for c in data.matching.choices %}<p>{{ c.name }} → {{ c.venue }} · {{ c.dish }} · &#36;{{ c.other }} · pass {{ c.pass }} only{% if c.approved %} · approved{% endif %}</p>{% empty %}None{% endfor %}
+    </details>
+    <details><summary>Excluded pairs · {{ data.matching.skipped|length }}</summary>
+      {% for name, other, why in data.matching.skipped %}<p>{{ name }} → {{ other }} · {{ why }}</p>{% endfor %}
+    </details>
+  {% endif %}
+  {% if data.matching.legacy %}<p>Previous matching rules. Recheck saved menus to include starters, sides, desserts and kids’ dishes. Approvals apply to this scan only.</p>
+  <form method="post" action="{% url 'price-check-match' restaurant.pk %}">{% csrf_token %}<button class="ft-btn" type="submit">Match all sections · 2 calls</button></form>{% endif %}
+</section>

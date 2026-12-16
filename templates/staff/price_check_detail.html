@@ -11,18 +11,19 @@
 </div></div>
 {% if not data %}<div class="ft-empty">This restaurant has no venue record yet.</div>{% else %}
 {% with r=data.result %}
+{% include "staff/price_check_audit.html" %}
 <section class="ft-card">
   <h2>What the prices show</h2>
   <p class="ft-hint"><strong>Dishes matched by:</strong>
-    {% if data.matching.method == "model" %}the model (one call), prices read and added up by code.
+    {% if data.matching.method == "model" %}saved matching passes, prices read and added up by code.
     {% elif data.matching.state == "pending" or data.matching.state == "running" %}waiting for the model matching pass; showing the code-only matches meanwhile (this page refreshes).
     {% elif data.matching.state == "failed" %}code only: the model pass failed ({{ data.matching.error }}).
     {% else %}code only: the model matching pass has not run for these menus.{% endif %}
-    {% if data.matching.method != "model" and data.matching.state != "pending" and data.matching.state != "running" %}<form method="post" action="{% url 'price-check-match' restaurant.pk %}" style="display:inline">{% csrf_token %}<button class="ft-btn ft-btn-secondary" type="submit">Run model matching (1 call)</button></form>{% endif %}
+    {% if data.matching.method != "model" and data.matching.state != "pending" and data.matching.state != "running" %}<form method="post" action="{% url 'price-check-match' restaurant.pk %}" style="display:inline">{% csrf_token %}<button class="ft-btn ft-btn-secondary" type="submit">Run model matching (2 calls)</button></form>{% endif %}
   </p>
-  <p class="ft-hint">Observed prices only. A dish is compared with the same main meat or fish at like-for-like peers, one price per peer. One matching peer dish is enough to show a row; rows resting on fewer than {{ r.thin_below }} peers are marked thin. This does not say a price should change: portions, cost, demand and what comes with the dish are not known here.</p>
+  <p class="ft-hint">Observed prices only. A dish is compared with similar dishes at nearby restaurants, one price per peer. One matching peer dish is enough to show a row; rows resting on fewer than {{ r.thin_below }} peers are marked thin. This does not say a price should change: portions, cost, demand and what comes with the dish are not known here.</p>
   {% if not r.subject_has_menu %}<div class="ft-empty">We have no menu for this restaurant yet.</div>
-  {% elif not r.dishes %}<div class="ft-empty">No main dishes with a meat or fish were found on the menu.</div>
+  {% elif not r.dishes %}<div class="ft-empty">No eligible dishes were found on the menu.</div>
   {% else %}
   <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price on your menu, or no matching peer dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} places have prices.</p>
   <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>

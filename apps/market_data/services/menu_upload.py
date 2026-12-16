@@ -81,24 +81,46 @@ def save_uploads(run, files, pasted_text=""):
                                       sha256=hashlib.sha256(data).hexdigest(), data=data, batch=batch) for name, kind, ctype, data in prepared]
 
 
-def _pdf_text_and_images(data):
-    """(text, [png bytes]). Text if the PDF has any; otherwise its first pages rendered as images (scanned menus)."""
-    from pypdf import PdfReader
-
-    reader = PdfReader(io.BytesIO(data))
-    pages = reader.pages[:limit("MAX_PDF_PAGES")]
-    text = "\n\n".join((page.extract_text() or "").strip() for page in pages).strip()
-    if len(text) >= 200:
-        return text, []
+def _pdf_pages(data, label, image_slots):
+    """Choose text or a bounded render independently for each page of a mixed PDF."""
+    import re
     import pypdfium2
 
     doc = pypdfium2.PdfDocument(data)
-    images = []
-    for index in range(min(len(doc), limit("MAX_PDF_PAGES"))):
-        buffer = io.BytesIO()
-        doc[index].render(scale=1.6).to_pil().convert("RGB").save(buffer, format="PNG")
-        images.append(buffer.getvalue())
-    return text, images
+    pages, images, problems = [], [], []
+    try:
+        if len(doc) > limit("MAX_PDF_PAGES"):
+            problems.append(f"{label}: pages beyond the PDF limit were skipped.")
+        for index in range(min(len(doc), limit("MAX_PDF_PAGES"))):
+            source = f"{label} page {index + 1}"
+            page = doc[index]
+            try:
+                text_page = page.get_textpage()
+                try:
+                    text = text_page.get_text_range().strip()
+                finally:
+                    text_page.close()
+                # Broken letter spacing and columns with detached prices need the visual layout.
+                aligned = len(re.findall(r"[A-Za-z]{3,}.*?\d+\s*\.?\s*$", text, re.M))
+                visual = len(text) < 200 or aligned < 3 or re.search(r"(?:\b[A-Za-z] ){4}", text)
+                if visual and len(images) < image_slots:
+                    buffer = io.BytesIO()
+                    scale = min(3, 2050 / max(page.get_size()))
+                    page.render(scale=scale).to_pil().convert("RGB").save(buffer, format="PNG")
+                    images.append((source, "image/png", buffer.getvalue()))
+                elif text:
+                    pages.append({"url": source, "title": source, "markdown": text[:limit("MAX_TEXT_CHARS")]})
+                    if visual:
+                        problems.append(f"{source}: image limit reached, used text only.")
+                else:
+                    problems.append(f"{source}: image limit reached, page skipped.")
+            except Exception as exc:
+                problems.append(f"{source}: unreadable page ({type(exc).__name__}).")
+            finally:
+                page.close()
+    finally:
+        doc.close()
+    return pages, images, problems
 
 
 def _gather(uploads):
@@ -110,17 +132,20 @@ def _gather(uploads):
             if upload.kind == "text":
                 pages.append({"url": f"upload:{upload.original_name}", "title": upload.original_name, "markdown": data.decode("utf-8")[:limit("MAX_TEXT_CHARS")]})
             elif upload.kind == "image":
-                images.append((f"upload:{upload.original_name}", upload.content_type, data))
+                if len(images) < settings.MARKET_DATA["MENU_MAX_IMAGES"]:
+                    images.append((f"upload:{upload.original_name}", upload.content_type, data))
+                else:
+                    problems.append(f"{upload.original_name}: image limit reached.")
             else:
-                text, pngs = _pdf_text_and_images(data)
-                if text:
-                    pages.append({"url": f"upload:{upload.original_name}", "title": upload.original_name, "markdown": text[:limit("MAX_TEXT_CHARS")]})
-                images.extend((f"upload:{upload.original_name} page {n}", "image/png", png) for n, png in enumerate(pngs, start=1))
+                pdf_pages, renders, warnings = _pdf_pages(data, f"upload:{upload.original_name}", settings.MARKET_DATA["MENU_MAX_IMAGES"] - len(images))
+                pages.extend(pdf_pages)
+                images.extend(renders)
+                problems.extend(warnings)
         except Exception as exc:  # a damaged file is reported on that file; the others still count
             logger.warning("Menu upload %s could not be read: %s", upload.pk, type(exc).__name__)
             upload.status, upload.error = MenuUpload.Status.FAILED, "This file could not be opened."
             upload.save(update_fields=["status", "error"])
-            problems.append(upload.original_name)
+            problems.append(f"{upload.original_name}: unreadable file.")
     return pages, images[:settings.MARKET_DATA["MENU_MAX_IMAGES"]], problems
 
 
@@ -133,14 +158,17 @@ def process_uploads(run, *, gateway=None):
     pages, images, problems = _gather(uploads)
     ok = [u for u in uploads if u.status == MenuUpload.Status.PENDING]
     if not pages and not images:
+        _finish(ok, "No readable pages. Try a clearer photo or PDF.", failed=True)
         return None
-    digest = hashlib.sha256(json.dumps({"owner": True, "pages": [p["markdown"] for p in pages], "images": sorted(hashlib.sha256(d).hexdigest() for _, _, d in images)}, sort_keys=True).encode()).hexdigest()
+    digest = hashlib.sha256(json.dumps({"owner": True, "warnings": problems, "pages": [p["markdown"] for p in pages], "images": sorted(hashlib.sha256(d).hexdigest() for _, _, d in images)}, sort_keys=True).encode()).hexdigest()
     existing = venue.menus.filter(input_hash=digest, origin="owner").exclude(status=ExtractedMenu.Status.FAILED).first()
     if existing:
         _finish(ok, "")
         return existing
     gateway = gateway or AIGateway()
     results, notes, failures, request_ids = [], [f"Read from {len(uploads)} file(s) uploaded by the owner."], 0, []
+    notes.extend(problems)
+    failures += len(problems)
     if pages:
         try:
             result = menus._call(gateway, menus.text_prompt(venue.name, pages), run)
