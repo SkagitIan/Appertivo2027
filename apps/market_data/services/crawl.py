@@ -76,6 +76,11 @@ def run_crawl(task):
     require_provider_permission("website", "allow_store_content")
     if not (task.run.force_refresh or task.run.recrawl):
         snapshot = _fresh_snapshot(venue, start_url)
+        if snapshot and task.run.kind == task.run.Kind.PRICE and venue.pk == task.run.subject_id:
+            # Give the owner a fresh crawl after a scan with no usable prices.
+            menu = ExtractedMenu.current_for(venue)
+            if not menu or not menu.items.filter(price_min__gt=0).exists():
+                snapshot = None
         if snapshot:
             collect_social_links(venue)
             _queue_menu(task)

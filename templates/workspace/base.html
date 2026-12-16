@@ -28,7 +28,7 @@
   </div>
 </div>
 <nav class="app-tabbar" aria-label="Main">
-  {% for t in nav_tabs %}{% if t.opens %}<button type="button" class="app-tab" data-open="{{ t.opens }}"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% else %}<a class="app-tab{% if t.selected %} selected{% endif %}" href="{{ t.url }}"{% if t.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></a>{% endif %}{% endfor %}
+  {% for t in nav_tabs %}{% if t.key == "explore" and active_nav == "pricecheck" and has_venue %}<button type="button" class="app-tab" data-open="pc-add-choice" aria-haspopup="dialog"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% elif t.opens %}<button type="button" class="app-tab" data-open="{{ t.opens }}"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% else %}<a class="app-tab{% if t.selected %} selected{% endif %}" href="{{ t.url }}"{% if t.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></a>{% endif %}{% endfor %}
   <button type="button" class="app-tab{% if more_selected %} selected{% endif %}" id="app-more-btn" aria-haspopup="dialog"><span class="material-symbols-rounded">account_circle</span><span>Account</span></button>
 </nav>
 <dialog id="app-more" class="app-more" aria-label="Account">

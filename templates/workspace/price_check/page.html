@@ -114,9 +114,10 @@
   {% elif run %}
   <section class="ft-card pg-empty"><h2>No comparisons yet</h2>
     {% if matching.state == "failed" %}<p>Dish matching stopped before it finished.</p>
+    {% elif own_prices == 0 %}<p>We couldn't read prices from your menu. Upload a photo or PDF, or run again to check your website.</p>
     {% elif left_out %}<p>We checked {{ searched }} nearby restaurant{{ searched|pluralize }}.</p>
     <details><summary>See unmatched dishes</summary>{% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}</details>
-    {% else %}<p>We couldn't compare priced main dishes. Check your menu or add a nearby restaurant.</p>{% endif %}
+    {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a main dish. Review your menu or add another restaurant.</p>{% endif %}
     {% if has_access %}
     <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">Review or upload menu</a>
     <button data-open="pc-add-modal">Add a restaurant</button>
@@ -178,6 +179,6 @@
   </dialog>
 {% endif %}
 </main>
-<script src="{% static 'site/js/price-check.js' %}" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=2" defer></script>
 <script src="{% static 'site/js/price-dish.js' %}" defer></script>
 {% endblock %}

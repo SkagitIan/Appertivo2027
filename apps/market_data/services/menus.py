@@ -18,6 +18,7 @@ from apps.ai_engine.models import AIRequest
 from apps.ai_engine.services.gateway import AIGateway, AIProviderUnavailable
 from apps.integrations.services.provider_errors import error_from_exception
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, ExtractedMenu, MenuAsset, MenuItem, WebPage
+from apps.market_data.services.menu_documents import menu_documents
 from apps.market_data.services.menu_tags import needs_tags, tag_menu
 from apps.market_data.services.outcomes import CostTally, Done, StopTask
 from apps.market_data.services.pages import extract_menu_image_urls, pages_block, prepare_pages
@@ -71,7 +72,7 @@ CAPTURED WEBSITE PAGES
 
 def image_prompt(venue_name, image_urls):
     listing = "\n".join(f"Image {index}: {url}" for index, url in enumerate(image_urls, start=1))
-    return f"""Extract the menu items visible in the attached images for this restaurant into the requested JSON. Use only what is readable in the images. Images that are not menus (food photos, logos, signs) contribute no items.
+    return f"""Extract the menu items visible in the attached images for this restaurant into the requested JSON. Use only what is readable in the images. Read each column separately and pair each dish with its aligned price. A trailing period such as 28. can indicate a whole dollar price. Images that are not menus (food photos, logos, signs) contribute no items.
 
 RESTAURANT: {venue_name}
 
@@ -259,7 +260,11 @@ def run_menu(task, *, http=requests):
     by_url = {page.url: page for page in stored}
     candidates = prepare_pages([{"url": p.url, "title": p.title, "markdown": p.markdown} for p in stored], purpose="menu")
     image_urls = extract_menu_image_urls(candidates)
-    images = collect_images(venue, image_urls, by_url, http=http)
+    documents = menu_documents(venue.website, stored)
+    rendered = {url.split("#")[0] for url, _, _ in documents}
+    candidates = [page for page in candidates if page["url"] not in rendered]
+    slots = max(0, _setting("MENU_MAX_IMAGES") - len(documents))
+    images = documents + collect_images(venue, image_urls[:slots], by_url, http=http)
     text_pages = [{"url": page["url"], "title": page["title"], "markdown": page["markdown"].replace("[MENU_IMAGE]", "").strip()} for page in candidates]
     text_pages = [page for page in text_pages if page["markdown"]]
     used_pages = [{"url": page["url"], "content_hash": by_url[page["url"]].content_hash} for page in text_pages if page["url"] in by_url]

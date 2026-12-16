@@ -39,6 +39,10 @@ class _Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if not self._skip and tag in ("iframe", "object", "embed"):
+            source = a.get("src") or a.get("data") or ""
+            if urlparse(source).path.lower().endswith(".pdf"):
+                self.links.append(urljoin(self.base, source))
         if tag == "title":
             self._in_title = True
         if tag in SKIP_TAGS and tag != "head":
@@ -55,7 +59,10 @@ class _Page(HTMLParser):
             self.parts.append(" | ")
         elif tag == "a" and a.get("href"):
             self.links.append(urljoin(self.base, a["href"]))
-        elif tag == "img" and a.get("src", "").startswith(("http", "/")):
+        elif tag == "img" and (a.get("data-src") or a.get("src")):
+            a["src"] = a.get("data-src") or a["src"]
+            if a["src"].startswith(("data:", "blob:")):
+                return
             self.parts.append(f"\n![{(a.get('alt') or '')[:80]}]({urljoin(self.base, a['src'])})\n")
 
     def handle_endtag(self, tag):
@@ -193,6 +200,8 @@ def crawl(start_url, *, session=None):
             continue
         if "pdf" in ctype or final.lower().endswith(".pdf"):
             text = _pdf_text(body)
+            if not text and body.startswith(b"%PDF-") and score == 0:
+                text = "[Menu PDF: read page images]"
             if text:
                 pages.append({"markdown": text, "metadata": {"sourceURL": final, "title": "", "statusCode": status}, "links": []})
             continue
@@ -200,9 +209,12 @@ def crawl(start_url, *, session=None):
             continue
         markdown, title, links = html_to_page(body.decode("utf-8", "ignore"), final)
         html = body.decode("utf-8", "ignore")
+        if not markdown and any(urlparse(link).path.lower().endswith(".pdf") for link in links):
+            markdown = "[Embedded PDF]"
         shell = needs_javascript(html, markdown)
         pages.append({"markdown": markdown, "metadata": {"sourceURL": final, "title": title, "statusCode": status, "needs_javascript": shell}, "links": links[:200]})
-        if depth < cfg["FREE_CRAWL_DEPTH"]:
+        if depth <= cfg["FREE_CRAWL_DEPTH"]:
+            menu_page = classify_page(final, title, markdown) == "menu"
             for link in links:
                 link = urldefrag(link)[0]
                 lower = link.lower().split("?")[0]
@@ -211,7 +223,9 @@ def crawl(start_url, *, session=None):
                 other = (urlparse(link).hostname or "").lower()
                 if any(other.endswith(s) for s in SOCIAL_HOSTS):
                     continue
-                if _same_site(link, host) or lower.endswith(".pdf") and _score(link) == 0:
+                if menu_page and lower.endswith(".pdf") and _same_site(link, host):
+                    queue.append((0, depth + 1, link))
+                elif depth < cfg["FREE_CRAWL_DEPTH"] and (_same_site(link, host) or lower.endswith(".pdf") and _score(link) == 0):
                     queue.append((_score(link), depth + 1, link))
         time.sleep(cfg["FREE_CRAWL_DELAY_SECONDS"])
     return {"pages": pages, **judge(pages), "fetched": len(pages)}
@@ -221,6 +235,12 @@ def judge(pages):
     """Accept only when menu evidence exists: a menu-looking page with real text, or a page with several prices. Else Firecrawl takes over."""
     if not pages:
         return {"accepted": False, "reason": "no pages could be fetched"}
+    for page in pages:
+        meta = page["metadata"]
+        if classify_page(meta["sourceURL"], meta.get("title", ""), page["markdown"]) == "menu":
+            if any(urlparse(link).path.lower().endswith(".pdf") and _same_site(link, urlparse(meta["sourceURL"]).hostname or "")
+                   for link in page.get("links", [])):
+                return {"accepted": True, "reason": "menu page links to PDF documents"}
     if sum(_text_chars(p["markdown"]) for p in pages) < 800:
         shell = any(p["metadata"].get("needs_javascript") for p in pages)
         return {"accepted": False, "reason": "the site is a JavaScript app (needs rendering)" if shell else "pages have almost no text"}
