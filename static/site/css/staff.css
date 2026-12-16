@@ -34,3 +34,10 @@ table.diff{width:100%;font-size:12px;font-family:ui-monospace,Menlo,monospace;bo
 .action-card .hint.warn{color:#8a5a00}.action-card .hint.ok{color:#2f6b27}
 .action-card form{flex:none}
 .cost-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#f3f5f5;color:#697176;margin-left:6px}.cost-tag.paid{background:#fff4d6;color:#8a5a00}
+
+.pg-funnel {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:16px 0}
+.pg-funnel > div {border-radius:12px;padding:14px;background:#f3f5f5;font-size:14px}
+.pg-funnel > div > span {display:block;min-height:2.6em}
+.pg-funnel strong {display:block;font-size:28px;margin:6px 0}
+.pg-funnel progress {width:60%;accent-color:#155b4a}
+#funnel-heading + form select {border:1px solid #cfd5d6;border-radius:8px;padding:10px;background:white;font:inherit}

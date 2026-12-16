@@ -97,3 +97,7 @@
 
 /* The desktop header and sidebar already show the logo; keep the in-page brand for phones only. */
 @media (min-width: 760px) { .pg-brand { display: none; } }
+.pg-peers .pg-rating {padding:0;cursor:default;flex-wrap:wrap;gap:4px;font-size:14px}
+.pg-peers .pg-rating::after {display:none}
+.pg-rating .thumb {width:44px;height:44px;font-size:18px}
+.pg-rating .thumb.is-on {outline:2px solid #155b4a;outline-offset:-3px}

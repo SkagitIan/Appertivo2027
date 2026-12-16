@@ -1,0 +1,32 @@
+<section class="ft-card" aria-labelledby="funnel-heading">
+  <div class="ft-head">
+    <h2 id="funnel-heading">PriceGap conversion</h2>
+    <form method="get">
+      <label>Signed up
+        <select name="days">
+          <option value="7" {% if funnel.period == "7" %}selected{% endif %}>Last 7 days</option>
+          <option value="30" {% if funnel.period == "30" %}selected{% endif %}>Last 30 days</option>
+          <option value="90" {% if funnel.period == "90" %}selected{% endif %}>Last 90 days</option>
+          <option value="all" {% if funnel.period == "all" %}selected{% endif %}>All time</option>
+        </select>
+      </label>
+      <button class="button" type="submit">Apply</button>
+    </form>
+  </div>
+  <div class="pg-funnel">
+    {% for stage in funnel.stages %}
+    <div><span>{{ stage.label }}</span><strong>{{ stage.n }}</strong>
+      {% if stage.percent != None %}<progress aria-label="{{ stage.label }}" max="100" value="{{ stage.percent|floatformat:'1u' }}"></progress> {{ stage.percent }}%{% else %}—{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="ft-hint">Each percentage is a share of non-staff signups. Finished scans include partial runs. Owners can view existing matches or pay before starting a scan. Paid means a purchase was applied to their organization. Results count only pages served since tracking began.</p>
+  <p>{{ funnel.counts.empty }} saw an empty result · {{ funnel.counts.failed }} had a failed or blocked scan. Owners may later see matches.</p>
+  <h3>Dish feedback</h3>
+  <p>{{ funnel.votes.up }} good matches · {{ funnel.votes.down }} flagged</p>
+  {% if funnel.flags %}<h4>Latest flags</h4>
+    {% for flag in funnel.flags %}
+      <p><a href="{% url 'price-check-detail' flag.ref %}#menu-audit">{{ flag.organization.name }}</a> · {{ flag.subject }} · {{ flag.created_at|date:"M j" }}</p>
+    {% endfor %}
+  {% endif %}
+</section>

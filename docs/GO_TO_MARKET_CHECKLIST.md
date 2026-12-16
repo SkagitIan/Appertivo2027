@@ -59,7 +59,7 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 
 - [x] Contact page, `docs/RUNBOOK.md`, staff console, Menu audit, prompt lab.
 - [ ] **You:** Make sure `ian@appertivo.com` (the default `APPERTIVO_CONTACT_EMAIL`) is monitored and tell me if support should come from another address.
-- [ ] Decide who answers "this price looks wrong". Owners can remove a match or approve one, but there is no "report this" button on a dish.
+- [ ] Decide who answers "this price looks wrong". The local build has thumbs on each pair and staff links to menu audits. Verify the workflow after deployment.
 - [x] Welcome, first-check nudge and first-week email use PriceGap. New reminders look for the owner’s price runs. Delivery verification remains open.
 
 ## 7. Launch and selling
@@ -67,7 +67,7 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 - [ ] **You:** Pick the launch area. Local data (regional profile, rival discovery) is per town; Skagit County and Seattle have been tested.
 - [ ] **You:** Choose the first 10 to 20 restaurants and contact them yourself. The outreach previews (`/staff/prospects/`) exist to help; nothing sends until staff approve.
 - [x] The free comparison is the sole public tool in the sitemap. Retired calculator, directory and Menu Profit URLs redirect to it. Guides point to PriceGap.
-- [ ] Basic clicks and prospect attribution exist. Add a consent-aware signup → useful match → paid funnel. See the launch plan for stages.
+- [ ] Verify the staff conversion dashboard after deployment. [Audit and metric definitions](PRICEGAP_MENU_AUDIT.md).
 - [ ] Set up Google Search Console for the production domain once `SITE_URL` is right.
 - [x] Owner navigation and onboarding stay on PriceGap. Other product workflows are staff-only in deployed settings.
 

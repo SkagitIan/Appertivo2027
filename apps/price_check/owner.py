@@ -296,7 +296,7 @@ def _cache_set(key, value, seconds):
 def _comparison_rows(restaurant, light):
     """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
     seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
-    key = f"pricegap:rows:v3:{int(light['waiting_on_model'])}:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
+    key = f"pricegap:rows:v4:{int(light['waiting_on_model'])}:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
     if key and (saved := _cache_get(key)) is not None:
         return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
@@ -317,7 +317,7 @@ def _comparison_rows(restaurant, light):
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -abs(r["price"] - r["median"]))
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
-    last_key = f"pricegap:last:v3:{restaurant.pk}"
+    last_key = f"pricegap:last:v4:{restaurant.pk}"
     if matching["method"] == "model" and not waiting_on_model:
         _cache_set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
     elif matching["method"] != "model" and (last := _cache_get(last_key)) is not None:

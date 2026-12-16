@@ -31,13 +31,14 @@ def record(organization, user, *, tool, verdict, area="", subject="", note="", r
 
 
 def thumbs(organization, limit=LIMIT):
-    return list(Feedback.objects.filter(organization=organization, verdict__in=[Feedback.Verdict.UP, Feedback.Verdict.DOWN]).exclude(subject="")[:limit])
+    return list(Feedback.objects.filter(organization=organization, verdict__in=[Feedback.Verdict.UP, Feedback.Verdict.DOWN]).exclude(subject="").exclude(tool_key="pricecheck")[:limit])
 
 
 def feedback_text(organization):
     """The labeled block for AI contexts. Empty string when the owner has given no thumbs yet."""
     if organization is None:
         return ""
+    # A wrong price pairing says nothing about the owner's food preferences.
     rows = thumbs(organization)
     if not rows:
         return ""

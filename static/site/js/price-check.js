@@ -88,6 +88,8 @@
       const scale = Math.max(price, ...kept.map(p => p.cents));
       peers.forEach((p, i) => {
         p.row.style.order = p.check.checked ? i * 2 : peers.length * 2 + i;
+        const rating = p.row.nextElementSibling;
+        if (rating && rating.classList.contains('pg-rating')) rating.style.order = p.row.style.order;
         p.row.style.setProperty('--width', 100 * p.cents / scale + '%');
         p.row.classList.toggle('off', !p.check.checked);
       });

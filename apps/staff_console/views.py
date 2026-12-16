@@ -8,13 +8,14 @@ from django.views.decorators.http import require_POST
 from apps.accounts.forms import ResetRequestForm
 from apps.restaurants.models import Restaurant
 from apps.workspace import staff_tools
-from . import customers
+from . import customers, funnel
 from .access import staff_only
 
 
 @staff_only
 def home(request):
-    return render(request, "staff/home.html", {"rows": customers.list_rows(), "nav": "customers"})
+    return render(request, "staff/home.html", {"rows": customers.list_rows(), "nav": "customers",
+                                              "funnel": funnel.snapshot(request.GET.get("days"))})
 
 
 @staff_only

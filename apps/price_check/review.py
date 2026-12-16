@@ -1,9 +1,10 @@
 """Reconcile the two saved passes against the actual menu rows. No provider calls."""
+import re
 from collections import defaultdict
 
 from django.db import transaction
 
-from apps.menu_analysis.services.dish_compare import PRICE_CLASS
+from apps.menu_analysis.services.dish_compare import PRICE_CLASS, _cut, _ounces, _portion_ok
 from . import llm_match, services
 from .models import PriceMatch
 
@@ -74,38 +75,71 @@ def decide(restaurant, match_id, owner, row, approve):
     return True
 
 
+def _role(item):
+    section = item.category.casefold().strip()
+    for role, terms in (("starter", r"apps?|appetizers?|starters?|small plates?"),
+                        ("side", r"sides?|side dishes"), ("dessert", r"desserts?|sweets?"),
+                        ("kids", r"kids?'?s?( menu)?|children's menu"), ("special", r"happy hour")):
+        if re.fullmatch(terms, section):
+            return role
+    return ""
+
+
+def _compatible(item, peer):
+    """Reject obvious differences in preparation before using a shared protein."""
+    forms = (r"benedicts?", r"egg rolls?", r"wings?", r"salads?", r"bowls?", r"chips", r"eggs?",
+             r"corned beef", r"happy hour", r"cakes?", r"burgers?", r"marsala", r"black cod", r"breakfast",
+             r"bento", r"fried rice", r"poke", r"cauliflower", r"meatloaf", r"chicken", r"veggie",
+             r"dip", r"pasta", r"fish tacos?", r"steakhouse salad")
+    for pattern in forms:
+        token = rf"\b{pattern}\b"
+        if bool(re.search(token, item.name, re.I)) != bool(re.search(token, peer.name, re.I)):
+            return False
+    a, b = _cut(item.name), _cut(peer.name)
+    if a and b:
+        return a == b
+    # Require a shared dish word as well as the upstream ingredient test.
+    def words(text):
+        aliases = {"ribeye": "steak", "sirloin": "steak", "striploin": "steak",
+                   "prawn": "shrimp", "prawns": "shrimp", "yellowfin": "ahi",
+                   "cheeseburger": "burger", "burgers": "burger"}
+        return {aliases.get(w, w) for w in re.findall(r"[a-z]+", text.casefold())
+                if len(w) > 2 and w not in {"the", "and", "with", "grilled", "fried", "fresh", "house", "wild"}}
+
+    return bool(words(item.name) & words(peer.name))
+
+
 def extend_fallback(restaurant, rows, result):
-    """Keep existing ingredient comparisons and cover other sections by name and serving role."""
-    import re
+    """Reprice only displayed peers. Never count missing prices or multiple dishes per venue."""
+    def name(item):
+        return " ".join(item.name.casefold().split()).strip("* ")
 
-    def key(item):
-        name = " ".join(item.name.casefold().split())
-        section = item.category.casefold().strip()
-        for role, terms in (("starter", r"apps?|appetizers?|starters?|small plates?"),
-                            ("side", r"sides?|side dishes"), ("dessert", r"desserts?|sweets?"),
-                            ("kids", r"kids?'?s?( menu)?|children's menu")):
-            if re.fullmatch(terms, section):
-                section = role
-                break
-        return name, section
-
-    peers = defaultdict(list)
-    for tag, _, item in rows:
-        if tag.startswith("V") and item.price_min:
-            peers[key(item)].append({"row": tag, "match": "exact", "reason": "Same dish name and section"})
-    existing = defaultdict(list)
+    candidates = defaultdict(set)
     for dish in result["dishes"]:
-        existing[(dish["name"], dish["price"])].append(dish)
-    additions, retained = [], []
+        for match in dish["matches"]:
+            if match["price"] and match["strength"] != "loose":
+                candidates[dish["name"], dish["price"]].add((match["venue"], match["name"], match["price"]))
+
+    by_name, by_price = defaultdict(dict), defaultdict(dict)
+    for tag, venue, item in rows:
+        if tag.startswith("V") and item.price_min:
+            by_name[name(item)][tag] = item
+            by_price[venue.name, item.name, item.price_min][tag] = item
+    dishes = []
     for tag, _, item in rows:
         if not tag.startswith("S."):
             continue
-        prior = existing[(item.name, item.price_min or None)]
-        if prior and prior[0]["status"] == "compared":
-            retained.append({**prior.pop(0), "tag": tag})
-        else:
-            additions.append({"owner_row": tag, "matches": peers[key(item)] if item.price_min else []})
-    extra = llm_match.as_result(restaurant, {"dishes": additions}, result, rows)
-    extra["dishes"] = retained + extra["dishes"]
-    extra["compared"] += len(retained)
-    return extra
+        matches = []
+        eligible = by_name[name(item)].copy()
+        for key in sorted(candidates[item.name, item.price_min]):
+            eligible.update(by_price[key])
+        for other, peer in eligible.items():
+            exact = name(item) == name(peer)
+            if _role(item) != _role(peer) or (not exact and not _compatible(item, peer)):
+                continue
+            if not _portion_ok(_ounces(item.name, item.description), _ounces(peer.name, peer.description)):
+                continue
+            matches.append({"row": other, "match": "exact" if exact else "similar",
+                            "reason": "Same dish name" if exact else "Similar dish and ingredients"})
+        dishes.append({"owner_row": tag, "matches": matches if item.price_min else []})
+    return llm_match.as_result(restaurant, {"dishes": dishes}, result, rows)

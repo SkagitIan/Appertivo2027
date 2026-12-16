@@ -1,5 +1,6 @@
 """Menu price check (staff experiment): collect competitor menus, then compare dishes. Thin: collection is market_data, comparison is menu_analysis."""
 import re
+from decimal import Decimal
 
 from django.conf import settings
 
@@ -115,6 +116,12 @@ def excluded(item):
             or item.name.lower().strip() in DRINK_WORDS)
 
 
+def base_price(item):
+    """A separately labelled add-on can be cheaper than the actual plate."""
+    match = re.match(r"^\s*\$(\d{1,5}(?:\.\d{1,2})?)\s*;\s*add\b", item.price_text or "", re.I)
+    return Decimal(match[1]) if match else item.price_min
+
+
 def menu_rows(restaurant, *, legacy=False):
     """[(tag, venue, item)] for the rows `menus_text` shows: the restaurant's own rows (S.n) and each rival's priced food rows (Vk.n). No calls.
     The number is the item's position in its menu, so a row id always names one stored MenuItem."""
@@ -137,6 +144,7 @@ def menu_rows(restaurant, *, legacy=False):
                 continue
             if priced_only and not (item.price_text or item.price_min):
                 continue
+            item.price_min = base_price(item)
             out.append((f"{tag}.{number}", venue, item))
         return out
 

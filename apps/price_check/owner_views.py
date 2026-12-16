@@ -16,7 +16,7 @@ from apps.workspace.onboarding import PLACE_ID_PATTERN
 from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
 
-from . import dish_find, owner
+from . import dish_find, owner, signals
 from .models import DishQuery
 
 
@@ -31,6 +31,7 @@ def page(request):
         return redirect("onboarding")
     setup = owner.setup_state(restaurant)
     context = owner.report(restaurant, request.user)
+    signals.prepare(request.user, restaurant, context)
     return render(request, "workspace/price_check/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "plans": subscription.plans(), "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
         "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})

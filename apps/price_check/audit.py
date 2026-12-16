@@ -1,11 +1,12 @@
 """Staff-only view of the stored menu and the last completed crawl."""
+import re
 from collections import Counter
 from urllib.parse import urlparse
 
 from apps.market_data.models import ExtractedMenu
 from apps.market_data.services.menu_documents import _links
 from apps.market_data.services.pages import extract_menu_image_urls, prepare_pages
-from .services import excluded
+from .services import base_price, excluded
 
 
 def sources(venue, menu, items):
@@ -24,10 +25,26 @@ def sources(venue, menu, items):
              "attempted": url in attempts, "count": counts[url]} for url in urls]
 
 
+def nearby_price(item, pages):
+    """A review clue only. Never copy the next item's price into the menu."""
+    text = pages.get(item.source_url, "")
+    if not text or not item.name:
+        return ""
+    heading = re.search(r"(?im)^\s*[*# ]*" + re.escape(item.name) + r"[\\* ]*$", text)
+    if not heading:
+        return ""
+    block = text[heading.end():heading.end() + 350].split("![", 1)[0].split("##", 1)[0]
+    hit = re.search(r"(?m)^\s*(\$\d{1,5}(?:\.\d{2})?)\s*$", block)
+    return hit[1] if hit else ""
+
+
 def report(venue, data):
     menu = ExtractedMenu.current_for(venue, usable_only=True)
     latest = venue.menus.first()
     items = list(menu.items.order_by("category", "name", "pk")) if menu else []
+    urls = {item.source_url for item in items if not item.price_min and item.source_url and not excluded(item)}
+    pages = dict(venue.pages.filter(url__in=urls).order_by("fetched_at").values_list("url", "markdown"))
+    warnings = []
     matching = data["matching"]
     results = {d.get("tag"): d for d in data["result"]["dishes"]}
     pending = Counter(c["owner"] for c in matching.get("choices", []) if not c["approved"])
@@ -39,6 +56,9 @@ def report(venue, data):
             state = "Filtered section or beverage"
         elif not item.price_min:
             state = "No numeric price"
+            hint = nearby_price(item, pages)
+            if hint:
+                warnings.append({"item": item.name, "hint": hint})
         else:
             counts["priced"] += 1
             if row.get("status") == "compared":
@@ -52,7 +72,9 @@ def report(venue, data):
             else:
                 state = "No comparable retained"
                 counts["unmatched"] += 1
+        if base_price(item) != item.price_min:
+            state += f" · Using base price ${base_price(item):.2f} before add-ons"
         details.append({"item": item, "state": state, "pending": pending[key], "row": row})
-    return {"menu": menu, "latest": latest if latest != menu else None, "items": details, "counts": dict(counts),
+    return {"warnings": warnings, "menu": menu, "latest": latest if latest != menu else None, "items": details, "counts": dict(counts),
             "sources": sources(venue, menu, items), "pending": sum(pending.values()),
             "unattributed": sum(not i.source_url for i in items)}

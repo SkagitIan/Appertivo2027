@@ -11,7 +11,13 @@
     var body = new URLSearchParams({tool: box.dataset.tool, area: box.dataset.area || '', subject: box.dataset.subject, ref: box.dataset.ref || '',
       verdict: verdict, note: note || '', csrfmiddlewaretoken: token()});
     return fetch('/app/feedback/', {method: 'POST', body: body, headers: {'X-Requested-With': 'fetch'}, credentials: 'same-origin'})
-      .then(function (r) { if (!r.ok) throw new Error('failed'); mark(box, verdict); say(verdict === 'up' ? 'Noted. We will lean toward more like this.' : 'Noted. We will steer away from this.'); })
+      .then(function (r) { if (!r.ok || r.redirected) throw new Error('failed');
+        mark(box, verdict);
+        if (box.dataset.tool === 'pricecheck') {
+          box.parentElement.querySelector('[role=status]').textContent = verdict === 'up' ? 'Saved' : 'Flagged for review';
+          return;
+        }
+        say(verdict === 'up' ? 'Noted. We will lean toward more like this.' : 'Noted. We will steer away from this.'); })
       .catch(function () { say('Could not save that. Try again.', 'error'); });
   }
 
@@ -46,6 +52,12 @@
     var button = event.target.closest('.thumb');
     if (!button) return;
     var box = button.closest('.thumbs');
+    if (box.dataset.tool === 'pricecheck') {
+      if (box.dataset.saving) return;
+      box.dataset.saving = '1';
+      send(box, button.dataset.verdict).finally(function () { delete box.dataset.saving; });
+      return;
+    }
     if (button.dataset.verdict === 'up') { send(box, 'up'); return; }
     if (typeof HTMLDialogElement === 'undefined') { send(box, 'down'); return; }
     if (!dialog) build();

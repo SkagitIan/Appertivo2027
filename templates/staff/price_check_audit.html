@@ -5,6 +5,13 @@
   {% if audit.menu %}<p>Using {{ audit.menu.origin }} menu · {{ audit.menu.extracted_at }} · {{ audit.menu.get_status_display }}</p>
     {% for note in audit.menu.coverage_notes %}<p class="ft-hint">{{ note }}</p>{% endfor %}
   {% else %}<p>No usable menu saved.</p>{% endif %}
+  {% if audit.warnings %}
+  <details>
+    <summary>{{ audit.warnings|length }} missing prices to review</summary>
+    <p>These amounts appear near the dish in saved website text. Verify the menu before using them. They are excluded from comparisons.</p>
+    {% for w in audit.warnings %}<p>{{ w.item }} · {{ w.hint }} nearby</p>{% endfor %}
+  </details>
+  {% endif %}
   <details>
     <summary>Menu sources · {{ audit.sources|length }} records</summary>
     <p>PDFs and images found in the latest completed crawl, plus sources from the menu in use. An attempt alone doesn't confirm a successful read.</p>

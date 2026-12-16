@@ -44,6 +44,6 @@
   {% for r in runs %}<p><span class="lab-status {{ r.status }}">{{ r.status }}</span> {{ r.started_at|date:"M j, H:i" }} · {{ r.kind }}{% if r.report_stage %} · stage {{ r.report_stage }}{% endif %}{% if r.report_note %} · {{ r.report_note|truncatechars:120 }}{% endif %} · <a href="/admin/market_data/acquisitionrun/{{ r.pk }}/change/">in admin</a></p>{% empty %}<div class="ft-empty">No runs yet.</div>{% endfor %}
 </section>
 <section class="ft-card"><h2>Feedback from this customer</h2>
-  {% for item in feedback %}<p><b>{{ item.get_verdict_display }}</b> on {{ item.tool_key }} · {{ item.created_at|date:"M j" }}{% if item.note %}: “{{ item.note }}”{% endif %}</p>{% empty %}<div class="ft-empty">None yet.</div>{% endfor %}
+  {% for item in feedback %}<p><b>{{ item.get_verdict_display }}</b> on {{ item.tool_key }}{% if item.subject %} · {{ item.subject }}{% endif %} · {{ item.created_at|date:"M j" }}{% if item.note %}: “{{ item.note }}”{% endif %}</p>{% empty %}<div class="ft-empty">None yet.</div>{% endfor %}
 </section>
 {% endblock %}

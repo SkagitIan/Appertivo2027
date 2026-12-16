@@ -122,3 +122,36 @@ class MixedDocumentTests(TestCase):
         self.assertEqual([p["url"] for p in pages], ["mixed page 1"])
         self.assertEqual([i[0] for i in images], ["mixed page 2"])
         self.assertFalse(warnings)
+
+
+class AuditRegressionTests(TestCase):
+    def test_shared_beef_is_not_enough(self):
+        from apps.price_check.review import extend_fallback
+        from apps.market_data.models import MenuItem
+
+        a, b = Venue(pk=1, name="Owner"), Venue(pk=2, name="Nearby")
+        mine = MenuItem(name="Corned Beef Benedict", price_min=22)
+        peer = MenuItem(name="Steak & Eggs", price_min=32)
+        data = {"dishes": [{"name": mine.name, "price": 22, "matches": [
+            {"venue": b.name, "name": peer.name, "price": 32, "strength": "strong"}]}]}
+        result = extend_fallback(None, [("S.1", a, mine), ("V1.1", b, peer)], data)
+        self.assertEqual(result["compared"], 0)
+
+    def test_add_on_is_not_the_base_price(self):
+        from decimal import Decimal
+        from apps.market_data.models import MenuItem
+
+        item = MenuItem(price_min=Decimal("5.79"), price_text="$15.59; Add 2 eggs for $5.79.")
+        self.assertEqual(services.base_price(item), Decimal("15.59"))
+        item.price_text = "$5.79 / $15.59"
+        self.assertEqual(services.base_price(item), Decimal("5.79"))
+
+    def test_price_hint_never_overwrites_menu(self):
+        from apps.price_check.audit import nearby_price
+        from apps.market_data.models import MenuItem
+
+        item = MenuItem(name="Corned Beef Hash", source_url="https://menu.example/")
+        pages = {item.source_url: "Corned Beef Hash*\nEggs and potatoes\n\n$18.99\n"}
+        self.assertEqual(nearby_price(item, pages), "$18.99")
+        self.assertIsNone(item.price_min)
+        self.assertEqual(nearby_price(item, {}), "")

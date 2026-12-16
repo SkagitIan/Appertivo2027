@@ -98,6 +98,11 @@ def feedback(request):
     thumb = verdict in (Feedback.Verdict.UP, Feedback.Verdict.DOWN)
     if thumb and not (request.POST.get("subject") or "").strip():
         raise Http404("Unknown feedback")
+    if tool == "pricecheck":
+        from apps.price_check.signals import rate
+
+        rate(request.user, restaurant, request.POST.get("ref", ""), verdict)
+        return JsonResponse({"ok": True, "verdict": verdict})
     record_feedback(restaurant.organization, request.user, tool=tool, verdict=verdict, area=request.POST.get("area", ""),
                     subject=request.POST.get("subject", ""), note=(request.POST.get("note") or "").strip(), ref=request.POST.get("ref") or "")
     if request.headers.get("x-requested-with") == "fetch":
