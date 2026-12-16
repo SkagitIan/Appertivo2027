@@ -3,7 +3,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}">{% endblock %}
 {% block title %}PriceGap | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
+<main class="app-main-v2 ft-main pc{% if has_results %} pc-scanning{% endif %}" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
   <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>PriceGap</span></div>
   <div class="ft-head"><div>
     {% if finding %}
@@ -61,6 +61,17 @@
 
   {% else %}
   {% if has_results %}
+  <noscript><style>.pc-scanning > *{display:block!important}.pc-scan{display:none!important}</style></noscript>
+  <div class="pc-scan" role="status" aria-live="polite">
+    <div class="pc-scan-ring" aria-hidden="true"></div>
+    <h2>Checking your prices</h2>
+    <ol class="pc-scan-steps">
+      <li>Reading your menu: {{ rows|length }} dish{{ rows|length|pluralize:",es" }}</li>
+      <li>Lining them up with nearby menus</li>
+      <li>Working out where each price sits</li>
+    </ol>
+    <div class="pc-scan-bar"><i></i></div>
+  </div>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
   <section class="pc-hero" aria-label="Summary">

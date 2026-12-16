@@ -3,6 +3,18 @@
   var root = document.querySelector('.pc');
   if (!root) return;
 
+  // Short "checking your prices" pass on load. It is a visual pass over the stored list; the date line still shows when the prices are from.
+  var scan = root.querySelector('.pc-scan');
+  if (scan) {
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var steps = scan.querySelectorAll('.pc-scan-steps li');
+    var finish = function () { root.classList.remove('pc-scanning'); root.classList.add('pc-reveal'); };
+    if (still) { finish(); } else {
+      steps.forEach(function (li, i) { setTimeout(function () { li.classList.add('on'); }, 200 + i * 1500); });
+      setTimeout(finish, 5000);
+    }
+  }
+
   if (root.dataset.working === '1') {
     setInterval(function () {
       fetch(root.dataset.statusUrl, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
