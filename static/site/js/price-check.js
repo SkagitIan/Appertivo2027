@@ -1,4 +1,4 @@
-// Am I priced right?: reload when a background step finishes, and search Google Places to add a restaurant.
+// PriceGap owner report: scan progress, report filters, takeaways, watch list and the add-restaurant sheet.
 (function () {
   var root = document.querySelector('.pc');
   if (!root) return;
@@ -44,100 +44,52 @@
   function filter(active) {
     filters.forEach(button => button.setAttribute('aria-pressed', String(button === active)));
     rows.forEach(row => row.hidden = Boolean(active && row.dataset.group !== active.dataset.filter));
-    clear.hidden = !active;
-    document.getElementById('pg-title').textContent =
-      (active ? active.querySelector('span').textContent : 'All dishes') + ' · ' + rows.filter(row => !row.hidden).length;
+    if (clear) clear.hidden = !active;
+    const title = document.getElementById('pg-title');
+    if (title) title.innerHTML = (active ? active.querySelector('span').textContent : 'All dishes') + ' <small>' + rows.filter(row => !row.hidden).length + '</small>';
   }
   filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
   if (clear) clear.onclick = () => filter(null);
 
-  function explore() {
-    if (location.hash !== '#explore') return;
-    const dialog = document.getElementById('pc-add-choice');
-    if (!dialog) {
-      root.querySelector('a.button')?.focus();
-    } else if (!dialog.open) dialog.showModal();
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-  window.addEventListener('hashchange', explore);
-  explore();
-
-  const dollars = cents => '$' + (cents / 100).toFixed(2);
-  root.querySelectorAll('.pg-lab').forEach(lab => {
-    const slider = lab.querySelector('[type=range]');
-    const original = Math.round(Number(lab.dataset.original) * 100);
-    const peers = [...lab.querySelectorAll('[data-price]')].map(row => ({
-      row, check: row.querySelector('input'), cents: Math.round(Number(row.dataset.price) * 100)
-    })).sort((a, b) => b.cents - a.cents);
-    const you = lab.querySelector('.pg-you');
-    slider.min = Math.max(1, Math.floor(Math.min(original, ...peers.map(p => p.cents)) * .75));
-    slider.max = Math.ceil(Math.max(original, ...peers.map(p => p.cents)) * 1.25);
-    function update() {
-      const price = Number(slider.value);
-      const kept = peers.filter(p => p.check.checked);
-      const n = kept.length;
-      const mid = n ? Math.round((kept[Math.floor((n-1)/2)].cents + kept[Math.floor(n/2)].cents) / 2) : 0;
-      const gap = price - mid;
-      lab.querySelector('[data-median]').textContent = n ? dollars(mid) : '—';
-      lab.querySelector('[data-gap]').textContent = n ? (gap < 0 ? '−' : gap > 0 ? '+' : '') + dollars(Math.abs(gap)) : '—';
-      lab.querySelector('output').textContent = dollars(price);
-      slider.setAttribute('aria-valuetext', dollars(price));
-      const above = kept.filter(p => p.cents > price).length;
-      lab.querySelector('[data-rank]').textContent = n ? above + ' of ' + n + ' nearby prices higher' +
-        (n < 3 ? ' · Limited sample' : '') : 'Select a restaurant to compare';
-      const scale = Math.max(price, ...kept.map(p => p.cents));
-      peers.forEach((p, i) => {
-        p.row.style.order = p.check.checked ? i * 2 : peers.length * 2 + i;
-        const rating = p.row.nextElementSibling;
-        if (rating && rating.classList.contains('pg-rating')) rating.style.order = p.row.style.order;
-        p.row.style.setProperty('--width', 100 * p.cents / scale + '%');
-        p.row.classList.toggle('off', !p.check.checked);
-      });
-      const next = peers.findIndex(p => p.cents <= price);
-      you.style.order = (next < 0 ? peers.length : next) * 2 - 1;
-      you.style.setProperty('--width', 100 * price / scale + '%');
-      you.querySelector('b').textContent = dollars(price);
+  // Rotate the report's saved takeaways. Each takeaway points at the exact dish behind it.
+  const wowScript = document.getElementById('pg-wow-lines');
+  if (wowScript) {
+    const lines = JSON.parse(wowScript.textContent || '[]');
+    const card = document.getElementById('pg-wow-card');
+    const text = document.getElementById('pg-wow-text');
+    const count = document.getElementById('pg-wow-count');
+    const dots = [...document.querySelectorAll('#pg-wow-dots button')];
+    let current = 0;
+    function showWow(index) {
+      if (!lines[index] || !card || !text) return;
+      current = index;
+      text.textContent = lines[index].text;
+      card.dataset.sheet = 'pc-sheet-' + lines[index].index;
+      if (count) count.textContent = (index + 1) + ' / ' + lines.length;
+      dots.forEach((dot, i) => dot.setAttribute('aria-current', i === index ? 'true' : 'false'));
     }
-    function reset() {
-      slider.value = original;
-      peers.forEach(p => p.check.checked = true);
-      update();
+    dots.forEach((dot, index) => dot.addEventListener('click', () => showWow(index)));
+    if (lines.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.setInterval(() => showWow((current + 1) % lines.length), 7000);
     }
-    lab.querySelector('[data-reset]').onclick = reset;
-    lab.addEventListener('input', update);
-    reset();
-  });
-
-  root.querySelectorAll('.pc-sheet-grip').forEach(grip => {
-    const sheet = grip.closest('dialog');
-    let start;
-    grip.onpointerdown = e => {
-      start = e.clientY;
-      grip.setPointerCapture(e.pointerId);
-    };
-    grip.onpointermove = e => {
-      if (start != null) sheet.style.translate = '0 ' + Math.max(0, e.clientY - start) + 'px';
-    };
-    grip.onlostpointercapture = e => { start = null; sheet.style.translate = ''; };
-    grip.onpointerup = e => { if (start != null && e.clientY - start > 85) sheet.close(); };
-  });
-
-  if (root.dataset.working === '1') {
-    setInterval(function () {
-      fetch(root.dataset.statusUrl, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) { if (!data) return;
-          if (!data.working || data.signature !== root.dataset.signature) window.location.reload();
-          else paintScan(data.progress); })
-        .catch(function () {});
-    }, 5000);
   }
 
-  // Tap a dish to open its bottom sheet; close with the x, the backdrop or Escape.
-  document.querySelectorAll('.pc-item[data-sheet]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var sheet = document.getElementById(btn.dataset.sheet);
-      if (sheet && sheet.showModal) sheet.showModal();
+  function openSheet(sheet) {
+    if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
+  }
+  function openFromRow(row) { openSheet(document.getElementById(row.dataset.sheet)); }
+  const wowCard = document.getElementById('pg-wow-card');
+  if (wowCard) wowCard.addEventListener('click', function () { openSheet(document.getElementById(wowCard.dataset.sheet)); });
+  document.querySelectorAll('.pc-item[data-sheet]').forEach(function (row) {
+    row.addEventListener('click', function (event) {
+      if (event.target.closest('.pc-watch-toggle')) return;
+      openFromRow(row);
+    });
+    row.addEventListener('keydown', function (event) {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('.pc-watch-toggle')) {
+        event.preventDefault();
+        openFromRow(row);
+      }
     });
   });
   document.querySelectorAll('.pc-sheet').forEach(function (sheet) {
@@ -148,7 +100,59 @@
     });
   });
 
-  // After adding a restaurant or a menu the page reloads with #add: reopen the dialog so the progress shows.
+  // Star a dish without navigating away. The same dish appears in the row and its detail sheet.
+  const watchUrl = root.dataset.watchUrl;
+  const csrf = root.dataset.csrf;
+  document.querySelectorAll('.pc-watch-toggle').forEach(function (button) {
+    button.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (!watchUrl || button.dataset.busy === '1') return;
+      button.dataset.busy = '1';
+      fetch(watchUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'X-CSRFToken': csrf || '', 'Content-Type': 'application/x-www-form-urlencoded'},
+        body: 'dish=' + encodeURIComponent(button.dataset.dish || '')
+      }).then(function (response) { return response.json().then(data => ({ok: response.ok, data})); })
+        .then(function (result) {
+          if (!result.ok) throw new Error(result.data.error || 'Could not update watch list');
+          const watched = Boolean(result.data.watched);
+          document.querySelectorAll('.pc-watch-toggle').forEach(function (other) {
+            if (other.dataset.dish !== button.dataset.dish) return;
+            other.dataset.watched = watched ? '1' : '0';
+            other.classList.toggle('is-watched', watched);
+            other.setAttribute('aria-pressed', String(watched));
+            other.setAttribute('aria-label', watched ? 'Remove ' + other.dataset.dish + ' from watch list' : 'Add ' + other.dataset.dish + ' to watch list');
+            other.title = watched ? 'Remove from watch list' : 'Add to watch list';
+          });
+          if (root.dataset.watchlist === '1' && !watched) {
+            document.querySelectorAll('.pc-item').forEach(function (row) {
+              const star = row.querySelector('.pc-watch-toggle');
+              if (star && star.dataset.dish === button.dataset.dish) row.remove();
+            });
+            const sheet = button.closest('dialog');
+            if (sheet) sheet.close();
+          }
+        })
+        .catch(function () {})
+        .finally(function () { button.dataset.busy = '0'; });
+    });
+  });
+
+  if (root.dataset.working === '1') {
+    setInterval(function () {
+      fetch(root.dataset.statusUrl, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          if (!data.working || data.signature !== root.dataset.signature) window.location.reload();
+          else paintScan(data.progress);
+        })
+        .catch(function () {});
+    }, 5000);
+  }
+
+  // After adding a restaurant the page reloads with #add so the progress sheet reopens.
   var addDialog = document.getElementById('pc-add-modal');
   if (addDialog && window.location.hash === '#add' && addDialog.showModal) addDialog.showModal();
 

@@ -17,7 +17,7 @@
       <a class="app-logo-button" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
       <nav aria-label="PriceGap">
         {% for item in nav_main %}<a class="app-nav-item {% if item.selected %}selected{% endif %}" data-route="{{ item.key }}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
-        <a class="app-nav-item" href="{% url 'app-pricecheck' %}#explore"><span class="material-symbols-rounded">travel_explore</span>Explore</a>
+        <a class="app-nav-item {% if active_nav == 'watchlist' %}selected{% endif %}" data-route="watchlist" href="{% url 'app-pricecheck-watchlist' %}"{% if active_nav == 'watchlist' %} aria-current="page"{% endif %}><span class="material-symbols-rounded">star</span>Watch list</a>
       </nav>
       <div class="app-sidebar-rule"></div>
       <nav aria-label="Account">
@@ -28,7 +28,7 @@
   </div>
 </div>
 <nav class="app-tabbar" aria-label="Main">
-  {% for t in nav_tabs %}{% if t.key == "explore" and active_nav == "pricecheck" and has_venue %}<button type="button" class="app-tab" data-open="pc-add-choice" aria-haspopup="dialog"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% elif t.opens %}<button type="button" class="app-tab" data-open="{{ t.opens }}"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% else %}<a class="app-tab{% if t.selected %} selected{% endif %}" href="{{ t.url }}"{% if t.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></a>{% endif %}{% endfor %}
+  {% for t in nav_tabs %}{% if t.opens %}<button type="button" class="app-tab" data-open="{{ t.opens }}"><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></button>{% else %}<a class="app-tab{% if t.selected %} selected{% endif %}" href="{{ t.url }}"{% if t.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ t.icon }}</span><span>{{ t.label }}</span></a>{% endif %}{% endfor %}
   <button type="button" class="app-tab{% if more_selected %} selected{% endif %}" id="app-more-btn" aria-haspopup="dialog"><span class="material-symbols-rounded">account_circle</span><span>Account</span></button>
 </nav>
 <dialog id="app-more" class="app-more" aria-label="Account">

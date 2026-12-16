@@ -16,6 +16,7 @@ from apps.market_data.services import menu_upload as uploads
 from apps.market_data.services.competitors import _queue_competitor_lanes, distance_meters
 from apps.market_data.services.runner import ensure_subject_venue
 from apps.price_check import llm_match, services
+from apps.price_check.models import WatchedDish
 
 METERS_PER_MILE = 1609.344
 
@@ -230,6 +231,69 @@ def finding(rows):
     return {"text": f"Your {top['name']} is ${gap:.2f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
 
 
+def wow_lines(rows, restaurant_name):
+    """A small, deterministic set of report takeaways to rotate on the owner page.
+
+    These are deliberately built from the saved comparison, not generated during a
+    page request. A future report-generation pass can replace these with persisted
+    AI copy without changing the presentation contract (text + row index).
+    """
+    if not rows:
+        return []
+
+    pool = [r for r in rows if not r["few"]] or rows
+    top = max(pool, key=lambda r: abs(r["price"] - r["median"]))
+    lines = []
+    seen = set()
+
+    def add(text, row):
+        if text in seen:
+            return
+        seen.add(text)
+        lines.append({"text": text, "index": rows.index(row) + 1, "tone": row["position"].replace("_", "")})
+
+    gap = abs(top["price"] - top["median"])
+    if top["position"] == "in_line":
+        add(f"At {restaurant_name}, {top['name']} is in line with nearby prices.", top)
+    else:
+        word = "below" if top["position"] == "below" else "above"
+        sample = f"the local median at {top['peer_count']} nearby places" if not top["few"] else f"{top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''}"
+        add(f"At {restaurant_name}, {top['name']} is ${gap:.2f} {word} {sample}.", top)
+
+    below = [r for r in rows if r["position"] == "below"]
+    inline = [r for r in rows if r["position"] == "in_line"]
+    above = [r for r in rows if r["position"] == "above"]
+    add(f"{restaurant_name} is below nearby prices on {len(below)} of {len(rows)} compared dishes.", below[0] if below else rows[0])
+    if inline:
+        add(f"{len(inline)} of {len(rows)} dishes at {restaurant_name} are already in line with nearby menus.", inline[0])
+    if above:
+        other = max(above, key=lambda r: abs(r["price"] - r["median"]))
+        add(f"{other['name']} is ${abs(other['price'] - other['median']):.2f} above the local median at {other['peer_count']} nearby place{'s' if other['peer_count'] != 1 else ''}.", other)
+    if len(lines) < 5 and below and above:
+        add(f"Your matched menu has {len(below)} lower-priced, {len(inline)} in-line and {len(above)} higher-priced dishes.", top)
+    for row in rows:
+        if len(lines) >= 5 or row is top:
+            continue
+        gap = abs(row["price"] - row["median"])
+        if row["position"] == "in_line":
+            add(f"{row['name']} is another dish at {restaurant_name} that is in line with nearby prices.", row)
+        else:
+            word = "below" if row["position"] == "below" else "above"
+            add(f"{row['name']} is ${gap:.2f} {word} its nearby median.", row)
+    return lines[:5]
+
+
+def toggle_watch(restaurant, dish_name):
+    """Add or remove one dish from the restaurant's watch list."""
+    dish_name = " ".join((dish_name or "").split())[:200]
+    if not dish_name:
+        raise Refused("Choose a menu item first.")
+    watched, created = WatchedDish.objects.get_or_create(restaurant=restaurant, dish_name=dish_name)
+    if not created:
+        watched.delete()
+    return created, WatchedDish.objects.filter(restaurant=restaurant).count()
+
+
 def _light(restaurant):
     """The cheap part of the page state (a few small queries): the latest run, the latest model matching pass and the added places."""
     run = services.latest_run(restaurant)
@@ -335,7 +399,8 @@ def report(restaurant, user=None):
     from apps.monitoring import api as monitoring
 
     monitor = monitoring.page_state(restaurant)
-    rows = [{**r, "trend": monitoring.trend_for(monitor["trends"], r["name"])} for r in heavy["rows"]]  # copies: the saved rows stay as they are
+    watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
+    rows = [{**r, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for r in heavy["rows"]]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None
     if not rows and restaurant.venue_id and not light["working"]:
@@ -347,7 +412,7 @@ def report(restaurant, user=None):
     return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
-            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
+            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": wow_lines(rows, restaurant.name), "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
 
 
 def _progress(run):

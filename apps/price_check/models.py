@@ -57,3 +57,17 @@ class DishQuery(models.Model):
 
     class Meta:
         ordering = ["-id"]
+
+
+class WatchedDish(models.Model):
+    """A dish the owner wants to keep close at hand in the PriceGap watch list."""
+
+    restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="watched_dishes")
+    dish_name = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "dish_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["restaurant", "dish_name"], name="price_watch_restaurant_dish"),
+        ]

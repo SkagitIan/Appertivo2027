@@ -41,8 +41,8 @@ def nav_context(active, user=None):
     by_key = {item["key"]: item for item in main + account}
     tabs = [
         {**by_key["pricecheck"], "label": "My Menu", "icon": "restaurant_menu"},
-        {"key": "explore", "label": "Explore", "icon": "travel_explore",
-         "url": reverse("app-pricecheck") + "#explore"},
+        {"key": "watchlist", "label": "Watch list", "icon": "star",
+         "url": reverse("app-pricecheck-watchlist")},
     ]
     tab_keys = {t["key"] for t in tabs}
     more = [item for item in main + account if item["key"] not in tab_keys]

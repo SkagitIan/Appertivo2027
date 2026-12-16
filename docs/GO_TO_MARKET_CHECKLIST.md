@@ -53,7 +53,7 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 - [x] Fixed: "Every tool uses it." on the menu page (owners have one tool). "1 dishes" plural. Duplicate third logo on desktop (header, sidebar and in-page).
 - [ ] Not exercised: the add-a-restaurant autocomplete, menu upload, new-dish search and the Stripe buy buttons (all need live provider keys). Test by hand on a phone.
 - [ ] Not done: a color-contrast and screen-reader audit; real-device PWA install check.
-- [ ] The sidebar and More sheet still list "Explore" as a link to `#explore`; on pages other than My Menu it is a plain anchor. Quick manual check wanted.
+- [ ] Verify the sidebar and mobile tab bar expose the Watch list route, and that starring/removing a dish updates both the My Menu row and its detail sheet.
 
 ## 6. Support and operations
 

@@ -40,6 +40,31 @@ def page(request):
 
 
 @owner_app
+def watchlist(request):
+    restaurant = _restaurant(request)
+    if restaurant is None:
+        return redirect("onboarding")
+    context = owner.report(restaurant, request.user)
+    context["rows"] = [row for row in context["rows"] if row["watched"]]
+    context["has_results"] = bool(context["rows"])
+    context["watchlist_only"] = True
+    return render(request, "workspace/price_check/watchlist.html", {
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None,
+        "watchlist_only": True, **context, **nav_context("watchlist", request.user)})
+
+
+@owner_app
+@require_POST
+def watch(request):
+    restaurant = _restaurant(request)
+    try:
+        watched, count = owner.toggle_watch(restaurant, request.POST.get("dish", ""))
+    except owner.Refused as refusal:
+        return JsonResponse({"error": str(refusal)}, status=400)
+    return JsonResponse({"watched": watched, "count": count})
+
+
+@owner_app
 @require_POST
 @rate_limit("price_check_start", 6, 3600)
 def start(request):

@@ -4,7 +4,7 @@ Read this before you add or change any page. The goal: every tool looks like the
 
 ## PriceGap owner flow
 
-In single-product mode the owner opens My Menu directly. Explore opens the dish and restaurant chooser. Account holds settings and other links. Staff retain the overview. PriceGap and restaurant search use `static/site/css/pricegap.css` for forest surfaces and coral accents. Animate saved results on entry without delaying access. Live scan counts and relative positions come from acquisition tasks and stored menus. Price experiments and match exclusions are local to the preview.
+In single-product mode the owner opens My Menu directly. Watch list is a dedicated destination for starred dishes; adding a restaurant stays behind the small `+ Add restaurant` action on My Menu. Account holds settings and other links. Staff retain the overview. PriceGap and restaurant search use `static/site/css/pricegap.css` for forest surfaces and coral accents. Animate saved results on entry without delaying access. Live scan counts and relative positions come from acquisition tasks and stored menus. Detail sheets show observed comparisons only; they do not simulate a target price or let owners toggle matches in and out.
 
 ## Where things live
 

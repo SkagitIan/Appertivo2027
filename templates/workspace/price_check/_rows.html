@@ -1,0 +1,65 @@
+<div class="pc-listhead">
+  <h2 id="pg-title" aria-live="polite">{{ list_title|default:"All dishes" }} <small>{{ rows|length }}</small></h2>
+  {% if not watchlist_only %}<span class="pc-list-actions"><button id="pg-clear" hidden>Show all</button><button type="button" class="pc-addbtn" data-open="pc-add-modal">+ Add restaurant</button></span>{% endif %}
+</div>
+<section class="pc-list" aria-label="{{ list_title|default:'All dishes' }}">
+  {% for r in rows %}
+  <article data-group="{{ r.position|cut:'_' }}" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}" tabindex="0" role="button" aria-label="Open details for {{ r.name }}">
+    <span class="pc-item-main"><strong>{{ r.name }}</strong><small>${{ r.price|floatformat:2 }} {% if r.few %}· only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby{% else %}vs ${{ r.median|floatformat:2 }} typical{% endif %}{% if r.trend.dir == 'up' or r.trend.dir == 'down' %} <em class="pc-trend pc-trend-{{ r.trend.dir }}">{% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}</em>{% elif r.trend.dir == 'new' %} <em class="pc-trend pc-trend-new">New</em>{% endif %}</small></span>
+    <span class="pc-item-side"><b>{{ r.pill }}</b>
+      <span class="pc-mini" aria-hidden="true"><i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:1 }}%;width:{{ r.seg_width|floatformat:1 }}%"></i><i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:1 }}%"></i></span>
+    </span>
+    <button type="button" class="pc-watch-toggle{% if r.watched %} is-watched{% endif %}" data-dish="{{ r.name }}" data-watched="{% if r.watched %}1{% else %}0{% endif %}" aria-pressed="{% if r.watched %}true{% else %}false{% endif %}" aria-label="{% if r.watched %}Remove {{ r.name }} from watch list{% else %}Add {{ r.name }} to watch list{% endif %}" title="{% if r.watched %}Remove from watch list{% else %}Add to watch list{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span></button>
+    <span class="pc-chev" aria-hidden="true">›</span>
+  </article>
+  {% empty %}
+  <div class="pg-watch-empty"><span class="material-symbols-rounded" aria-hidden="true">star</span><h3>{% if watchlist_only %}Nothing saved yet{% else %}No comparable dishes yet{% endif %}</h3><p>{% if watchlist_only %}Star a dish on My Menu and it will stay here for quick access.{% else %}Once we have a completed comparison, your dishes will appear here.{% endif %}</p></div>
+  {% endfor %}
+</section>
+
+{% if not watchlist_only and left_out %}
+<details class="pg-review"><summary>Unmatched dishes · {{ left_out|length }}</summary>
+  {% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}
+</details>
+{% endif %}
+
+{% for r in rows %}
+<dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
+  <div class="pc-sheet-grip" aria-hidden="true"></div>
+  <header class="pc-sheet-head">
+    <div><h3>{{ r.name }}</h3><small>Compared with {{ r.peer_count }} nearby menu{{ r.peer_count|pluralize }}</small></div>
+    <div class="pc-sheet-actions">
+      <button type="button" class="pc-watch-toggle{% if r.watched %} is-watched{% endif %}" data-dish="{{ r.name }}" data-watched="{% if r.watched %}1{% else %}0{% endif %}" aria-pressed="{% if r.watched %}true{% else %}false{% endif %}" aria-label="{% if r.watched %}Remove {{ r.name }} from watch list{% else %}Add {{ r.name }} to watch list{% endif %}" title="{% if r.watched %}Remove from watch list{% else %}Add to watch list{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span></button>
+      <button type="button" class="pc-sheet-close" aria-label="Close">×</button>
+    </div>
+  </header>
+  <div class="pg-lab">
+    <div class="pc-stats" aria-live="polite">
+      <div class="pc-stat-you"><small>Your menu</small><b>${{ r.price|floatformat:2 }}</b></div>
+      <div class="pc-stat-median"><small>Nearby median</small><b>${{ r.median|floatformat:2 }}</b></div>
+      <div class="pc-stat-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
+    </div>
+    <div class="pc-evidence-intro"><strong>Nearby matches</strong><span>One price per restaurant · {{ r.rank }}</span></div>
+    <div class="pg-peers">
+      {% for p in r.peers %}
+      {% if p.price %}<div class="pg-peer">
+        <span class="pg-peer-copy"><strong>{{ p.venue }}</strong><small>{{ p.dish }} · {{ p.kind }}{% if p.miles != None %} · {{ p.miles }} mi{% endif %}</small></span>
+        <b>${{ p.price|floatformat:2 }}</b>
+      </div>
+      {% if p.rating %}
+        <div class="pg-rating">Good match?
+          <span class="thumbs" role="group" aria-label="Rate {{ p.rating.subject }}" data-subject="{{ p.rating.subject }}" data-tool="pricecheck" data-ref="{{ p.rating.token }}">
+            <button type="button" data-verdict="up" class="thumb{% if p.rating.vote == 'up' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'up' %}true{% else %}false{% endif %}" aria-label="Good match">👍</button>
+            <button type="button" data-verdict="down" class="thumb{% if p.rating.vote == 'down' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'down' %}true{% else %}false{% endif %}" aria-label="Flag this match for review">👎</button>
+          </span>
+          <small role="status">{% if p.rating.vote == 'down' %}Flagged for review{% elif p.rating.vote %}Saved{% endif %}</small>
+        </div>
+      {% endif %}
+      {% endif %}
+      {% endfor %}
+      <div class="pg-you"><span>Your menu</span><b>${{ r.price|floatformat:2 }}</b></div>
+    </div>
+    <p class="pc-sheet-footnote">Observed menu prices only. This shows where the dish sits; it is not a price recommendation.</p>
+  </div>
+</dialog>
+{% endfor %}

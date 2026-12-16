@@ -1,0 +1,16 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
+{% block title %}Watch list | PriceGap{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main pc pg pg-watchlist" data-watch-url="{% url 'app-pricecheck-watch' %}" data-watchlist="1" data-csrf="{{ csrf_token }}">
+  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-watch-header">
+    <div><p class="pg-label">Watch list</p><h1>Your saved dishes</h1><p>Keep the menu items you want to revisit close at hand.</p></div>
+    <a href="{% url 'app-pricecheck' %}" class="pg-back-link"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Back to My Menu</a>
+  </header>
+  {% include "workspace/price_check/_rows.html" with list_title="Watched dishes" watchlist_only=True %}
+</main>
+<script src="{% static 'site/js/price-check.js' %}?v=3" defer></script>
+{% endblock %}
