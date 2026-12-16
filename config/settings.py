@@ -509,3 +509,9 @@ PROMPT_LAB = {
     "TIMEOUT": int(os.getenv("PROMPT_LAB_TIMEOUT", "900")),
     "DISPATCH": os.getenv("PROMPT_LAB_DISPATCH", "queue"),  # "inline" only in tests
 }
+
+REPAIR_SECRET = os.getenv("SENTRY_REPAIR_SECRET", "").strip()
+REPAIR_PROJECT = os.getenv("SENTRY_REPAIR_PROJECT_ID", "").strip()
+REPAIR_ORG = os.getenv("SENTRY_REPAIR_ORG", "").strip()
+REPAIR_TOKEN = os.getenv("REPAIR_GITHUB_TOKEN", "").strip()
+REPAIR_QUEUE = os.getenv("REPAIR_GITHUB_QUEUE", "").strip()
