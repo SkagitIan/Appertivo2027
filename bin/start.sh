@@ -6,6 +6,15 @@ set -uo pipefail
 # The shared cache lives in a database table. Creating it is safe to repeat; do it here so a missed pre-deploy step can never take the site down.
 python manage.py createcachetable || echo "createcachetable failed; the site falls back to no cache"
 
+# Verify Railway's product IDs before advertising checkout. Keep the free app
+# available if Stripe is unreachable or the products belong to another sandbox.
+if [[ -n "${STRIPE_PROD_1TIME:-}${STRIPE_PROD_SUB_ID:-}${STRIPE_TEST_PROD_MON:-}${STRIPE_TEST_PROD_SUB:-}" ]]; then
+  if ! timeout 20s python manage.py check_stripe; then
+    export STRIPE_CATALOG_READY=false
+    echo "Stripe catalog unavailable. Checkout disabled for this start." >&2
+  fi
+fi
+
 # Jobs mostly wait on provider APIs (Outscraper can take minutes), so run many at once (the database allows plenty of connections for 16).
 python manage.py procrastinate worker --concurrency "${WORKER_CONCURRENCY:-16}" &
 worker=$!

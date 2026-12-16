@@ -1,11 +1,12 @@
 """The only place that talks to Stripe. Card details never touch this server: Stripe Checkout collects them.
 
-Keys and Price IDs come from the environment (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_ONE_TIME`, `STRIPE_PRICE_MONTHLY`, `STRIPE_WEBHOOK_SECRET`).
+Use configured products or explicit prices. Resolve prices only on checkout or an explicit catalog check.
 Tests replace `client()`; nothing here runs against Stripe in tests.
 """
 from django.conf import settings
 from django.urls import reverse
 
+AMOUNTS = {"one_time": 3900, "monthly": 2900}
 PLAN_MODES = {"one_time": "payment", "monthly": "subscription"}
 
 
@@ -13,18 +14,90 @@ class BillingUnavailable(Exception):
     """Billing isn't switched on (a key or Price ID is missing). The message is safe to show."""
 
 
+def _test_catalog():
+    return settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "rk_test_")) and bool(
+        settings.STRIPE_TEST_PROD_MON or settings.STRIPE_TEST_PROD_SUB)
+
+
 def price_id(plan):
+    if _test_catalog():
+        return ""  # Never mix explicit live prices into the sandbox catalog.
     return {"one_time": settings.STRIPE_PRICE_ONE_TIME, "monthly": settings.STRIPE_PRICE_MONTHLY}.get(plan, "")
 
 
+def display_price(plan):
+    return f"${AMOUNTS[plan] // 100}"
+
+
+def product_id(plan):
+    if _test_catalog():
+        # Railway's MON product has a single-payment USD price, despite its dashboard name.
+        return {"one_time": settings.STRIPE_TEST_PROD_MON, "monthly": settings.STRIPE_TEST_PROD_SUB}.get(plan, "")
+    return {"one_time": settings.STRIPE_PROD_1TIME, "monthly": settings.STRIPE_PROD_SUB_ID}.get(plan, "")
+
+
 def configured(plan=None):
-    if not settings.STRIPE_SECRET_KEY:
+    if not settings.STRIPE_CATALOG_READY:
         return False
-    return bool(price_id(plan)) if plan else bool(settings.STRIPE_PRICE_ONE_TIME or settings.STRIPE_PRICE_MONTHLY)
+    if not settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_")):
+        return False
+    if plan is None:
+        return any(configured(key) for key in PLAN_MODES)
+    return price_id(plan).startswith("price_") or product_id(plan).startswith("prod_")
+
+
+def plain(obj):
+    """stripe-python 17 returns StripeObjects, not dicts."""
+    return obj if isinstance(obj, dict) else obj.to_dict()
+
+
+def _matches(price, plan):
+    product = price.get("product")
+    if isinstance(product, dict):
+        if not product.get("active"):
+            return False
+        product = product["id"]
+    if product_id(plan) and product != product_id(plan):
+        return False
+    if not (price.get("active") and price.get("currency") == "usd" and price.get("unit_amount") == AMOUNTS[plan]
+            and price.get("billing_scheme") == "per_unit" and not price.get("transform_quantity")
+            and not price.get("custom_unit_amount")):
+        return False
+    recurring = price.get("recurring")
+    if plan == "one_time":
+        return price.get("type") == "one_time" and not recurring
+    return bool(price.get("type") == "recurring" and recurring and recurring.get("interval") == "month"
+                and recurring.get("interval_count") == 1 and recurring.get("usage_type") == "licensed"
+                and not recurring.get("trial_period_days"))
+
+
+def resolve_price(plan):
+    """Fail closed if the configured account has no unique matching active price."""
+    if not configured(plan):
+        raise BillingUnavailable("Payments aren't switched on yet.")
+    prices = client().v1.prices
+    if price_id(plan):
+        candidates = [plain(prices.retrieve(price_id(plan), params={"expand": ["product"]}))]
+    else:
+        page = prices.list(params={"product": product_id(plan), "active": True, "limit": 100,
+                                   "expand": ["data.product"]})
+        candidates = (plain(price) for price in page.auto_paging_iter())
+    matches = [price["id"] for price in candidates if _matches(price, plan)]
+    if len(matches) != 1:
+        raise BillingUnavailable("This plan is unavailable. Please contact support.")
+    return matches[0]
+
+
+def belongs_to_pricegap(obj):
+    """Shared Stripe sandboxes can send events for other applications."""
+    app = (obj.get("metadata") or {}).get("application")
+    if app or any(product_id(plan) for plan in PLAN_MODES):
+        return app == "pricegap"
+    return True  # Legacy explicit-price installations have untagged sessions.
 
 
 def client():
-    if not settings.STRIPE_SECRET_KEY:
+    if not settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_")):
         raise BillingUnavailable("Payments aren't switched on yet.")
     import stripe
 
@@ -55,9 +128,9 @@ def create_checkout(plan, *, organization=None, email=""):
     if not configured(plan):
         raise BillingUnavailable("Payments aren't switched on yet.")
     mode = PLAN_MODES[plan]
-    metadata = {"plan": plan}
+    metadata = {"plan": plan, "application": "pricegap"}
     params = {
-        "mode": mode, "line_items": [{"price": price_id(plan), "quantity": 1}], "allow_promotion_codes": True,
+        "mode": mode, "line_items": [{"price": resolve_price(plan), "quantity": 1}], "allow_promotion_codes": True,
         "success_url": _url("billing-done") + "?session_id={CHECKOUT_SESSION_ID}",
         "cancel_url": _url("billing-canceled"),
     }
@@ -77,7 +150,10 @@ def create_checkout(plan, *, organization=None, email=""):
 
 
 def retrieve_session(session_id):
-    return client().v1.checkout.sessions.retrieve(session_id, params={"expand": ["subscription"]})
+    session = plain(client().v1.checkout.sessions.retrieve(session_id, params={"expand": ["subscription"]}))
+    if not belongs_to_pricegap(session):
+        raise BillingUnavailable("Unknown checkout session.")
+    return session
 
 
 def portal_url(customer_id):

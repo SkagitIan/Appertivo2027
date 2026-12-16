@@ -42,7 +42,7 @@ def _subscription_object(session):
         try:
             from . import stripe_client
 
-            return stripe_client.client().v1.subscriptions.retrieve(sub)
+            return stripe_client.plain(stripe_client.client().v1.subscriptions.retrieve(sub))
         except Exception as error:  # the subscription webhook will fill the rest in
             from apps.activity.errors import report_error
 

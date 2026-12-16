@@ -12,7 +12,7 @@
     <form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<button class="button button-green" type="submit" {% if monitor.working %}disabled{% endif %}>{% if monitor.working %}Checking now…{% else %}Check again now{% endif %}</button></form>
     <p class="ft-hint">{{ monitor.on_demand_left }} extra check{{ monitor.on_demand_left|pluralize }} left this week.</p>
     {% else %}
-    <p><b>Want this watched for you?</b> Monitoring looks for new competitors and menu changes every Monday, then emails you what moved. $30 a month, cancel any time.</p>
+    <p><b>Want this watched for you?</b> Monitoring looks for new competitors and menu changes every Monday, then emails you what moved. $29 a month, cancel any time.</p>
     <a class="button button-green" href="{% url 'app-subscription' %}">See monitoring</a>
     {% endif %}
   </section>

@@ -22,7 +22,7 @@ def home(request):
     offers = plans()
     on_sale = any(plan["available"] for plan in offers)
     faq = [(q, a if on_sale or q != "What does it cost?" else
-            "PriceGap is free during early access. Planned pricing is $30 for 30 days or $30 a month with weekly monitoring.")
+            "PriceGap is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
            for q, a in PRICEGAP_FAQ]
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",

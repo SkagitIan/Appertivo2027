@@ -57,7 +57,8 @@ class OneProductTests(TestCase):
         self.assertContains(self.client.get("/app/restaurant/"), "Data check")
         page = self.client.get("/app/subscription/")
         self.assertContains(page, "not being charged")
-        self.assertContains(page, "$30")
+        self.assertContains(page, "$39")
+        self.assertContains(page, "$29")
         self.assertContains(page, "Not on sale yet")
 
     def test_onboarding_has_no_tool_picker_for_owners(self):
@@ -72,7 +73,8 @@ class LandingTests(TestCase):
     def test_home_page_is_the_pricegap_page_and_honest_about_price_and_monitoring(self):
         page = self.client.get("/")
         self.assertContains(page, "PriceGap")
-        self.assertContains(page, "$30")
+        self.assertContains(page, "$39")
+        self.assertContains(page, "$29")
         self.assertContains(page, "a month")
         self.assertContains(page, "Coming soon")
         self.assertContains(page, "made-up")
@@ -216,11 +218,12 @@ class GetStartedTests(TestCase):
         AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, kind="price", status="complete")
         self.assertIn("Open PriceGap", self.client.get("/app/").content.decode())
 
-    def test_one_price_two_ways_and_what_happens_next(self):
+    def test_two_prices_and_what_happens_next(self):
         user, restaurant, _ = owner_with_venue("pay@example.com", "Pay Cafe", place_id="pay1")
         self.client.force_login(user)
         page = self.client.get("/app/subscription/").content.decode()
-        self.assertEqual(page.count("$30"), 2)
+        self.assertEqual(page.count("$39"), 1)
+        self.assertEqual(page.count("$29"), 1)
         self.assertNotIn("$20", page)
         self.assertIn("What happens after you pay", page)
         home = self.client.get("/").content.decode()

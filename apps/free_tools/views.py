@@ -130,7 +130,7 @@ PRICEGAP_FAQ = [
     ("How long does it take?",
      "Setup is about a minute. Reading the menus takes a few minutes, and you can close the page. We email you when it's ready."),
     ("What does it cost?",
-     "$30, one of two ways. Pay once for 30 days of PriceGap, or pay $30 a month and we keep watching: every Monday we look for new competitors and menu changes and email you what moved. Cancel any time. Payment is on Stripe's secure page; we never see your card."),
+     "Pay $39 once for 30 days of PriceGap, or pay $29 a month and we keep watching: every Monday we look for new competitors and menu changes and email you what moved. Cancel any time. Payment is on Stripe's secure page; we never see your card."),
     ("Is PriceGap an Appertivo product?",
      "Yes. Appertivo makes PriceGap for independent restaurant owners."),
 ]

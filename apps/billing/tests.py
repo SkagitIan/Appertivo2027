@@ -9,13 +9,22 @@ from apps.billing import access, fulfil, stripe_client
 from apps.billing.models import BillingAccount, Purchase, StripeEvent
 from apps.price_check.tests.test_owner import owner_with_venue
 
-KEYS = dict(STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK_SECRET="whsec_x", STRIPE_PRICE_ONE_TIME="price_pass", STRIPE_PRICE_MONTHLY="price_month")
+KEYS = dict(STRIPE_TEST_PROD_MON="", STRIPE_TEST_PROD_SUB="", STRIPE_PROD_1TIME="", STRIPE_PROD_SUB_ID="",
+            STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK_SECRET="whsec_x", STRIPE_CATALOG_READY=True,
+            STRIPE_PRICE_ONE_TIME="price_pass", STRIPE_PRICE_MONTHLY="price_month")
+
+
+def price(monthly=False):
+    return {"id": "price_month" if monthly else "price_pass", "active": True, "currency": "usd",
+            "unit_amount": 2900 if monthly else 3900, "billing_scheme": "per_unit",
+            "type": "recurring" if monthly else "one_time", "product": {"id": "prod_test", "active": True},
+            "recurring": {"interval": "month", "interval_count": 1, "usage_type": "licensed"} if monthly else None}
 
 
 def session(org=None, plan="one_time", sid="cs_test_1", paid=True, **extra):
     data = {"id": sid, "mode": "payment" if plan == "one_time" else "subscription", "payment_status": "paid" if paid else "unpaid",
             "metadata": {"plan": plan, **({"organization_id": str(org.pk)} if org else {})}, "client_reference_id": str(org.pk) if org else None,
-            "customer": "cus_1", "customer_details": {"email": "buyer@example.com"}, "amount_total": 3000, "currency": "usd", "subscription": None}
+            "customer": "cus_1", "customer_details": {"email": "buyer@example.com"}, "amount_total": 3900 if plan == "one_time" else 2900, "currency": "usd", "subscription": None}
     data.update(extra)
     return data
 
@@ -108,6 +117,7 @@ class CheckoutTests(TestCase):
         self.user, self.restaurant, self.venue = owner_with_venue()
         self.org = self.restaurant.organization
         self.fake = mock.Mock()
+        self.fake.v1.prices.retrieve.side_effect = lambda pid, **kwargs: price(pid == "price_month")
         self.fake.v1.checkout.sessions.create.return_value = {"url": "https://checkout.stripe.com/c/pay/x"}
         self.fake.v1.customers.create.return_value = {"id": "cus_new"}
         patcher = mock.patch.object(stripe_client, "client", return_value=self.fake)
@@ -116,6 +126,50 @@ class CheckoutTests(TestCase):
 
     def params(self):
         return self.fake.v1.checkout.sessions.create.call_args.kwargs["params"]
+
+    @override_settings(STRIPE_PROD_1TIME="prod_test", STRIPE_PRICE_ONE_TIME="")
+    def test_railway_product_is_resolved_only_on_checkout(self):
+        self.client.get("/")
+        self.fake.v1.prices.list.assert_not_called()
+        self.fake.v1.prices.list.return_value.auto_paging_iter.return_value = [price(True), price()]
+        self.client.post("/billing/buy/one_time/")
+        self.assertEqual(self.params()["line_items"][0]["price"], "price_pass")
+
+    @override_settings(STRIPE_PROD_SUB_ID="prod_test", STRIPE_PRICE_MONTHLY="")
+    def test_monthly_product_requires_one_matching_price(self):
+        offers = self.fake.v1.prices.list.return_value.auto_paging_iter
+        for bad in ([], [price()], [price(True), price(True)], [dict(price(True), currency="eur")],
+                    [dict(price(True), unit_amount=3900)], [dict(price(True), active=False)],
+                    [dict(price(True), product="prod_wrong")],
+                    [dict(price(True), recurring=dict(price(True)["recurring"], interval_count=2))]):
+            offers.return_value = bad
+            with self.assertRaises(stripe_client.BillingUnavailable):
+                stripe_client.create_checkout("monthly")
+        self.fake.v1.checkout.sessions.create.assert_not_called()
+        offers.return_value = [price(True)]
+        stripe_client.create_checkout("monthly")
+        self.assertEqual(self.params()["line_items"][0]["price"], "price_month")
+
+    @override_settings(STRIPE_TEST_PROD_MON="prod_pass", STRIPE_TEST_PROD_SUB="prod_sub",
+                       STRIPE_PROD_SUB_ID="prod_live_sub", STRIPE_PROD_1TIME="prod_live_pass")
+    def test_separate_sandbox_and_live_catalogs(self):
+        self.assertEqual(stripe_client.product_id("one_time"), "prod_pass")
+        self.assertEqual(stripe_client.product_id("monthly"), "prod_sub")
+        self.assertFalse(stripe_client.price_id("monthly"))
+        with override_settings(STRIPE_SECRET_KEY="sk_live_placeholder"):
+            self.assertEqual(stripe_client.product_id("one_time"), "prod_live_pass")
+            self.assertEqual(stripe_client.product_id("monthly"), "prod_live_sub")
+        with override_settings(STRIPE_TEST_PROD_MON=""):
+            self.assertFalse(stripe_client.configured("one_time"))
+        with override_settings(STRIPE_CATALOG_READY=False):
+            self.assertFalse(stripe_client.configured())
+
+    def test_explicit_price_with_wrong_amount_is_rejected(self):
+        self.fake.v1.prices.retrieve.side_effect = None
+        self.fake.v1.prices.retrieve.return_value = dict(price(), unit_amount=3000)
+        with self.assertRaises(stripe_client.BillingUnavailable):
+            stripe_client.create_checkout("one_time")
+        self.fake.v1.checkout.sessions.create.assert_not_called()
 
     def test_public_one_time_checkout_has_no_customer_yet(self):
         response = self.client.post("/billing/buy/one_time/")
@@ -174,6 +228,12 @@ class CheckoutTests(TestCase):
         self.client.force_login(self.user)
         self.client.get("/app/")  # the owner app claims what was paid for
         self.assertTrue(access.pass_active(self.org))
+
+    @override_settings(STRIPE_PROD_1TIME="prod_test")
+    def test_foreign_session_cannot_grant_access(self):
+        self.fake.v1.checkout.sessions.retrieve.return_value = session(self.org)
+        self.client.get("/billing/done/?session_id=cs_test_foreign")
+        self.assertFalse(Purchase.objects.exists())
 
     def test_return_page_ignores_junk(self):
         self.assertRedirects(self.client.get("/billing/done/?session_id=nope"), "/", fetch_redirect_response=False)
@@ -240,6 +300,20 @@ class WebhookTests(TestCase):
         event = {"id": "evt_err", "type": "checkout.session.completed", "data": {"object": {}}}
         with mock.patch("stripe.Webhook.construct_event", return_value=event):
             self.assertEqual(self.post().status_code, 500)
+
+    @override_settings(STRIPE_PROD_1TIME="prod_test")
+    def test_signed_checkout_event_is_converted_from_sdk_and_scoped(self):
+        import hashlib, hmac, time
+
+        org = owner_with_venue()[1].organization
+        for app in ("other", "pricegap"):
+            obj = session(org, metadata={"plan": "one_time", "application": app})
+            body = json.dumps({"id": "evt_" + app, "object": "event", "type": "checkout.session.completed",
+                               "data": {"object": obj}})
+            stamp = str(int(time.time()))
+            digest = hmac.new(b"whsec_x", f"{stamp}.{body}".encode(), hashlib.sha256).hexdigest()
+            self.assertEqual(self.post(body, f"t={stamp},v1={digest}").status_code, 200)
+            self.assertEqual(access.pass_active(org), app == "pricegap")
 
     def test_the_real_signature_check_runs(self):
         import hashlib, hmac, time

@@ -6,12 +6,12 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 
 ## 1. Money (blocks charging anyone)
 
-- [ ] **You:** Create the two Stripe Prices ($30 one time, $30 monthly), a webhook endpoint at `SITE_URL/stripe/webhook/` with the five events in AGENTS.md, and enable the customer portal with cancellation allowed.
-- [ ] **Stripe setup.** Development has STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. STRIPE_PRICE_ONE_TIME and STRIPE_PRICE_MONTHLY are missing. Verify account mode and webhook destination. Adding price IDs exposes checkout independently of billing enforcement.
-- [ ] Do one real test purchase of each plan in Stripe test mode, then live mode: pay signed out, create account, claim; pay signed in; cancel in the portal; let a card fail. Fulfilment code is covered by mocked tests only, never against real Stripe.
+- [x] Verified the two Railway sandbox products using Stripe test mode. Both Django buy routes returned Checkout sessions for the correct products. The Visa test payment method paid the $39 one-time invoice and the $29 subscription invoice separately. The test subscription was canceled. A decline was also tested.
+- [ ] Complete the hosted Checkout UI and receipt-to-access flow after deployment. The sandbox webhook endpoint is disabled and no active billing portal configuration was found. Confirm the endpoint URL, signing secret and five event types, then test claims, cancellation and failed renewals.
+- [ ] Verify the live catalog using the matching live account in production. Never try test cards on live products. See [Stripe configuration](STRIPE.md).
 - [ ] **You:** Flip `BILLING_ENFORCED=true` only after the test purchases pass. While it is false every owner has free access.
 - [ ] **You:** Decide refund policy and sales tax (Stripe Tax or an accountant). Refunds, invoices pages and tax are not built.
-- [ ] **You:** Work out real cost per price check and per weekly monitor check (the main paid pieces are Google Places, Firecrawl when the free fetch fails, and the AI calls; check whether a price run also triggers Outscraper before assuming it does not). Compare with $30. Set the per-unit cost env vars so runs stop showing "unknown" cost.
+- [ ] **You:** Work out real cost per price check and per weekly monitor check (the main paid pieces are Google Places, Firecrawl when the free fetch fails, and the AI calls; check whether a price run also triggers Outscraper before assuming it does not). Compare with $39 once and $29 monthly. Set the per-unit cost env vars so runs stop showing "unknown" cost.
 - [ ] Decide free access after early access. Default limits are 3 full checks per rolling 30 days (MARKET_DATA_PRICE_CHECK_OWNER_RUNS_PER_30_DAYS) and 10 dish searches per day. Keep the manual comparison free.
 
 ## 2. Legal

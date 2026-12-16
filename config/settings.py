@@ -430,10 +430,17 @@ PRICE_CHECK_MATCH = {  # the model pass that picks matching dishes in the menu p
 STAFF_ONLY_TOOLS = "test" not in sys.argv
 
 # Stripe. Keys and Price IDs live only in the environment. With no key, nothing can be bought and the site says so.
-STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
+if not STRIPE_SECRET_KEY or STRIPE_SECRET_KEY.startswith("whsec_"):
+    STRIPE_SECRET_KEY = os.getenv("STRIPE_PRIVATE_KEY", "").strip()
+STRIPE_CATALOG_READY = os.getenv("STRIPE_CATALOG_READY", "true").lower() == "true"
+STRIPE_PROD_1TIME = os.getenv("STRIPE_PROD_1TIME", "").strip()
+STRIPE_PROD_SUB_ID = os.getenv("STRIPE_PROD_SUB_ID", "").strip()
+STRIPE_TEST_PROD_MON = os.getenv("STRIPE_TEST_PROD_MON", "").strip()
+STRIPE_TEST_PROD_SUB = os.getenv("STRIPE_TEST_PROD_SUB", "").strip()
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
-STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $30, 30-day pass (a one-time Price)
-STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $30 a month monitoring plan (a recurring Price)
+STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $39, 30-day pass (a one-time Price)
+STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $29 a month monitoring plan (a recurring Price)
 BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
 

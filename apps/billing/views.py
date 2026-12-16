@@ -57,7 +57,7 @@ def buy(request, plan):
         messages.info(request, str(unavailable))
         return redirect(back)
     except Exception as error:  # Stripe down, bad key, bad Price ID: never a stack trace for the owner
-        logger.error("Checkout could not start: %s: %s", type(error).__name__, str(error)[:300])
+        logger.error("Checkout could not start for %s: %s", plan, type(error).__name__)
         messages.error(request, "We couldn't start checkout. Nothing was charged. Please try again in a minute.")
         return redirect(back)
     return redirect(url)
@@ -136,6 +136,9 @@ def webhook(request):
         event = stripe.Webhook.construct_event(request.body, request.META.get("HTTP_STRIPE_SIGNATURE", ""), settings.STRIPE_WEBHOOK_SECRET)
     except (ValueError, stripe.SignatureVerificationError):
         return HttpResponseBadRequest("bad signature")
+    event = stripe_client.plain(event)
+    if event["type"] in fulfil.HANDLERS and not stripe_client.belongs_to_pricegap(event["data"]["object"]):
+        return HttpResponse(status=200)
     try:
         fulfil.handle_event(event)
     except Exception as error:

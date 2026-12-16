@@ -186,5 +186,5 @@ def compose(prospect):
     body = (f"Hi,\n\nI'm {sender}. I built PriceGap, which lines up each dish on a menu against the same dish at nearby restaurants.\n\n"
             f"I ran it on {prospect.venue.name} using the menu on your website. A few things stood out:\n\n{bullets}\n\n"
             f"I put your top {len(rows)} on a page, no signup needed:\n{public_url(prospect)}\n\n"
-            f"The full list is $30 for 30 days, or $30 a month if you want it watched every week. No contract.\n\n{sender}\nAppertivo")
+            f"The full list is $39 for 30 days, or $29 a month if you want it watched every week. No contract.\n\n{sender}\nAppertivo")
     return subject[:200], body
