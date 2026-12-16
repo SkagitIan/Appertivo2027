@@ -18,7 +18,8 @@ def report(payload):
         return
     data = payload["data"]
     event = data["event"]
-    if not RULES.intersection(data["triggered_rule_names"]):
+    names = data.get("triggered_rule_names", [])
+    if data.get("triggered_rule") not in RULES and not RULES.intersection(names):
         return
     if str(event["project"]) != settings.REPAIR_PROJECT or event["level"] not in ("error", "fatal"):
         return

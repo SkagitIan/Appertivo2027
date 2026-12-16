@@ -36,3 +36,15 @@ class RunnerTests(TestCase):
         self.assertEqual(
             db.execute("SELECT number, pr FROM jobs").fetchall(), [(1, "https://example.org/pr")]
         )
+
+    @patch("scripts.repair_queue.run")
+    def test_create_private_queue(self, run):
+        run.side_effect = ["[]", "", '{"isPrivate":true}', "[]", ""]
+        repair_queue.setup_queue("owner/private")
+        self.assertIn("--private", run.call_args_list[1].args)
+        self.assertIn("codex-fix", run.call_args.args)
+
+    @patch("scripts.repair_queue.run", return_value='{"isPrivate":false}')
+    def test_public_queue(self, run):
+        with self.assertRaises(ValueError):
+            repair_queue.verify_private("owner/public")

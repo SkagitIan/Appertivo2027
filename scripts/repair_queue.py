@@ -7,6 +7,7 @@ import re
 import sqlite3
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 SOURCE = "SkagitIan/Appertivo2027"
@@ -158,19 +159,52 @@ def tick(db, queue, author, env, reviewer, execute, cap):
         return
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", action="store_true")
-    args = parser.parse_args()
-    queue = os.environ["REPAIR_GITHUB_QUEUE"]
+def setup_queue(queue):
+    owner, name = queue.split("/")
+    repos = json.loads(run("gh", "repo", "list", owner, "--limit", "1000", "--json", "name"))
+    if not any(repo["name"].lower() == name.lower() for repo in repos):
+        run("gh", "repo", "create", queue, "--private")
+    verify_private(queue)
+    labels = json.loads(run("gh", "label", "list", "-R", queue, "--json", "name", "--limit", "100"))
+    if not any(label["name"] == "codex-fix" for label in labels):
+        run("gh", "label", "create", "codex-fix", "-R", queue, "--color", "2454AB")
+    print(f"Private queue ready: {queue}")
+
+
+def verify_private(queue):
     if not json.loads(run("gh", "repo", "view", queue, "--json", "isPrivate"))["isPrivate"]:
-        parser.error("Use a private incident repository")
-    tick(
-        sqlite3.connect(Path.home() / ".appertivo-repairs.sqlite3"),
-        queue,
-        os.environ["REPAIR_AUTHOR"],
-        os.environ["REPAIR_CLOUD_ENV"],
-        os.environ["REPAIR_REVIEWER"],
-        args.run,
-        int(os.getenv("REPAIR_DAILY_CAP", "1")),
-    )
+        raise ValueError("Use a private incident repository")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--setup", action="store_true", help="Create private repository and label")
+    mode.add_argument("--run", action="store_true", help="Process one step")
+    mode.add_argument("--watch", action="store_true", help="Process every five minutes")
+    args = parser.parse_args()
+    queue = os.getenv("REPAIR_GITHUB_QUEUE", SOURCE + "-repairs")
+    if args.setup:
+        setup_queue(queue)
+        return
+    env = os.environ["REPAIR_CLOUD_ENV"]
+    run("codex", "cloud", "list", "--env", env, "--json")
+    db = sqlite3.connect(Path.home() / ".appertivo-repairs.sqlite3")
+    while True:
+        verify_private(queue)
+        tick(
+            db,
+            queue,
+            os.getenv("REPAIR_AUTHOR", "SkagitIan"),
+            env,
+            os.getenv("REPAIR_REVIEWER", "SkagitIan"),
+            args.run or args.watch,
+            int(os.getenv("REPAIR_DAILY_CAP", "1")),
+        )
+        if not args.watch:
+            return
+        time.sleep(300)
+
+
+if __name__ == "__main__":
+    main()

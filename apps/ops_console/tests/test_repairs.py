@@ -19,7 +19,7 @@ from ..services.repairs import publish
     REPAIR_QUEUE="example/private",
 )
 class RepairTests(TestCase):
-    def send(self, key=b"secret", **changes):
+    def send(self, key=b"secret", rule="codex-new", **changes):
         event = {
             "project": 12,
             "issue_id": "123",
@@ -33,7 +33,7 @@ class RepairTests(TestCase):
         }
         event.update(changes)
         body = json.dumps(
-            {"action": "triggered", "data": {"triggered_rule_names": ["codex-new"], "event": event}}
+            {"action": "triggered", "data": {"triggered_rule": rule, "event": event}}
         ).encode()
         return self.client.post(
             reverse("sentry-repair"),
@@ -42,6 +42,11 @@ class RepairTests(TestCase):
             HTTP_SENTRY_HOOK_RESOURCE="event_alert",
             HTTP_SENTRY_HOOK_SIGNATURE=hmac.digest(key, body, "sha256").hex(),
         ).status_code
+
+    def test_regression_and_rule_scope(self):
+        self.assertEqual(self.send(rule="unrelated"), 204)
+        self.assertEqual(self.send(rule="codex-regressed"), 202)
+        self.assertEqual(Repair.objects.count(), 1)
 
     def test_filter(self):
         self.assertEqual(self.send(key=b"wrong"), 403)

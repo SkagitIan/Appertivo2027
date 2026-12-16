@@ -14,7 +14,7 @@ the deployed release in Sentry. No automated merge, resolution or rollback.
    and tests there are public too. Use synthetic fixtures and only enable
    automatic draft publication if public patches are acceptable.
 2. Configure a Sentry internal integration with the Alert Rule Action enabled.
-   Use `https://YOUR-HOST/ops/sentry/`, its client secret as
+   Use `https://web-development-04d2d7c6.up.railway.app/ops/sentry/`, its client secret as
    `SENTRY_REPAIR_SECRET`, the numeric project ID as `SENTRY_REPAIR_PROJECT_ID`
    and the organization slug as `SENTRY_REPAIR_ORG`. Keep SENTRY_DSN configured.
    Leave SENTRY_RELEASE unset to use Railway's full commit SHA.
@@ -75,3 +75,29 @@ jobs.pr to 'skipped' to unblock further work. If a push succeeded but PR
 creation failed, inspect the existing branch and open the draft manually
 against development. Do not force-push. Keep the private queue limited to
 trusted maintainers. Pause the runner to stop submissions and publication.
+
+## Quick start for SkagitIan
+
+Railway service `web` tracks development. The separate `Appertivo2027` service
+serving appertivo.com tracks main. Only enable the bridge on web. For alerts
+from main, use the production project's ID and confirm that only production
+events have the production environment tag. Both services default to production
+if SENTRY_ENVIRONMENT is unset. Set web to staging if they share a project.
+
+From a trusted checkout on an always-on host, sign in using `gh auth login`,
+`gh auth setup-git` and `codex login`. Configure Git author name and email.
+Run these commands in order, replacing the environment ID.
+
+```sh
+python scripts/repair_queue.py --setup
+export REPAIR_CLOUD_ENV=your_codex_cloud_environment_id
+python scripts/repair_queue.py
+python scripts/repair_queue.py --watch
+```
+
+Setup creates the private SkagitIan/Appertivo2027-repairs repository and label
+using your GitHub login. The default author and reviewer are SkagitIan.
+Override REPAIR_AUTHOR when using a separate bot token. A separate runner
+account is recommended because GitHub can suppress self-mentions. Watch mode
+runs every five minutes and exits on errors. Use a process supervisor with
+restart on failure and persistent home storage. Use either watch mode or cron.
