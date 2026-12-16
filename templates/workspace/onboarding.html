@@ -1,20 +1,22 @@
 {% extends "site/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}Set up your restaurant | Appertivo{% endblock %}
 {% block shell %}
-<main class="onboarding" data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
+<main class="onboarding pg-entry" {% if single_product %}data-direct="{% url 'app-pricecheck' %}"{% endif %} data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
   data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}">
   {% csrf_token %}
   <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">appertivo<span>✦</span></a>
 
   <section id="onb-find" class="onb-card"{% if step == "tools" %} hidden{% endif %}>
-    <p class="eyebrow">Step 1 of 2</p>
+    <p class="eyebrow">{% if single_product %}PriceGap{% else %}Step 1 of 2{% endif %}</p>
     <h1>Find your restaurant.</h1>
-    <p class="onb-sub">Search by name. We'll use it to set up your restaurant's details.</p>
+    <p class="onb-sub">Compare your main dishes with menus nearby.</p>
 
     <div id="onb-search-wrap" class="onb-search">
       <label for="onb-query" class="visually-hidden">Restaurant name</label>
       <span class="material-symbols-rounded" aria-hidden="true">search</span>
-      <input id="onb-query" type="text" autocomplete="off" placeholder="Start typing your restaurant's name" role="combobox" aria-expanded="false" aria-controls="onb-results">
+      <input id="onb-query" type="text" autocomplete="off" placeholder="Restaurant name or city" role="combobox" aria-expanded="false" aria-controls="onb-results">
       <ul id="onb-results" class="onb-results" role="listbox" hidden></ul>
       <p id="onb-attrib" class="onb-attrib" hidden></p>
     </div>
@@ -23,11 +25,11 @@
       <span class="material-symbols-rounded" aria-hidden="true">storefront</span>
       <div><strong id="onb-confirm-name"></strong><p id="onb-confirm-address"></p></div>
       <p class="onb-question">Is this your restaurant?</p>
-      <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">Yes, that's me</button><button id="onb-change" class="link-button" type="button">Search again</button></div>
+      <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">{% if single_product %}Confirm &amp; check prices{% else %}Yes, that's me{% endif %}</button><button id="onb-change" class="link-button" type="button">Search again</button></div>
     </div>
 
     {% if relink %}
-    <p class="onb-note">Can't find it? <a href="{% url 'contact' %}">Write to us</a> and we will set it up for you. <a href="{% url 'app-overview' %}">Back to my account</a></p>
+    <p class="onb-note">Can't find it? <a href="{% url 'contact' %}">Write to us</a> and we will set it up for you. <a href="{% url 'app-restaurant' %}">Back to my account</a></p>
     {% else %}
     <button id="onb-manual-toggle" class="link-button onb-manual-link" type="button">I can't find my restaurant</button>
     {% endif %}
@@ -39,6 +41,7 @@
     </form>
   </section>
 
+  {% if single_product %}<form hidden id="pg-start" method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}</form>{% endif %}
   <div id="tools-modal" class="onb-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title"{% if step != "tools" %} hidden{% endif %}>
     {% if single_product %}
     <form class="onb-card onb-picker" method="post" action="{% url 'onboarding-tools' %}">

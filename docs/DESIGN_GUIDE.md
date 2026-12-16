@@ -2,6 +2,10 @@
 
 Read this before you add or change any page. The goal: every tool looks like the same product. If something here is out of date, fix the guide in the same change.
 
+## PriceGap owner flow
+
+In single-product mode the owner opens My Menu directly. Explore opens the dish and restaurant chooser. Account holds settings and other links. Staff retain the overview. PriceGap and restaurant search use `static/site/css/pricegap.css` for forest surfaces and coral accents. Animate saved results on entry without delaying access. Live scan counts and relative positions come from acquisition tasks and stored menus. Price experiments and match exclusions are local to the preview.
+
 ## Where things live
 
 | What | File |

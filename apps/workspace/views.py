@@ -41,6 +41,8 @@ def _greeting():
 @owner_app
 def overview(request):
     """PriceGap is the one product owners see: one full-color card. Staff also see the other built tools below it."""
+    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
+        return redirect("app-pricecheck")
     first_name = (request.user.display_name.split() or [""])[0]
     restaurant = primary_restaurant(request.user)
     tools = []

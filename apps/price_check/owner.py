@@ -8,9 +8,10 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
-from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, ExtractedMenu, MenuUpload, Venue
+from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, ExtractedMenu, MenuItem, MenuUpload, Venue
 from apps.market_data.services import menu_upload as uploads
 from apps.market_data.services.competitors import _queue_competitor_lanes, distance_meters
 from apps.market_data.services.runner import ensure_subject_venue
@@ -194,10 +195,10 @@ def _row(dish, subject, venues_by_name):
     bars, max_price = _bars(dish, peers)
     cheaper = sum(1 for p in peers if p["price"] is not None and p["price"] < price)
     rank = "cheapest" if cheaper == 0 else "priciest" if cheaper == len(peers) else f"#{len(peers) - cheaper + 1} priciest"
-    word = {"above": f"${abs(round(gap))} above", "below": f"${abs(round(gap))} below", "in_line": "In line"}[position]
+    word = {"above": f"${abs(gap):.2f} above", "below": f"${abs(gap):.2f} below", "in_line": "In line"}[position]
     return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
             "peer_count": len(peers), "few": len(peers) < FEW_PEERS, "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
-            "bars": bars, "gap_text": ("+" if gap > 0 else "−" if gap < 0 else "") + "$" + f"{abs(gap):.2f}".rstrip("0").rstrip("."), "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
+            "bars": bars, "gap_text": ("+" if gap > 0 else "−" if gap < 0 else "") + "$" + f"{abs(gap):.2f}", "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
             "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
 
 
@@ -222,11 +223,11 @@ def finding(rows):
     top = max(pool, key=lambda r: abs(r["price"] - r["median"]))
     gap = abs(top["price"] - top["median"])
     index = rows.index(top) + 1
-    whom = f"what {top['peer_count']} nearby places charge" if not top["few"] else f"the {top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''} that "+("have" if top["peer_count"] != 1 else "has")+" it"
+    whom = f"the median at {top['peer_count']} nearby places" if not top["few"] else f"the {top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''} that "+("have" if top["peer_count"] != 1 else "has")+" it"
     if top["position"] == "in_line":
-        return {"text": f"Your prices are in line with nearby places. Your biggest gap is {top['name']}.", "index": index, "tone": "in"}
+        return {"text": f"{top['name']} is in line with nearby prices.", "index": index, "tone": "in"}
     word = "below" if top["position"] == "below" else "above"
-    return {"text": f"Your {top['name']} is ${gap:.0f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
+    return {"text": f"Your {top['name']} is ${gap:.2f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
 
 
 def _light(restaurant):
@@ -248,7 +249,8 @@ def _light(restaurant):
 def light_status(restaurant):
     """What the polling endpoint needs. No menu comparison, so it stays fast."""
     light = _light(restaurant)
-    return {"signature": light["signature"], "working": light["working"], "pct": (_progress(light["run"]) if light["run"] else {}).get("pct", 0)}
+    progress = _progress(light["run"]) if light["run"] else {}
+    return {"signature": light["signature"], "working": light["working"], "pct": progress.get("pct", 0), "progress": progress}
 
 
 def _fingerprint(restaurant):
@@ -289,7 +291,7 @@ def _cache_set(key, value, seconds):
 def _comparison_rows(restaurant, light):
     """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
     seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
-    key = f"pricegap:rows:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
+    key = f"pricegap:rows:v2:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
     if key and (saved := _cache_get(key)) is not None:
         return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
@@ -305,7 +307,7 @@ def _comparison_rows(restaurant, light):
                 left_out.append({"name": dish["name"], "reason": f"only {len(dish['matches'])} matching dish{'es' if len(dish['matches']) != 1 else ''} nearby; we need {MIN_PEERS}"})
             else:
                 left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
-        rows.sort(key=lambda r: -r["gap_pct"])
+        rows.sort(key=lambda r: -abs(r["price"] - r["median"]))
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
     last_key = f"pricegap:last:{restaurant.pk}"
     if matching["method"] == "model" and rows:
@@ -330,11 +332,27 @@ def report(restaurant, user=None):
     return {"run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
-            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] else None}
+            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
 
 
 def _progress(run):
-    tasks = list(run.tasks.all())
+    tasks = list(run.tasks.select_related("venue"))
+    places = {t.venue_id: t.venue for t in tasks if t.venue_id and t.venue_id != run.subject_id
+              and t.kind in (AcquisitionTask.Kind.CRAWL, AcquisitionTask.Kind.MENU, AcquisitionTask.Kind.DETAILS)}
+    ready = {t.venue_id for t in tasks if t.kind == AcquisitionTask.Kind.MENU and
+             t.status in (AcquisitionTask.Status.CACHED, AcquisitionTask.Status.SUCCEEDED)}
+    menus = ExtractedMenu.objects.filter(
+        venue_id=OuterRef("pk"), status__in=["complete", "partial"]
+    ).order_by("origin", "-extracted_at")
+    current = Venue.objects.filter(pk__in=ready).annotate(menu_id=Subquery(menus.values("pk")[:1]))
+    priced = MenuItem.objects.filter(menu_id__in=current.values("menu_id"), price_min__gt=0)
+
+    def point(v):
+        return {"name": v.name, "lat": v.latitude, "lng": v.longitude, "ready": v.pk in ready}
+
+    snapshot = {"center": point(run.subject), "places": [point(v) for v in places.values()],
+                "menus": len(ready), "prices": priced.count(),
+                "dishes": list(priced.filter(menu__venue_id=run.subject_id).values_list("name", flat=True)[:5])}
     reading = [t for t in tasks if t.kind in (AcquisitionTask.Kind.CRAWL, AcquisitionTask.Kind.MENU)]
     done = sum(1 for t in reading if t.is_terminal)
-    return {"done": done, "total": len(reading), "pct": int(done * 100 / len(reading)) if reading else 0}
+    return {**snapshot, "done": done, "total": len(reading), "pct": int(done * 100 / len(reading)) if reading else 0}

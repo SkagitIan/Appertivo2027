@@ -115,6 +115,14 @@
     var button = this; button.disabled = true;
     postJson(root.dataset.confirmUrl, {place_id: chosen.place_id}).then(function (res) {
       if (res.ok && res.data.ok) {
+        if (root.dataset.direct) {
+          button.textContent = 'Loading your menu…';
+          el('onb-change').disabled = true;
+          return postJson(root.dataset.foundationUrl, {direct_scan: true}).then(function (result) {
+            if (result.ok && result.data.can_scan) el('pg-start').submit();
+            else window.location.assign(root.dataset.direct);
+          }).catch(function () { window.location.assign(root.dataset.direct); });
+        }
         toast('Restaurant confirmed.', {type: 'success'});
         openPicker(res.data.restaurant);
         loadFoundation();
@@ -126,7 +134,7 @@
   });
 
   // ---- Manual entry ----
-  el('onb-manual-toggle').addEventListener('click', function () {
+  el('onb-manual-toggle')?.addEventListener('click', function () {
     var form = el('onb-manual'); form.hidden = !form.hidden;
     if (!form.hidden) form.querySelector('input[type=text]').focus();
   });
