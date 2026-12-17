@@ -64,7 +64,7 @@
   </section>
 
   {% if has_venue %}
-  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span></button></form>
+  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span><span class="pc-quick-label">Price dish</span></button></form>
   {% endif %}
 
   {% if monitor.moves %}
@@ -113,6 +113,6 @@
   </dialog>
 {% endif %}
 </main>
-<script src="{% static 'site/js/price-check.js' %}?v=4" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=5" defer></script>
 <script src="{% static 'site/js/price-dish.js' %}?v=2" defer></script>
 {% endblock %}

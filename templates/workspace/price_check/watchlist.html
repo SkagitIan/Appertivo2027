@@ -10,7 +10,9 @@
     <div><p class="pg-label">Watch list</p><h1>Your saved dishes</h1><p>Keep the menu items you want to revisit close at hand.</p></div>
     <a href="{% url 'app-pricecheck' %}" class="pg-back-link"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Back to My Menu</a>
   </header>
+  <div class="pg-layout"><div class="pg-main">
   {% include "workspace/price_check/_rows.html" with list_title="Watched dishes" watchlist_only=True %}
+  </div></div>
 </main>
-<script src="{% static 'site/js/price-check.js' %}?v=4" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=5" defer></script>
 {% endblock %}

@@ -46,10 +46,25 @@
     rows.forEach(row => row.hidden = Boolean(active && row.dataset.group !== active.dataset.filter));
     if (clear) clear.hidden = !active;
     const title = document.getElementById('pg-title');
-    if (title) title.innerHTML = (active ? active.querySelector('span').textContent : 'All dishes') + ' <small>' + rows.filter(row => !row.hidden).length + '</small>';
+    if (title) { const n = rows.filter(row => !row.hidden).length; title.innerHTML = (active ? active.querySelector('span').textContent : (title.dataset.base || 'All dishes')) + ' <small>' + n + (n === 1 ? ' dish' : ' dishes') + '</small>'; }
   }
   filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
   if (clear) clear.onclick = () => filter(null);
+
+  // Desktop table: click a column heading to sort; click again to reverse.
+  document.querySelectorAll('.pc-thead [data-sort]').forEach(function (head) {
+    head.addEventListener('click', function () {
+      const list = head.closest('.pc-list');
+      const key = head.dataset.sort;
+      const dir = head.dataset.dir === 'asc' ? -1 : 1;
+      list.querySelectorAll('.pc-thead [data-sort]').forEach(function (other) { delete other.dataset.dir; });
+      head.dataset.dir = dir === 1 ? 'asc' : 'desc';
+      const value = function (row) { return key === 'name' ? row.dataset.name : parseFloat(row.dataset[key]) || 0; };
+      [...list.querySelectorAll('.pc-item')]
+        .sort(function (a, b) { const x = value(a), y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; })
+        .forEach(function (row) { list.appendChild(row); });
+    });
+  });
 
   function openSheet(sheet) {
     if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
