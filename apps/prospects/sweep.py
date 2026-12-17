@@ -32,6 +32,7 @@ def find_best(*, limit=5):
     stored menus and venue records, so the button is predictable and costs nothing.
     """
     built, no_hook, attempted = 0, 0, 0
+    built_ids = []
     todo = sorted(candidates(), key=_candidate_score, reverse=True)
     for venue in todo:
         if built >= limit:
@@ -48,9 +49,10 @@ def find_best(*, limit=5):
             continue
         if prospect.status == Prospect.Status.DRAFT:
             built += 1
+            built_ids.append(prospect.pk)
         elif prospect.status == Prospect.Status.NO_HOOK:
             no_hook += 1
-    return {"built": built, "no_hook": no_hook, "attempted": attempted, "waiting": len(candidates())}
+    return {"built": built, "built_ids": built_ids, "no_hook": no_hook, "attempted": attempted, "waiting": len(candidates())}
 
 
 def run(*, limit=25, dry_run=False):

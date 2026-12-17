@@ -24,6 +24,9 @@ def home(request):
     statuses = next((s for key, _, s in TABS if key == tab), TABS[0][2])
     query = request.GET.get("q", "").strip()
     base = Prospect.objects.filter(status__in=statuses)
+    if tab == "review":
+        visible_ids = request.session.get("prospect_review_ids", [])
+        base = base.filter(pk__in=visible_ids)
     if query:
         base = base.filter(Q(venue__name__icontains=query) | Q(venue__city__icontains=query) | Q(email__icontains=query))
     rows = base.select_related("venue").order_by("-built_at", "-id")[:300]
@@ -59,6 +62,10 @@ def bulk(request):
         messages.success(request, "Drafting the restaurants we haven't done yet. Refresh in a minute.")
     elif action == "find_best":
         result = sweep.find_best(limit=5)
+        visible_ids = set(request.session.get("prospect_review_ids", []))
+        visible_ids.update(result.get("built_ids", []))
+        request.session["prospect_review_ids"] = list(visible_ids)
+        request.session.modified = True
         if result["built"]:
             messages.success(request, f"Added {result['built']} best connection{'s' if result['built'] != 1 else ''} to review.")
         else:
