@@ -8,7 +8,7 @@
   <section class="simple-page-card">
     <form class="app-form" method="post" novalidate>
       {% csrf_token %}
-      <label for="{{ form.display_name.id_for_label }}">{{ form.display_name.label }}</label>{{ form.display_name }}{{ form.display_name.errors }}
+      {% include "components/field.html" with field=form.display_name %}
       <label for="account-email">Email address</label>
       <input id="account-email" type="email" value="{{ user.email }}" disabled>
       <button class="button button-green" type="submit">Save settings</button>
@@ -27,7 +27,7 @@
     <form class="app-form" method="post" action="{% url 'app-account-delete' %}">{% csrf_token %}
       <label for="del-password">Password</label><input id="del-password" type="password" name="password" autocomplete="current-password" required>
       <label for="del-confirm">Type DELETE to confirm</label><input id="del-confirm" type="text" name="confirm" autocomplete="off" required>
-      <button class="button" type="submit">Delete my account</button>
+      <button class="button ds-danger" type="submit">Delete my account</button>
     </form>{% endif %}
   </section>
 </main>

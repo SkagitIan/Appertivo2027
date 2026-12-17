@@ -2,12 +2,12 @@
 {% block title %}Payment received | PriceGap{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block content %}
-<main style="max-width:560px;margin:64px auto;padding:0 20px;">
+<main class="ds-receipt ds-panel">
   <h1>Payment received. Thank you.</h1>
   <p>{% if purchase.plan == 'monthly' %}Monitoring{% else %}Your 30-day pass{% endif %} is ready. Create your account with the email you used to pay{% if purchase.email %} (<b>{{ purchase.email }}</b>){% endif %}, confirm your restaurant, and it will be on your account.</p>
-  <p style="display:flex;gap:12px;flex-wrap:wrap;"><a class="button button-green" href="{% url 'signup' %}">Create my account</a><a class="button" href="{% url 'login' %}?next={% url 'app-overview' %}">I already have one</a></p>
-  <h2 style="margin-top:28px;font-size:20px;">What happens next</h2>
-  <ol style="line-height:1.6;padding-left:20px;">
+  <p class="ds-toolbar"><a class="button button-green" href="{% url 'signup' %}">Create my account</a><a class="button" href="{% url 'login' %}?next={% url 'app-overview' %}">I already have one</a></p>
+  <h2 class="ds-section">What happens next</h2>
+  <ol>
     <li><b>Create your account.</b> It takes a minute.</li>
     <li><b>Find your restaurant</b> by name, so we know where nearby is.</li>
     <li><b>We read the menus</b> (a few minutes), and you see your price gaps.</li>

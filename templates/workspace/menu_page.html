@@ -12,9 +12,9 @@
   </div></div>
 
   {% if reading %}
-  <section class="ft-card"><h2>Reading your menu…</h2><p>This page refreshes by itself. It usually takes a minute or two.</p></section>
+  <section class="ft-card" role="status"><h2>Reading your menu…</h2><p>This page refreshes by itself. It usually takes a minute or two.</p></section>
   {% elif failed %}
-  <section class="ft-card"><p class="ft-note"><span class="material-symbols-rounded">error</span> {{ failed.error }}</p></section>
+  {% include "components/notice.html" with title="Menu upload failed" detail=failed.error tone="negative" %}
   {% endif %}
 
   <section class="ft-card">

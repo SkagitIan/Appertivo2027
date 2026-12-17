@@ -17,9 +17,9 @@
     <div id="onb-search-wrap" class="onb-search"{% if prospect %} hidden{% endif %}>
       <label for="onb-query" class="visually-hidden">Restaurant name</label>
       <span class="material-symbols-rounded" aria-hidden="true">search</span>
-      <input id="onb-query" type="text" autocomplete="off" placeholder="Restaurant name or city" role="combobox" aria-expanded="false" aria-controls="onb-results">
+      <input id="onb-query" type="text" autocomplete="off" placeholder="Restaurant name or city" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="onb-results">
       <ul id="onb-results" class="onb-results" role="listbox" hidden></ul>
-      <p id="onb-attrib" class="onb-attrib" hidden></p>
+      <p id="onb-attrib" class="onb-attrib" role="status" hidden></p>
     </div>
 
     <div id="onb-confirm" class="onb-confirm"{% if not prospect %} hidden{% endif %}>
@@ -36,7 +36,7 @@
     {% endif %}
     <form id="onb-manual" class="app-form" method="post" action="{% url 'onboarding-manual' %}" novalidate{% if not show_manual %} hidden{% endif %}>
       {% csrf_token %}
-      {% for field in manual_form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}
+      {% for field in manual_form %}{% include "components/field.html" %}{% endfor %}
       {{ manual_form.non_field_errors }}
       <button class="button button-green" type="submit">Continue</button>
     </form>

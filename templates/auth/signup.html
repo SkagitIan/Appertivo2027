@@ -6,9 +6,9 @@
 {% block card_title %}Create your account{% endblock %}
 {% block card_copy %}{% if prospect %}Set up PriceGap for {{ prospect.venue.name }}. Takes about a minute; no card required.{% else %}Takes about a minute. Nothing is charged until you choose a plan.{% endif %}{% endblock %}
 {% block fields %}
-  {% include "auth/_field.html" with field=form.name %}
-  {% include "auth/_field.html" with field=form.email %}
-  {% include "auth/_field.html" with field=form.password %}
+  {% include "components/field.html" with field=form.name %}
+  {% include "components/field.html" with field=form.email %}
+  {% include "components/field.html" with field=form.password %}
   <div class="auth-consent">
     <label for="{{ form.agree_to_terms.id_for_label }}">
       {{ form.agree_to_terms }}

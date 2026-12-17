@@ -12,7 +12,7 @@
     <form class="app-form" method="post" novalidate>
       {% csrf_token %}
       {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+      {% include "components/field.html" %}
       {% endfor %}
       <button class="button button-green" type="submit">Save restaurant</button>
     </form>

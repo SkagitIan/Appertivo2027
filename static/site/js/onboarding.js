@@ -53,13 +53,18 @@
   var input = el('onb-query'), list = el('onb-results'), attrib = el('onb-attrib');
   var confirmBox = el('onb-confirm'), chosen = null, timer = null, controller = null, active = -1;
 
-  function clearResults() { list.innerHTML = ''; list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
+  function clearResults() { input.removeAttribute('aria-activedescendant'); list.innerHTML = ''; list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
   function renderResults(data) {
-    list.innerHTML = '';
-    if (!data.results.length) { clearResults(); return; }
+    clearResults();
+    attrib.hidden = false;
+    if (!data.results.length) {
+      attrib.textContent = 'No results. Try the restaurant name and city.';
+      return;
+    }
     data.results.forEach(function (r, i) {
       var li = document.createElement('li');
       li.setAttribute('role', 'option');
+      li.id = 'onb-option-' + i;
       li.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">storefront</span><span><strong></strong><small></small></span>';
       li.querySelector('strong').textContent = r.name;
       li.querySelector('small').textContent = r.address;
@@ -84,14 +89,23 @@
       })
       .catch(function (e) { if (e.name !== 'AbortError') { clearResults(); toast('Search is unavailable right now.', {type: 'error'}); } });
   }
-  input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 300); });
+  input.addEventListener('input', function () { clearTimeout(timer);
+    if (controller) controller.abort();
+    clearResults();
+    attrib.hidden = true;
+    timer = setTimeout(search, 300); });
   input.addEventListener('keydown', function (e) {
     var items = list.querySelectorAll('li');
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!items.length) return;
       e.preventDefault();
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-      items.forEach(function (li, i) { li.classList.toggle('is-active', i === active); });
+      items.forEach(function (li, i) {
+        li.classList.toggle('is-active', i === active);
+        li.setAttribute('aria-selected', String(i === active));
+      });
+      input.setAttribute('aria-activedescendant', items[active].id);
+      items[active].scrollIntoView({block: 'nearest'});
     } else if (e.key === 'Enter' && active >= 0) {
       e.preventDefault();
       items[active].dispatchEvent(new MouseEvent('mousedown'));

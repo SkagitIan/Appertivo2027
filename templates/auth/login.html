@@ -6,8 +6,8 @@
 {% block card_title %}Log in{% endblock %}
 {% block card_copy %}Use the email and password you signed up with.{% endblock %}
 {% block fields %}
-  {% include "auth/_field.html" with field=form.username %}
-  {% include "auth/_field.html" with field=form.password %}
+  {% include "components/field.html" with field=form.username %}
+  {% include "components/field.html" with field=form.password %}
 {% endblock %}
 {% block submit_label %}Log in{% endblock %}
-{% block card_after_form %}<p class="auth-card-copy" style="margin-top:16px"><a href="{% url 'password-reset' %}">Forgot your password?</a></p>{% endblock %}
+{% block card_after_form %}<p class="auth-card-copy"><a href="{% url 'password-reset' %}">Forgot your password?</a></p>{% endblock %}

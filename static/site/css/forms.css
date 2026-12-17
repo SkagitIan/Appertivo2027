@@ -1,0 +1,98 @@
+/* Form controls shared by account, restaurant, authentication and checkout. */
+.ds :is(.app-form,.auth-card form,.ds-field) { min-width: 0; }
+.ds .app-form:not([hidden]), .ds .auth-card form { display: grid; gap: var(--s3); }
+.ds :is(.app-form,.auth-card,.ft-field,.ds-field) label {
+  font: var(--medium) var(--small)/var(--reading) var(--family);
+  color: var(--ink);
+  margin: 0;
+}
+.ds :is(.app-form,.auth-card,.ds-field,.ft-field) :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea) {
+  min-height: var(--target);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font: var(--regular) var(--body)/var(--reading) var(--family);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+.ds :is(.app-form,.auth-card,.ds-field) :is(input,textarea,select)[aria-invalid=true] { border-color: var(--negative); }
+.ds .errorlist {
+  color: var(--negative);
+  font-size: var(--small);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ds .app-form input:disabled { opacity: 1; color: var(--secondary); background: var(--canvas); }
+.ds .app-form .button { justify-self: start; }
+.ds .app-main-v2 .button:not(.button-green), .ds .ds-receipt .button:not(.button-green) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+}
+.ds .app-main-v2 .button:is(.ds-danger,[value=cancel]) { border-color: var(--negative); color: var(--negative); }
+.ds .button.ds-danger:hover { color: var(--surface); background: var(--negative); }
+.ds .app-main-v2.simple-page { max-width: 888px; }
+.ds .simple-page .simple-page-card { margin: var(--s4) 0; padding: var(--s5); }
+.ds .simple-page .simple-page-card h2 { font-size: var(--section); margin: 0 0 var(--s3); }
+.ds .simple-page :is(.simple-page-intro,.install-hint,.pg-plan-tag,.pg-plan-state) { color: var(--secondary); }
+.ds .simple-page .pg-plans { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: var(--s4); }
+.ds .simple-page .pg-plan {
+  padding: var(--s5);
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+}
+.ds .simple-page .pg-plan-price strong { font-size: var(--title); }
+.ds :is(.auth-page,.pg-entry.onboarding) {
+  background: var(--canvas);
+  color: var(--ink);
+  padding-inline: var(--gutter);
+  min-height: 100svh;
+}
+.ds .auth-page .auth-layout { width: 100%; max-width: 960px; gap: var(--s8); }
+.ds :is(.auth-card,.pg-entry .onb-card,.ds-receipt) {
+  min-width: 0;
+  padding: var(--s6);
+  background: var(--surface);
+  border: var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+.ds .auth-page :is(h1,h2), .ds .pg-entry h1, .ds .ds-receipt h1 {
+  color: var(--ink);
+  font: var(--bold) var(--title)/var(--tight) var(--family);
+  letter-spacing: -.03em;
+  margin-block: var(--s3);
+}
+.ds .auth-card h2 { font-size: var(--section); }
+.ds .auth-page :is(.auth-card-copy,.auth-intro p,.auth-proof,.auth-back), .ds .pg-entry :is(.onb-sub,.onb-note,.onb-attrib) { color: var(--secondary); }
+.ds .auth-page :is(.auth-card-copy a,.auth-tabs a.active,.eyebrow), .ds .pg-entry :is(.link-button,.onb-note a,.eyebrow) { color: var(--brand-ink); }
+.ds .auth-page .auth-tabs a.active { background: var(--brand-soft); }
+.ds .auth-page .auth-tabs a, .ds .pg-entry :is(.link-button,.onb-results li) { min-height: var(--target); }
+.ds .pg-entry #onb-query { border: 1px solid var(--control-border); border-radius: var(--radius); box-shadow: var(--lift); }
+.ds .pg-entry .onb-results li.is-active { background: var(--chart-soft); color: var(--ink); }
+.ds .pg-entry .onb-results li { overflow-wrap: anywhere; }
+.ds :is(.auth-page,.pg-entry,.ds-receipt) .button-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  font-weight: var(--medium);
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--ink);
+  border: 0;
+}
+.ds .ds-receipt { margin: var(--s8) auto; max-width: min(var(--read),92%); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .ds .auth-page .auth-layout { display: block; }
+  .ds .auth-page .auth-card, .ds .simple-page .simple-page-card { padding: var(--s4); }
+  .ds .simple-page .button, .ds .app-form .button { width: 100%; }
+}
