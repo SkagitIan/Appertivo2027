@@ -66,7 +66,7 @@
 
 {% if p.findings.dishes %}
 <details class="ft-card prospect-secondary">
-  <summary><span>Preview details</span><small>Choose dishes and the hook</small></summary>
+  <summary><span>Dishes shown</span><small>Choose dishes and the hook</small></summary>
   <form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}
     <table class="prospect-dish-table">
       <thead><tr><th></th><th></th><th>Dish</th><th>Price</th><th>Median</th><th>Gap</th><th>Places</th></tr></thead>

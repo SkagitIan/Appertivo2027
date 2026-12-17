@@ -1,7 +1,7 @@
 {% extends "components/report_shell.html" %}
 {% load static %}
 {% block title %}PriceGap | Appertivo{% endblock %}
-{% block body_class %}{{ block.super }} owner-pricegap-page{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg ds-page" data-status-url="{% url 'app-pricecheck-status' %}" data-watch-url="{% url 'app-pricecheck-watch' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}" data-csrf="{{ csrf_token }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>

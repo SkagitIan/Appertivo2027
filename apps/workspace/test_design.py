@@ -33,7 +33,7 @@ class DesignSystemTests(TestCase):
         self.client.force_login(user)
         self.assertRedirects(self.client.get("/app/"), "/app/price-check/")
         self.assertTemplateUsed(self.client.get("/app/price-check/"), "components/shell.html")
-        self.assertNotContains(self.client.get("/app/settings/"), "site/css/tokens.css")
+        self.assertContains(self.client.get("/app/settings/"), "site/css/tokens.css", count=1)
         user.is_staff = True
         user.save()
         self.assertTemplateUsed(self.client.get("/app/"), "components/shell.html")

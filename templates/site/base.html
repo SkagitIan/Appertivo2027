@@ -17,8 +17,12 @@
   {% include "site/_head_assets.html" %}
   {% block jsonld %}{% endblock %}
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'site/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'site/css/components.css' %}">
+  {% block page_assets %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="ds {% block body_class %}{% endblock %}">
+  <a href="#main-content" class="ds-skip">Skip to content</a>
   {% csrf_token %}
   {% block shell %}
   <div id="landing">
@@ -69,6 +73,7 @@
   {% if messages %}<ul id="toast-source" class="toast-fallback">{% for message in messages %}<li data-type="{{ message.tags|default:'info' }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
   <script src="{% static 'site/js/toast.js' %}" defer></script>
   <script src="{% static 'site/js/site.js' %}" defer></script>
+  <script src="{% static 'site/js/accessibility.js' %}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

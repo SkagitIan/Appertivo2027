@@ -146,13 +146,13 @@
             const left = document.querySelectorAll('.pc-list .pc-item').length;
             const count = document.querySelector('#pg-title small');
             if (count) count.textContent = left + (left === 1 ? ' dish' : ' dishes');
-            const list = document.querySelector('.pc-list');
-            if (list && !left && !list.querySelector('.pg-watch-empty')) {
-              list.innerHTML = '<div class="pg-watch-empty"><span class="material-symbols-rounded" aria-hidden="true">star</span><h3>Nothing saved yet</h3><p>Star a dish on My Menu and it will stay here for quick checks.</p></div>';
-            }
+            const target = root.querySelector(left ? '.pc-item .pc-watch-toggle' : '.ds-no-results');
+            if (target) target.focus();
           }
         })
-        .catch(function () {})
+        .catch(function () {
+          window.Appertivo.toast('Could not update the watch list. Please try again.', {type: 'error'});
+        })
         .finally(function () { button.dataset.busy = '0'; });
     });
   });

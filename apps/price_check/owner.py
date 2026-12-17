@@ -270,6 +270,8 @@ def wow_lines(rows, restaurant_name):
     if above:
         other = max(above, key=lambda r: abs(r["price"] - r["median"]))
         add(f"{other['name']} is ${abs(other['price'] - other['median']):.2f} above the local median at {other['peer_count']} nearby place{'s' if other['peer_count'] != 1 else ''}.", other)
+    if len(lines) < 3 and not top["few"]:
+        add(f"The nearby median for {top['name']} is ${top['median']:.2f} across {top['peer_count']} places.", top)
     if len(lines) < 5 and below and above:
         add(f"Your matched menu has {len(below)} lower-priced, {len(inline)} in-line and {len(above)} higher-priced dishes.", top)
     for row in rows:

@@ -127,3 +127,23 @@ body.ds, .ds .app-shell {
   .ds *, .ds *::before, .ds *::after { transition: none !important; animation: none !important; }
   html:has(.ds) { scroll-behavior: auto; }
 }
+
+/* Keyboard entry and shell behavior across owner and public pages. */
+.ds-skip {
+  position: fixed;
+  top: var(--s2);
+  left: var(--s2);
+  padding: var(--s3);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  z-index: 10000;
+}
+.ds-skip:not(:focus) { transform: translateY(-160%); }
+.ds .app-sidebar-v2 .app-nav-item:focus-visible { outline-color: var(--surface) !important; }
+.ds .app-header-right button, .ds .app-more-list :is(a,button) { min-height: var(--target); }
+.ds .app-more header strong { overflow-wrap: anywhere; min-width: 0; }
+.ds .app-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+.ds .app-tabbar .app-tab { min-width: 0; min-height: var(--target); }
+.ds .app-main-v2 .ft-hint, .ds .app-main-v2 .pg-sub { color: var(--secondary); }
+.ds :is(input,textarea,select) { max-width: 100%; }

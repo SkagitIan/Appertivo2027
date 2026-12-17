@@ -1,15 +1,12 @@
-{% extends "workspace/base.html" %}
+{% extends "components/report_shell.html" %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}Watch list | PriceGap{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg pg-watchlist" data-watch-url="{% url 'app-pricecheck-watch' %}" data-watchlist="1" data-csrf="{{ csrf_token }}">
+<main class="app-main-v2 ft-main pc pg ds-page" data-watch-url="{% url 'app-pricecheck-watch' %}" data-watchlist="1" data-csrf="{{ csrf_token }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="pg-title"><h1>Your watch list</h1><p class="pg-sub">Dishes you starred, compared with nearby menus.</p></header>
-  <div class="pg-layout"><div class="pg-main">
-  {% include "workspace/price_check/_rows.html" with list_title="Watched dishes" watchlist_only=True %}
-  </div></div>
+  {% include "components/comparison.html" with watchlist_only=True %}
 </main>
-<script src="{% static 'site/js/price-check.js' %}?v=6" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=7" defer></script>
 {% endblock %}

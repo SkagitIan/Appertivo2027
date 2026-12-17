@@ -216,3 +216,6 @@
   .ds .ds-sort:focus-within { outline: 3px solid var(--focus); }
   .ds .ds-list-title:has(#pg-clear:not([hidden])) #pg-clear { order: 1; width: 100%; }
 }
+.ds [data-watchlist] .ds-data { margin-top: var(--s5); }
+.ds [data-watchlist] .ds-no-results a { color: var(--brand-ink); text-decoration: underline; }
+.ds [data-watchlist] .ds-data:not(:has(.pc-item)) :is(.pc-thead,.ds-sort) { display: none; }
