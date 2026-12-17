@@ -147,8 +147,9 @@ class OwnerPageTests(TestCase):
         self.assertIn("Your Boneless Ribeye is $14.00 below the median at 3 nearby places", data["finding"]["text"])
         self.assertGreaterEqual(len(data["wow_lines"]), 3)
         page = self.client.get("/app/price-check/")
-        self.assertContains(page, "pg-wow-card")
-        self.assertContains(page, "What stands out at")
+        self.assertContains(page, 'class="pg-title"')
+        self.assertNotContains(page, "pg-wow-card")
+        self.assertNotContains(page, "Unmatched dishes")
         self.assertContains(page, 'id="pc-quick"')
         self.assertNotContains(page, "Data check")
 

@@ -17,12 +17,6 @@
   {% endfor %}
 </section>
 
-{% if not watchlist_only and left_out %}
-<details class="pg-review"><summary>Unmatched dishes · {{ left_out|length }}</summary>
-  {% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}
-</details>
-{% endif %}
-
 {% for r in rows %}
 <dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
   <div class="pc-sheet-grip" aria-hidden="true"></div>

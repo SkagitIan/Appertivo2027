@@ -47,34 +47,13 @@
   </section>
 
   {% else %}
-  {% if has_access and can_rematch %}
-  <section class="ft-card pc-start">
-    <h2>Check all menu sections</h2>
-    <p>Include appetizers, sides, desserts and kids’ meals. This uses saved menus and won’t use a full check.</p>
-    <form method="post" action="{% url 'app-pricecheck-rematch' %}">{% csrf_token %}
-      <button class="button button-green" type="submit">Match all sections</button>
-    </form>
-  </section>
-  {% endif %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <header class="pg-report-head">
-    <div class="pg-report-copy">
-      <p class="pg-label">PriceGap report</p>
-      <h1>{{ restaurant_name }}</h1>
-      <p>{{ rows|length }} dish{{ rows|length|pluralize:"es" }} compared with nearby menus.</p>
-    </div>
-    <div class="pg-report-meta">
-      {% if as_of %}<span>Last checked {{ as_of_date|date:"M j, Y" }}</span>{% endif %}
-      <a href="{% url 'app-restaurant' %}">Menu settings <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-    </div>
-  </header>
-  {% if wow_line %}<section class="pg-wow" aria-label="What stands out">
-    <p class="pg-label">What stands out at {{ restaurant_name }}</p>
-    <button type="button" class="pg-wow-card" data-sheet="pc-sheet-{{ wow_line.index }}"><span>{{ wow_line.text }}</span><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
-  </section>{% endif %}
+  <header class="pg-title"><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
+  <div class="pg-layout">
+  <aside class="pg-rail">
   <section class="pc-hero" aria-label="Summary">
     <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>
     <div class="pc-hero-nums">
@@ -95,8 +74,11 @@
     {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
   </section>
   {% endif %}
-
+  </aside>
+  <div class="pg-main">
   {% include "workspace/price_check/_rows.html" with list_title="All dishes" %}
+  </div>
+  </div>
   {% elif run %}
   <section class="ft-card pg-empty"><h2>No comparisons yet</h2>
     {% if matching.state == "failed" %}<p>Dish matching stopped before it finished.</p>
