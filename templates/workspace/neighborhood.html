@@ -1,72 +1,78 @@
 {% extends "workspace/base.html" %}
-{% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
+{% load static datacheck %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
 {% block title %}Your neighborhood | PriceGap{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pg-insight">
-  <div class="detail-breadcrumb"><a href="{% url 'app-pricecheck' %}">My Menu</a><span>/</span><span>Your neighborhood</span></div>
-  <div class="ft-head"><div>
-    <p class="eyebrow">Your neighborhood</p>
-    <h1>See how your menu sits around you.</h1>
-    <p>One view of the nearby menus behind your PriceGap comparisons.</p>
-  </div></div>
+<main class="app-main-v2 ft-main pc pg pg-neighborhood">
+  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-title nb-page-header">
+    <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
+    <p class="pg-label">Your neighborhood · paid</p>
+    <h1>See where your menu sits.</h1>
+    <p class="pg-sub">A quiet map and a tight ranking from the saved menus behind your PriceGap comparison.</p>
+  </header>
+  {% tool_data_check "neighborhood" %}
 
   {% if not has_access %}
   <section class="ft-card ft-empty pg-insight-paywall">
     <span class="material-symbols-rounded" aria-hidden="true">lock</span>
-    <h2>Choose a plan to explore your neighborhood</h2>
-    <p>Your saved comparisons are ready when you are. Pick the 30-day pass or Monitoring to open this view.</p>
+    <h2>Explore your neighborhood with PriceGap</h2>
+    <p>Choose the 30-day pass or Monitoring to open your local pricing view.</p>
     <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
   </section>
   {% elif not snapshot.available %}
-  <section class="ft-card ft-empty">
+  <section class="ft-card ft-empty pc-start">
     <h2>Your neighborhood report will appear here.</h2>
     <p>{{ snapshot.reason }}</p>
     <a class="button button-green" href="{% url 'app-pricecheck' %}">Open My Menu</a>
   </section>
   {% else %}
-  <section class="ft-card nb-summary">
-    <p class="eyebrow">{{ snapshot.total }} restaurants compared</p>
-    <h2>{{ snapshot.rank_text }} of {{ snapshot.total }} restaurants.</h2>
-    <p class="nb-summary-line">{{ snapshot.comparison_text }}</p>
-    <div class="ft-stats nb-stats">
-      <div class="ft-stat"><b>{{ snapshot.dishes }}</b><span>matched dishes</span></div>
-      <div class="ft-stat"><b>{{ snapshot.competitor_count }}</b><span>nearby menus</span></div>
-      <div class="ft-stat"><b>{{ snapshot.percent|floatformat:1 }}%</b><span>vs. local midpoint</span></div>
-    </div>
+  <section class="pc-hero nb-hero" aria-label="Neighborhood price position">
+    <p class="pg-label">{{ snapshot.total }} restaurants compared</p>
+    <h2>{{ snapshot.rank_text }} of {{ snapshot.total }}.</h2>
+    <p>{{ snapshot.comparison_text }}</p>
+    <div class="nb-hero-stats"><div><b>{{ snapshot.dishes }}</b><span>matched dishes</span></div><div><b>{{ snapshot.competitor_count }}</b><span>nearby menus</span></div><div><b>{{ snapshot.percent|floatformat:1 }}%</b><span>vs. midpoint</span></div></div>
   </section>
 
-  <section class="ft-card">
-    <div class="pg-insight-head"><div><p class="eyebrow">Around you</p><h2>A simple map of the restaurants in your comparison.</h2></div><span class="ft-hint">Saved listing locations</span></div>
+  <section class="ft-card nb-map-card">
+    <div class="pc-listhead"><h2>Neighborhood map</h2><span>Saved listing locations</span></div>
     {% if snapshot.map_points %}
-    <div class="nb-map" role="img" aria-label="Map of your restaurant and nearby comparison restaurants">
-      <div class="nb-map-road nb-road-one"></div><div class="nb-map-road nb-road-two"></div>
+    <div id="nb-map" class="nb-map" role="region" aria-label="Map of your restaurant and nearby comparison restaurants">
+      <div class="nb-map-fallback"><div class="nb-map-road nb-road-one"></div><div class="nb-map-road nb-road-two"></div>
       {% for point in snapshot.map_points %}
-      <span class="nb-pin{% if point.is_subject %} is-you{% endif %}" style="left:{{ point.left }}%;top:{{ point.top }}%" title="{{ point.name }}" aria-label="{{ point.name }}{% if point.is_subject %}, you{% endif %}"><i></i>{% if point.is_subject %}<b>You</b>{% endif %}</span>
+      <button type="button" class="nb-pin{% if point.is_subject %} is-you{% endif %}" style="left:{{ point.left }}%;top:{{ point.top }}%" title="{{ point.name }}" aria-label="{{ point.name }}{% if point.is_subject %}, you{% endif %}" data-lat="{{ point.venue.latitude }}" data-lng="{{ point.venue.longitude }}" data-name="{{ point.name }}"{% if point.is_subject %} data-you="1"{% endif %}><i></i>{% if point.is_subject %}<b>You</b>{% endif %}</button>
       {% endfor %}
+      </div>
     </div>
     <p class="ft-hint nb-map-note"><span class="nb-key is-you"></span>You <span class="nb-key"></span>Nearby restaurant{% if snapshot.map_points|length != 2 %}s{% endif %}. The map uses saved listing locations.</p>
     {% else %}<div class="ft-empty"><p>Location details are not available for the saved comparison yet.</p></div>{% endif %}
   </section>
 
-  <section class="ft-card">
-    <div class="pg-insight-head"><div><p class="eyebrow">The ranking</p><h2>Where the comparable menus sit.</h2></div><span class="ft-hint">Lower index means lower prices</span></div>
-    <ol class="nb-ranking">
+  <section class="nb-ranking-section">
+    <div class="pc-listhead"><h2>Pricing position <small>{{ snapshot.total }}</small></h2><span>Lower means lower menu prices</span></div>
+    <div class="pc-list nb-ranking-list" aria-label="Neighborhood pricing ranking">
       {% for entry in snapshot.entries %}
-      <li class="{% if entry.is_subject %}is-you{% endif %}"><span class="nb-rank-number">{{ entry.position }}</span><span class="nb-rank-name"><strong>{% if entry.is_subject %}You · {% endif %}{{ entry.name }}</strong><small>{{ entry.dishes }} matched dish{{ entry.dishes|pluralize }} · {{ entry.percent_text }}</small></span><b>{{ entry.percent|floatformat:1 }}%</b></li>
+      <div class="pc-item nb-ranking-row{% if entry.is_subject %} is-you{% endif %}">
+        <span class="nb-rank-number">{{ entry.position }}</span>
+        <span class="pc-item-main"><strong>{% if entry.is_subject %}You · {% endif %}{{ entry.name }}</strong><small>{{ entry.dishes }} matched dish{{ entry.dishes|pluralize }} · {{ entry.percent_text }}</small></span>
+        <b class="nb-rank-pct">{{ entry.percent|floatformat:1 }}%</b>
+      </div>
       {% endfor %}
-    </ol>
+    </div>
     <p class="ft-note"><span class="material-symbols-rounded">info</span>Rankings use the same dishes PriceGap could compare. They show observed menu positions, not food cost, portions or what you should charge.</p>
   </section>
 
   {% if snapshot.closest %}
-  <section class="ft-card">
-    <p class="eyebrow">Closest menu competitors</p>
-    <div class="nb-closest">
-      {% for entry in snapshot.closest %}<div><strong>{{ entry.name }}</strong><span>{% if entry.distance != None %}{{ entry.distance }} mi · {% endif %}{{ entry.dishes }} matched dish{{ entry.dishes|pluralize }} · {{ entry.percent_text }}</span></div>{% endfor %}
+  <section class="ft-card nb-closest-card">
+    <div class="pc-listhead"><h2>Closest menu competitors</h2><span>By saved listing distance</span></div>
+    <div class="pc-list nb-closest-list">
+      {% for entry in snapshot.closest %}<div class="pc-item nb-closest-row"><span class="pc-item-main"><strong>{{ entry.name }}</strong><small>{% if entry.distance != None %}{{ entry.distance }} mi · {% endif %}{{ entry.dishes }} matched dish{{ entry.dishes|pluralize }}</small></span><b>{{ entry.percent|floatformat:1 }}%</b></div>{% endfor %}
     </div>
   </section>
   {% endif %}
   {% endif %}
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="{% static 'site/js/neighborhood-map.js' %}" defer></script>
 {% endblock %}

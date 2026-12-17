@@ -3,28 +3,39 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from apps.market_data.models import CompetitorChoice, Venue
-from apps.price_check.insights import menu_opportunities, neighborhood_snapshot
-from apps.price_check.tests.test_owner import menu_for, owner_with_venue
+from apps.market_data.models import Venue
+from apps.price_check.insights import neighborhood_snapshot
+from apps.price_check.opportunity_analysis import clean
+from apps.price_check.tests.test_owner import owner_with_venue
 
 
 class InsightTests(TestCase):
     def setUp(self):
         self.user, self.restaurant, self.subject = owner_with_venue()
 
-    def test_menu_opportunities_groups_repeated_items_and_keeps_the_copy_honest(self):
-        menu_for(self.subject, [("Burger", 12)])
-        for index in (1, 2):
-            rival = Venue.objects.create(google_place_id=f"r{index}", name=f"Rival {index}")
-            menu_for(rival, [("Burger", 15), ("Chocolate Fudge Cake", 10)], origin="website")
-            CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+    def test_ai_opportunities_merge_close_variants_before_display(self):
+        context = {
+            "index": {
+                "I1": {"venue": 2}, "I2": {"venue": 3}, "I3": {"venue": 2}, "G1": {"venue": None},
+            },
+            "subject_pk": 1,
+            "competitors": 2,
+            "subject": self.subject,
+        }
+        answer = {
+            "opportunities": [
+                {"name": "Dungeness Crab", "kind": "regional_fit", "category": "First plates", "summary": "A regional opening.", "why_fit": "The area profile supports it.", "next_step": "Test one version.", "confidence": "high", "evidence_ids": ["I1", "G1"]},
+                {"name": "Crab Cakes", "kind": "menu_gap", "category": "First plates", "summary": "A close variant.", "why_fit": "It is already nearby.", "next_step": "Compare portions.", "confidence": "medium", "evidence_ids": ["I2"]},
+                {"name": "Fish Tacos", "kind": "menu_gap", "category": "Mains", "summary": "A different idea.", "why_fit": "It is on another local menu.", "next_step": "Draft a version.", "confidence": "medium", "evidence_ids": ["I3"]},
+            ],
+            "data_notes": [],
+        }
+        with patch("apps.price_check.opportunity_analysis.services.menu_api.menu_items", return_value=[{}, {}]):
+            result = clean(answer, context)
 
-        result = menu_opportunities(self.restaurant)
-
-        self.assertTrue(result["available"])
-        cake = next(item for item in result["opportunities"] if item["name"] == "Chocolate Fudge Cake")
-        self.assertEqual((cake["count"], cake["total"], cake["type"]), (2, 2, "Local favorite"))
-        self.assertIn("not proof of demand", result["note"])
+        self.assertEqual([item["name"] for item in result["opportunities"]], ["Dungeness Crab", "Fish Tacos"])
+        self.assertEqual(result["opportunities"][0]["menu_count"], 1)
+        self.assertIn("repeated", result["notes"][0])
 
     def test_neighborhood_snapshot_ranks_saved_comparisons_and_builds_map_points(self):
         near = Venue.objects.create(google_place_id="near", name="Near", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
