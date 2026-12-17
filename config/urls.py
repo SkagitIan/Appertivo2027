@@ -9,11 +9,13 @@ from apps.prospects import views as prospect_views
 from apps.seo import views as seo_views
 from apps.workspace import links as link_views
 from apps.workspace import sample_report
+from apps.workspace.design import design_system
 from apps.free_tools import views as free_tools_views
 from apps.workspace.access import staff_tool
 from django.shortcuts import redirect
 
 urlpatterns = [
+    path("design-system/", design_system, name="design-system"),
     path("market-data/", include("apps.market_data.urls")),
     path("pricegap/", lambda request: redirect("home", permanent=True), name="pricegap"),  # the home page is the PriceGap page
     path("tools/delivery-menu-autopilot/", staff_tool(free_tools_views.delivery_autopilot), name="product-delivery"),

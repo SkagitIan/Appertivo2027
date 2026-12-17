@@ -1,0 +1,10 @@
+.gallery .swatches { display: grid; grid-template-columns: repeat(auto-fit,minmax(124px,1fr)); gap: var(--s4); font-size: var(--small); }
+.gallery .swatches i, .gallery .steps i { display: block; height: var(--target); border: var(--line); border-radius: var(--radius-sm); }
+.gallery .swatches small { display: block; color: var(--secondary); }
+.gallery .samples strong { font-size: var(--title); }
+.gallery .samples b { font-size: var(--section); }
+.gallery .steps span { width: var(--target); }
+.gallery .steps i { height: var(--s3); background: var(--chart); }
+.gallery .mobile-example { max-width: 390px; padding: var(--s4); background: var(--canvas); border-radius: var(--radius); }
+.gallery section { scroll-margin-top: 96px; }
+.gallery summary { cursor: pointer; min-height: var(--target); }

@@ -1,0 +1,34 @@
+"""Offline presentation examples. No organization, billing or provider lookups."""
+from django.http import Http404
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
+
+from .navigation import nav_context
+
+
+@never_cache
+@require_safe
+def design_system(request):
+    if not request.user.is_authenticated or not request.user.is_active or not request.user.is_staff:
+        raise Http404
+    rows = [
+        dict(name="Smoked brisket sandwich", price=16, median=19, position="below",
+             gap_pct=16, gap_text="−$3.00", pill="16% below", you_pct=20),
+        dict(name="Wild salmon", price=29, median=26, position="above",
+             gap_pct=12, gap_text="+$3.00", pill="12% above", you_pct=80),
+        dict(name="House burger", price=18, median=18, position="in_line",
+             gap_pct=0, gap_text="$0.00", pill="In line", you_pct=50, watched=True),
+    ]
+    for row in rows:
+        row.update(peer_count=3, seg_left=10, seg_width=80, median_pct=50, peers=[
+            dict(venue=venue, dish=row["name"], price=row["median"] + offset, kind="Exact")
+            for venue, offset in [("Harbor Grill", -4), ("Pine Cafe", 0), ("River House", 4)]
+        ])
+    return render(request, "components/gallery.html", {
+        **nav_context("design", request.user),
+        "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",
+        "rows": rows, "below": 1, "above": 1, "inline": 1,
+        "colors": "brand brand-ink canvas surface ink secondary border positive negative warning info chart".split(),
+        "steps": [1, 2, 3, 4, 5, 6, 8],
+    })

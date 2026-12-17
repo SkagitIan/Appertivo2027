@@ -1,0 +1,66 @@
+{% extends "components/report_shell.html" %}
+{% load static %}
+{% block title %}Design system | Appertivo{% endblock %}
+{% block page_assets %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'site/css/gallery.css' %}">
+{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ds-page ds-stack pc pg gallery">
+  <div>
+    <nav class="ds-label" aria-label="Breadcrumb"><a href="{% url 'app-overview' %}">Overview</a> / Staff</nav>
+    {% include "components/heading.html" with title="Design system" label="Juniper Kitchen · Example data" %}
+    <nav class="ds-toolbar ds-tabs" aria-label="Examples">
+      <a href="#foundation">Foundations</a><a href="#controls">Controls</a>
+      <a href="#comparison">Comparisons</a><a href="#feedback">Feedback</a>
+    </nav>
+  </div>
+  <section class="ds-panel ds-stack" id="foundation">
+    <h2>Color, type and space</h2>
+    <div class="swatches">
+      {% for color in colors %}<div><i style="background:var(--{{ color }})"></i>{{ color }}<small></small></div>{% endfor %}
+    </div>
+    <div class="ds-toolbar samples"><strong>My Menu</strong><b>Nearby prices</b><span>House burger</span><small>$18.00</small></div>
+    <div class="ds-toolbar steps">{% for n in steps %}<span><i style="width:var(--s{{ n }})"></i><small></small></span>{% endfor %}</div>
+  </section>
+  <section class="ds-panel ds-stack" id="controls">
+    <h2>Controls</h2>
+    <div class="ds-toolbar">
+      <button class="ds-action" type="button" data-confirm>Save menu</button>
+      <button class="ds-action secondary" type="button" data-toast>Show toast</button>
+      <button class="ds-action icon secondary" aria-label="Find a dish" title="Find a dish" data-find><span class="material-symbols-rounded">search</span></button>
+      <button class="ds-action" disabled>Disabled</button>
+      <button class="ds-action" disabled aria-busy="true">Saving…</button>
+    </div>
+    <div class="ds-toolbar">
+      <label class="ds-field">Search menu<input id="example-search" type="search" placeholder="House burger"></label>
+      <label class="ds-field">Category<select><option>All dishes</option><option>Entrées</option></select></label>
+      <label class="ds-check"><input type="checkbox" checked> Include specials</label>
+      <label class="ds-check"><input type="checkbox" role="switch"> Weekly updates</label>
+    </div>
+    <label class="ds-field">Price in dollars<input type="number" min="0" step=".01" value="-2" aria-invalid="true" aria-describedby="price-help" required><small id="price-help">Enter a nonnegative price with up to two decimals.</small></label>
+    <details><summary>Menu actions</summary><button class="ds-action secondary" data-confirm>Save a copy</button></details>
+  </section>
+  <section id="comparison">
+    <h2 class="ds-section">Interactive comparison</h2>
+    {% include "components/comparison.html" %}
+  </section>
+  <section id="feedback" class="ds-panel ds-stack">
+    <h2>Feedback and mobile layout</h2>
+    <div class="mobile-example ds-stack">
+      {% include "components/notice.html" with title="Menu saved" tone="positive" %}
+      {% include "components/notice.html" with title="Limited comparison" detail="Only two places nearby." tone="warning" %}
+      {% include "components/notice.html" with title="No saved dishes" detail="Star a dish to see it here." %}
+      {% include "components/notice.html" with title="Upload failed" detail="Choose a photo or PDF and try again." tone="negative" %}
+      <label>Reading menus <progress value="6" max="10">6 of 10</progress></label>
+      <div class="ds-skeleton" aria-hidden="true"></div>
+    </div>
+  </section>
+  <dialog class="ds-dialog" aria-labelledby="confirm-title" id="example-confirm">
+    <h2 id="confirm-title">Save this example menu?</h2>
+    <form method="dialog" class="ds-toolbar"><button class="ds-action secondary" value="cancel">Cancel</button><button class="ds-action" value="save">Save</button></form>
+  </dialog>
+</main>
+<script src="{% static 'site/js/price-check.js' %}" defer></script>
+<script src="{% static 'site/js/gallery.js' %}" defer></script>
+{% endblock %}
