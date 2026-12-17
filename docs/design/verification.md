@@ -1,4 +1,6 @@
-# Reference verification and approval
+# Historical reference verification and approval
+
+See [the migration QA report](qa-report.md) for current results and the follow-up to the three baseline failures.
 
 Open [the screenshot comparison](review.html) in a browser with the adjacent screenshots directory. The gallery at `/design-system/` is interactive for authenticated staff. The review file only contains synthetic screenshots.
 

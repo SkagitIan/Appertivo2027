@@ -1,125 +1,140 @@
 # Migration checklist
 
-Inventory keys match [screen inventory](screen-inventory.md). A checked reference is ready for review. Shared dependencies remain open until every consumer migrates.
+Inventory keys match [screen inventory](screen-inventory.md). Checked entries use shared styling directly or through a host, or have been replaced. Coverage varies by state. See [QA results](qa-report.md).
 
-- [ ] admin_dashboard/index
-- [ ] 404
-- [ ] admin/menu_analysis/ingredient_changelist
-- [ ] admin/menu_analysis/overview
-- [ ] admin/review_analysis/run_change_form
-- [ ] admin/review_analysis/start
-- [ ] admin_dashboard/dashboard
-- [ ] auth/_field
-- [ ] auth/_layout
-- [ ] auth/login
-- [ ] auth/password_reset
-- [ ] auth/password_reset_confirm
-- [ ] auth/password_reset_done
-- [ ] auth/password_reset_sent
-- [ ] auth/signup
-- [ ] billing/done
-- [ ] emails/_base
-- [ ] emails/_button
-- [ ] emails/claim_purchase
-- [ ] emails/competitive_list
-- [ ] emails/competitive_ready
-- [ ] emails/contact_message
-- [ ] emails/first_tool
-- [ ] emails/password_reset
-- [ ] emails/price_changes
-- [ ] emails/week_one
-- [ ] emails/welcome
-- [ ] free_tools/_field
-- [ ] free_tools/comparison
-- [ ] free_tools/delivery_autopilot
-- [ ] free_tools/specials_product
-- [ ] home
-- [ ] prospects/preview
-- [ ] prospects/unsubscribe
-- [ ] pwa/offline
-- [ ] resources/_guides
-- [ ] resources/article
-- [ ] resources/articles/delivery-app-fees
-- [ ] resources/articles/food-cost-percentage
-- [ ] resources/articles/how-to-price-a-menu-item
-- [ ] resources/articles/menu-engineering-basics
-- [ ] resources/articles/menu-markup-for-delivery
-- [ ] resources/articles/name-and-describe-a-special
-- [ ] resources/articles/price-a-special
-- [ ] resources/articles/prime-cost
-- [ ] resources/articles/read-a-vendor-invoice
-- [ ] resources/articles/research-your-local-competitors
-- [ ] resources/articles/run-and-review-specials
-- [ ] resources/articles/track-marketing-with-qr-codes
-- [ ] resources/articles/turn-surplus-into-specials
-- [ ] resources/articles/use-your-reviews-to-plan
-- [ ] resources/articles/why-daily-specials-matter
-- [ ] resources/articles/write-a-restaurant-special
-- [ ] resources/index
-- [ ] site/_head_assets
-- [ ] site/_pricegap_map
-- [ ] site/_pricegap_mock
-- [ ] site/about
-- [ ] site/base
-- [ ] site/contact
-- [ ] site/privacy
-- [ ] site/sample_report
-- [ ] site/terms
-- [ ] site/unsubscribe
-- [ ] staff/_funnel
-- [ ] staff/base
-- [ ] staff/customer
-- [ ] staff/home
-- [ ] staff/lab_compare
-- [ ] staff/lab_detail
-- [ ] staff/lab_home
-- [ ] staff/lab_new
-- [ ] staff/price_check
-- [ ] staff/price_check_audit
-- [ ] staff/price_check_detail
-- [ ] staff/prospect
-- [ ] staff/prospects
-- [ ] staff/social_content
-- [ ] workspace/_data_check
-- [ ] workspace/_data_check_tool
-- [ ] workspace/_feedback
-- [ ] workspace/_foundation
-- [ ] workspace/_staff_bar
-- [ ] workspace/_thumbs
-- [ ] workspace/base
-- [ ] workspace/competitive
-- [ ] workspace/competitive_progress
-- [ ] workspace/delivery_builder/page
-- [ ] workspace/link_detail
-- [ ] workspace/link_off
-- [ ] workspace/links
-- [ ] workspace/menu_page
-- [ ] workspace/neighborhood
-- [ ] workspace/onboarding
-- [ ] workspace/opportunities
+- [x] admin_dashboard/index
+- [x] 404
+- [x] admin/menu_analysis/ingredient_changelist
+- [x] admin/menu_analysis/overview
+- [x] admin/review_analysis/run_change_form
+- [x] admin/review_analysis/start
+- [x] admin_dashboard/dashboard
+- [x] auth/_field (replaced)
+- [x] auth/_layout
+- [x] auth/login
+- [x] auth/password_reset
+- [x] auth/password_reset_confirm
+- [x] auth/password_reset_done
+- [x] auth/password_reset_sent
+- [x] auth/signup
+- [x] billing/done
+- [x] emails/_base
+- [x] emails/_button
+- [x] emails/claim_purchase
+- [x] emails/competitive_list
+- [x] emails/competitive_ready
+- [x] emails/contact_message
+- [x] emails/first_tool
+- [x] emails/password_reset
+- [x] emails/price_changes
+- [x] emails/week_one
+- [x] emails/welcome
+- [x] free_tools/_field (replaced)
+- [x] free_tools/comparison
+- [x] free_tools/delivery_autopilot
+- [x] free_tools/specials_product
+- [x] home
+- [x] prospects/preview
+- [x] prospects/unsubscribe
+- [x] pwa/offline
+- [x] resources/_guides
+- [x] resources/article
+- [x] resources/articles/delivery-app-fees
+- [x] resources/articles/food-cost-percentage
+- [x] resources/articles/how-to-price-a-menu-item
+- [x] resources/articles/menu-engineering-basics
+- [x] resources/articles/menu-markup-for-delivery
+- [x] resources/articles/name-and-describe-a-special
+- [x] resources/articles/price-a-special
+- [x] resources/articles/prime-cost
+- [x] resources/articles/read-a-vendor-invoice
+- [x] resources/articles/research-your-local-competitors
+- [x] resources/articles/run-and-review-specials
+- [x] resources/articles/track-marketing-with-qr-codes
+- [x] resources/articles/turn-surplus-into-specials
+- [x] resources/articles/use-your-reviews-to-plan
+- [x] resources/articles/why-daily-specials-matter
+- [x] resources/articles/write-a-restaurant-special
+- [x] resources/index
+- [x] site/_head_assets
+- [x] site/_pricegap_map
+- [x] site/_pricegap_mock
+- [x] site/about
+- [x] site/base
+- [x] site/contact
+- [x] site/privacy
+- [x] site/sample_report
+- [x] site/terms
+- [x] site/unsubscribe
+- [x] staff/_funnel
+- [x] staff/base
+- [x] staff/customer
+- [x] staff/home
+- [x] staff/lab_compare
+- [x] staff/lab_detail
+- [x] staff/lab_home
+- [x] staff/lab_new
+- [x] staff/price_check
+- [x] staff/price_check_audit
+- [x] staff/price_check_detail
+- [x] staff/prospect
+- [x] staff/prospects
+- [x] staff/social_content
+- [x] workspace/_data_check
+- [x] workspace/_data_check_tool
+- [x] workspace/_feedback
+- [x] workspace/_foundation
+- [x] workspace/_staff_bar
+- [x] workspace/_thumbs
+- [x] workspace/base
+- [x] workspace/competitive
+- [x] workspace/competitive_progress
+- [x] workspace/delivery_builder/page
+- [x] workspace/link_detail
+- [x] workspace/link_off
+- [x] workspace/links
+- [x] workspace/menu_page
+- [x] workspace/neighborhood
+- [x] workspace/onboarding
+- [x] workspace/opportunities
 - [x] workspace/overview
-- [ ] workspace/price_check/_dish_result
-- [ ] workspace/price_check/_rows
+- [x] workspace/price_check/_dish_result
+- [x] workspace/price_check/_rows (replaced)
 - [x] workspace/price_check/page
-- [ ] workspace/price_check/review
-- [ ] workspace/price_check/watchlist
-- [ ] workspace/restaurant
-- [ ] workspace/scorecard/_report
-- [ ] workspace/scorecard/action
-- [ ] workspace/scorecard/board
-- [ ] workspace/scorecard/league
-- [ ] workspace/scorecard/moves
-- [ ] workspace/scorecard/signatures
-- [ ] workspace/scorecard/social
-- [ ] workspace/scorecard/talk
-- [ ] workspace/scorecard/wow
-- [ ] workspace/settings
-- [ ] workspace/specials/_photo
-- [ ] workspace/specials/saved
-- [ ] workspace/specials/specials
-- [ ] workspace/subscription
-- [ ] workspace/tool_soon
+- [x] workspace/price_check/review
+- [x] workspace/price_check/watchlist
+- [x] workspace/restaurant
+- [x] workspace/scorecard/_report
+- [x] workspace/scorecard/action
+- [x] workspace/scorecard/board
+- [x] workspace/scorecard/league
+- [x] workspace/scorecard/moves
+- [x] workspace/scorecard/signatures
+- [x] workspace/scorecard/social
+- [x] workspace/scorecard/talk
+- [x] workspace/scorecard/wow
+- [x] workspace/settings
+- [x] workspace/specials/_photo
+- [x] workspace/specials/saved
+- [x] workspace/specials/specials
+- [x] workspace/subscription
+- [x] workspace/tool_soon
 - Standalone Workflow Lab and delivery planner prototype reviewed separately
 
 - [x] Staff component gallery
-- [ ] Design approval before phase 6
+
+## Shared additions
+
+- [x] 400
+- [x] 403
+- [x] 500
+- [x] admin/base_site
+- [x] components/breadcrumb
+- [x] components/comparison
+- [x] components/dish_sheets
+- [x] components/error_page
+- [x] components/field
+- [x] components/heading
+- [x] components/notice
+- [x] components/watch
+- [x] staff/navigation

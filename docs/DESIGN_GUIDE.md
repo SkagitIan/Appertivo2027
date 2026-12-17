@@ -1,6 +1,6 @@
 # Design guide for the signed-in app and public pages
 
-For the overview, PriceGap and new shared components, follow [the design system](design/design-system.md). The older patterns below describe screens awaiting migration.
+Use [the design system](design/design-system.md) for all UI work. The historical notes below explain existing product behavior. Shared tokens and components take precedence.
 
 Read this before you add or change any page. The goal: every tool looks like the same product. If something here is out of date, fix the guide in the same change.
 

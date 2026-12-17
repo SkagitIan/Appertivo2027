@@ -1,5 +1,12 @@
 # Appertivo2027 Project Instructions
 
+## Frontend changes
+
+- Read [the design system](docs/design/design-system.md) and [the design guide](docs/DESIGN_GUIDE.md) before UI changes. Use the established Django layout and component includes. Add reusable patterns to the staff gallery at `/design-system/` in the same change.
+- Use `static/site/css/tokens.css` for semantic color, type, spacing and geometry. Avoid arbitrary literals and inline styling. Use Material Symbols Rounded and keep decorative icons hidden from assistive technology.
+- Support mobile and desktop, keyboard use, visible focus, readable contrast and reduced motion. Include loading, empty and error states where relevant. Keep price comparisons neutral.
+- Run `python manage.py check_design` and the relevant tests. Lower legacy counts in `docs/design/style-limits.json` when removing exceptions. Review any new exceptions individually. Follow [browser QA](docs/design/qa-report.md) and visually inspect affected screens at phone and desktop widths before completion.
+
 ## Mission
 
 Build a dependable, easy-to-extend Django platform foundation for future AI-powered tools serving independent restaurant owners. The core advantage is reusable restaurant context, trustworthy data provenance, clear API cost controls, and a consistent AI provider gateway. This is an exploratory build: be free to try ideas and restructure, but be careful with money. Paid provider and AI calls are the only real cost, so every paid path needs a cap and a way to preview what it will spend.

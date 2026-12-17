@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 
@@ -51,3 +51,26 @@ class DesignSystemTests(TestCase):
         self.assertIn('aria-label="Sort dishes"', markup)
         self.assertIn('only 1 place nearby', markup)
         self.assertIn('data-dish="Soup &amp; salad"', markup)
+
+
+class DesignGuardTests(SimpleTestCase):
+    def test_design_budget(self):
+        from io import StringIO
+        from django.core.management import call_command
+
+        call_command("check_design", stdout=StringIO())
+
+    def test_new_inline_styles_and_literal_values_are_detected(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from .management.commands.check_design import counts
+
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "templates/test.html"
+            page.parent.mkdir()
+            page.write_text('<p style="color:#abc;font-size:13px">Example</p>')
+            self.assertEqual(dict(counts(Path(tmp))), {
+                "templates/test.html inline": 1,
+                "templates/test.html colors": 1,
+                "templates/test.html type": 1,
+            })
