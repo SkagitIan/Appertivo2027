@@ -1,0 +1,2035 @@
+# Baseline styles · f08752f
+
+Literal occurrences, including overridden declarations. Counts are source frequency, not computed usage.
+
+- static/css/site.css · 14161 characters · 181 blocks
+- static/css/workspace.css · 36912 characters · 493 blocks
+- static/site/css/app-layout.css · 1132 characters · 6 blocks
+- static/site/css/app-tiles.css · 10753 characters · 125 blocks
+- static/site/css/appertivo.css · 56992 characters · 801 blocks
+- static/site/css/django-compat.css · 12104 characters · 129 blocks
+- static/site/css/free-tools-app.css · 31504 characters · 409 blocks
+- static/site/css/home-pricegap.css · 12442 characters · 141 blocks
+- static/site/css/pricegap.css · 40452 characters · 466 blocks
+- static/site/css/product-page.css · 4073 characters · 49 blocks
+- static/site/css/prospects.css · 7472 characters · 98 blocks
+- static/site/css/scorecard.css · 20480 characters · 254 blocks
+- static/site/css/staff.css · 19976 characters · 265 blocks
+- docs/prototypes/delivery-menu-planner.html · 12015 characters · 151 blocks
+- templates/admin/menu_analysis/overview.html · 53 characters · 0 blocks
+- templates/admin_dashboard/dashboard.html · 380 characters · 6 blocks
+- templates/auth/login.html · 15 characters · 0 blocks
+- templates/billing/done.html · 183 characters · 0 blocks
+- templates/emails/_base.html · 715 characters · 0 blocks
+- templates/emails/_button.html · 239 characters · 0 blocks
+- templates/emails/claim_purchase.html · 33 characters · 0 blocks
+- templates/emails/competitive_list.html · 33 characters · 0 blocks
+- templates/emails/competitive_ready.html · 120 characters · 0 blocks
+- templates/emails/contact_message.html · 130 characters · 0 blocks
+- templates/emails/first_tool.html · 16 characters · 0 blocks
+- templates/emails/password_reset.html · 62 characters · 0 blocks
+- templates/emails/price_changes.html · 188 characters · 0 blocks
+- templates/emails/week_one.html · 101 characters · 0 blocks
+- templates/emails/welcome.html · 62 characters · 0 blocks
+- templates/free_tools/_field.html · 251 characters · 3 blocks
+- templates/prospects/unsubscribe.html · 48 characters · 0 blocks
+- templates/pwa/offline.html · 599 characters · 7 blocks
+- templates/resources/_guides.html · 30 characters · 0 blocks
+- templates/resources/article.html · 115 characters · 0 blocks
+- templates/resources/index.html · 288 characters · 0 blocks
+- templates/site/_pricegap_mock.html · 203 characters · 0 blocks
+- templates/site/contact.html · 459 characters · 5 blocks
+- templates/site/unsubscribe.html · 16 characters · 0 blocks
+- templates/staff/lab_compare.html · 15 characters · 0 blocks
+- templates/staff/price_check_detail.html · 139 characters · 0 blocks
+- templates/workspace/competitive.html · 15 characters · 0 blocks
+- templates/workspace/competitive_progress.html · 18 characters · 2 blocks
+- templates/workspace/delivery_builder/page.html · 48 characters · 0 blocks
+- templates/workspace/link_detail.html · 74 characters · 2 blocks
+- templates/workspace/link_off.html · 66 characters · 0 blocks
+- templates/workspace/neighborhood.html · 78 characters · 6 blocks
+- templates/workspace/price_check/_rows.html · 150 characters · 8 blocks
+- templates/workspace/price_check/page.html · 81 characters · 6 blocks
+- templates/workspace/scorecard/_report.html · 26 characters · 0 blocks
+- templates/workspace/scorecard/board.html · 582 characters · 14 blocks
+- templates/workspace/scorecard/league.html · 386 characters · 9 blocks
+- templates/workspace/scorecard/moves.html · 17 characters · 2 blocks
+- templates/workspace/scorecard/signatures.html · 295 characters · 8 blocks
+- templates/workspace/scorecard/social.html · 282 characters · 8 blocks
+- templates/workspace/scorecard/talk.html · 247 characters · 4 blocks
+- templates/workspace/scorecard/wow.html · 43 characters · 4 blocks
+- templates/workspace/specials/saved.html · 168 characters · 0 blocks
+- templates/workspace/specials/specials.html · 104 characters · 0 blocks
+- workflow_experiment/index.html · 3788 characters · 56 blocks
+
+## Colors · 869 distinct
+
+- 247 × `#fff`
+- 142 × `#697176`
+- 123 × `#111416`
+- 122 × `#ff5b35`
+- 69 × `#e4e7e7`
+- 36 × `#f3f5f5`
+- 29 × `#596166`
+- 24 × `#8a9296`
+- 14 × `#2f6b27`
+- 13 × `#536b65`
+- 12 × `#eaf5e4`
+- 12 × `#f4f6f5`
+- 12 × `#3b4247`
+- 11 × `#f5f6f6`
+- 10 × `#e0e5eb`
+- 10 × `#fff4d6`
+- 10 × `#173526`
+- 10 × `#c2410c`
+- 9 × `#eef0f3`
+- 9 × `#0f766e`
+- 9 × `#047857`
+- 8 × `#fff0ec`
+- 8 × `#edf0f4`
+- 8 × `#d94318`
+- 8 × `#b45309`
+- 7 × `#f0efff`
+- 7 × `#eef0f0`
+- 7 × `#899290`
+- 7 × `#e9ecec`
+- 7 × `#f59e0b`
+- 7 × `#e11d48`
+- 7 × `#25292b`
+- 6 × `#3f8f35`
+- 6 × `#ff6947`
+- 6 × `#f1f3f3`
+- 6 × `#151b1d`
+- 6 × `#dfe6e1`
+- 6 × `#fff4ef`
+- 6 × `#be123c`
+- 6 × `#10b981`
+- 6 × `#7a8286`
+- 5 × `#8a5a00`
+- 5 × `#dce3df`
+- 5 × `#155b4a`
+- 4 × `#344057`
+- 4 × `#8a94a2`
+- 4 × `#929ba8`
+- 4 × `#9aa3a6`
+- 4 × `#c8e892`
+- 4 × `#172126`
+- 4 × `#f0f3f3`
+- 4 × `#dfe5e4`
+- 4 × `#dfe5e3`
+- 4 × `#eef1f1`
+- 4 × `#b9c0c3`
+- 4 × `#ffe4e6`
+- 4 × `#dfe3e3`
+- 4 × `#fafbfb`
+- 4 × `#e0f2e8`
+- 4 × `rgba(17, 20, 22, .04)`
+- 4 × `#dfe5e2`
+- 4 × `#f0d996`
+- 4 × `#6f5100`
+- 4 × `#c9cfd2`
+- 4 × `#fff3ee`
+- 4 × `#5b6468`
+- 3 × `#f05b43`
+- 3 × `#7568ce`
+- 3 × `#6c778a`
+- 3 × `#8892a1`
+- 3 × `#354158`
+- 3 × `#edf5f0`
+- 3 × `#fafbfc`
+- 3 × `#687487`
+- 3 × `#edf4ef`
+- 3 × `#fff3ef`
+- 3 × `#edf0f3`
+- 3 × `#d6a24b`
+- 3 × `#748094`
+- 3 × `#f7f8f8`
+- 3 × `#17130f`
+- 3 × `#fffdf9`
+- 3 × `#f1ecdf`
+- 3 × `#d9d4ca`
+- 3 × `#174f3b`
+- 3 × `#202627`
+- 3 × `#e1e6e5`
+- 3 × `#fff7f4`
+- 3 × `#fbfcfb`
+- 3 × `#b3261e`
+- 3 × `#0f3d33`
+- 3 × `#cfd6d6`
+- 3 × `#bde4d5`
+- 3 × `#e4eae6`
+- 3 × `#fff6f3`
+- 3 × `#aab1b3`
+- 3 × `#858f91`
+- 3 × `#343b3d`
+- 3 × `#f8f9f9`
+- 3 × `#2f6f27`
+- 3 × `#2a3236`
+- 3 × `#cfd5d6`
+- 3 × `#9d263c`
+- 3 × `#815400`
+- 3 × `#ffffff`
+- 3 × `#7a2a12`
+- 2 × `#f8f9fb`
+- 2 × `#4f7767`
+- 2 × `#d4dae4`
+- 2 × `#fff4d8`
+- 2 × `#e4e9f2`
+- 2 × `#d7dce5`
+- 2 × `#758092`
+- 2 × `#657084`
+- 2 × `#eef2f8`
+- 2 × `#dce3ed`
+- 2 × `#6e7889`
+- 2 × `#9099a6`
+- 2 × `#26395108`
+- 2 × `#768193`
+- 2 × `#f0f2f5`
+- 2 × `#7467bc`
+- 2 × `#647084`
+- 2 × `#f1f4f2`
+- 2 × `#8993a1`
+- 2 × `#eed8ca`
+- 2 × `#fff8f0`
+- 2 × `#805f4e`
+- 2 × `#e8ebf0`
+- 2 × `#7c8797`
+- 2 × `#a3685d`
+- 2 × `#819080`
+- 2 × `#eef0f4`
+- 2 × `#d9a34d`
+- 2 × `#d7deea`
+- 2 × `#dbe0e8`
+- 2 × `#e4ebe6`
+- 2 × `#dfe3e9`
+- 2 × `#8a7180`
+- 2 × `#e5e8ee`
+- 2 × `#59667a`
+- 2 × `#7b8696`
+- 2 × `#7a8594`
+- 2 × `#839080`
+- 2 × `#fbfcfd`
+- 2 × `#fffdfb`
+- 2 × `#9aa2ad`
+- 2 × `#ccd3dc`
+- 2 × `#eef5f0`
+- 2 × `#fffaf7`
+- 2 × `#d9dee7`
+- 2 × `#ffb9a8`
+- 2 × `#ff8a6b`
+- 2 × `#11141680`
+- 2 × `#fff1ec`
+- 2 × `#6c665d`
+- 2 × `#f9f6ef`
+- 2 × `#5e584f`
+- 2 × `#496052`
+- 2 × `#60584d`
+- 2 × `#766f63`
+- 2 × `#fffaf0`
+- 2 × `#4f6240`
+- 2 × `#e1e6de`
+- 2 × `#e0e6dc`
+- 2 × `#f2f8e8`
+- 2 × `#c5dea3`
+- 2 × `#64834b`
+- 2 × `#697568`
+- 2 × `#11181b`
+- 2 × `#d9dfdc`
+- 2 × `#fbf9f4`
+- 2 × `#625e55`
+- 2 × `#ff9d86`
+- 2 × `#fff5f2`
+- 2 × `#ffc5b7`
+- 2 × `#1114162b`
+- 2 × `#ff927b`
+- 2 × `#aebbb5`
+- 2 × `#dce1e1`
+- 2 × `rgba(22,44,37,.08)`
+- 2 × `#dce4df`
+- 2 × `#43a767`
+- 2 × `#84908e`
+- 2 × `#e5e9e8`
+- 2 × `#123f30`
+- 2 × `#768078`
+- 2 × `#34443c`
+- 2 × `#ffc4b5`
+- 2 × `#eef2ef`
+- 2 × `#568d36`
+- 2 × `#87908f`
+- 2 × `#d7dfdc`
+- 2 × `#ff5b3520`
+- 2 × `#1f2937`
+- 2 × `rgba(15, 30, 26, .55)`
+- 2 × `#ffd9cc`
+- 2 × `#7cc36b`
+- 2 × `#1c1b19`
+- 2 × `#9aa3a3`
+- 2 × `#d1fae5`
+- 2 × `#f7f9f9`
+- 2 × `#ff8a4c`
+- 2 × `#8a9195`
+- 2 × `#e6e9e9`
+- 2 × `#ff5a36`
+- 2 × `#cfe0da`
+- 2 × `#9db8b0`
+- 2 × `#101314`
+- 2 × `#fff8f4`
+- 2 × `#142d28`
+- 2 × `#c8d4ce`
+- 2 × `#9cf2c8`
+- 2 × `#d9f2e9`
+- 2 × `#c87500`
+- 2 × `#87938e`
+- 2 × `#153f35`
+- 2 × `#e6efe8`
+- 2 × `#d3e2d6`
+- 2 × `#fff6f2`
+- 2 × `#697b75`
+- 2 × `#eef1ef`
+- 2 × `#e6f6ee`
+- 2 × `#fff1e0`
+- 2 × `#ffe4e8`
+- 2 × `#4d565b`
+- 2 × `#9da6a8`
+- 2 × `#4b5254`
+- 2 × `#181c1e`
+- 2 × `#f0f2f2`
+- 2 × `#a9b1b5`
+- 2 × `#fbfbfb`
+- 2 × `#e3f1df`
+- 2 × `#e0f0dc`
+- 2 × `#a3321b`
+- 2 × `#ffd4c6`
+- 2 × `#9aa4a7`
+- 2 × `#fafbf9`
+- 2 × `#fff7f3`
+- 2 × `#8a8470`
+- 2 × `#b9b29b`
+- 2 × `#c0392b`
+- 2 × `#6b7478`
+- 2 × `#882f31`
+- 2 × `#f4f0e9`
+- 1 × `#17243d`
+- 1 × `#435069`
+- 1 × `#dc4a35`
+- 1 × `#d5a94d`
+- 1 × `#e2e5ec`
+- 1 × `#dfe5f0`
+- 1 × `rgba(255,255,255,.92)`
+- 1 × `#e7e9ee`
+- 1 × `#ff8b5f`
+- 1 × `#677187`
+- 1 × `rgba(240,91,67,.18)`
+- 1 × `#cbd2de`
+- 1 × `rgba(28,45,75,.08)`
+- 1 × `#8690a0`
+- 1 × `#7b8596`
+- 1 × `#687386`
+- 1 × `#4c586b`
+- 1 × `#667084`
+- 1 × `#d09c2f`
+- 1 × `rgba(255,255,255,.96)`
+- 1 × `#cfd6e2`
+- 1 × `rgba(35,51,79,.12)`
+- 1 × `#7a8493`
+- 1 × `rgba(27,43,70,.04)`
+- 1 × `#7c8695`
+- 1 × `#f7f8fb`
+- 1 × `#e4e7ee`
+- 1 × `#536c62`
+- 1 × `#344d4a`
+- 1 × `#5b6472`
+- 1 × `#dce1e9`
+- 1 × `#fff5dc`
+- 1 × `#f1d88c`
+- 1 × `#8d6a19`
+- 1 × `#775914`
+- 1 × `#e6d0b5`
+- 1 × `#b97355`
+- 1 × `#78463f`
+- 1 × `#ffe5ad`
+- 1 × `#dc8d47`
+- 1 × `#934939`
+- 1 × `#552f2d`
+- 1 × `#40211d55`
+- 1 × `#fffdf8`
+- 1 × `#3c252239`
+- 1 × `#7b7169`
+- 1 × `#627064`
+- 1 × `#55a36a`
+- 1 × `#818a98`
+- 1 × `#687486`
+- 1 × `rgba(38,53,80,.08)`
+- 1 × `#d8deea`
+- 1 × `rgba(52,71,103,.04)`
+- 1 × `rgba(52,71,103,.1)`
+- 1 × `#9ba5b5`
+- 1 × `#edf6ef`
+- 1 × `#c79629`
+- 1 × `#6b7688`
+- 1 × `#8b94a1`
+- 1 × `#7b8594`
+- 1 × `#f08a75`
+- 1 × `#adb4bf`
+- 1 × `#52725f`
+- 1 × `#fbf4e8`
+- 1 × `#9a7942`
+- 1 × `#ae5f4d`
+- 1 × `#8978d6`
+- 1 × `#a74739`
+- 1 × `#26395106`
+- 1 × `#859181`
+- 1 × `#8590a0`
+- 1 × `#e7eaf0`
+- 1 × `#a35f52`
+- 1 × `#939ba8`
+- 1 × `#607769`
+- 1 × `#8791a0`
+- 1 × `#546178`
+- 1 × `#3c4960`
+- 1 × `#9ba3ae`
+- 1 × `#d5dbe5`
+- 1 × `#23334f20`
+- 1 × `#efd4cd`
+- 1 × `#fff4f0`
+- 1 × `#8290a0`
+- 1 × `#fcfcfd`
+- 1 × `#9199a6`
+- 1 × `#3447670a`
+- 1 × `#96a0af`
+- 1 × `#667286`
+- 1 × `#48556b`
+- 1 × `#8a93a1`
+- 1 × `#f3f5f9`
+- 1 × `#d0d5dd`
+- 1 × `#919aaa`
+- 1 × `#2639510d`
+- 1 × `#f2a18e`
+- 1 × `#737f90`
+- 1 × `#e7ebf0`
+- 1 × `#e8b251`
+- 1 × `#7f8998`
+- 1 × `#ebd4cf`
+- 1 × `#fff9f6`
+- 1 × `#eadfe8`
+- 1 × `#fbf7fb`
+- 1 × `#a99ad9`
+- 1 × `#f7f8fa`
+- 1 × `#e3e7ed`
+- 1 × `#536076`
+- 1 × `#496e5d`
+- 1 × `#969eab`
+- 1 × `#4f5b6e`
+- 1 × `#223149`
+- 1 × `#fcebe7`
+- 1 × `#8b95a3`
+- 1 × `#f8f3fa`
+- 1 × `#f1e4d9`
+- 1 × `#fffbf6`
+- 1 × `#856c5f`
+- 1 × `#7ba78b`
+- 1 × `#8d96a4`
+- 1 × `#6a7587`
+- 1 × `#fff6f1`
+- 1 × `#efdbd4`
+- 1 × `#a15e50`
+- 1 × `#f4f1ff`
+- 1 × `#e3ddf8`
+- 1 × `#7263ae`
+- 1 × `#8574d1`
+- 1 × `#dfe3ea`
+- 1 × `#ed9c89`
+- 1 × `#21334e08`
+- 1 × `#eff4ef`
+- 1 × `#54745f`
+- 1 × `#8d97a4`
+- 1 × `#fbf3ed`
+- 1 × `#a2744e`
+- 1 × `#27344a`
+- 1 × `#e3e7ec`
+- 1 × `#e1e6ec`
+- 1 × `#ede4da`
+- 1 × `#f8eee7`
+- 1 × `#ad775a`
+- 1 × `#8e98a6`
+- 1 × `#8d97a5`
+- 1 × `#2c394e`
+- 1 × `#98a0ac`
+- 1 × `#edf2f3`
+- 1 × `#60747a`
+- 1 × `#fff0e8`
+- 1 × `#ba7555`
+- 1 × `#f9eeee`
+- 1 × `#a35c58`
+- 1 × `#f7f1e2`
+- 1 × `#a3864b`
+- 1 × `#334159`
+- 1 × `#97a0ac`
+- 1 × `#f4f5f7`
+- 1 × `#6e7888`
+- 1 × `#537360`
+- 1 × `#7c8796`
+- 1 × `#788394`
+- 1 × `#668371`
+- 1 × `#b36c58`
+- 1 × `#eff1f3`
+- 1 × `#759782`
+- 1 × `#e29681`
+- 1 × `#969eaa`
+- 1 × `#f0f1f3`
+- 1 × `#f4f6f8`
+- 1 × `#8e97a4`
+- 1 × `#5d8069`
+- 1 × `#b17b4e`
+- 1 × `#faf2e8`
+- 1 × `#77839a`
+- 1 × `#f0f2f6`
+- 1 × `#eadfdc`
+- 1 × `#977a8c`
+- 1 × `#717c8c`
+- 1 × `#999fac`
+- 1 × `#21334e0b`
+- 1 × `#f2f3fb`
+- 1 × `#e2e4eb`
+- 1 × `#34375718`
+- 1 × `#607266`
+- 1 × `#e9ebef`
+- 1 × `#fff5ec`
+- 1 × `#f0e1d5`
+- 1 × `#34375710`
+- 1 × `#9d7157`
+- 1 × `#f0a17f`
+- 1 × `#9b91d3`
+- 1 × `#829080`
+- 1 × `#5f6c80`
+- 1 × `#e8b5a6`
+- 1 × `#8a7780`
+- 1 × `#e1e5eb`
+- 1 × `#7b8695`
+- 1 × `#9aa2ae`
+- 1 × `#eceff3`
+- 1 × `#35435a`
+- 1 × `#f1effb`
+- 1 × `#8477b7`
+- 1 × `#818b9a`
+- 1 × `#455168`
+- 1 × `#a0a7b2`
+- 1 × `#f3b3a4`
+- 1 × `#ed9987`
+- 1 × `#929aa6`
+- 1 × `#a2a9b3`
+- 1 × `#e2e6eb`
+- 1 × `#929aa7`
+- 1 × `#e1e5ec`
+- 1 × `#e4e7ed`
+- 1 × `#24344d20`
+- 1 × `#3e4a60`
+- 1 × `#11141610`
+- 1 × `#ffffffb8`
+- 1 × `#11141633`
+- 1 × `#7ed36f`
+- 1 × `#9ec5ff`
+- 1 × `#ffffff99`
+- 1 × `#2f9e44`
+- 1 × `#d9910b`
+- 1 × `#d7dcdc`
+- 1 × `#11141614`
+- 1 × `#fff8f5`
+- 1 × `#ffd4c8`
+- 1 × `#f0d9a0`
+- 1 × `#8a4a00`
+- 1 × `#201814`
+- 1 × `#f7f3ea`
+- 1 × `#57a900`
+- 1 × `#d9d0c0`
+- 1 × `#e9e1d2`
+- 1 × `#17352622`
+- 1 × `#f4f1e9`
+- 1 × `#4d8e12`
+- 1 × `#a8cf76`
+- 1 × `#e6dfd1`
+- 1 × `#6c6357`
+- 1 × `#e4f2cb`
+- 1 × `#43840d`
+- 1 × `#4e9013`
+- 1 × `#f0eadd`
+- 1 × `#1c2c22`
+- 1 × `#213d2b22`
+- 1 × `#e5eee3`
+- 1 × `#887f73`
+- 1 × `#d9dfc6`
+- 1 × `#f4f8ea`
+- 1 × `#6c7664`
+- 1 × `#e8e4dc`
+- 1 × `#d8e9b5`
+- 1 × `#477a15`
+- 1 × `#221b15`
+- 1 × `#9dcc48`
+- 1 × `#eff6e4`
+- 1 × `#487d16`
+- 1 × `#315c10`
+- 1 × `#17130fb8`
+- 1 × `#fbf8f1`
+- 1 × `#0004`
+- 1 × `#776f63`
+- 1 × `#d6cebf`
+- 1 × `#f0ecdf`
+- 1 × `#448c0f`
+- 1 × `rgba(23,19,15,.48)`
+- 1 × `#d2dfcd`
+- 1 × `rgba(13,19,16,.18)`
+- 1 × `rgba(13,19,16,.9)`
+- 1 × `#eee9df`
+- 1 × `#ffffff42`
+- 1 × `#4e5e3e`
+- 1 × `#dcefc1`
+- 1 × `#f6f7f3`
+- 1 × `#dfe5dc`
+- 1 × `#ecf5e8`
+- 1 × `#d9e8d7`
+- 1 × `#3c5648`
+- 1 × `#f5f6f1`
+- 1 × `#687167`
+- 1 × `#718074`
+- 1 × `#4f970f`
+- 1 × `#647066`
+- 1 × `#edf0ea`
+- 1 × `#738075`
+- 1 × `#89948b`
+- 1 × `#d8dfd5`
+- 1 × `#edf3e8`
+- 1 × `#b9cdb0`
+- 1 × `#74ad3b`
+- 1 × `#66805b`
+- 1 × `#fbfaf5`
+- 1 × `#27362c`
+- 1 × `#d8ddd3`
+- 1 × `#263b2a18`
+- 1 × `#eef1eb`
+- 1 × `#fff0d8`
+- 1 × `#a3610b`
+- 1 × `#e3f0d3`
+- 1 × `#4f851e`
+- 1 × `#172d20`
+- 1 × `#52705b`
+- 1 × `#bade81`
+- 1 × `#f1bf6d`
+- 1 × `#dfe6da`
+- 1 × `#e3efd6`
+- 1 × `#4f8f18`
+- 1 × `#b8d879`
+- 1 × `#d7e4d3`
+- 1 × `#8db765`
+- 1 × `#fbfcfa`
+- 1 × `#d7e0d6`
+- 1 × `#111f1a`
+- 1 × `#9eb2a2`
+- 1 × `#bfcfc2`
+- 1 × `#63b33c`
+- 1 × `#07150d`
+- 1 × `#a8b7ac`
+- 1 × `#263c31`
+- 1 × `#f3f6f2`
+- 1 × `#142a20`
+- 1 × `#294c39`
+- 1 × `#17352616`
+- 1 × `#1223190b`
+- 1 × `#fbfdfb`
+- 1 × `#e8f1e5`
+- 1 × `#f5f5f2`
+- 1 × `#2b3335`
+- 1 × `#171b1d`
+- 1 × `#a7b1ad`
+- 1 × `#f6f7f1`
+- 1 × `#c4cfca`
+- 1 × `#e1e8e3`
+- 1 × `#43534e`
+- 1 × `#21302f`
+- 1 × `#ff9c87`
+- 1 × `#aab8b1`
+- 1 × `#d9d2c7`
+- 1 × `#151d20`
+- 1 × `rgba(255,255,255,.94)`
+- 1 × `#11141618`
+- 1 × `#d4d9d8`
+- 1 × `#a7afb0`
+- 1 × `#5e6669`
+- 1 × `#e7f3e5`
+- 1 × `#11141612`
+- 1 × `#191f21`
+- 1 × `#343d3f`
+- 1 × `#303a3c`
+- 1 × `#11141609`
+- 1 × `#f7f5ed`
+- 1 × `#f6f8f5`
+- 1 × `#bcc8c3`
+- 1 × `#3b4848`
+- 1 × `#1a2426`
+- 1 × `#b7c3be`
+- 1 × `#ff6848`
+- 1 × `#465454`
+- 1 × `#222e30`
+- 1 × `#d9e2dd`
+- 1 × `#ff9b84`
+- 1 × `#0f1718`
+- 1 × `#334142`
+- 1 × `#283536`
+- 1 × `#79ba51`
+- 1 × `#d1e1c6`
+- 1 × `#ffad4c`
+- 1 × `#ffcf8a`
+- 1 × `#202f29`
+- 1 × `#496451`
+- 1 × `#b8df7e`
+- 1 × `#ffad97`
+- 1 × `#364445`
+- 1 × `#ff947d`
+- 1 × `#e1e5e5`
+- 1 × `#90999b`
+- 1 × `#dfe4e4`
+- 1 × `#eef2f1`
+- 1 × `#cbd7d2`
+- 1 × `#7b8785`
+- 1 × `#31403b`
+- 1 × `rgba(22,44,37,.06)`
+- 1 × `#8bc19b`
+- 1 × `#ff8a6d`
+- 1 × `#edf2ef`
+- 1 × `#e8eceb`
+- 1 × `#edf0ef`
+- 1 × `#8d9796`
+- 1 × `#e3e7e7`
+- 1 × `#3d4748`
+- 1 × `#f4f7f5`
+- 1 × `#c6d7d0`
+- 1 × `rgba(255,255,255,.18)`
+- 1 × `#ff8568`
+- 1 × `#f6f8f8`
+- 1 × `#1223190a`
+- 1 × `#65863e`
+- 1 × `#6e9a46`
+- 1 × `#46514e`
+- 1 × `#c6d2cb`
+- 1 × `#22312b`
+- 1 × `#294236`
+- 1 × `#b7c9bd`
+- 1 × `#11141608`
+- 1 × `#ffab98`
+- 1 × `#68756f`
+- 1 × `#477d3a`
+- 1 × `#e9f4e5`
+- 1 × `#eef6ed`
+- 1 × `#50834a`
+- 1 × `#f0f3f2`
+- 1 × `#4e5b56`
+- 1 × `#fff2ed`
+- 1 × `#ba5b45`
+- 1 × `#ff9c86`
+- 1 × `#fff9f7`
+- 1 × `#53605a`
+- 1 × `#f1f3f2`
+- 1 × `#e6ebe9`
+- 1 × `#d8edbd`
+- 1 × `#263d2d`
+- 1 × `#3c6542`
+- 1 × `#a9d86e`
+- 1 × `#355a3c`
+- 1 × `#3e6d36`
+- 1 × `#1114160d`
+- 1 × `#e4e8e7`
+- 1 × `#eef7e8`
+- 1 × `#cfe5c3`
+- 1 × `#2f5f27`
+- 1 × `#fdecea`
+- 1 × `#f3c3be`
+- 1 × `#2b2620`
+- 1 × `#2f6b1f`
+- 1 × `#1114161c`
+- 1 × `#e5e7eb`
+- 1 × `#374151`
+- 1 × `#4b5563`
+- 1 × `#d97706`
+- 1 × `#fcd34d`
+- 1 × `rgba(0,0,0,.35)`
+- 1 × `rgba(17,24,39,.55)`
+- 1 × `rgba(255,255,255,.97)`
+- 1 × `#2a2f33`
+- 1 × `#b9dcae`
+- 1 × `#c9cfd1`
+- 1 × `#e9edee`
+- 1 × `#f5b83d`
+- 1 × `#34d399`
+- 1 × `#fb7185`
+- 1 × `#c9cfcf`
+- 1 × `#d5dada`
+- 1 × `#cfcabc`
+- 1 × `#2db5a3`
+- 1 × `#fffbeb`
+- 1 × `#fde68a`
+- 1 × `#f0fdf9`
+- 1 × `rgba(255, 91, 53, .28)`
+- 1 × `rgba(255,255,255,.2)`
+- 1 × `#b3411f`
+- 1 × `#1f7a45`
+- 1 × `#5b6470`
+- 1 × `rgba(255, 91, 53, .22)`
+- 1 × `#fef3c7`
+- 1 × `#f5b942`
+- 1 × `#34c38f`
+- 1 × `#e08a00`
+- 1 × `rgba(15,30,26,.04)`
+- 1 × `rgba(17,20,22,.08)`
+- 1 × `#9aa1a5`
+- 1 × `#1a9a6c`
+- 1 × `#a12618`
+- 1 × `#eef6f2`
+- 1 × `#123e33`
+- 1 × `rgba(255,91,53,.35)`
+- 1 × `#d8e6e0`
+- 1 × `rgba(255,91,53,.22)`
+- 1 × `#0b2a22`
+- 1 × `rgba(0,0,0,.45)`
+- 1 × `#2a3033`
+- 1 × `#f2ded6`
+- 1 × `#f0d5cb`
+- 1 × `rgba(97,45,31,.1)`
+- 1 × `#f0e4df`
+- 1 × `#e4c8bd`
+- 1 × `#c64b2f`
+- 1 × `#ffede7`
+- 1 × `#103e34`
+- 1 × `rgba(15,30,26,.14)`
+- 1 × `rgba(15,30,26,.12)`
+- 1 × `#ffe3da`
+- 1 × `#a23212`
+- 1 × `#dfe8e2`
+- 1 × `#1f4d33`
+- 1 × `#d5dbdb`
+- 1 × `#d8ece2`
+- 1 × `#103e3410`
+- 1 × `#121916`
+- 1 × `#ffffff18`
+- 1 × `#b3ecce`
+- 1 × `#8bb7a6`
+- 1 × `#ad391d`
+- 1 × `#205d4c`
+- 1 × `#0c382f`
+- 1 × `#ffffff21`
+- 1 × `#1b2420`
+- 1 × `#ff5b3500`
+- 1 × `#ff5b3580`
+- 1 × `#103e33`
+- 1 × `#8bcab4`
+- 1 × `#9aa7a1`
+- 1 × `#fff1cf`
+- 1 × `#f2f4f3`
+- 1 × `#e5f1ed`
+- 1 × `#0e4d40`
+- 1 × `#5e756e`
+- 1 × `#e7ece9`
+- 1 × `#698078`
+- 1 × `#9a4b35`
+- 1 × `#71827b`
+- 1 × `#dbe5e0`
+- 1 × `#d0dfd6`
+- 1 × `#b5d2c1`
+- 1 × `#12352c40`
+- 1 × `#eaf2ee`
+- 1 × `#eef3f0`
+- 1 × `#146c4d`
+- 1 × `#e7f0eb`
+- 1 × `#103e3420`
+- 1 × `#ffffffc9`
+- 1 × `#65756f`
+- 1 × `#103e3440`
+- 1 × `#c9e4d8`
+- 1 × `#ffffff1f`
+- 1 × `#ffffff10`
+- 1 × `#edf1ef`
+- 1 × `#7ea99a`
+- 1 × `#d88770`
+- 1 × `#7b8783`
+- 1 × `#e4e8e6`
+- 1 × `#a9b8b1`
+- 1 × `#2a3437`
+- 1 × `#0007`
+- 1 × `#ffd9cf`
+- 1 × `#11141620`
+- 1 × `#0001`
+- 1 × `#ff876d`
+- 1 × `#ff785b`
+- 1 × `#c4cbcc`
+- 1 × `#667073`
+- 1 × `#707779`
+- 1 × `#111416e8`
+- 1 × `#0005`
+- 1 × `#ff5b3533`
+- 1 × `#ff735c`
+- 1 × `#b7c0c1`
+- 1 × `#2f3638`
+- 1 × `#8e989b`
+- 1 × `#b9c3c5`
+- 1 × `#4e5658`
+- 1 × `#0006`
+- 1 × `#7f898b`
+- 1 × `#8d9799`
+- 1 × `#ff987f`
+- 1 × `#d5dadc`
+- 1 × `#e8a23a`
+- 1 × `#fff1d6`
+- 1 × `#2f6b28`
+- 1 × `#e6e1d8`
+- 1 × `#7a746b`
+- 1 × `#3a1a10`
+- 1 × `#ffd9cd`
+- 1 × `#3a4246`
+- 1 × `#1f4d19`
+- 1 × `#fde8e4`
+- 1 × `#fbf3f1`
+- 1 × `#f0cfc8`
+- 1 × `#e9eeee`
+- 1 × `#dff3d8`
+- 1 × `#fbd9d2`
+- 1 × `#f4b8c0`
+- 1 × `#b33c20`
+- 1 × `#f4c5b8`
+- 1 × `#f3e2dc`
+- 1 × `#ffd5c8`
+- 1 × `#ffb6a5`
+- 1 × `#d5dddd`
+- 1 × `#ffad96`
+- 1 × `#c3cece`
+- 1 × `#5f686c`
+- 1 × `#e1e5e4`
+- 1 × `#f4f5f3`
+- 1 × `#fffcf3`
+- 1 × `#2f7d32`
+- 1 × `#a85f00`
+- 1 × `#111`
+- 1 × `#9fc4a9`
+- 1 × `#cfe3d4`
+- 1 × `#d9dfdd`
+- 1 × `rgba(23,53,38,.12)`
+- 1 × `#d8d2bd`
+- 1 × `#e5dfca`
+- 1 × `rgba(17,20,22,.55)`
+- 1 × `#eef3ec`
+- 1 × `rgba(0,0,0,.25)`
+- 1 × `rgba(0,0,0,.4)`
+- 1 × `#faf7f0`
+- 1 × `#292823`
+- 1 × `#706a5d`
+- 1 × `#c9c4b8`
+- 1 × `#e6e2d8`
+- 1 × `#d6d2c6`
+- 1 × `rgba(255,91,53,{{ m.alpha|floatformat:'2u' }})`
+- 1 × `#f7f3ec`
+- 1 × `#201e1c`
+- 1 × `#ded6ca`
+- 1 × `#5c3c72`
+- 1 × `#5c554f`
+- 1 × `#f4eef8`
+- 1 × `#412952`
+- 1 × `#286047`
+- 1 × `#5e5e5e`
+- 1 × `#201e1c22`
+
+## Breakpoints · 28 distinct
+
+- 9 × `(max-width:900px)`
+- 8 × `(max-width: 760px)`
+- 8 × `(max-width:600px)`
+- 8 × `(max-width:760px)`
+- 6 × `(max-width: 640px)`
+- 6 × `(prefers-reduced-motion: reduce)`
+- 5 × `(max-width:1000px)`
+- 5 × `(prefers-reduced-motion:reduce)`
+- 5 × `(max-width:640px)`
+- 4 × `(min-width: 761px)`
+- 3 × `(max-width:700px)`
+- 3 × `(max-width:720px)`
+- 2 × `(max-width:560px)`
+- 2 × `(max-width: 900px)`
+- 2 × `(min-width: 1280px)`
+- 2 × `print`
+- 1 × `(max-width:950px)`
+- 1 × `(max-width: 1100px)`
+- 1 × `(max-width:800px)`
+- 1 × `(max-width:860px)`
+- 1 × `(max-width: 600px)`
+- 1 × `(min-width: 900px)`
+- 1 × `(min-width: 640px)`
+- 1 × `(prefers-reduced-motion:no-preference)`
+- 1 × `(min-width: 760px)`
+- 1 × `(max-width: 620px)`
+- 1 × `(max-width: 760px), (min-width: 1280px)`
+- 1 × `(max-width:1020px)`
+
+## Animation · 21 distinct
+
+- 2 × `toast-in`
+- 2 × `pc-spin`
+- 2 × `pc-sheet-up`
+- 1 × `tile-pulse`
+- 1 × `dc-spin`
+- 1 × `sp-spin{to{transform:rotate(360deg)}}`
+- 1 × `sp-shimmer{to{background-position:-200%`
+- 1 × `sp-dot{0%,80%,100%{opacity:.2}40%{opacity:1}}`
+- 1 × `pd-pop`
+- 1 × `pd-slide`
+- 1 × `pd-blink`
+- 1 × `pc-fill`
+- 1 × `pc-rise`
+- 1 × `pg-arrive`
+- 1 × `pg-grow`
+- 1 × `pg-pulse`
+- 1 × `opp-spin`
+- 1 × `opp-progress`
+- 1 × `cp-spin{to{transform:rotate(360deg)}}`
+- 1 × `sc-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}`
+- 1 × `print{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}`
+
+## font-family · 19 distinct
+
+- 11 × `'IBM Plex Mono','DM Sans',sans-serif`
+- 9 × `'Space Grotesk',sans-serif`
+- 6 × `inherit`
+- 4 × `'Material Symbols Rounded'`
+- 3 × `var(--sans)`
+- 2 × `'DM Sans',sans-serif`
+- 2 × `"Material Symbols Rounded"`
+- 2 × `ui-monospace,Menlo,monospace`
+- 2 × `-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`
+- 1 × `'Playfair Display',serif`
+- 1 × `Arial`
+- 1 × `-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif`
+- 1 × `inherit!important`
+- 1 × `Arial, Helvetica, sans-serif`
+- 1 × `'DM Sans', system-ui, sans-serif`
+- 1 × `'Space Grotesk', 'DM Sans', sans-serif`
+- 1 × `'Space Grotesk', sans-serif`
+- 1 × `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
+- 1 × `var(--mono)`
+
+## font-weight · 13 distinct
+
+- 118 × `700`
+- 59 × `600`
+- 40 × `800`
+- 24 × `650`
+- 23 × `750`
+- 10 × `500`
+- 9 × `400`
+- 2 × `780`
+- 1 × `300`
+- 1 × `760`
+- 1 × `normal`
+- 1 × `550`
+- 1 × `720`
+
+## font-size · 82 distinct
+
+- 126 × `12px`
+- 123 × `13px`
+- 104 × `14px`
+- 79 × `11px`
+- 59 × `9px`
+- 54 × `10px`
+- 49 × `8px`
+- 39 × `16px`
+- 35 × `18px`
+- 32 × `15px`
+- 32 × `7px`
+- 30 × `17px`
+- 28 × `20px`
+- 28 × `22px`
+- 26 × `24px`
+- 16 × `19px`
+- 14 × `32px`
+- 13 × `23px`
+- 13 × `26px`
+- 11 × `28px`
+- 10 × `25px`
+- 9 × `29px`
+- 8 × `30px`
+- 7 × `34px`
+- 6 × `27px`
+- 6 × `40px`
+- 6 × `21px`
+- 6 × `36px`
+- 6 × `12.5px`
+- 3 × `42px`
+- 3 × `35px`
+- 3 × `clamp(38px,4.2vw,58px)`
+- 2 × `50px`
+- 2 × `43px`
+- 2 × `39px`
+- 2 × `clamp(32px, 3.2vw, 44px)`
+- 1 × `clamp(43px,5vw,66px)`
+- 1 × `33px`
+- 1 × `6px`
+- 1 × `47px`
+- 1 × `31px`
+- 1 × `38px`
+- 1 × `12px!important`
+- 1 × `clamp(38px,4.2vw,60px)`
+- 1 × `clamp(38px,4vw,54px)`
+- 1 × `clamp(42px,5vw,65px)`
+- 1 × `45px`
+- 1 × `13.3333px`
+- 1 × `.8125rem`
+- 1 × `1.1rem`
+- 1 × `56px`
+- 1 × `44px`
+- 1 × `clamp(42px, 5.6vw, 70px)`
+- 1 × `clamp(32px, 4vw, 50px)`
+- 1 × `clamp(30px, 3.6vw, 46px)`
+- 1 × `46px`
+- 1 × `clamp(32px, 4vw, 52px)`
+- 1 × `clamp(32px, 7vw, 46px)`
+- 1 × `clamp(24px, 5vw, 34px)`
+- 1 × `clamp(16px,4.6vw,24px)`
+- 1 × `clamp(15px, 4.3vw, 22px)`
+- 1 × `clamp(28px, 5vw, 44px)`
+- 1 × `clamp(26px, 6.4vw, 32px)`
+- 1 × `clamp(28px, 5vw, 42px)`
+- 1 × `12px !important`
+- 1 × `clamp(30px,3.4vw,46px)`
+- 1 × `clamp(48px,6.2vw,82px)`
+- 1 × `inherit`
+- 1 × `11px!important`
+- 1 × `12.5px!important`
+- 1 × `13px!important`
+- 1 × `13.5px`
+- 1 × `11.5px`
+- 1 × `1.5rem`
+- 1 × `1rem`
+- 1 × `1.05rem`
+- 1 × `1.25rem`
+- 1 × `.78rem`
+- 1 × `.83rem`
+- 1 × `.82rem`
+- 1 × `.81rem`
+- 1 × `.9rem`
+
+## font · 74 distinct
+
+- 28 × `inherit`
+- 4 × `500 12px var(--mono)`
+- 3 × `700 30px 'Playfair Display',serif`
+- 3 × `14px inherit`
+- 2 × `700 11px var(--serif)`
+- 2 × `700 10px 'IBM Plex Mono','DM Sans',sans-serif`
+- 2 × `600 13px var(--body)`
+- 2 × `500 13px var(--mono)`
+- 1 × `italic 15px var(--serif)`
+- 1 × `italic 18px var(--serif)`
+- 1 × `italic 19px/1.02 var(--serif)`
+- 1 × `italic 13px/1.15 var(--serif)`
+- 1 × `700 10px var(--sans)`
+- 1 × `700 9px var(--sans)`
+- 1 × `700 12px var(--serif)`
+- 1 × `700 15px var(--serif)`
+- 1 × `italic 13px var(--serif)`
+- 1 × `700 clamp(42px,5vw,72px)/1.03 'Playfair Display',serif`
+- 1 × `700 clamp(33px,3.4vw,50px)/1.08 'Playfair Display',serif`
+- 1 × `700 25px/1 'Playfair Display',serif`
+- 1 × `700 20px/1.1 'Playfair Display',serif`
+- 1 × `700 70px/0 'Playfair Display',serif`
+- 1 × `italic 22px/1.35 'Playfair Display',serif`
+- 1 × `700 clamp(32px,4vw,54px)/1.1 'Playfair Display',serif`
+- 1 × `700 33px 'Playfair Display',serif`
+- 1 × `700 clamp(35px,3.8vw,54px)/1.05 'Playfair Display',serif`
+- 1 × `700 25px 'Playfair Display',serif`
+- 1 × `700 22px 'Playfair Display',serif`
+- 1 × `700 18px 'Playfair Display',serif`
+- 1 × `700 45px 'Playfair Display',serif`
+- 1 × `700 23px 'Playfair Display',serif`
+- 1 × `700 27px 'Playfair Display',serif`
+- 1 × `700 clamp(36px,4vw,56px)/1.06 'Playfair Display',serif`
+- 1 × `700 25px/1.1 'Playfair Display',serif`
+- 1 × `700 clamp(36px,4vw,56px)/1.05 'Playfair Display',serif`
+- 1 × `600 18px 'Space Grotesk',sans-serif`
+- 1 × `700 clamp(35px,3.8vw,52px)/1.06 'Playfair Display',serif`
+- 1 × `700 22px/1.1 'Playfair Display',serif`
+- 1 × `600 25px/1.3 'Space Grotesk',sans-serif`
+- 1 × `700 11px/1 'IBM Plex Mono','DM Sans',sans-serif`
+- 1 × `10px 'IBM Plex Mono','DM Sans',sans-serif`
+- 1 × `700 11px 'IBM Plex Mono','DM Sans',sans-serif`
+- 1 × `9px 'IBM Plex Mono',monospace`
+- 1 × `600 12px inherit`
+- 1 × `10px 'IBM Plex Mono',monospace`
+- 1 × `11px inherit`
+- 1 × `650 11px inherit`
+- 1 × `13px inherit`
+- 1 × `700 9px 'IBM Plex Mono',monospace`
+- 1 × `700 clamp(34px, 5vw, 48px)/1.1 'Playfair Display', serif`
+- 1 × `700 24px 'Playfair Display', serif`
+- 1 × `600 11px/1.2 inherit`
+- 1 × `500 16px inherit`
+- 1 × `700 15px inherit`
+- 1 × `700 13px inherit`
+- 1 × `700 25px 'Space Grotesk', sans-serif`
+- 1 × `700 28px 'Space Grotesk', sans-serif`
+- 1 × `700 32px 'Space Grotesk', sans-serif`
+- 1 × `600 13px inherit`
+- 1 × `400 15px/1.5 var(--body)`
+- 1 × `700 18px var(--display)`
+- 1 × `700 clamp(26px,3.6vw,40px)/1.08 var(--display)`
+- 1 × `700 21px/1.15 var(--display)`
+- 1 × `700 16px var(--display)`
+- 1 × `500 15px var(--mono)`
+- 1 × `700 clamp(26px,3.2vw,36px)/1 var(--display)`
+- 1 × `600 12px var(--body)`
+- 1 × `500 14px var(--mono)`
+- 1 × `500 10px var(--mono)`
+- 1 × `700 22px var(--display)`
+- 1 × `700 15px var(--display)`
+- 1 × `16px/1.5 system-ui,sans-serif`
+- 1 × `normal clamp(2.5rem,7vw,4.5rem)/1.04 Georgia,serif`
+- 1 × `normal 1.6rem Georgia,serif`
+
+## border-radius · 41 distinct
+
+- 56 × `50%`
+- 49 × `12px`
+- 46 × `10px`
+- 43 × `8px`
+- 41 × `6px`
+- 27 × `14px`
+- 26 × `999px`
+- 25 × `16px`
+- 22 × `4px`
+- 22 × `9px`
+- 18 × `20px`
+- 16 × `7px`
+- 14 × `5px`
+- 12 × `3px`
+- 7 × `0`
+- 6 × `24px`
+- 5 × `18px`
+- 5 × `22px`
+- 4 × `15px`
+- 4 × `3px 3px 0 0`
+- 4 × `2px`
+- 4 × `99px`
+- 3 × `inherit`
+- 2 × `11px`
+- 2 × `30px`
+- 2 × `13px`
+- 2 × `24px 24px 0 0`
+- 1 × `8px 8px 0 0`
+- 1 × `0 0 8px 8px`
+- 1 × `0 3px 3px 0`
+- 1 × `2px 2px 0 0`
+- 1 × `44px`
+- 1 × `34px 34px 0 0`
+- 1 × `0 0 34px 34px`
+- 1 × `17px`
+- 1 × `48% 52% 55% 45%`
+- 1 × `0 0 24px 24px`
+- 1 × `0 0 18px 18px`
+- 1 × `6px 6px 0 0`
+- 1 × `14px 14px 0 0`
+- 1 × `8px
+margin-top:14px
+width:{{ l.pct`
+
+## box-shadow · 81 distinct
+
+- 15 × `none`
+- 4 × `0 1px 2px rgba(17, 20, 22, .04)`
+- 2 × `0 22px 60px #1114162b`
+- 2 × `0 0 0 3px #ff5b3520`
+- 1 × `0 8px 18px rgba(240,91,67,.18)`
+- 1 × `0 8px 22px rgba(28,45,75,.08)`
+- 1 × `0 26px 45px rgba(35,51,79,.12)`
+- 1 × `0 4px 9px rgba(27,43,70,.04)`
+- 1 × `10px 10px 20px #40211d55`
+- 1 × `0 10px 19px #3c252239`
+- 1 × `0 8px 18px rgba(38,53,80,.08)`
+- 1 × `0 5px 12px rgba(52,71,103,.04)`
+- 1 × `0 13px 24px rgba(52,71,103,.1)`
+- 1 × `0 5px 16px #26395108`
+- 1 × `0 4px 14px #26395106`
+- 1 × `0 25px 50px #23334f20`
+- 1 × `0 0 0 1px #d9a34d`
+- 1 × `0 0 0 1px #f05b43`
+- 1 × `0 8px 24px #3447670a`
+- 1 × `0 12px 20px #2639510d`
+- 1 × `0 4px 12px #21334e08`
+- 1 × `0 0 0 1px #d6a24b`
+- 1 × `0 0 0 1px var(--coral)`
+- 1 × `0 12px 30px #21334e0b`
+- 1 × `0 22px 35px #34375718`
+- 1 × `0 8px 16px #34375710`
+- 1 × `0 5px 17px #26395108`
+- 1 × `0 10px 24px #24344d20`
+- 1 × `0 8px 22px #11141610`
+- 1 × `0 8px 24px #11141633`
+- 1 × `0 8px 22px #11141614`
+- 1 × `0 0 0 3px #fff1ec`
+- 1 × `0 8px 20px #17352622`
+- 1 × `0 16px 35px #213d2b22`
+- 1 × `0 24px 70px #0004`
+- 1 × `0 8px 14px #263b2a18`
+- 1 × `0 10px 25px #17352616`
+- 1 × `0 2px 7px #1223190b`
+- 1 × `0 5px 12px #11141618`
+- 1 × `0 12px 30px #11141612`
+- 1 × `0 2px 8px #11141609`
+- 1 × `0 9px 25px rgba(22,44,37,.08)`
+- 1 × `0 5px 15px rgba(22,44,37,.06)`
+- 1 × `0 9px 22px rgba(22,44,37,.08)`
+- 1 × `0 4px 14px #1223190a`
+- 1 × `0 2px 7px #11141608`
+- 1 × `0 14px 35px #1114160d`
+- 1 × `0 14px 35px #1114161c`
+- 1 × `0 10px 40px rgba(0,0,0,.35)`
+- 1 × `0 0 0 3px #eaf5e4`
+- 1 × `0 0 0 2px #eaf5e4`
+- 1 × `0 0 0 1px #c9cfcf`
+- 1 × `0 10px 28px rgba(255, 91, 53, .28)`
+- 1 × `0 6px 18px rgba(255, 91, 53, .22)`
+- 1 × `0 1px 2px rgba(15,30,26,.04)`
+- 1 × `0 0 0 3px rgba(17,20,22,.08)`
+- 1 × `0 8px 24px rgba(255,91,53,.35)`
+- 1 × `0 40px 80px rgba(0,0,0,.45), 0 0 0 2px #2a3033 inset`
+- 1 × `0 16px 40px rgba(97,45,31,.1)`
+- 1 × `0 20px 50px rgba(15,30,26,.14)`
+- 1 × `0 20px 50px rgba(15,30,26,.12)`
+- 1 × `0 8px 26px #103e3410`
+- 1 × `0 0 0 17px #ff5b3500`
+- 1 × `0 0 0 0 #ff5b3580`
+- 1 × `0 2px 5px #12352c40`
+- 1 × `0 4px 18px #103e3420`
+- 1 × `0 2px 7px #103e3440`
+- 1 × `0 24px 60px #0007`
+- 1 × `0 16px 40px #11141620`
+- 1 × `0 10px 30px #0001`
+- 1 × `0 18px 50px #0005`
+- 1 × `0 12px 28px #ff5b3533`
+- 1 × `0 20px 50px #0006`
+- 1 × `0 0 0 1px #596166`
+- 1 × `0 0 0 1px #ff5b35`
+- 1 × `0 0 0 3px #fff4ef`
+- 1 × `inset 0 0 0 1px var(--ink)`
+- 1 × `inset 4px 0 0 var(--orange)`
+- 1 × `0 1px 0 var(--line),0 10px 28px rgba(23,53,38,.12)`
+- 1 × `0 -10px 30px rgba(0,0,0,.25)`
+- 1 × `0 8px 24px #201e1c22`
+
+## (?:margin|padding|gap)(?:-[a-z]+)? · 542 distinct
+
+- 198 × `0`
+- 126 × `12px`
+- 95 × `10px`
+- 95 × `8px`
+- 88 × `6px`
+- 76 × `14px`
+- 69 × `18px`
+- 63 × `auto`
+- 57 × `20px`
+- 49 × `4px`
+- 49 × `16px`
+- 36 × `24px`
+- 32 × `0 0 14px`
+- 30 × `9px`
+- 30 × `28px`
+- 28 × `5px`
+- 27 × `3px`
+- 25 × `2px`
+- 25 × `7px`
+- 23 × `22px`
+- 22 × `13px`
+- 21 × `15px`
+- 19 × `11px`
+- 17 × `0 auto`
+- 16 × `17px`
+- 15 × `10px 12px`
+- 14 × `30px`
+- 14 × `25px`
+- 14 × `0 0 12px`
+- 13 × `0 0 6px`
+- 12 × `12px 14px`
+- 10 × `0 0 18px`
+- 9 × `8px 10px`
+- 9 × `0 0 8px`
+- 9 × `0 0 4px`
+- 8 × `18px 0 0`
+- 8 × `4px 0 0`
+- 8 × `12px 0`
+- 8 × `10px 0`
+- 8 × `14px 16px`
+- 8 × `0 0 16px`
+- 7 × `4px 10px`
+- 7 × `4px 6px`
+- 6 × `35px`
+- 6 × `10px 14px`
+- 6 × `22px 24px`
+- 6 × `5px 8px`
+- 6 × `18px 20px`
+- 6 × `3px 0 0`
+- 6 × `40px`
+- 6 × `0 0 10px`
+- 6 × `2px 0 0`
+- 6 × `32px`
+- 6 × `0 20px`
+- 6 × `9px 0`
+- 6 × `14px 0`
+- 5 × `23px`
+- 5 × `5px 0 0`
+- 5 × `2px 0`
+- 5 × `16px 18px`
+- 5 × `34px`
+- 5 × `11px 12px`
+- 5 × `8px 0 0`
+- 5 × `8px 11px`
+- 5 × `6px 0 0`
+- 5 × `8px 0`
+- 5 × `6px 8px`
+- 5 × `0 14px`
+- 4 × `42px`
+- 4 × `0 0 5px`
+- 4 × `10px 13px`
+- 4 × `26px`
+- 4 × `9px 14px`
+- 4 × `4px 0`
+- 4 × `0 0 20px`
+- 4 × `11px 14px`
+- 4 × `4px 0 8px`
+- 4 × `48px 24px`
+- 4 × `10px 0 0`
+- 4 × `16px 0`
+- 3 × `1px`
+- 3 × `17px 0 0`
+- 3 × `0 0 15px`
+- 3 × `0 0 22px`
+- 3 × `18px 0`
+- 3 × `7vw`
+- 3 × `5px 10px`
+- 3 × `12px 0 0`
+- 3 × `6px 0`
+- 3 × `18px 0 10px`
+- 3 × `14px 0 0`
+- 3 × `8px 0 24px`
+- 3 × `3px 10px`
+- 3 × `2px 10px`
+- 3 × `14px 2px`
+- 3 × `7px 14px`
+- 3 × `24px 0 0`
+- 3 × `6px 10px`
+- 2 × `14px 20px`
+- 2 × `58px`
+- 2 × `15px 14px`
+- 2 × `10px 0 14px`
+- 2 × `50px`
+- 2 × `19px 0 16px`
+- 2 × `7px 0 10px`
+- 2 × `29px`
+- 2 × `0 6px`
+- 2 × `5px 7px`
+- 2 × `9px 10px`
+- 2 × `18px 16px 48px`
+- 2 × `13px 16px`
+- 2 × `9px 11px`
+- 2 × `8px 0 4px`
+- 2 × `70px 28px`
+- 2 × `9px 12px`
+- 2 × `12px 13px`
+- 2 × `5px 0`
+- 2 × `25px 22px`
+- 2 × `21px`
+- 2 × `8px 0 6px`
+- 2 × `9px 13px`
+- 2 × `15px 0`
+- 2 × `7px 8px`
+- 2 × `3px 5px`
+- 2 × `32px 16px`
+- 2 × `6px 14px`
+- 2 × `18px 22px`
+- 2 × `0 0 2px`
+- 2 × `12px 0 8px`
+- 2 × `36px`
+- 2 × `12px 21px`
+- 2 × `38px`
+- 2 × `3px 0`
+- 2 × `6vw`
+- 2 × `3px 6px`
+- 2 × `0 0 7px`
+- 2 × `7px 0`
+- 2 × `0 4px`
+- 2 × `4px 8px`
+- 2 × `3px 0 5px`
+- 2 × `48px`
+- 2 × `19px`
+- 2 × `60px`
+- 2 × `10px 8px`
+- 2 × `20px auto 0`
+- 2 × `0 0 9px`
+- 2 × `3px 0 6px`
+- 2 × `0 34px`
+- 2 × `7px 10px`
+- 2 × `0 5vw`
+- 2 × `14px 18px`
+- 2 × `.4rem 1rem`
+- 2 × `auto 0 0`
+- 2 × `3px 8px`
+- 2 × `36px auto 0`
+- 2 × `26px 24px`
+- 2 × `12px 18px`
+- 2 × `6px 0 12px`
+- 2 × `12px 2px`
+- 2 × `14px 0 12px`
+- 2 × `0 24px`
+- 2 × `72px 0`
+- 2 × `22px 0 0`
+- 2 × `11px 0`
+- 2 × `0 0 24px`
+- 2 × `0 16px`
+- 2 × `0 2px 12px`
+- 2 × `10px 2px`
+- 2 × `20px 0`
+- 2 × `18px!important`
+- 2 × `2px 7px`
+- 2 × `6px 12px`
+- 2 × `0!important`
+- 2 × `2px 8px`
+- 2 × `13px 15px`
+- 2 × `64px auto`
+- 1 × `0 max(28px,calc((100vw - 1260px)/2))`
+- 1 × `12px 17px`
+- 1 × `77px 28px 67px`
+- 1 × `23px 0 22px`
+- 1 × `5px 6px 5px 17px`
+- 1 × `0 19px`
+- 1 × `17px 23px 17px`
+- 1 × `0 1px`
+- 1 × `10px 11px`
+- 1 × `14px 13px`
+- 1 × `75px 28px 80px`
+- 1 × `70px`
+- 1 × `0 0 19px`
+- 1 × `73px max(28px,calc((100vw - 1260px)/2)) 85px`
+- 1 × `22px 22px 18px`
+- 1 × `29px 0 18px`
+- 1 × `64px 28px`
+- 1 × `92px 28px 105px`
+- 1 × `0 auto 26px`
+- 1 × `24px 28px 30px`
+- 1 × `46px`
+- 1 × `15px 20px`
+- 1 × `48px 20px 60px`
+- 1 × `0 13px`
+- 1 × `13px 13px 13px`
+- 1 × `10px 9px`
+- 1 × `55px 20px`
+- 1 × `55px 20px 62px`
+- 1 × `50px 20px`
+- 1 × `70px 20px 80px`
+- 1 × `22px 20px 26px`
+- 1 × `25px 32px 65px`
+- 1 × `8px 0 3px`
+- 1 × `13px!important`
+- 1 × `18px 15px 20px`
+- 1 × `15px 12px`
+- 1 × `4px 7px`
+- 1 × `21px 0 15px`
+- 1 × `77px max(28px,calc((100vw - 1260px)/2)) 82px`
+- 1 × `16px 0 0`
+- 1 × `37px 38px`
+- 1 × `23px 0 12px`
+- 1 × `19px 0 25px`
+- 1 × `37px`
+- 1 × `19px 20px`
+- 1 × `22px 25px`
+- 1 × `25px 70px`
+- 1 × `0 max(24px,calc((100vw - 1440px)/2))`
+- 1 × `27px 14px`
+- 1 × `0 10px`
+- 1 × `0 0 13px`
+- 1 × `11px 10px`
+- 1 × `2px 5px`
+- 1 × `14px 9px 0`
+- 1 × `8px 9px`
+- 1 × `15px 8px 0`
+- 1 × `28px 32px 70px`
+- 1 × `30px 0 24px`
+- 1 × `13px 0 10px`
+- 1 × `12px 2px 10px`
+- 1 × `1px 0 5px`
+- 1 × `12px 0 1px`
+- 1 × `16px 0 4px`
+- 1 × `6px 0 17px`
+- 1 × `13px 0`
+- 1 × `7px 0 4px`
+- 1 × `28px 0 18px`
+- 1 × `44px 48px`
+- 1 × `8px 0 13px`
+- 1 × `17px 0 24px`
+- 1 × `16px 19px`
+- 1 × `0 5px`
+- 1 × `30px 0 21px`
+- 1 × `20px 0 19px`
+- 1 × `19px 0`
+- 1 × `0 17px`
+- 1 × `9px 17px`
+- 1 × `22px 0 18px`
+- 1 × `13px 11px`
+- 1 × `25px 22px 28px`
+- 1 × `22px 0 16px`
+- 1 × `17px 14px`
+- 1 × `53px 17px 57px`
+- 1 × `16px 13px`
+- 1 × `48px 18px`
+- 1 × `44px var(--app-pad) 96px`
+- 1 × `8px 0 36px`
+- 1 × `6px 0 6px`
+- 1 × `9px 15px`
+- 1 × `12px 20px`
+- 1 × `6px 0 8px`
+- 1 × `13px 14px 13px 44px`
+- 1 × `8px 2px 0`
+- 1 × `0 0 26px`
+- 1 × `4px 28px`
+- 1 × `0 4.8vw`
+- 1 × `8vw`
+- 1 × `74px 5vw 70px`
+- 1 × `14px 0 23px`
+- 1 × `76px 5vw`
+- 1 × `13px 0 11px`
+- 1 × `20px 12px`
+- 1 × `0 8px 20px`
+- 1 × `27px 0`
+- 1 × `50px 7vw`
+- 1 × `70px 20px`
+- 1 × `0 0 25px`
+- 1 × `15px 0 6px`
+- 1 × `17px 0`
+- 1 × `55px 24px`
+- 1 × `55px 22px`
+- 1 × `35px 24px`
+- 1 × `19px 24px`
+- 1 × `0 38px`
+- 1 × `28px 17px`
+- 1 × `0 12px 28px`
+- 1 × `21px 10px`
+- 1 × `52px clamp(25px,5vw,80px)`
+- 1 × `38px 0 52px`
+- 1 × `35px 20px`
+- 1 × `28px 0 40px`
+- 1 × `0 18px`
+- 1 × `12px 0 15px`
+- 1 × `-24px -24px 20px`
+- 1 × `32px 0 46px`
+- 1 × `24px 28px`
+- 1 × `0 0 36px`
+- 1 × `24px 14px`
+- 1 × `0 12px 26px`
+- 1 × `91px`
+- 1 × `82px`
+- 1 × `25px 0 0`
+- 1 × `27px 28px 10px 0`
+- 1 × `17px 0 10px`
+- 1 × `9vw`
+- 1 × `0 0 32px`
+- 1 × `11px 0 7px`
+- 1 × `14px!important`
+- 1 × `9px 10px!important`
+- 1 × `7px 0 8px`
+- 1 × `0 0 17px`
+- 1 × `18px auto 0`
+- 1 × `20px 20px 19px`
+- 1 × `0 auto 34px`
+- 1 × `20px 0 17px`
+- 1 × `16px 0 18px`
+- 1 × `16px 20px`
+- 1 × `24px 26px`
+- 1 × `25px 14px`
+- 1 × `0 8px 30px`
+- 1 × `22px 8px`
+- 1 × `42px clamp(24px,5vw,80px)`
+- 1 × `30px auto 43px`
+- 1 × `23px 26px`
+- 1 × `0 auto 42px`
+- 1 × `3px 0 4px`
+- 1 × `13px 0 3px`
+- 1 × `6px 7px`
+- 1 × `0 auto 27px`
+- 1 × `0 auto 22px`
+- 1 × `19px 0 7px`
+- 1 × `0 0 35px`
+- 1 × `18px 0 7px`
+- 1 × `30px 20px`
+- 1 × `28px 16px`
+- 1 × `90px`
+- 1 × `12px 0 18px`
+- 1 × `-4px 0 25px`
+- 1 × `14px 0 6px`
+- 1 × `48px 22px`
+- 1 × `0 22px`
+- 1 × `12px 0 4px`
+- 1 × `14px 32px`
+- 1 × `28px clamp(20px, 5vw, 72px)`
+- 1 × `8px 24px`
+- 1 × `64px 22px 80px`
+- 1 × `38px 0 8px`
+- 1 × `9vh`
+- 1 × `.5rem .75rem`
+- 1 × `.3rem .65rem`
+- 1 × `.9rem`
+- 1 × `1.25rem 1.5rem`
+- 1 × `0 0 .75rem`
+- 1 × `0 0 1rem`
+- 1 × `1.1rem`
+- 1 × `.25rem 0`
+- 1 × `16px 16px calc(84px + env(safe-area-inset-bottom))`
+- 1 × `4px 0 14px`
+- 1 × `6px 4px calc(6px + env(safe-area-inset-bottom))`
+- 1 × `6px 2px`
+- 1 × `8px 18px calc(18px + env(safe-area-inset-bottom))`
+- 1 × `14px 4px 2px`
+- 1 × `48px clamp(20px, 5vw, 72px) 28px`
+- 1 × `10px 0 16px`
+- 1 × `28px 12px`
+- 1 × `16px auto`
+- 1 × `6px 0 24px`
+- 1 × `20px 18px`
+- 1 × `14px 18px 16px`
+- 1 × `6px 0 18px`
+- 1 × `4px 2px 0`
+- 1 × `-6px`
+- 1 × `8px 18px calc(34px + env(safe-area-inset-bottom))`
+- 1 × `4px auto 12px`
+- 1 × `14px 6px`
+- 1 × `18px 0 22px`
+- 1 × `4px 0 6px`
+- 1 × `18px 28px 20px`
+- 1 × `16px 4px`
+- 1 × `14px 28px 28px`
+- 1 × `8px 14px`
+- 1 × `6px 0 10px`
+- 1 × `8px 0 28px`
+- 1 × `28px 0 12px`
+- 1 × `12px 0 16px`
+- 1 × `10px 16px`
+- 1 × `12px 6px`
+- 1 × `4px 2px 12px`
+- 1 × `22px 0 22px`
+- 1 × `0 6px 0 16px`
+- 1 × `56px auto`
+- 1 × `28px 24px`
+- 1 × `clamp(32px, 6vw, 76px)`
+- 1 × `24px 36px`
+- 1 × `15px 26px`
+- 1 × `72px 0 80px`
+- 1 × `22px 0 30px`
+- 1 × `46px 16px 8px`
+- 1 × `12px 0 12px`
+- 1 × `11px 2px`
+- 1 × `8px 6px 12px`
+- 1 × `88px 0`
+- 1 × `56px`
+- 1 × `32px auto 0`
+- 1 × `14px auto 36px`
+- 1 × `8px 0 16px`
+- 1 × `12px 0 28px`
+- 1 × `48px 0 56px`
+- 1 × `60px 0`
+- 1 × `7svh 20px 40px`
+- 1 × `7svh auto 0`
+- 1 × `calc(108px + env(safe-area-inset-bottom))`
+- 1 × `0 0 28px`
+- 1 × `24px 0 4px`
+- 1 × `clamp(20px,5vw,36px)`
+- 1 × `14px auto`
+- 1 × `6px 9px`
+- 1 × `12px 0 20px`
+- 1 × `12px 16px`
+- 1 × `13px 7px`
+- 1 × `22px 0 2px`
+- 1 × `12px 0 2px`
+- 1 × `10px 0 4px`
+- 1 × `10px 0 22px`
+- 1 × `8px 12px`
+- 1 × `0 12px`
+- 1 × `2px 0 0 11px`
+- 1 × `-8px 0 20px`
+- 1 × `20px 24px 22px`
+- 1 × `24px 28px 14px`
+- 1 × `5px 14px`
+- 1 × `12px 6px 12px 14px`
+- 1 × `-4px`
+- 1 × `4px 2px 8px`
+- 1 × `-2px`
+- 1 × `12px 2px 0`
+- 1 × `0 2px 8px`
+- 1 × `9px 8px`
+- 1 × `8px 0 10px`
+- 1 × `0 !important`
+- 1 × `14px auto 0`
+- 1 × `28px 20px`
+- 1 × `28px 28px 54px`
+- 1 × `7px 11px`
+- 1 × `0 34px 44px`
+- 1 × `92px 0 36px`
+- 1 × `40px 0 0 28%`
+- 1 × `26px 0 0`
+- 1 × `34px 34px 10px`
+- 1 × `18px 34px`
+- 1 × `8px 0 7px`
+- 1 × `0 auto 18px`
+- 1 × `18px 16px 38px`
+- 1 × `0 -16px`
+- 1 × `0 20px 34px`
+- 1 × `-20px`
+- 1 × `38px 0 28px`
+- 1 × `18px 16px`
+- 1 × `24px 18px 4px`
+- 1 × `22px 18px`
+- 1 × `28px clamp(16px,2.5vw,40px)`
+- 1 × `22px 28px`
+- 1 × `6px 11px`
+- 1 × `20px 0 8px`
+- 1 × `9px 20px`
+- 1 × `18px 10px 0 34px`
+- 1 × `6px 16px`
+- 1 × `10px 0 -2px`
+- 1 × `7px 12px`
+- 1 × `12mm`
+- 1 × `1px 8px`
+- 1 × `1px 4px`
+- 1 × `1px 7px`
+- 1 × `15px 16px`
+- 1 × `0 0 0 auto`
+- 1 × `4px 2px 24px`
+- 1 × `-2px 0 20px`
+- 1 × `2px 0 5px`
+- 1 × `11px 0 0`
+- 1 × `12px 15px`
+- 1 × `4px 0 7px`
+- 1 × `7px 0 0`
+- 1 × `4px 9px`
+- 1 × `13px 14px`
+- 1 × `9px 0 10px`
+- 1 × `0 2px 24px`
+- 1 × `11px 13px`
+- 1 × `3px 0 8px`
+- 1 × `0 18px 16px`
+- 1 × `9px 6px`
+- 1 × `-1px`
+- 1 × `0 20px 80px`
+- 1 × `8px 0 8px`
+- 1 × `7px 9px`
+- 1 × `10px 22px`
+- 1 × `-4.5px`
+- 1 × `-6.5px`
+- 1 × `-7.5px`
+- 1 × `20px 20px 24px`
+- 1 × `2px 0 10px`
+- 1 × `20px 22px`
+- 1 × `10px 0 18px`
+- 1 × `4vh 14px`
+- 1 × `3px 4px 3px 0`
+- 1 × `9px 16px`
+- 1 × `14px 14px 22px`
+- 1 × `0 0 14px auto`
+- 1 × `5px 12px`
+- 1 × `1rem margin-bottom:1rem margin-top:1rem
+.stat-grid{display:grid`
+- 1 × `16px
+max-width:560px`
+- 1 × `36px 16px`
+- 1 × `0 4px 18px`
+- 1 × `34px 32px`
+- 1 × `20px 8px 0`
+- 1 × `24px 0`
+- 1 × `13px 24px`
+- 1 × `0 0 6px margin-top:18px
+max-width:760px`
+- 1 × `20px margin-top:24px display:grid`
+- 1 × `0 0 6px margin:0 0 8px`
+- 1 × `0 margin-top:32px`
+- 1 × `20px 0 32px`
+- 1 × `10px 0 flex:1 1 260px`
+- 1 × `14px
+width:{{ l.pct`
+- 1 × `12px font-size:14px margin:18px 0 4px
+align-items:flex-start`
+- 1 × `24px flex:1`
+- 1 × `64px 24px`
+- 1 × `0 text-align:left margin:0`
+- 1 × `0 20px 12px text-align:left text-align:left font-weight:800`
+- 1 × `14px display:flex`
+- 1 × `10px font-size:14px font-size:12px`
+- 1 × `12px width:100%`
+- 1 × `0
+margin:0 margin:4px 0 0 font-size:14px margin-top:14px margin:24px 0 12px font-size:16px margin-top:20px
+
+:root { color-scheme: light`
+- 1 × `44px auto 80px`
+- 1 × `clamp(16px,4vw,28px)`
+- 1 × `10px 0 0 42px`
+- 1 × `5px 0 0 42px`
+
+## transition · 18 distinct
+
+- 2 × `none!important`
+- 2 × `transform .45s ease`
+- 2 × `none`
+- 1 × `transform .15s ease,background .15s ease`
+- 1 × `transform .15s ease,box-shadow .15s ease`
+- 1 × `border-color .15s, box-shadow .15s`
+- 1 × `background .15s, color .15s`
+- 1 × `opacity .2s, transform .2s`
+- 1 × `.2s transform,.2s box-shadow`
+- 1 × `.2s`
+- 1 × `all .2s`
+- 1 × `opacity .4s, color .4s`
+- 1 × `width .14s`
+- 1 × `box-shadow .15s`
+- 1 × `transform .2s,background .2s`
+- 1 × `width .4s`
+- 1 × `opacity .2s`
+- 1 × `transform .25s`
+
+## Template hooks
+
+- apps/admin_dashboard/templates/admin_dashboard/index.html · content or composition · 0 inline · 0 symbols
+- docs/prototypes/delivery-menu-planner.html · 17 button, 1 select, 2 table, 6 input · 17 inline · 0 symbols
+- templates/404.html · content or composition · 0 inline · 0 symbols
+- templates/admin/menu_analysis/ingredient_changelist.html · content or composition · 0 inline · 0 symbols
+- templates/admin/menu_analysis/overview.html · 2 form, 1 select, 3 button, 1 input, 5 table · 3 inline · 0 symbols
+- templates/admin/review_analysis/run_change_form.html · content or composition · 0 inline · 0 symbols
+- templates/admin/review_analysis/start.html · 2 form, 2 button, 1 table, 1 input · 0 inline · 0 symbols
+- templates/admin_dashboard/dashboard.html · 3 table · 0 inline · 0 symbols
+- templates/auth/_field.html · content or composition · 0 inline · 0 symbols
+- templates/auth/_layout.html · 1 form, 1 input, 1 button · 0 inline · 1 symbols
+- templates/auth/login.html · content or composition · 1 inline · 0 symbols
+- templates/auth/password_reset.html · content or composition · 0 inline · 0 symbols
+- templates/auth/password_reset_confirm.html · 1 form, 1 button · 0 inline · 0 symbols
+- templates/auth/password_reset_done.html · content or composition · 0 inline · 0 symbols
+- templates/auth/password_reset_sent.html · content or composition · 0 inline · 0 symbols
+- templates/auth/signup.html · content or composition · 0 inline · 0 symbols
+- templates/billing/done.html · content or composition · 5 inline · 0 symbols
+- templates/emails/_base.html · 2 table · 12 inline · 0 symbols
+- templates/emails/_button.html · 1 table · 5 inline · 0 symbols
+- templates/emails/claim_purchase.html · content or composition · 2 inline · 0 symbols
+- templates/emails/competitive_list.html · content or composition · 2 inline · 0 symbols
+- templates/emails/competitive_ready.html · content or composition · 3 inline · 0 symbols
+- templates/emails/contact_message.html · content or composition · 4 inline · 0 symbols
+- templates/emails/first_tool.html · content or composition · 1 inline · 0 symbols
+- templates/emails/password_reset.html · content or composition · 2 inline · 0 symbols
+- templates/emails/price_changes.html · content or composition · 7 inline · 0 symbols
+- templates/emails/week_one.html · content or composition · 5 inline · 0 symbols
+- templates/emails/welcome.html · content or composition · 2 inline · 0 symbols
+- templates/free_tools/_field.html · 1 input · 5 inline · 0 symbols
+- templates/free_tools/comparison.html · 1 form, 1 button · 0 inline · 0 symbols
+- templates/free_tools/delivery_autopilot.html · content or composition · 0 inline · 9 symbols
+- templates/free_tools/specials_product.html · content or composition · 0 inline · 8 symbols
+- templates/home.html · 3 button, 1 form, 1 details · 0 inline · 4 symbols
+- templates/prospects/preview.html · content or composition · 0 inline · 3 symbols
+- templates/prospects/unsubscribe.html · 1 form, 1 button · 1 inline · 0 symbols
+- templates/pwa/offline.html · 1 button · 0 inline · 0 symbols
+- templates/resources/_guides.html · content or composition · 2 inline · 0 symbols
+- templates/resources/article.html · content or composition · 4 inline · 0 symbols
+- templates/resources/articles/delivery-app-fees.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/food-cost-percentage.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/how-to-price-a-menu-item.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/menu-engineering-basics.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/menu-markup-for-delivery.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/name-and-describe-a-special.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/price-a-special.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/prime-cost.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/read-a-vendor-invoice.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/research-your-local-competitors.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/run-and-review-specials.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/track-marketing-with-qr-codes.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/turn-surplus-into-specials.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/use-your-reviews-to-plan.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/why-daily-specials-matter.html · content or composition · 0 inline · 0 symbols
+- templates/resources/articles/write-a-restaurant-special.html · content or composition · 0 inline · 0 symbols
+- templates/resources/index.html · content or composition · 9 inline · 0 symbols
+- templates/site/_head_assets.html · content or composition · 0 inline · 0 symbols
+- templates/site/_pricegap_map.html · 1 svg · 0 inline · 0 symbols
+- templates/site/_pricegap_mock.html · content or composition · 18 inline · 4 symbols
+- templates/site/about.html · content or composition · 0 inline · 0 symbols
+- templates/site/base.html · 1 details · 0 inline · 1 symbols
+- templates/site/contact.html · 1 form, 1 button · 1 inline · 0 symbols
+- templates/site/privacy.html · content or composition · 0 inline · 0 symbols
+- templates/site/sample_report.html · content or composition · 0 inline · 0 symbols
+- templates/site/terms.html · content or composition · 0 inline · 0 symbols
+- templates/site/unsubscribe.html · 1 form, 1 button · 1 inline · 0 symbols
+- templates/staff/_funnel.html · 1 form, 1 select, 1 button · 0 inline · 0 symbols
+- templates/staff/base.html · 1 form, 1 button · 0 inline · 6 symbols
+- templates/staff/customer.html · 2 form, 2 button · 0 inline · 0 symbols
+- templates/staff/home.html · 1 table · 0 inline · 0 symbols
+- templates/staff/lab_compare.html · content or composition · 1 inline · 0 symbols
+- templates/staff/lab_detail.html · 4 details, 1 form, 1 input, 1 select, 1 button · 0 inline · 0 symbols
+- templates/staff/lab_home.html · 1 table · 0 inline · 0 symbols
+- templates/staff/lab_new.html · 1 form, 9 input, 5 select, 2 button · 0 inline · 0 symbols
+- templates/staff/price_check.html · 3 form, 1 select, 3 button, 3 input, 1 table · 0 inline · 0 symbols
+- templates/staff/price_check_audit.html · 5 details, 1 table, 1 form, 1 button · 0 inline · 0 symbols
+- templates/staff/price_check_detail.html · 2 form, 2 button, 2 table, 1 details, 1 input · 3 inline · 0 symbols
+- templates/staff/prospect.html · 14 button, 5 form, 4 input, 3 details, 1 table · 0 inline · 5 symbols
+- templates/staff/prospects.html · 1 form, 2 button, 2 table · 0 inline · 3 symbols
+- templates/staff/social_content.html · 1 form, 1 details, 3 input, 1 select, 3 button · 0 inline · 5 symbols
+- templates/workspace/_data_check.html · 2 form, 2 input, 2 button · 0 inline · 3 symbols
+- templates/workspace/_data_check_tool.html · 1 form, 1 input, 1 button · 0 inline · 2 symbols
+- templates/workspace/_feedback.html · content or composition · 0 inline · 0 symbols
+- templates/workspace/_foundation.html · 1 form, 1 button · 0 inline · 3 symbols
+- templates/workspace/_staff_bar.html · 1 dialog, 1 form, 1 button · 0 inline · 0 symbols
+- templates/workspace/_thumbs.html · 2 button · 0 inline · 2 symbols
+- templates/workspace/base.html · 2 form, 7 button, 2 dialog · 0 inline · 15 symbols
+- templates/workspace/competitive.html · 1 form, 1 button · 1 inline · 5 symbols
+- templates/workspace/competitive_progress.html · 2 form, 3 input, 1 button · 1 inline · 0 symbols
+- templates/workspace/delivery_builder/page.html · 1 form, 2 button, 1 details · 3 inline · 7 symbols
+- templates/workspace/link_detail.html · 1 form, 3 button, 1 table · 3 inline · 0 symbols
+- templates/workspace/link_off.html · content or composition · 1 inline · 0 symbols
+- templates/workspace/links.html · 1 form, 2 button, 1 table · 0 inline · 1 symbols
+- templates/workspace/menu_page.html · 1 form, 2 input, 1 button · 0 inline · 4 symbols
+- templates/workspace/neighborhood.html · 1 button · 2 inline · 3 symbols
+- templates/workspace/onboarding.html · 4 input, 7 button, 4 form · 0 inline · 5 symbols
+- templates/workspace/opportunities.html · 3 form, 4 input, 3 button, 1 details · 0 inline · 8 symbols
+- templates/workspace/overview.html · content or composition · 0 inline · 2 symbols
+- templates/workspace/price_check/_dish_result.html · 1 button · 0 inline · 0 symbols
+- templates/workspace/price_check/_rows.html · 11 button, 1 dialog · 3 inline · 7 symbols
+- templates/workspace/price_check/page.html · 5 form, 9 button, 3 input, 1 details, 1 dialog · 3 inline · 4 symbols
+- templates/workspace/price_check/review.html · 1 details, 1 form, 2 input, 2 button · 0 inline · 0 symbols
+- templates/workspace/price_check/watchlist.html · content or composition · 0 inline · 0 symbols
+- templates/workspace/restaurant.html · 1 form, 1 button · 0 inline · 1 symbols
+- templates/workspace/scorecard/_report.html · 3 button, 2 form, 1 input · 2 inline · 1 symbols
+- templates/workspace/scorecard/action.html · 1 button · 0 inline · 0 symbols
+- templates/workspace/scorecard/board.html · 1 button · 15 inline · 0 symbols
+- templates/workspace/scorecard/league.html · content or composition · 14 inline · 0 symbols
+- templates/workspace/scorecard/moves.html · content or composition · 1 inline · 0 symbols
+- templates/workspace/scorecard/signatures.html · content or composition · 5 inline · 0 symbols
+- templates/workspace/scorecard/social.html · content or composition · 5 inline · 0 symbols
+- templates/workspace/scorecard/talk.html · content or composition · 6 inline · 0 symbols
+- templates/workspace/scorecard/wow.html · 1 button · 1 inline · 0 symbols
+- templates/workspace/settings.html · 2 form, 3 input, 2 button · 0 inline · 0 symbols
+- templates/workspace/specials/_photo.html · content or composition · 0 inline · 0 symbols
+- templates/workspace/specials/saved.html · 4 form, 9 input, 4 button · 5 inline · 1 symbols
+- templates/workspace/specials/specials.html · 4 form, 4 button, 1 details, 1 input · 7 inline · 9 symbols
+- templates/workspace/subscription.html · 2 form, 4 button · 0 inline · 1 symbols
+- templates/workspace/tool_soon.html · content or composition · 0 inline · 1 symbols
+- workflow_experiment/index.html · 2 form, 4 input, 9 button, 1 select, 4 details · 0 inline · 0 symbols
+
+## JavaScript interaction sources
+
+- static/site/js/app-tabs.js
+- static/site/js/competitive_progress.js
+- static/site/js/datacheck.js
+- static/site/js/home-demo.js
+- static/site/js/home-revenue.js
+- static/site/js/neighborhood-map.js
+- static/site/js/onboarding.js
+- static/site/js/price-check.js
+- static/site/js/price-dish.js
+- static/site/js/scorecard.js
+- static/site/js/site.js
+- static/site/js/special-image.js
+- static/site/js/tabs.js
+- static/site/js/thumbs.js
+- static/site/js/toast.js
+- templates/pwa/sw.js
