@@ -1,8 +1,8 @@
 # Production repair queue
 
-Railway deploys development. Review and merge each draft manually. GitHub's
+Railway web deploys development after each merge. GitHub's
 default branch is main, so close the private incident separately after checking
-the deployed release in Sentry. No automated merge, resolution or rollback.
+the deployed release in Sentry. Production promotion, resolution and rollback remain manual.
 
 ## Railway and Sentry
 
@@ -12,7 +12,7 @@ the deployed release in Sentry. No automated merge, resolution or rollback.
    `REPAIR_GITHUB_QUEUE=SkagitIan/Appertivo2027-repairs` and `REPAIR_GITHUB_TOKEN` on Railway.
    The application repository is public. Draft PRs, branches, reviewer handles
    and tests there are public too. Use synthetic fixtures and only enable
-   automatic draft publication if public patches are acceptable.
+   automatic PR publication if public patches are acceptable.
 2. Configure a Sentry internal integration with the Alert Rule Action enabled.
    Use `https://web-development-04d2d7c6.up.railway.app/ops/sentry/`, its client secret as
    `SENTRY_REPAIR_SECRET`, the numeric project ID as `SENTRY_REPAIR_PROJECT_ID`
@@ -65,9 +65,19 @@ worker host. Never add production credentials to this service.
 Only one Python source file under apps/ and one test module can be published.
 Unknown locations, oversized files, missing reproductions and failed checks
 require human review. Real cases may need more context than a sanitized frame.
-Draft PRs target development and are public. Inspect all changes for privacy,
-correctness and test coverage before merging. The worker does not run the
-entire suite for each repair. It never merges or marks incidents resolved.
+PRs are public and target development. With REPAIR_AUTO_MERGE=true the
+runner also runs the affected Django app's tests in a fresh database. If
+these tests pass, it opens a ready PR and checks GitHub's merge status for
+up to about a minute. It checks the source and target repository, branches,
+tested head and base, single commit and two changed files. It submits a
+GitHub merge request pinned to the tested head only for a clean open PR.
+A concurrent change to the base after the final check is still possible.
+GitHub branch rules continue to apply. The worker never targets main.
+
+An unavailable or failing app suite leaves a draft. A blocked merge or
+changed revision requires review. The worker never scans other PRs for
+merging. The full repository suite is not run on every repair. Check web
+after merging and promote to main separately if appropriate.
 A private issue comment follows on the next poll. GitHub can suppress
 self-mentions, so watch both repositories or use a separate publisher account.
 
@@ -84,6 +94,8 @@ does not deploy from the application branch. Set these runner variables only.
 - GH_TOKEN is scoped to the application repo with Contents and Pull requests
   read/write, Metadata read. Protect main and development with branch rules.
 - RAILPACK_DEPLOY_APT_PACKAGES is `python3 python3-venv git gh ca-certificates libatomic1 libseccomp2 postgresql-17`.
+- REPAIR_AUTO_MERGE=true enables development merges. Set false and redeploy
+  to return new repairs to draft-only mode. Existing PRs are unaffected.
 - REPAIR_ENABLED=true enables repairs. Set false to pause. REPAIR_DAILY_CAP=1
   allows one attempt per UTC day. Zero stops new jobs and notifications.
   A failed or interrupted reservation counts toward the cap.

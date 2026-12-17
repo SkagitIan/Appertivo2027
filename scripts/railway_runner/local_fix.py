@@ -4,7 +4,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from runtime import BASE, HERE, PYTHON, database, execute
@@ -217,6 +219,66 @@ def publish_env():
     return dict(BASE, GH_TOKEN=os.environ["GH_TOKEN"], GIT_TERMINAL_PROMPT="0", HOME="/tmp")
 
 
+def app_passes(directory, source):
+    """A failed or unavailable broader check leaves the repair for review."""
+    label = "apps." + source.split("/")[1]
+    try:
+        with database() as env:
+            code, output = execute(
+                [PYTHON, "manage.py", "test", label, "--noinput"],
+                directory,
+                env,
+                uid=65534,
+                check=False,
+                timeout=420,
+            )
+        return (
+            code == 0
+            and bool(re.search(rb"Ran [1-9][0-9]* tests? in ", output))
+            and b"\nOK" in output
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return False
+
+
+def merge_repair(directory, url, base, head):
+    """Only merge a newly created PR on the tested revision. Never override GitHub rules."""
+    match = re.fullmatch(rf"https://github.com/{SOURCE}/pull/([1-9][0-9]*)", url)
+    if not match or not re.fullmatch("[0-9a-f]{40}", head):
+        return False
+    endpoint = f"repos/{SOURCE}/pulls/{match[1]}"
+
+    def api(*args):
+        return json.loads(
+            execute(["gh", "api", endpoint + args[0], *args[1:]], directory, publish_env())[1]
+        )
+
+    for _ in range(20):
+        pr = api("")
+        if (
+            pr["state"] != "open"
+            or pr["draft"]
+            or pr["base"]["ref"] != "development"
+            or pr["base"]["repo"]["full_name"] != SOURCE
+            or pr["head"]["repo"]["full_name"] != SOURCE
+            or pr["head"]["ref"] != "codex/repair-" + head[:12]
+            or pr["head"]["sha"] != head
+            or pr["base"]["sha"] != base
+            or pr["commits"] != 1
+            or pr["changed_files"] != 2
+        ):
+            return False
+        if pr["mergeable"] is True and pr["mergeable_state"] == "clean":
+            response = api(
+                "/merge", "--method", "PUT", "-f", "sha=" + head, "-f", "merge_method=merge"
+            )
+            return response.get("merged") is True
+        if pr["mergeable_state"] not in ("unknown", "unstable"):
+            return False
+        time.sleep(3)
+    return False
+
+
 def repair(number, body):
     match = re.search(
         r"^Source (apps/[a-z_0-9]+/(?:[a-z_0-9]+/)*[a-z_0-9]+\.py):[0-9]+$", body, re.MULTILINE
@@ -257,7 +319,14 @@ def repair(number, body):
             "-m",
             "Fix application error and add regression coverage",
         )
-        branch = "codex/repair-" + git("rev-parse", "--short=12", "HEAD")
+        head = git("rev-parse", "HEAD")
+        branch = "codex/repair-" + head[:12]
+        auto = os.getenv("REPAIR_AUTO_MERGE") == "true" and app_passes(directory, source)
+        mode = (
+            "Affected app tests passed. Automatic merge to development requested."
+            if auto
+            else "Manual review required. Automatic merge was disabled or app checks did not pass."
+        )
         auth = publish_env()
         if git("ls-remote", "origin", "refs/heads/development").split()[0] != base:
             raise ValueError("Development changed")
@@ -285,16 +354,33 @@ def repair(number, body):
                 branch,
                 "--base",
                 "development",
-                "--draft",
+                *([] if auto else ["--draft"]),
                 "--title",
                 f"Review regression fix in {Path(source).name}",
                 "--body",
-                f"@SkagitIan Please review before merging. Regression failed on {base[:12]}, passed after the change, and Django check passed. Only the new test was run. Merging deploys development.",
+                f"@SkagitIan Regression failed on {base[:12]}, passed after the change, and Django check passed. {mode} Merging deploys development.",
             ],
             directory,
             auth,
         )[1]
-        return result.decode().strip()
+        url = result.decode().strip().splitlines()[-1]
+        if not re.fullmatch(rf"https://github.com/{SOURCE}/pull/[0-9]+", url):
+            raise ValueError("Unexpected PR URL")
+        if auto:
+            try:
+                if merge_repair(directory, url, base, head):
+                    print("Merged to development", url)
+                    return "Merged into development. Check Railway web deployment. " + url
+            except (
+                OSError,
+                RuntimeError,
+                KeyError,
+                TypeError,
+                ValueError,
+                subprocess.TimeoutExpired,
+            ):
+                return "Check merge status manually. " + url
+        return "Manual review required. " + url
 
 
 def probe():

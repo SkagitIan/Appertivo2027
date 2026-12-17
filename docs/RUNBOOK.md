@@ -54,4 +54,4 @@ curl -sI https://<host>/free-tools/ | head -1
 
 `DJANGO_SECRET_KEY`, `DATABASE_URL`/`POSTGRES_*`, `SITE_URL`, `GOOGLE_PLACES_API_KEY`, `OUTSCRAPER_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `FIRECRAWL_API_KEY`, `SERPAPI_API_KEY`, `OPS_TOKEN`, `EMAIL_HOST` (+ related), `SAMPLE_REPORT_RUN_ID`, `DJANGO_BEHIND_HTTPS_PROXY`, `DJANGO_HSTS_SECONDS`, `REPORT_CHAIN_MAX_AI_CALLS`, `MARKET_DATA_OWNER_RUNS_PER_30_DAYS`. Never print values.
 
-For signed Sentry alerts, the private incident queue and draft PR recovery, see [Sentry repairs](SENTRY_REPAIRS.md). The Railway web service deploys development. The separate Appertivo2027 service serves appertivo.com from main.
+For signed Sentry alerts, the private incident queue and development auto-merge recovery, see [Sentry repairs](SENTRY_REPAIRS.md). The Railway web service deploys development. The separate Appertivo2027 service serves appertivo.com from main.

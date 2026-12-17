@@ -76,11 +76,10 @@ def poll(db):
         if not reserve(db, number):
             continue
         try:
-            url = local_fix.repair(number, body)
-            result = "Draft ready for review " + url
+            result = local_fix.repair(number, body)
         except Exception as exc:  # noqa: BLE001 - keep subprocess arguments out of logs
             failure(exc)
-            result = "Manual review needed. The runner could not produce a verified draft. Check the service logs."
+            result = "Manual review needed. The runner could not produce a verified repair. Check the service logs."
         with db:
             db.execute("UPDATE attempts SET outcome=? WHERE number=?", (result, number))
         print("Finished issue", number)
@@ -122,6 +121,7 @@ def main():
     if os.getenv("REPAIR_ENABLED") == "true":
         if not db.execute("SELECT 1 FROM attempts WHERE number=0 AND outcome='passed'").fetchone():
             raise RuntimeError("Live probe required before activation")
+        print("Development auto-merge enabled:", os.getenv("REPAIR_AUTO_MERGE") == "true")
         print("Active. One attempt per UTC day including the live probe.")
     while True:
         try:
