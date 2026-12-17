@@ -1,0 +1,54 @@
+/* Opt in through components/shell.html. Keep names semantic and local to this shell. */
+.ds {
+  --brand: #ff5b35;
+  --brand-ink: #a33214;
+  --brand-soft: #fff0e9;
+  --canvas: #f4f6f5;
+  --surface: #fff;
+  --ink: #111416;
+  --secondary: #515e63;
+  --border: #dce2e1;
+  --control-border: #758185;
+  --sidebar: #151b1d;
+  --hover: #edf2f2;
+  --focus: #165db4;
+  --positive: #246140;
+  --negative: #a12938;
+  --warning: #805100;
+  --info: #26527c;
+  --chart: #355d7a;
+  --range: #afc6d7;
+  --chart-soft: #eaf1f6;
+  --family: system-ui, sans-serif;
+  --caption: .8125rem;
+  --small: .875rem;
+  --body: 1rem;
+  --section: 1.25rem;
+  --title: 1.75rem;
+  --regular: 400;
+  --medium: 600;
+  --bold: 700;
+  --tight: 1.2;
+  --reading: 1.5;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --line: 1px solid var(--border);
+  --lift: 0 2px 4px rgb(17 20 22 / 6%);
+  --overlay: 0 16px 48px rgb(17 20 22 / 18%);
+  --target: 44px;
+  --wide: 1160px;
+  --read: 680px;
+  --gutter: var(--s8);
+  --speed: 150ms;
+}
+@media (max-width: 1000px) {
+  .ds { --gutter: var(--s4); --title: 1.5rem; }
+}
