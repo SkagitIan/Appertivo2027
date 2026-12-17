@@ -74,7 +74,7 @@
 .ds #landing .pp-crumb { text-decoration: underline; text-underline-offset: .15em; }
 .ds #landing .pp :is(.eyebrow,.problem-number,.move-row b,.text-link,.faq-grid p a),
 .ds #landing .pv-lock-kicker, .ds #landing .pgm-tabs .on { color: var(--brand-ink); }
-.ds #landing .pp .pp-why .eyebrow { color: var(--brand-soft); }
+.ds #landing .pp :is(.eyebrow.light,.insight-copy .eyebrow,.pp-why .eyebrow) { color: var(--brand-soft); }
 .ds #landing .pp :is(.source-center small,.visual-output span,.moves-header span,.move-row small),
 .ds #landing .hg-tag { color: var(--secondary); }
 .ds #landing .pp .signal-tile em { color: var(--positive); }
