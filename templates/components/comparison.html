@@ -29,7 +29,7 @@
           <option value="gap">Market position</option>
         </select>
       </label>
-      {% if has_venue %}<button type="button" class="pc-addbtn ds-action" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}
+      {% if has_venue and not watchlist_only %}<button type="button" class="pc-addbtn ds-action" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}
     </div>
     <span class="ds-sr" role="status" data-sort-status></span>
     <div class="pc-list">

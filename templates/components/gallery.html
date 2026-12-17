@@ -25,6 +25,7 @@
   </section>
   <section class="ds-panel ds-stack" id="controls">
     <h2>Controls</h2>
+    {% include "components/field.html" with field=example.dish %}
     <div class="ds-toolbar">
       <button class="ds-action" type="button" data-confirm>Save menu</button>
       <button class="ds-action secondary" type="button" data-toast>Show toast</button>
@@ -47,6 +48,18 @@
       <button type="button" class="ds-action secondary" aria-pressed="false" data-mobile>Phone width</button>
     </div>
     {% include "components/comparison.html" %}
+    <details class="ds-panel">
+      <summary>Report table and breadcrumb</summary>
+      {% include "components/breadcrumb.html" with current="Example report" %}
+      <div class="ds-scroll" role="region" aria-label="Example menu" tabindex="0">
+        <table class="ft-table">
+          <thead><tr><th scope="col">Dish</th><th scope="col">Your menu</th><th scope="col">Nearby median</th></tr></thead>
+          <tbody>{% for row in rows %}
+            <tr><th scope="row">{{ row.name }}</th><td>${{ row.price|floatformat:2 }}</td><td>${{ row.median|floatformat:2 }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
   </section>
   <section id="feedback" class="ds-panel ds-stack">
     <h2>Feedback and mobile layout</h2>

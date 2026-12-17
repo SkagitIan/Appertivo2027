@@ -36,3 +36,5 @@ html[data-theme] .stat-grid strong { display: block; font-size: var(--section); 
   .ds .staff-mobile a.selected { background: var(--brand); color: var(--ink); }
   .ds .staff-main .ft-head { align-items: start; }
 }
+.ds .staff-main .social-budget b { color: var(--brand-ink); }
+.ds .staff-main .prospect-find-card :is(p, small) { color: var(--secondary); }

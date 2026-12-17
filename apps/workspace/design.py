@@ -1,10 +1,15 @@
 """Offline presentation examples. No organization, billing or provider lookups."""
+from django import forms
 from django.http import Http404
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .navigation import nav_context
+
+
+class ExampleForm(forms.Form):
+    dish = forms.CharField(label="Dish name", initial="House burger", max_length=120)
 
 
 @never_cache
@@ -28,6 +33,7 @@ def design_system(request):
     return render(request, "components/gallery.html", {
         **nav_context("design", request.user),
         "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",
+        "example": ExampleForm(),
         "rows": rows, "below": 1, "above": 1, "inline": 1,
         "colors": "brand brand-ink canvas surface ink secondary border positive negative warning info chart".split(),
         "steps": [1, 2, 3, 4, 5, 6, 8],

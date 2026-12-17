@@ -96,3 +96,6 @@
   .ds .auth-page .auth-card, .ds .simple-page .simple-page-card { padding: var(--s4); }
   .ds .simple-page .button, .ds .app-form .button { width: 100%; }
 }
+.ds .auth-page .auth-tabs a:not(.active) { color: var(--secondary); }
+.ds .auth-page .auth-consent a { color: var(--brand-ink); text-decoration: underline; }
+.ds .auth-page .auth-card-copy:last-child { margin-top: var(--s4); }

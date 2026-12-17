@@ -10,3 +10,16 @@
   document.querySelectorAll('.app-nav-item .material-symbols-rounded, .app-tab .material-symbols-rounded, .app-more-list .material-symbols-rounded')
     .forEach(icon => icon.setAttribute('aria-hidden', 'true'));
 })();
+
+// Preserve keyboard focus and allow staff to pause long-running experiment updates.
+document.querySelectorAll('[data-auto-refresh]').forEach(button => {
+  const schedule = () => setTimeout(() => location.reload(), Number(button.dataset.autoRefresh) * 1000);
+  let timer = schedule();
+  button.onclick = () => {
+    const running = button.getAttribute('aria-pressed') === 'true';
+    clearTimeout(timer);
+    if (!running) timer = schedule();
+    button.setAttribute('aria-pressed', String(!running));
+    button.textContent = running ? 'Resume automatic updates' : 'Pause automatic updates';
+  };
+});

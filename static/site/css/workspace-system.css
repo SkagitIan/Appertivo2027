@@ -81,3 +81,7 @@
   .ds .sc .sc-prow { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 60px; gap: var(--s2); }
   .ds .sc .sc-grid4, .ds .sc .sc-grid5 { grid-template-columns: minmax(0,1fr); }
 }
+.ds .app-main-v2 :is(.data-bundle-section .status-pill,.data-grid small,.dc-foot,.dc-foot a,.cp-steps li:not(.is-now) span) { color: var(--secondary); }
+.ds .app-main-v2 .dc-cta { color: var(--brand-ink); }
+.ds .app-main-v2 .pg-title .pg-sub { margin-top: var(--s2); }
+.ds .app-main-v2 .dc-foot a { text-decoration: underline; }

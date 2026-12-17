@@ -32,16 +32,16 @@ button.link-button { background: none; border: 0; padding: 0; font: inherit; col
 .app-form { max-width: 560px; display: grid; gap: 4px; }
 .app-form label { font-size: 12px; font-weight: 600; margin: 12px 0 4px; display: block; }
 .app-form input { width: 100%; border: 1px solid #d7dfdc; border-radius: 6px; padding: 11px 12px; background: #fbfcfb; font: 14px inherit; }
-.app-form input:focus { border-color: #ff5b35; outline: none; box-shadow: 0 0 0 3px #ff5b3520; }
+.app-form input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 3px #ff5b3520; }
 .app-form .button { margin-top: 20px; justify-self: start; }
 .status-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; }
-.status-list li { display: flex; justify-content: space-between; gap: 12px; background: #fff; border: 1px solid #e4e7e7; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+.status-list li { display: flex; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid #e4e7e7; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
 .status-list small { color: #697176; }
 .install-hint { font-size: 13px; color: #697176; margin-top: 14px; }
 
 /* Auth pages: tabs and back link are links instead of buttons */
 .auth-tabs a { border: 0; background: none; padding: 0 0 12px; color: #87908f; font-size: 13px; font-weight: 600; border-bottom: 2px solid transparent; text-decoration: none; }
-.auth-tabs a.active { color: #111416; border-color: #ff5b35; }
+.auth-tabs a.active { color: var(--ink); border-color: var(--brand); }
 a.auth-back { text-decoration: none; }
 a.auth-wordmark { text-decoration: none; color: inherit; }
 .auth-card .errorlist { margin: 6px 0 0; }
@@ -59,7 +59,7 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .detail-breadcrumb a { color: inherit; text-decoration: none; }
 .detail-breadcrumb a:hover { text-decoration: underline; }
 /* The prototype's sidebar wordmark was dark text on a dark sidebar. */
-.app-sidebar-v2 .app-logo-wordmark { color: #fff; }
+.app-sidebar-v2 .app-logo-wordmark { color: var(--surface); }
 
 /* Public footer and legal/about pages */
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 28px clamp(20px, 5vw, 72px); border-top: 1px solid #e1e6de; background: #fffaf0; font-size: 14px; color: #60584d; }
@@ -68,8 +68,8 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .site-footer nav a:hover { text-decoration: underline; }
 .site-footer p { margin: 0; flex-basis: 100%; font-size: 12px; }
 .legal-page { max-width: 760px; margin: 0 auto; padding: 64px 22px 80px; line-height: 1.7; color: #2b2620; }
-.legal-page h1 { font: 700 clamp(34px, 5vw, 48px)/1.1 'Playfair Display', serif; margin: 0 0 8px; }
-.legal-page h2 { font: 700 24px 'Playfair Display', serif; margin: 38px 0 8px; }
+.legal-page h1 { font: 700 clamp(34px, 5vw, 48px)/1.1 var(--family); margin: 0 0 8px; }
+.legal-page h2 { font: 700 24px var(--family); margin: 38px 0 8px; }
 .legal-page .legal-meta { color: #766f63; font-size: 14px; margin-bottom: 28px; }
 .legal-page .legal-note { background: #f1ecdf; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
 .legal-page ul { padding-left: 22px; }
@@ -79,18 +79,18 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 
 /* Public navigation: keep the desktop links, but make them reachable on phones. */
 .mobile-site-menu { display: none; position: relative; }
-.mobile-site-menu summary { display: inline-flex; align-items: center; gap: 5px; list-style: none; cursor: pointer; color: #111416; font-size: 12px; font-weight: 650; }
+.mobile-site-menu summary { display: inline-flex; align-items: center; gap: 5px; list-style: none; cursor: pointer; color: var(--ink); font-size: 12px; font-weight: 650; }
 .mobile-site-menu summary::-webkit-details-marker { display: none; }
 .mobile-site-menu summary .material-symbols-rounded { font-size: 22px; }
-.mobile-site-menu[open] summary { color: #ff5b35; }
-.mobile-site-menu-panel { position: absolute; right: 0; top: calc(100% + 12px); z-index: 8; display: grid; min-width: 210px; padding: 8px; background: #fff; border: 1px solid #dfe5e4; border-radius: 10px; box-shadow: 0 14px 35px #1114161c; }
-.mobile-site-menu-panel a { padding: 11px 12px; color: #111416; font-size: 13px; text-decoration: none; border-radius: 6px; }
-.mobile-site-menu-panel a:hover { background: #f1f3f3; color: #ff5b35; }
+.mobile-site-menu[open] summary { color: var(--brand); }
+.mobile-site-menu-panel { position: absolute; right: 0; top: calc(100% + 12px); z-index: 8; display: grid; min-width: 210px; padding: 8px; background: var(--surface); border: 1px solid #dfe5e4; border-radius: 10px; box-shadow: 0 14px 35px #1114161c; }
+.mobile-site-menu-panel a { padding: 11px 12px; color: var(--ink); font-size: 13px; text-decoration: none; border-radius: 6px; }
+.mobile-site-menu-panel a:hover { background: #f1f3f3; color: var(--brand); }
 
 /* Staff toolbar (signed-in app, staff only) */
 .staff-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.4rem 1rem;background:#1f2937;color:#e5e7eb;font-size:.8125rem;position:sticky;top:0;z-index:50}
 .staff-bar form{margin:0}
-.staff-bar button{background:#374151;color:#fff;border:0;border-radius:6px;padding:.3rem .65rem;font:inherit;cursor:pointer}
+.staff-bar button{background:#374151;color:var(--surface);border:0;border-radius:6px;padding:.3rem .65rem;font:inherit;cursor:pointer}
 .staff-bar button:hover{background:#4b5563}
 .staff-bar .staff-bar-primary{background:#d97706}
 .staff-bar .staff-bar-note{opacity:.75}
@@ -101,13 +101,13 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .staff-modal h2{margin:0 0 .75rem;font-size:1.1rem}
 .staff-modal ul{margin:0 0 1rem;padding-left:1.1rem}
 .staff-modal li{margin:.25rem 0}
-.staff-modal button{background:#1f2937;color:#fff;border:0;border-radius:6px;padding:.4rem 1rem;font:inherit;cursor:pointer}
+.staff-modal button{background:#1f2937;color:var(--surface);border:0;border-radius:6px;padding:.4rem 1rem;font:inherit;cursor:pointer}
 
 /* Align the older simple pages (My restaurant, Settings, "Coming soon") with the free-tool pages (free-tools-app.css). */
 .simple-page{max-width:980px}
-.simple-page h1{font-size:32px;line-height:1.1;margin:4px 0 8px;color:#111416}
+.simple-page h1{font-size:32px;line-height:1.1;margin:4px 0 8px;color:var(--ink)}
 .simple-page-card{max-width:none;border:1px solid #e4e7e7;border-radius:16px;padding:24px;margin-bottom:20px}
-.simple-page-card h2{margin:0 0 6px;font-size:20px;color:#111416}
+.simple-page-card h2{margin:0 0 6px;font-size:20px;color:var(--ink)}
 
 /* App shell on phones: no top bars or tool strip; a bottom tab bar instead. Desktop keeps the sidebar. */
 .app-tabbar, .app-more { display: none; }
@@ -119,16 +119,16 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
   .app-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255,255,255,.97); backdrop-filter: blur(14px); border-top: 1px solid #e4e7e7; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .app-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 48px; border: 0; background: none; font: 600 11px/1.2 inherit; color: #697176; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .app-tab .material-symbols-rounded { font-size: 26px; }
-  .app-tab.selected { color: #ff5b35; }
+  .app-tab.selected { color: var(--brand); }
   .app-tab.selected .material-symbols-rounded { font-variation-settings: 'FILL' 1; }
   .app-more { display: block; }
   .app-more:not([open]) { display: none; }
-  .app-more { box-sizing: border-box; border: 0; width: 100%; max-width: 560px; margin: auto 0 0; left: 50%; transform: translateX(-50%); padding: 8px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; max-height: 86vh; overflow-y: auto; background: #fff; }
+  .app-more { box-sizing: border-box; border: 0; width: 100%; max-width: 560px; margin: auto 0 0; left: 50%; transform: translateX(-50%); padding: 8px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; max-height: 86vh; overflow-y: auto; background: var(--surface); }
   .app-more::backdrop { background: rgba(15, 30, 26, .55); }
   .app-more header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .app-more-close { color: #111416; outline: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f0f3f3; font-size: 22px; cursor: pointer; }
+  .app-more-close { color: var(--ink); outline: 0; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #f0f3f3; font-size: 22px; cursor: pointer; }
   .app-more-list { display: flex; flex-direction: column; }
-  .app-more-list a, .app-more-list button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 4px; border: 0; border-bottom: 1px solid #eef1f1; background: none; font: 500 16px inherit; color: #111416; text-decoration: none; width: 100%; text-align: left; cursor: pointer; }
+  .app-more-list a, .app-more-list button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 4px; border: 0; border-bottom: 1px solid #eef1f1; background: none; font: 500 16px inherit; color: var(--ink); text-decoration: none; width: 100%; text-align: left; cursor: pointer; }
   .app-more-list .material-symbols-rounded { color: #697176; font-size: 24px; }
   .app-more-list em { margin-left: auto; font-style: normal; font-size: 11px; color: #697176; background: #eef1f1; border-radius: 10px; padding: 3px 8px; }
   .app-more-label { margin: 14px 4px 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #697176; }
@@ -136,16 +136,16 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 }
 
 /* Public footer in columns */
-.site-footer.site-footer-cols { display: block; padding: 48px clamp(20px, 5vw, 72px) 28px; background: #111416; color: #b9c0c3; border-top: 0; }
+.site-footer.site-footer-cols { display: block; padding: 48px clamp(20px, 5vw, 72px) 28px; background: var(--ink); color: #b9c0c3; border-top: 0; }
 .site-footer-cols .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 32px; max-width: 1120px; margin: 0 auto; }
-.site-footer-cols .footer-brand .wordmark { color: #fff; font-size: 24px; }
+.site-footer-cols .footer-brand .wordmark { color: var(--surface); font-size: 24px; }
 .site-footer-cols .footer-brand p { flex: none; font-size: 15px; margin: 10px 0 16px; color: #b9c0c3; }
 .site-footer-cols nav { display: flex; flex-direction: column; gap: 10px; flex-wrap: nowrap; }
-.site-footer-cols nav h4 { margin: 0 0 4px; color: #fff; font-size: 14px; }
+.site-footer-cols nav h4 { margin: 0 0 4px; color: var(--surface); font-size: 14px; }
 .site-footer-cols nav a { font-size: 15px; color: #b9c0c3; }
 .site-footer-cols .footer-fine { max-width: 1120px; margin: 36px auto 0; padding-top: 18px; border-top: 1px solid #2a2f33; font-size: 13px; color: #8a9296; }
 @media (max-width: 760px) { .site-footer-cols .footer-grid { grid-template-columns: 1fr 1fr; } .site-footer-cols .footer-brand { grid-column: 1 / -1; } }
-.site-footer-cols .footer-brand a.button { color: #fff; }
+.site-footer-cols .footer-brand a.button { color: var(--surface); }
 @media (max-width: 900px) {
   .mobile-site-menu { display: block; }
   .site-header { gap: 12px; }

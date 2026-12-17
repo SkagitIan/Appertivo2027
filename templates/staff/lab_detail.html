@@ -1,6 +1,5 @@
 {% extends "staff/base.html" %}
 {% block staff_title %}{{ run }}{% endblock %}
-{% block extra_head %}{{ block.super }}{% if working %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
 {% block staff_content %}
 <div class="detail-breadcrumb"><a href="{% url 'lab-home' %}">Prompt lab</a><span>/</span><span>{{ run }}</span></div>
 <div class="ft-head"><div>
@@ -12,7 +11,7 @@
   <p><a class="button button-green" href="{% url 'lab-new' %}?from={{ run.pk }}">Edit prompt &amp; rerun on the same context</a></p>
 </div></div>
 
-{% if working %}<div class="lab-estimate">Working on it. This page refreshes by itself. Big contexts can take a few minutes.</div>{% endif %}
+{% if working %}<div class="lab-estimate" role="status">Working on it. Big contexts can take a few minutes. <button type="button" class="ds-action secondary" data-auto-refresh="6" aria-pressed="true">Pause automatic updates</button> <a href="">Refresh now</a></div>{% endif %}
 {% if run.status == 'failed' %}<div class="lab-estimate"><b>It did not finish.</b> {{ run.error }}</div>{% endif %}
 
 {% if shown %}

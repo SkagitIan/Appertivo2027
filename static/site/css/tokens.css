@@ -1,4 +1,4 @@
-/* Opt in through components/shell.html. Keep names semantic and local to this shell. */
+/* Shared across application, public pages and Django admin. */
 :is(.ds, html[data-theme]) {
   --forest: #0f3d33;
   --brand: #ff5b35;
