@@ -130,3 +130,9 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .site-footer-cols .footer-fine { max-width: 1120px; margin: 36px auto 0; padding-top: 18px; border-top: 1px solid #2a2f33; font-size: 13px; color: #8a9296; }
 @media (max-width: 760px) { .site-footer-cols .footer-grid { grid-template-columns: 1fr 1fr; } .site-footer-cols .footer-brand { grid-column: 1 / -1; } }
 .site-footer-cols .footer-brand a.button { color: #fff; }
+
+/* One content column for every signed-in owner page (PriceGap, My restaurant, Settings, Subscription, Menu, Monitoring):
+   same width, centering and padding, so switching pages never shifts the layout. */
+@media (min-width: 761px) {
+  .app-main-v2.ft-main, .app-main-v2.simple-page, .app-main-v2.detail-main { width: 100%; max-width: 1040px; margin-inline: auto; padding: 40px clamp(24px, 4vw, 48px) 88px; box-sizing: border-box; }
+}
