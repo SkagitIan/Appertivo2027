@@ -194,9 +194,9 @@
 .pg-watch-header p:last-child { margin: 8px 0 0; color: #697176; }
 .pg-back-link { display: inline-flex; align-items: center; gap: 6px; color: #ff5b35; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .pg-back-link:hover { text-decoration: underline; }
-.pg-watch-empty { padding: 48px 24px; border: 1px dashed #c8d8d0; border-radius: 18px; background: #fff; text-align: center; }
+.pg-watch-empty { grid-column: 1 / -1; padding: 48px 24px; border: 1px solid #e4e7e7; border-radius: 16px; background: #fff; text-align: center; }
 .pg-watch-empty .material-symbols-rounded { color: #c87500; font-size: 34px; font-variation-settings: 'FILL' 1; }
-.pg-watch-empty h3 { margin: 10px 0 4px; color: var(--forest); }
+.pg-watch-empty h3 { margin: 10px 0 4px; color: #111416; font-size: 20px; }
 .pg-watch-empty p { margin: 0; color: var(--muted); }
 @media (min-width: 761px) {
   .pg .pg-wow { margin: 0 0 24px; }
