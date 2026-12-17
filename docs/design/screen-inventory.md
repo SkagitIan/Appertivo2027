@@ -1,11 +1,12 @@
 # Screen inventory
 
-Baseline f08752f. Each row identifies a template or embedded surface. Shared parts inherit the host route and access. Paths with braces require a record or token. Issues include static review risks. See [baseline](screenshots/before/) for rendered coverage and [route register](routes.md) for actions, redirects, JSON and framework admin views.
+Baseline f08752f covers 117 Django HTML templates, one standalone Workflow Lab and one documentation prototype. The gallery is new. Each row identifies a template or embedded surface. Shared parts inherit the host route and access. Paths with braces require a record or token. Issues include static review risks. See [baseline](screenshots/before/) for rendered coverage and [route register](routes.md) for actions, redirects, JSON and framework admin views.
 
 | Surface | Route or host | Source | Issue | Migration |
 |---|---|---|---|---|
+| Staff gallery | `/design-system/` | `templates/components/gallery.html` | New private reference | Ready for approval |
 | admin_dashboard/index | `/admin/` | `apps/admin_dashboard/templates/admin_dashboard/index.html` | Separate layout and type defaults | Pending |
-| 404 | `/unmatched/` | `templates/404.html` | Separate layout and type defaults | Pending |
+| 404 | Unmatched URL (404) | `templates/404.html` | Separate layout and type defaults | Pending |
 | admin/menu_analysis/ingredient_changelist | `/admin/menu_analysis/ingredient/` | `templates/admin/menu_analysis/ingredient_changelist.html` | Separate layout and type defaults | Pending |
 | admin/menu_analysis/overview | `/admin/menu_analysis/ingredient/overview/` | `templates/admin/menu_analysis/overview.html` | Separate layout and type defaults, wide table risk, inline styling | Pending |
 | admin/review_analysis/run_change_form | `/admin/review_analysis/reviewanalysisrun/{id}/change/` | `templates/admin/review_analysis/run_change_form.html` | Separate layout and type defaults | Pending |
@@ -99,10 +100,10 @@ Baseline f08752f. Each row identifies a template or embedded surface. Shared par
 | workspace/neighborhood | `/app/neighborhood/` | `templates/workspace/neighborhood.html` | Mixed shell and tool spacing, inline styling | Pending |
 | workspace/onboarding | `/app/onboarding/` | `templates/workspace/onboarding.html` | Mixed shell and tool spacing | Pending |
 | workspace/opportunities | `/app/opportunities/` | `templates/workspace/opportunities.html` | Mixed shell and tool spacing | Pending |
-| workspace/overview | `/app/` | `templates/workspace/overview.html` | Competing tile actions, weak orange contrast | Reference |
+| workspace/overview | `/app/` | `templates/workspace/overview.html` | Competing tile actions, weak orange contrast | Ready for approval |
 | workspace/price_check/_dish_result | `/app/price-check/dish/{id}/` | `templates/workspace/price_check/_dish_result.html` | Verdict colors, cramped labels and changing grid widths | Pending |
-| workspace/price_check/_rows | `/app/price-check/` | `templates/workspace/price_check/_rows.html` | Verdict colors, cramped labels and changing grid widths, verify focus return, inline styling | Pending |
-| workspace/price_check/page | `/app/price-check/` | `templates/workspace/price_check/page.html` | Verdict colors, cramped labels and changing grid widths, verify focus return, inline styling | Reference |
+| workspace/price_check/_rows | `/app/price-check/watchlist/` | `templates/workspace/price_check/_rows.html` | Verdict colors, cramped labels and changing grid widths, verify focus return, inline styling | Pending |
+| workspace/price_check/page | `/app/price-check/` | `templates/workspace/price_check/page.html` | Verdict colors, cramped labels and changing grid widths, verify focus return, inline styling | Ready for approval |
 | workspace/price_check/review | `/app/price-check/` | `templates/workspace/price_check/review.html` | Verdict colors, cramped labels and changing grid widths | Pending |
 | workspace/price_check/watchlist | `/app/price-check/watchlist/` | `templates/workspace/price_check/watchlist.html` | Verdict colors, cramped labels and changing grid widths | Pending |
 | workspace/restaurant | `/app/restaurant/` | `templates/workspace/restaurant.html` | Mixed shell and tool spacing | Pending |
@@ -121,7 +122,12 @@ Baseline f08752f. Each row identifies a template or embedded surface. Shared par
 | workspace/specials/specials | `/app/specials/` | `templates/workspace/specials/specials.html` | Mixed shell and tool spacing, inline styling | Pending |
 | workspace/subscription | `/app/subscription/` | `templates/workspace/subscription.html` | Mixed shell and tool spacing | Pending |
 | workspace/tool_soon | `/app/tools/{slug}/` | `templates/workspace/tool_soon.html` | Mixed shell and tool spacing | Pending |
-| workflow_experiment/index | `Shared` | `workflow_experiment/index.html` | Separate layout and type defaults | Pending |
+| workflow_experiment/index | `http://127.0.0.1:8011/` (standalone FastAPI) | `workflow_experiment/index.html` | Inline plum theme, separate progress, menu trial and job controls | Separate experiment |
+| Delivery planner | No application URL | `docs/prototypes/delivery-menu-planner.html` | Dense pricing tables and independent styles | Prototype |
+
+## Reference components
+
+Both references use `templates/components/shell.html` and the shared heading style. My Menu and the staff gallery use `templates/components/report_shell.html`, `comparison.html`, `watch.html` and `dish_sheets.html` in that directory. The old rows partial remains in use on Watch list. Match review and search results are embedded states with changes scoped to the reference page.
 
 ## Conditional screens and overlays
 

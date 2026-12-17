@@ -97,10 +97,10 @@ Inventory keys match [screen inventory](screen-inventory.md). A checked referenc
 - [ ] workspace/neighborhood
 - [ ] workspace/onboarding
 - [ ] workspace/opportunities
-- [ ] workspace/overview
+- [x] workspace/overview
 - [ ] workspace/price_check/_dish_result
 - [ ] workspace/price_check/_rows
-- [ ] workspace/price_check/page
+- [x] workspace/price_check/page
 - [ ] workspace/price_check/review
 - [ ] workspace/price_check/watchlist
 - [ ] workspace/restaurant
@@ -119,4 +119,7 @@ Inventory keys match [screen inventory](screen-inventory.md). A checked referenc
 - [ ] workspace/specials/specials
 - [ ] workspace/subscription
 - [ ] workspace/tool_soon
-- [ ] workflow_experiment/index
+- Standalone Workflow Lab and delivery planner prototype reviewed separately
+
+- [x] Staff component gallery
+- [ ] Design approval before phase 6

@@ -1319,7 +1319,7 @@ width:{{ l.pct`
 - 1 × `0 -10px 30px rgba(0,0,0,.25)`
 - 1 × `0 8px 24px #201e1c22`
 
-## (?:margin|padding|gap)(?:-[a-z]+)? · 542 distinct
+## Spacing · 542 distinct
 
 - 198 × `0`
 - 126 × `12px`

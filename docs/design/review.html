@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appertivo · Design review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui;color:#111416;background:#f4f6f5}
+header{padding:20px 4vw;background:#151b1d;color:white}h1{font-size:22px;margin:0}header b{color:#ff5b35}
+p{margin:4px 0}nav{display:flex;gap:12px;flex-wrap:wrap;padding:16px 4vw;background:white;border-bottom:1px solid #dce2e1}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}select{min-height:44px;font:inherit;border-radius:8px;background:white;padding:8px}
+main{max-width:2200px;padding:12px 4vw;margin:auto}section{display:flex;gap:20px;justify-content:center}figure{margin:0;min-width:0}
+figcaption{font-weight:600;margin:8px 0}img{max-width:100%;border:1px solid #dce2e1;border-radius:8px}
+a{color:inherit}small{color:#515e63}@media(max-width:740px){section{flex-direction:column-reverse}nav{gap:8px}}
+</style>
+<header><h1>Appertivo <b>✦</b> Design review</h1><p>Phase 5 · Approval checkpoint · Fictional restaurant data</p></header>
+<nav>
+<label>Screen<select id="screen">
+<option value="prices">PriceGap</option><option value="dashboard">Overview</option><option value="system">Design system</option>
+<option value="pc-sheet-1">Dish details</option><option value="pc-dish-modal">New dish</option>
+<option value="state-start">First visit</option><option value="state-scan">Scanning</option>
+<option value="state-empty">No comparisons</option><option value="state-plan">Plans</option><option value="state-frozen">Frozen access</option>
+</select></label>
+<label>Width<select id="width"></select></label>
+<label>Capture<select id="view"><option value="viewport">First screen</option><option value="full">Full page</option></select></label>
+</nav>
+<main><p id="note"></p><small>Open an image at its original size. Full-page phone captures show the fixed tab bar at the first viewport boundary.</small>
+<section id="shots"></section></main>
+<script>
+const screenPicker=document.querySelector('#screen'), size=document.querySelector('#width'), view=document.querySelector('#view');
+const sources={};
+function show(){
+ const key=screenPicker.value, main=['prices','dashboard','system'].includes(key);
+ const widths=main?[375,390,768,1280,1440]:[390,1280];
+ const previous=Number(size.value)||390;
+ size.replaceChildren(...widths.map(n=>new Option(n+' px',n)));
+ size.value=widths.includes(previous)?previous:(previous<700?390:1280);
+ view.disabled=!main||size.value>390;
+ if(view.disabled) view.value='full';
+ const suffix=!view.disabled&&view.value==='viewport'?'-viewport':'';
+ const pair=!['pc-sheet-1','pc-dish-modal','system'].includes(key);
+ document.querySelector('#note').textContent=({
+ prices:'Compare the same eight dishes. Prices are labeled on phones and the comparison uses neutral colors.',
+ dashboard:'The overview is shown to staff. Owners still enter My Menu directly in single-product mode.',
+ system:'Staff can test the production components at /design-system/. This capture is a static example.'
+ })[key]||screenPicker.selectedOptions[0].text;
+ const shots=document.querySelector('#shots');
+ shots.replaceChildren();
+ for(const phase of pair?['before','after']:['after']){
+   const path='screenshots/'+phase+'/'+key+suffix+'-'+size.value+'.jpg';
+   const figure=document.createElement('figure'),caption=document.createElement('figcaption'),link=document.createElement('a'),image=new Image();
+   caption.textContent=phase==='before'?'Before':'Proposed';
+   image.src=sources[path]||path;
+   link.href=image.src;
+   if(sources[path]) link.download=path.split('/').pop();
+   image.alt=screenPicker.selectedOptions[0].text+' '+phase+' at '+size.value+' pixels';
+   link.append(image); figure.append(caption,link); shots.append(figure);
+ }
+}
+document.querySelector('nav').onchange=show;
+show();
+</script>
+</html>

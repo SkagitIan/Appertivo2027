@@ -479,3 +479,11 @@ Resolved Django URL patterns, including non-page endpoints and installed admin.
 - `/admin/procrastinate/procrastinatejob/<path:object_id>/` · django.views.generic.base.RedirectView
 - `/admin/^(?P<app_label>auth|accounts|restaurants|integrations|ai_engine|context_tools|activity|documents|competitive_analysis|workspace|market_data|review_analysis|menu_analysis|market_synthesis|billing|prospects|social_content|delivery_menu|procrastinate)/$` · app_list
 - `/admin/(?P<url>.*)$` · django.contrib.admin.sites.AdminSite.catch_all_view
+
+## Separate Workflow Lab service
+
+The standalone FastAPI experiment on port 8011 serves the HTML lab at `/`. It exposes health, latest run, start run, run status, stage rerun, bundle, menu research, extraction and saved menu APIs in `workflow_experiment/api.py`. The audit covers the static entry page without invoking paid workflows.
+
+## New private reference
+
+- `/design-system/` · design-system · active staff only
