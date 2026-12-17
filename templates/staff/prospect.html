@@ -29,7 +29,7 @@
 <section class="ft-card prospect-email-card">
   <div class="prospect-card-head">
     <div><p class="eyebrow">Email</p><h2>Review, then send.</h2></div>
-    {% if editable %}<form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}<button class="button button-ghost" name="action" value="generate_ai" type="submit" {% if ai_remaining == 0 or not p.selected %}disabled{% endif %}>Improve with AI</button></form>{% endif %}
+    {% if editable %}<form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}<button class="button button-ghost" name="action" value="generate_ai" type="submit" {% if ai_remaining == 0 or not p.selected %}disabled{% endif %}>{% if ai_copy.body or p.ai_copy_status == 'ready' %}Try another AI draft{% else %}Improve with AI{% endif %}</button></form>{% endif %}
   </div>
 
   {% if p.ai_copy_status == 'pending' %}<div class="prospect-ai-state"><span class="material-symbols-rounded">progress_activity</span>AI is improving the draft. Refresh in a moment.</div>{% endif %}

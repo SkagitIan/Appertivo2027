@@ -95,6 +95,15 @@ class BuildTests(TestCase):
             self.assertEqual(sweep.run()["waiting"], 0)
         self.assertEqual(Prospect.objects.count(), 1)
 
+    def test_find_best_adds_at_most_five_connection_drafts(self):
+        for index in range(6):
+            v = venue(f"v{index}", f"Restaurant {index}")
+            menu(v)
+        with mock.patch.object(build, "comparison", return_value=(ROWS, 6)):
+            result = sweep.find_best(limit=5)
+        self.assertEqual(result["built"], 5)
+        self.assertEqual(Prospect.objects.count(), 5)
+
     @mock.patch("apps.prospects.build.AIGateway.generate")
     def test_ai_copy_is_grounded_and_kept_separate_until_staff_accepts_it(self, generate):
         v = venue()

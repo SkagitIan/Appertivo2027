@@ -10,6 +10,11 @@
   <div class="prospect-head-action"><span class="material-symbols-rounded">outgoing_mail</span><span>{{ draft_count }} ready</span></div>
 </div>
 
+<div class="ft-card prospect-find-card">
+  <div><p class="eyebrow">Next connections</p><h2>Find the best five to review.</h2><p>Ranks complete stored accounts with nearby menu matches. It uses existing data only and makes no provider call.</p></div>
+  <form method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}<button class="button button-green" name="action" value="find_best" type="submit"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Find best connections</button></form>
+</div>
+
 {% if not address_set %}
 <div class="prospect-alert"><span class="material-symbols-rounded">warning</span><span>Add a postal address before sending. Preview and Gmail still work.</span></div>
 {% endif %}
@@ -43,7 +48,7 @@
     <button class="button button-ghost" name="action" value="skip" type="submit">Skip selected</button>
     {% endif %}
     {% if tab != 'sent' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Refresh selected</button>{% endif %}
-    <button class="button button-ghost" name="action" value="draft_more" type="submit">Find more</button>
+    <button class="button button-ghost" name="action" value="draft_more" type="submit">Draft more</button>
     <span class="prospect-toolbar-note">{{ sent_today }} / {{ per_day }} sent today</span>
   </div>
   <div class="ft-card prospect-table-wrap">
@@ -63,4 +68,14 @@
     </table>
   </div>
 </form>
+
+{% if tab == 'review' %}
+<section class="ft-card prospect-watch-card">
+  <div class="prospect-card-head"><div><p class="eyebrow">After send</p><h2>Watch list <span class="prospect-status">{{ watch_total }}</span></h2><p class="prospect-lede">Sent prospects leave the review queue and stay here while visits, CTA clicks, and signups come in.</p></div><a class="button button-ghost" href="?tab=sent">Open watch list</a></div>
+  <div class="prospect-table-wrap"><table class="ft-table prospect-table"><thead><tr><th>Restaurant</th><th>Sent</th><th>Preview visits</th><th>CTA</th><th>Outcome</th></tr></thead><tbody>
+    {% for p in watch_rows|slice:":5" %}<tr><td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><small>{{ p.email }}</small></td><td>{{ p.sent_at|date:"M j, g:i a" }}</td><td>{{ p.visits }}</td><td>{% if p.clicked_at %}<span class="prospect-signal good">Clicked</span>{% else %}<span class="prospect-signal muted">Waiting</span>{% endif %}</td><td>{% if p.signed_up_at %}<span class="prospect-signal good">Signed up</span>{% else %}<span class="prospect-signal muted">Watching</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5"><div class="ft-empty">Sent prospects will appear here with their follow-up activity.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
 {% endblock %}

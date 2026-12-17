@@ -14,7 +14,7 @@ from . import build, send, sweep
 from .events import record
 from .models import DoNotContact, Prospect
 
-TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Scheduled", [Prospect.Status.APPROVED]), ("sent", "Sent", [Prospect.Status.SENT, Prospect.Status.SIGNED_UP]),
+TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Scheduled", [Prospect.Status.APPROVED]), ("sent", "Watch list", [Prospect.Status.SENT, Prospect.Status.SIGNED_UP]),
         ("other", "Skipped and blocked", [Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK, Prospect.Status.DNC])]
 
 
@@ -41,6 +41,8 @@ def home(request):
         "draft_count": counts["review"], "scheduled_count": counts["scheduled"], "sent_count": sent_count,
         "visited": visited, "clicked": clicked, "signed_up": signed_up,
         "signup_rate": round(signed_up / sent_count * 100, 1) if sent_count else 0,
+        "watch_rows": Prospect.objects.filter(status__in=[Prospect.Status.SENT, Prospect.Status.SIGNED_UP]).select_related("venue").order_by("-sent_at", "-id")[:50],
+        "watch_total": sent_count,
     })
 
 
@@ -55,6 +57,12 @@ def bulk(request):
 
         backfill.defer(limit=200)
         messages.success(request, "Drafting the restaurants we haven't done yet. Refresh in a minute.")
+    elif action == "find_best":
+        result = sweep.find_best(limit=5)
+        if result["built"]:
+            messages.success(request, f"Added {result['built']} best connection{'s' if result['built'] != 1 else ''} to review.")
+        else:
+            messages.error(request, "I couldn't find five complete connection candidates yet. Keep collecting menus and try again.")
     elif not chosen:
         messages.error(request, "Tick at least one restaurant first.")
     elif action == "schedule":
