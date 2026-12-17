@@ -21,8 +21,21 @@ workflows or include private incident data in code or tests. If blocked leave no
 
 
 def run(*args, cwd=None, data=None):
+    env = os.environ.copy()
+    queue_token = env.pop("REPAIR_QUEUE_TOKEN", None)
+    if args[0] == "gh" and "SkagitIan/Appertivo2027-repairs" in args and queue_token:
+        env["GH_TOKEN"] = queue_token
+    if args[0] == "codex":
+        env.pop("GH_TOKEN", None)
     return subprocess.run(
-        args, input=data, stdout=subprocess.PIPE, check=True, cwd=cwd, timeout=180
+        args,
+        env=env,
+        stderr=subprocess.PIPE if os.getenv("RAILWAY_SERVICE_ID") else None,
+        input=data,
+        stdout=subprocess.PIPE,
+        check=True,
+        cwd=cwd,
+        timeout=180,
     ).stdout.decode()
 
 
@@ -86,7 +99,7 @@ def tick(db, queue, author, env, reviewer, execute, cap):
         if not task:
             raise RuntimeError(f"Check ambiguous submission for issue {number} before retrying")
         result = json.loads(run("codex", "cloud", "list", "--env", env, "--json"))
-        status = next((t["status"] for t in result["tasks"] if t["id"] == task), None)
+        status = next((t["status"].lower() for t in result["tasks"] if t["id"] == task), None)
         print(number, task, status)
         if execute and status in ("ready", "completed"):
             url = publish(task, reviewer)
@@ -129,7 +142,9 @@ def tick(db, queue, author, env, reviewer, execute, cap):
         if not re.fullmatch(r"Sentry [0-9]+ / [a-f0-9]{40}", issue["title"]):
             continue
         prompt = PROMPT + issue["body"][:1000]
-        print(f"Issue {number}, one Cloud attempt", prompt)
+        print(f"Issue {number}, one Cloud attempt")
+        if not os.getenv("RAILWAY_SERVICE_ID"):
+            print(prompt)
         if not execute:
             return
         with db:
@@ -152,7 +167,8 @@ def tick(db, queue, author, env, reviewer, execute, cap):
             "1",
             prompt,
         )
-        print(output)
+        if not os.getenv("RAILWAY_SERVICE_ID"):
+            print(output)
         task = re.search(r"\btask_[a-zA-Z0-9_-]+", output).group()
         with db:
             db.execute("UPDATE jobs SET task=? WHERE number=?", (task, number))

@@ -101,3 +101,45 @@ Override REPAIR_AUTHOR when using a separate bot token. A separate runner
 account is recommended because GitHub can suppress self-mentions. Watch mode
 runs every five minutes and exits on errors. Use a process supervisor with
 restart on failure and persistent home storage. Use either watch mode or cron.
+
+## Railway runner
+
+Use the existing codex-repair-runner service in appertivo2027-dev / development.
+Do not also run a local watcher. The two hosts would have independent job ledgers.
+The runner has no public domain. Its SQLite ledger and Codex login live on /data.
+Restrict Railway service, SSH, log and volume access to trusted administrators.
+Use a dedicated Codex account with limited repository access where possible.
+
+1. Open an interactive Railway SSH shell on codex-repair-runner. Run
+   `sh /app/login.sh`. Follow the device verification prompt privately.
+   Enable device code authorization in ChatGPT security settings if needed.
+   This is a ChatGPT login, not an API key. Never send the code or auth file to others.
+   The helper checks Cloud access and prints environments from recent tasks.
+   If missing, find the environment ID in Codex Cloud settings for Appertivo2027.
+2. Set REPAIR_CLOUD_ENV on the runner to that environment ID. Confirm it uses
+   the correct repository and development branch, can run Django tests with
+   PostgreSQL and has no production credentials. Set GH_TOKEN to a separate
+   GitHub fine-grained token for SkagitIan/Appertivo2027 only with Contents
+   and Pull requests read/write and Metadata read. Protect main and development
+   against direct pushes by the token identity. The queue token is referenced
+   from web.REPAIR_GITHUB_TOKEN and is used for queue operations only.
+3. Keep REPAIR_ENABLED=false while applying settings. Verify the service logs
+   report Cloud authentication and repository checks passed. These checks
+   confirm read access. A real task and PR are needed to verify write access.
+4. Set REPAIR_ENABLED=true and deploy the variable change when ready for paid
+   attempts and public draft PRs. The poll runs on startup and every five minutes.
+   The cap is one submission per UTC day. Setting REPAIR_ENABLED=false pauses
+   submissions and publication. Already submitted Cloud tasks may still run.
+   Review the first PR manually, verify tests, delivery of notifications and
+   the base branch. GitHub may suppress notifications for your own mentions.
+   A separate GitHub publisher identity avoids self-mentions.
+
+The runner is deployed as a standalone upload. From a Railway CLI session
+linked to this project run `sh scripts/railway_runner/deploy.sh` after changes.
+Keep a single replica, ALWAYS restart, npm start, /data volume, CODEX_HOME=/data/codex,
+RAILPACK_DEPLOY_APT_PACKAGES="python3 git gh ca-certificates libatomic1".
+The CLI is pinned to 0.165.0 because 0.178.0 lacks the experimental cloud
+subcommand. If authentication expires, repeat the interactive login.
+If Cloud endpoints change, pause the service and verify compatibility first.
+Review service logs for failures. Inspect /data/jobs.sqlite3 for ambiguous
+submissions using the same recovery procedure described above.

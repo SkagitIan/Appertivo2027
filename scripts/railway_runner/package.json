@@ -1,0 +1,6 @@
+{
+  "name": "appertivo-repair-runner",
+  "private": true,
+  "scripts": {"start": "python3 -u worker.py"},
+  "dependencies": {"@openai/codex": "0.165.0"}
+}

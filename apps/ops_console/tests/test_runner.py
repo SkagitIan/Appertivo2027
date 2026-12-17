@@ -48,3 +48,49 @@ class RunnerTests(TestCase):
     def test_public_queue(self, run):
         with self.assertRaises(ValueError):
             repair_queue.verify_private("owner/public")
+
+    @patch.dict("os.environ", {"GH_TOKEN": "publish", "REPAIR_QUEUE_TOKEN": "queue"})
+    @patch("scripts.repair_queue.subprocess.run")
+    def test_scoped_tokens(self, command):
+        for args, expected in [
+            (("gh", "repo", "view", "SkagitIan/Appertivo2027-repairs"), "queue"),
+            (("gh", "pr", "create", "-R", repair_queue.SOURCE), "publish"),
+            (("codex", "cloud", "list"), None),
+        ]:
+            repair_queue.run(*args)
+            env = command.call_args.kwargs["env"]
+            self.assertNotIn("REPAIR_QUEUE_TOKEN", env)
+            self.assertEqual(env.get("GH_TOKEN"), expected)
+
+    def test_railway_gate(self):
+        import importlib.util
+        import sys
+        from pathlib import Path
+
+        spec = importlib.util.spec_from_file_location(
+            "worker", Path(repair_queue.__file__).parent / "railway_runner/worker.py"
+        )
+        worker = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, {"repair_queue": repair_queue}):
+            spec.loader.exec_module(worker)
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "REPAIR_ENABLED": "false",
+                    "GH_TOKEN": "test",
+                    "REPAIR_CLOUD_ENV": "env",
+                    "REPAIR_DAILY_CAP": "9",
+                },
+            ) as env,
+            patch.object(repair_queue, "verify_private"),
+            patch.object(repair_queue, "run", return_value='{"tasks":[]}'),
+            patch.object(repair_queue, "tick") as tick,
+            patch("builtins.print"),
+        ):
+            worker.poll(None)
+            tick.assert_not_called()
+            env["REPAIR_ENABLED"] = "true"
+            worker.poll(None)
+            tick.assert_called_once()
+            self.assertEqual(tick.call_args.args[-1], 1)
