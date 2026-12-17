@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="12">{% endif %}{% endblock %}
 {% block title %}Delivery Menu Builder | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Delivery Menu Builder</span></div>
+<main class="app-main-v2 ds-page ft-main">
+  {% include "components/breadcrumb.html" with current="Delivery Menu Builder" %}
   <div class="ft-head"><div>
     <p class="eyebrow">Delivery Menu Builder · Free</p>
     <h1>Which dishes belong on delivery, and what to launch next.</h1>

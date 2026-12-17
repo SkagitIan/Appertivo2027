@@ -4,13 +4,13 @@
 {% block title %}Your neighborhood | PriceGap{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg pg-neighborhood">
+<main class="app-main-v2 ds-page ft-main pc pg pg-neighborhood">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="pg-title nb-page-header">
     <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
     <p class="pg-label">Your neighborhood · paid</p>
     <h1>See where your menu sits.</h1>
-    <p class="pg-sub">A quiet map and a tight ranking from the saved menus behind your PriceGap comparison.</p>
+    <p class="pg-sub">Compare nearby restaurants using the dishes you have in common.</p>
   </header>
   {% if not has_access %}
   <section class="ft-card ft-empty pg-insight-paywall">

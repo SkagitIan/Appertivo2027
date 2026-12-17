@@ -2,7 +2,7 @@
 <section class="sc-card" data-tabs>
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
     <div><h2 class="sc-h2">Price board · {{ card.board|length }} dishes you share with rivals {% thumbs "competitive" "report section" "the price board" card.run.pk %}</h2><div class="sc-sub">{{ card.board_count }}</div></div>
-    <div class="sc-legend" style="margin:0"><span><span class="sc-swatch" style="background:#3f8f35"></span>You're cheaper</span><span><span class="sc-swatch" style="background:#ff5b35"></span>You're pricier</span></div>
+    <span class="ds-label">Left of center is lower. Right is higher.</span>
   </div>
   <div class="sc-punch">{{ card.board_punch }}</div>
   <div class="sc-split">
@@ -11,9 +11,9 @@
       {% for g in card.board %}
       <button type="button" class="sc-gap" data-tab="{{ g.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
         <span class="sc-name">{{ g.label }}</span>
-        <span class="sc-bar"><i style="left:{{ g.left|floatformat:'2u' }}%;width:{{ g.w|floatformat:'2u' }}%;background:{{ g.color }}"></i></span>
+        <span class="sc-bar"><i style="left:{{ g.left|floatformat:'2u' }}%;width:{{ g.w|floatformat:'2u' }}%;background:var(--chart)"></i></span>
         <span class="sc-num">{{ g.you }}</span>
-        <span class="sc-num" style="font-weight:800;color:{{ g.text }}">{{ g.gap }}</span>
+        <span class="sc-num">{{ g.gap }}</span>
       </button>
       {% endfor %}
     </div>
@@ -26,8 +26,8 @@
         <div style="margin-top:8px">
           {% for pr in g.rows %}
           <div class="sc-prow">
-            <div class="sc-name"{% if pr.you %} style="font-weight:800"{% endif %}>{{ pr.name }}</div>
-            <div class="sc-pbar"><i style="width:{{ pr.w|floatformat:'2u' }}%;background:{{ pr.bg }}"></i><span style="color:{{ pr.color }}">{{ pr.item }}</span></div>
+            <div class="sc-name"{% if pr.you %} data-owner{% endif %}>{{ pr.name }}</div>
+            <div class="sc-pbar"><i style="width:{{ pr.w|floatformat:'2u' }}%;background:var(--chart-soft)"></i><span>{{ pr.item }}</span></div>
             <div style="font-size:14px;font-weight:800;text-align:right">{{ pr.price }}</div>
           </div>
           {% endfor %}

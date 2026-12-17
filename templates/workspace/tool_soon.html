@@ -1,8 +1,8 @@
 {% extends "workspace/base.html" %}
 {% block title %}{{ page.title }} | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 simple-page">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>{{ page.title }}</span></div>
+<main class="app-main-v2 ds-page simple-page">
+  {% include "components/breadcrumb.html" with current=page.title %}
   <p class="eyebrow">{{ page.title }}</p>
   <h1>{{ page.heading }}</h1>
   <p class="simple-page-intro">{{ page.intro }}</p>

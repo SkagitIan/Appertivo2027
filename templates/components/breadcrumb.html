@@ -1,0 +1,5 @@
+<nav class="detail-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'app-overview' %}">Overview</a>
+  {% if parent %}<span aria-hidden="true">/</span><a href="{% url parent %}">{{ parent_label }}</a>{% endif %}
+  <span aria-hidden="true">/</span><span aria-current="page">{{ current }}</span>
+</nav>

@@ -4,14 +4,14 @@
 {% block title %}Menu opportunities | PriceGap{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg pg-opportunities">
+<main class="app-main-v2 ds-page ft-main pc pg pg-opportunities">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="pg-watch-header opp-page-header">
     <div>
       <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
       <p class="pg-label">Menu opportunities · paid</p>
       <h1>Ideas worth a closer look.</h1>
-      <p>One short AI read of your menu, the local profile and every saved nearby menu.</p>
+      <p>AI suggestions based on your menu and nearby restaurants.</p>
     </div>
     {% if has_access and data.available %}
     <form method="post" action="{% url 'app-opportunities-start' %}" class="opp-more-form">
@@ -37,7 +37,7 @@
   </section>
   {% elif not data.available %}
   <section class="ft-card pc-start opp-start">
-    <p class="pg-label">A focused read, not a giant list</p>
+    <p class="pg-label">Nearby menus</p>
     <h2>Find what could fit next.</h2>
     <p>PriceGap sends your regional profile and all saved menus to one capped analysis. It merges close variants, skips what you already serve, and returns a short list with the evidence behind each idea.</p>
     {% if data.reason and latest_run and latest_run.status == 'failed' %}<p class="ft-note"><span class="material-symbols-rounded">info</span>{{ data.reason }}</p>{% endif %}

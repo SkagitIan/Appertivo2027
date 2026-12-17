@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if reading %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
 {% block title %}Your menu | PriceGap{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Your menu</span></div>
+<main class="app-main-v2 ds-page ft-main">
+  {% include "components/breadcrumb.html" with current="Your menu" %}
   <div class="ft-head"><div>
     <p class="eyebrow">Your menu</p>
     <h1>Add your menu once.{% if not request.user.is_staff %} PriceGap compares it.{% else %} Every tool uses it.{% endif %}</h1>

@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}Track Links | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Track Links</span></div>
+<main class="app-main-v2 ds-page ft-main">
+  {% include "components/breadcrumb.html" with current="Track Links" %}
   <div class="ft-head"><div>
     <p class="eyebrow">Track Links · Free</p>
     <h1>Know which campaigns bring guests back.</h1>

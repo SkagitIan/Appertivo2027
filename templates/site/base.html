@@ -19,6 +19,7 @@
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'site/css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'site/css/components.css' %}">
+  {% block surface_assets %}{% endblock %}
   {% block page_assets %}{% endblock %}
 </head>
 <body class="ds {% block body_class %}{% endblock %}">

@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if working %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
 {% block title %}Generate Specials | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Generate Specials</span></div>
+<main class="app-main-v2 ds-page ft-main">
+  {% include "components/breadcrumb.html" with current="Generate Specials" %}
   <div class="ft-head sp-head-row">
     <div><p class="eyebrow">Generate Specials · Free</p><h1>Your best special for tonight.</h1></div>
     <a class="sp-saved-link{% if saved_count %} has{% endif %}" href="{% url 'app-specials-saved' %}"><span class="material-symbols-rounded">bookmark</span> Saved specials{% if saved_count %} · {{ saved_count }}{% endif %}</a>

@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block title %}Saved specials | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><a href="{% url 'app-specials' %}">Generate Specials</a><span>/</span><span>Saved</span></div>
+<main class="app-main-v2 ds-page ft-main">
+  {% include "components/breadcrumb.html" with current="Saved" parent="app-specials" parent_label="Generate Specials" %}
   <div class="ft-head"><div><p class="eyebrow">Generate Specials</p><h1>Saved specials</h1>
     <p>Specials you kept. Tag them and search by tag. We also use what you save to suggest more like it.</p></div>
     <a class="button button-green" href="{% url 'app-specials' %}"><span class="material-symbols-rounded">auto_awesome</span> Find a special</a></div>

@@ -4,8 +4,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/scorecard.css' %}"><link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
 {% block app_content %}
 {% if not card %}
-<main class="app-main-v2 detail-main">
-  <div class="detail-breadcrumb"><a href="{% url 'app-overview' %}">Overview</a><span>/</span><span>Competitive Analysis</span></div>
+<main class="app-main-v2 ds-page detail-main">
+  {% include "components/breadcrumb.html" with current="Competitive Analysis" %}
   <div class="detail-heading">
     <div>
       <p class="eyebrow">Competitive Analysis</p>

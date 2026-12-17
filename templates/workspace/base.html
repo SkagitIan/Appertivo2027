@@ -1,5 +1,8 @@
 {% extends "site/base.html" %}
 {% load static %}
+{% block surface_assets %}
+  <link rel="stylesheet" href="{% static 'site/css/workspace-system.css' %}">
+{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block shell %}
 {% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}

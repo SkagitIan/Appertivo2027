@@ -1,0 +1,83 @@
+/* Shared product layouts. Intrinsic columns keep actions usable beside the sidebar. */
+.ds .app-main-v2 :is(.ft-head,.detail-heading,.pg-watch-header,.pg-title) {
+  margin-block: 0 var(--s5);
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+.ds .app-main-v2 :is(.ft-head,.detail-heading,.pg-watch-header,.sc-band,.opp-live) h1,
+.ds .app-main-v2.simple-page > h1 {
+  font: var(--bold) var(--title)/var(--tight) var(--family);
+  letter-spacing: -.03em;
+  margin: 0 0 var(--s2);
+  max-width: 44ch;
+}
+.ds .app-main-v2 :is(.eyebrow,.pg-label,.sc-eyebrow) {
+  color: var(--secondary);
+  font: var(--medium) var(--small)/var(--reading) var(--family);
+  text-transform: none;
+  letter-spacing: normal;
+  margin: 0 0 var(--s1);
+}
+.ds .app-main-v2 :is(.detail-breadcrumb,.pg-back-link) {
+  margin-bottom: var(--s3);
+  font-size: var(--small);
+  color: var(--secondary);
+}
+.ds .detail-breadcrumb a, .ds .app-main-v2 .pg-back-link { color: var(--brand-ink); }
+.ds .app-main-v2 .detail-breadcrumb a:hover { text-decoration: underline; }
+.ds .app-main-v2 :is(.ft-head,.detail-heading,.opp-page-header) p:not(.eyebrow,.pg-label),
+.ds .app-main-v2 .ft-empty p { color: var(--secondary); font-size: var(--body); max-width: 70ch; }
+.ds .app-main-v2 :is(.ft-card,.sc-card,.sp-card,.analysis-start-card,.simple-page-card) {
+  min-width: 0;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+}
+.ds .app-main-v2 :is(.ft-empty,.pc-start,.opp-live,.analysis-start-card) { max-width: var(--read); margin-inline: auto; }
+.ds .app-main-v2 :is(.ft-empty,.analysis-start-card) > .material-symbols-rounded { color: var(--brand-ink); }
+.ds .app-main-v2 :is(.pc-listhead,.sp-actions,.db-meta) { flex-wrap: wrap; gap: var(--s2); }
+.ds .app-main-v2 :is(.ft-chip,.db-badge,.sp-badge,.opp-confidence) {
+  font: var(--medium) var(--caption)/var(--reading) var(--family);
+  border-radius: var(--radius-sm);
+  color: var(--chart);
+  background: var(--chart-soft);
+}
+.ds .app-main-v2 .ft-chip.green { color: var(--positive); background: var(--canvas); }
+.ds .app-main-v2 :is(.sp-body,.db-dish,.opp-item,.nb-ranking-row) { min-width: 0; overflow-wrap: anywhere; }
+.ds .app-main-v2 :is(.sp-body,.db-dish,.opp-item,.nb-ranking-row) h3 { font-size: var(--body); }
+.ds .app-main-v2 .sp-body .desc { font-size: var(--body); color: var(--secondary); }
+.ds .app-main-v2 .sp-price { color: var(--ink); font-size: var(--section); }
+.ds .app-main-v2 :is(.ft-copy,.opp-details summary,.sp-saved-link,.sc-print,.opp-row-side button) { min-height: var(--target); }
+.ds .app-main-v2 .pg-brand > span { min-width: 0; text-align: right; }
+.ds .app-main-v2 .nb-ranking-row .nb-rank-bar { background: var(--chart); }
+.ds .app-main-v2 .nb-ranking-row .nb-rank-pct { color: var(--ink); }
+.ds .app-main-v2 .nb-hero-stats > *, .ds .app-main-v2 .nb-hero-stats { min-width: 0; }
+.ds .app-main-v2 .opp-live { background: var(--sidebar); color: var(--surface); border-radius: var(--radius); }
+.ds .app-main-v2 .opp-live :is(.pg-label,p,h1) { color: var(--surface); }
+.ds .app-main-v2 :is(.opp-more-form,.opp-start) .pc-addbtn { color: var(--ink); background: var(--brand); }
+.ds .app-main-v2 .opp-item { background: var(--surface); color: var(--ink); box-shadow: none; border: var(--line); }
+.ds .app-main-v2 .sc-wrap { gap: var(--s5); max-width: var(--wide); }
+.ds .app-main-v2 .sc-band { background: var(--sidebar); color: var(--surface); padding: var(--s5); border-radius: var(--radius); }
+.ds .app-main-v2 .sc-band :is(small,p) { color: var(--border); }
+.ds .app-main-v2 .sc-card .sc-h2 { font-size: var(--section); line-height: var(--tight); }
+.ds .app-main-v2 :is(.sc-fine,.sc-sub,.sc-th) { font-size: var(--caption); color: var(--secondary); }
+.ds .app-main-v2 .sc-card .sc-gap { min-height: var(--target); }
+.ds .app-main-v2 .sc-gap[aria-selected=true] { background: var(--chart-soft); }
+.ds .app-main-v2 .sc-gap .sc-num { color: var(--ink); font-weight: var(--medium); }
+.ds .app-main-v2 .sc-pbar span { color: var(--ink); }
+.ds .app-main-v2 .sc-prow [data-owner], .ds .app-main-v2 .sc-you { color: var(--brand-ink); font-weight: var(--bold); }
+.ds .sc .sc-league { overflow-x: auto; }
+.ds .sc .sc-gap, .ds .sc .sc-prow { min-width: 0; }
+.ds .sc .sc-name { white-space: normal; overflow-wrap: anywhere; }
+.ds .pg .pg-live .pg-label { color: var(--surface); }
+@media (max-width: 1100px) {
+  .ds .sc .sc-split, .ds .sc .sc-grid2 { grid-template-columns: minmax(0,1fr); gap: var(--s4); }
+}
+@media (max-width: 600px) {
+  .ds .app-main-v2 :is(.ft-card,.simple-page-card,.sc-card,.analysis-start-card) { padding: var(--s4); }
+  .ds .sc .sc-gap { grid-template-columns: minmax(0,1fr) 64px 60px 48px; gap: var(--s1); padding-inline: 0; }
+  .ds .sc .sc-prow { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 60px; gap: var(--s2); }
+  .ds .sc .sc-grid4, .ds .sc .sc-grid5 { grid-template-columns: minmax(0,1fr); }
+}
