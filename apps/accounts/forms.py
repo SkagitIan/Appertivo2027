@@ -36,6 +36,7 @@ class SignupForm(forms.Form):
     name = forms.CharField(label="Your name", max_length=160, widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "name", "placeholder": "Your name", "id": "auth-name"}))
     email = forms.EmailField(label="Email address", max_length=150, widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "you@yourrestaurant.com", "id": "auth-email"}))
     password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password", "placeholder": "At least 8 characters", "id": "auth-password"}))
+    agree_to_terms = forms.BooleanField(required=True, label="I agree to the Terms and Privacy Policy")
 
     def clean_name(self):
         return self.cleaned_data["name"].strip()

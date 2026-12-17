@@ -24,7 +24,7 @@ How to read it: `[x]` = checked in code or in this session's test run. `[ ]` = o
 ## 3. Reliability and production settings (all unverified from here)
 
 - [ ] Email works: `EMAIL_HOST` or `CLOUDFLARE_API_KEY` set, sending domain has SPF, DKIM, DMARC. Send yourself a password reset, a claim-purchase link and a weekly monitoring email from production.
-- [ ] `DJANGO_DEBUG=false`, unique `DJANGO_SECRET_KEY` (the app refuses to start otherwise), `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_BEHIND_HTTPS_PROXY=true`, `SITE_URL` set to the real domain (sitemap, canonical tags and emails use it). Raise `DJANGO_HSTS_SECONDS` from the 3600 default once HTTPS is settled.
+- [ ] `DJANGO_DEBUG=false`, unique `DJANGO_SECRET_KEY` (the app refuses to start otherwise), `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_BEHIND_HTTPS_PROXY=true`, `SITE_URL` set to the real domain (sitemap, canonical tags and emails use it), and `PUBLIC_INDEX_HOSTS=appertivo.com,www.appertivo.com` so staging stays noindex. Raise `DJANGO_HSTS_SECONDS` from the 3600 default once HTTPS is settled.
 - [ ] `SENTRY_DSN` set; trigger one test error and confirm it arrives.
 - [ ] `OPS_TOKEN` set and secret.
 - [ ] Postgres backups on, and one test restore done.

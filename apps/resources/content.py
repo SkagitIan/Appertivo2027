@@ -58,10 +58,20 @@ ARTICLES = [
 ARTICLES_BY_SLUG = {a["slug"]: a for a in ARTICLES}
 CATEGORIES = sorted({a["category"] for a in ARTICLES})
 
-TAGS = {"delivery": "Delivery", "specials": "Specials", "menu": "Menu", "food-cost": "Food cost", "vendors": "Vendors", "competitive": "Competition", "links": "Marketing links"}
+TAGS = {"delivery": "Delivery", "specials": "Specials", "menu": "Menu", "food-cost": "Food cost", "vendors": "Vendors", "competitive": "Competition", "links": "Marketing"}
+
+
+def display_label(article):
+    """Show every filter topic on cards so labels and filter counts agree."""
+    labels = [TAGS[tag] for tag in article.get("tags", []) if tag in TAGS]
+    return " · ".join(labels) or article["category"]
+
+
+def with_display_label(article):
+    return {**article, "display_label": display_label(article)}
 
 
 def for_tag(tag, limit=3, exclude=()):
     """Articles carrying a tag, newest first. Product pages use this to show the guides that belong to them."""
     found = [a for a in ARTICLES if tag in a.get("tags", []) and a["slug"] not in exclude]
-    return sorted(found, key=lambda a: a["updated"], reverse=True)[:limit]
+    return [with_display_label(a) for a in sorted(found, key=lambda a: a["updated"], reverse=True)[:limit]]

@@ -45,6 +45,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.seo.middleware.NoIndexNonProductionMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -333,6 +334,7 @@ MARKET_DATA = {
 # Public sample report: id of a finished AcquisitionRun to show with names hidden. Blank = no sample page.
 SAMPLE_REPORT_RUN_ID = os.getenv("SAMPLE_REPORT_RUN_ID", "").strip()
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
+PUBLIC_INDEX_HOSTS = {host.strip().lower() for host in os.getenv("PUBLIC_INDEX_HOSTS", "appertivo.com,www.appertivo.com").split(",") if host.strip()}
 SITE_NAME = "Appertivo"
 
 # Transactional email. With no EMAIL_HOST the console backend prints messages (local development only).

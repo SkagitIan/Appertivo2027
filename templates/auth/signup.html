@@ -9,5 +9,12 @@
   {% include "auth/_field.html" with field=form.name %}
   {% include "auth/_field.html" with field=form.email %}
   {% include "auth/_field.html" with field=form.password %}
+  <div class="auth-consent">
+    <label for="{{ form.agree_to_terms.id_for_label }}">
+      {{ form.agree_to_terms }}
+      <span>I agree to the <a href="{% url 'terms' %}" target="_blank" rel="noopener">Terms and conditions</a> and <a href="{% url 'privacy' %}" target="_blank" rel="noopener">Privacy policy</a>.</span>
+    </label>
+    {{ form.agree_to_terms.errors }}
+  </div>
 {% endblock %}
 {% block submit_label %}Create account{% endblock %}

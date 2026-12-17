@@ -243,7 +243,7 @@ class PageTests(TestCase):
         self.p.save()
         self.client.get(f"/p/{self.p.slug}/?src=email")
         self.assertRedirects(self.client.get(f"/p/{self.p.slug}/go/"), "/signup/", fetch_redirect_response=False)
-        self.client.post("/signup/", {"name": "Owner", "email": "o@cask-room.com", "password": "a-long-pass-123"})
+        self.client.post("/signup/", {"name": "Owner", "email": "o@cask-room.com", "password": "a-long-pass-123", "agree_to_terms": True})
         self.p.refresh_from_db()
         self.assertIsNotNone(self.p.clicked_at)
         self.assertEqual(self.p.status, Prospect.Status.SIGNED_UP)

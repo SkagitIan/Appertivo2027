@@ -24,13 +24,17 @@ def home(request):
     faq = [(q, a if on_sale or q != "What does it cost?" else
             "PriceGap is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
            for q, a in PRICEGAP_FAQ]
+    software = {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
+                "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
+                "publisher": {"@id": f"{site}/#org"}}
+    if on_sale:
+        software["offers"] = [{"@type": "Offer", "name": plan["title"], "price": plan["price"].replace("$", ""), "priceCurrency": "USD", "url": f"{site}/#pricing"}
+                              for plan in offers if plan["available"]]
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
          "logo": f"{site}/static/site/icons/icon-512.png"},
         {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "PriceGap", "publisher": {"@id": f"{site}/#org"}},
-        {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
-         "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
-         "publisher": {"@id": f"{site}/#org"}},
+        software,
         {"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
     ]

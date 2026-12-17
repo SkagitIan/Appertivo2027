@@ -12,7 +12,7 @@
   <meta property="og:title" content="{% block og_title %}PriceGap{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Check your menu prices against nearby restaurants.{% endblock %}">
   <meta property="og:url" content="{{ canonical_url }}">
-  <meta property="og:image" content="{{ default_og_image }}">
+  <meta property="og:image" content="{% block og_image %}{{ default_og_image }}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
   {% include "site/_head_assets.html" %}
   {% block jsonld %}{% endblock %}
@@ -33,6 +33,15 @@
         <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a>
         {% endif %}
       </div>
+      <details class="mobile-site-menu">
+        <summary aria-label="Open menu"><span class="material-symbols-rounded" aria-hidden="true">menu</span><span class="mobile-site-menu-label">Menu</span></summary>
+        <nav class="mobile-site-menu-panel" aria-label="Mobile menu">
+          <a href="{% url 'home' %}#how-it-works">How it works</a>
+          <a href="{% url 'home' %}#pricing">Pricing</a>
+          <a href="{% url 'resources-index' %}">Resources</a>
+          {% if user.is_authenticated %}<a href="{% url 'app-overview' %}">Open PriceGap</a>{% else %}<a href="{% url 'login' %}" data-track="navigation_click">Log in</a>{% endif %}
+        </nav>
+      </details>
     </header>
     {% block content %}{% endblock %}
     <footer class="site-footer site-footer-cols">

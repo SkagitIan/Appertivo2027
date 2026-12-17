@@ -45,6 +45,10 @@ button.link-button { background: none; border: 0; padding: 0; font: inherit; col
 a.auth-back { text-decoration: none; }
 a.auth-wordmark { text-decoration: none; color: inherit; }
 .auth-card .errorlist { margin: 6px 0 0; }
+.auth-consent { margin-top: 16px; }
+.auth-consent label { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.45; font-weight: 400; margin: 0; }
+.auth-consent input { width: auto; flex: 0 0 auto; margin: 2px 0 0; }
+.auth-consent a { color: #3f8f35; text-decoration: underline; }
 
 /* App shell links (were buttons in the prototype) */
 :where(a.app-nav-item) { display: flex; }
@@ -70,6 +74,18 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .legal-page .legal-note { background: #f1ecdf; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
 .legal-page ul { padding-left: 22px; }
 .legal-page a { color: var(--green, #2f6b1f); }
+.error-page { max-width: 680px; min-height: 46vh; padding-top: 9vh; }
+.error-page-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 28px; }
+
+/* Public navigation: keep the desktop links, but make them reachable on phones. */
+.mobile-site-menu { display: none; position: relative; }
+.mobile-site-menu summary { display: inline-flex; align-items: center; gap: 5px; list-style: none; cursor: pointer; color: #111416; font-size: 12px; font-weight: 650; }
+.mobile-site-menu summary::-webkit-details-marker { display: none; }
+.mobile-site-menu summary .material-symbols-rounded { font-size: 22px; }
+.mobile-site-menu[open] summary { color: #ff5b35; }
+.mobile-site-menu-panel { position: absolute; right: 0; top: calc(100% + 12px); z-index: 8; display: grid; min-width: 210px; padding: 8px; background: #fff; border: 1px solid #dfe5e4; border-radius: 10px; box-shadow: 0 14px 35px #1114161c; }
+.mobile-site-menu-panel a { padding: 11px 12px; color: #111416; font-size: 13px; text-decoration: none; border-radius: 6px; }
+.mobile-site-menu-panel a:hover { background: #f1f3f3; color: #ff5b35; }
 
 /* Staff toolbar (signed-in app, staff only) */
 .staff-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;padding:.4rem 1rem;background:#1f2937;color:#e5e7eb;font-size:.8125rem;position:sticky;top:0;z-index:50}
@@ -130,3 +146,13 @@ a.auth-wordmark { text-decoration: none; color: inherit; }
 .site-footer-cols .footer-fine { max-width: 1120px; margin: 36px auto 0; padding-top: 18px; border-top: 1px solid #2a2f33; font-size: 13px; color: #8a9296; }
 @media (max-width: 760px) { .site-footer-cols .footer-grid { grid-template-columns: 1fr 1fr; } .site-footer-cols .footer-brand { grid-column: 1 / -1; } }
 .site-footer-cols .footer-brand a.button { color: #fff; }
+@media (max-width: 900px) {
+  .mobile-site-menu { display: block; }
+  .site-header { gap: 12px; }
+}
+@media (max-width: 600px) {
+  .header-actions { gap: 10px; }
+  .header-actions .text-button { display: inline-block; font-size: 12px; }
+  .header-actions .button { padding: 10px 12px; font-size: 12px; }
+  .mobile-site-menu-label { display: none; }
+}
