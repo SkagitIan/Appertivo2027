@@ -1,0 +1,10 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block body_class %}ds{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">
+  {% block component_assets %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'site/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'site/css/components.css' %}">
+  {% block page_assets %}{% endblock %}
+{% endblock %}

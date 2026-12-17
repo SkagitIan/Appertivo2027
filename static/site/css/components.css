@@ -1,0 +1,129 @@
+body.ds, .ds .app-shell {
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--regular) var(--body)/var(--reading) var(--family);
+  font-variant-numeric: tabular-nums;
+}
+.ds :is(button, input, textarea, select, dialog, .app-main-v2, .app-main-v2 :is(h1,h2,h3)) {
+  font-family: var(--family);
+}
+.ds .app-main-v2.ds-page {
+  width: 100%;
+  max-width: var(--wide);
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--gutter) var(--gutter) calc(96px + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.ds .app-header-right > span:first-child { overflow-wrap: anywhere; max-width: 40vw; }
+.ds .app-sidebar-v2 { background: var(--sidebar); }
+.ds .app-nav-item { min-height: var(--target); border-radius: var(--radius-sm); }
+.ds .app-sidebar-v2 .app-nav-item.selected, .ds .app-header-right .avatar {
+  color: var(--ink);
+  background: var(--brand);
+}
+.ds .app-tabbar .app-tab { color: var(--secondary); }
+.ds .app-tabbar .app-tab.selected { color: var(--brand-ink); }
+.ds .app-main-v2 .ds-heading { margin: 0 0 var(--s6); }
+.ds .ds-heading p, .ds .ds-label {
+  margin: 0 0 var(--s1);
+  font-size: var(--small);
+  font-weight: var(--medium);
+  color: var(--secondary);
+}
+.ds .app-main-v2 :is(.ds-heading, .pg-title, .ft-card, .pg-live) h1 {
+  margin: 0;
+  font-size: var(--title);
+  font-weight: var(--bold);
+  line-height: var(--tight);
+  letter-spacing: -.03em;
+}
+.ds .ds-section, .ds .ds-panel h2, .ds .ft-card h2 {
+  margin: 0 0 var(--s3);
+  font-size: var(--section);
+  line-height: var(--tight);
+  letter-spacing: -.02em;
+}
+.ds .ds-panel, .ds .app-main-v2 .ft-card {
+  padding: var(--s5);
+  border: var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.ds .ds-stack { display: grid; gap: var(--s5); grid-template-columns: minmax(0,1fr); }
+.ds .ds-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.ds .ds-toolbar > * { min-width: 0; max-width: 100%; }
+.ds .ds-tabs a, .ds .ds-action, .ds .app-main-v2 .button, .ds .pc-sheet .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  min-height: var(--target);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--ink);
+  font: var(--medium) var(--small)/var(--reading) var(--family);
+  box-shadow: none;
+  transition: background var(--speed), box-shadow var(--speed);
+}
+.ds .ds-action.secondary, .ds .ds-tabs a { background: var(--surface); border: var(--line); }
+.ds .ds-action.icon { width: var(--target); padding: 0; }
+.ds .ds-tabs a:is(:hover,[aria-current]), .ds .ds-action.secondary:hover { background: var(--hover); }
+.ds :is(.ds-action,.button):hover { box-shadow: var(--lift); transform: none; }
+.ds :is(.ds-action,.button):active { transform: translateY(1px); }
+.ds :is(button,input,select):disabled { cursor: not-allowed; opacity: .6; }
+.ds [aria-busy=true] { cursor: progress; }
+.ds .ds-field, .ds .ft-field { display: grid; gap: var(--s1); font-size: var(--small); font-weight: var(--medium); }
+.ds :is(.ds-field,.ft-field) :is(input,select,textarea) {
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--body);
+}
+.ds .ds-field [aria-invalid=true] { border-color: var(--negative); }
+.ds .ds-field small { color: var(--negative); font-size: var(--caption); }
+.ds .ds-check { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); }
+.ds input, .ds progress { accent-color: var(--chart); }
+.ds .ds-notice {
+  --tone: var(--info);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border-left: var(--s1) solid var(--tone);
+  color: var(--tone);
+  font-size: var(--small);
+}
+.ds .ds-notice p { margin: var(--s1) 0 0; color: var(--ink); }
+.ds [data-tone=positive] { --tone: var(--positive); }
+.ds [data-tone=negative] { --tone: var(--negative); }
+.ds [data-tone=warning] { --tone: var(--warning); }
+.ds .ds-skeleton { height: var(--s4); border-radius: var(--radius-sm); background: var(--border); }
+.ds dialog:is(.ds-dialog,.pc-sheet,.app-more) {
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--overlay);
+  max-height: 88dvh;
+  overflow: auto;
+}
+.ds .ds-dialog { width: min(var(--read),92vw); padding: var(--s6); }
+.ds dialog::backdrop { background: rgb(17 20 22 / 45%); }
+.ds .pc-sheet-close, .ds .app-more-close { min-width: var(--target); min-height: var(--target); }
+.ds :focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--surface) !important;
+}
+.ds :is(a,button,input,summary,select) { scroll-margin-block: 96px; }
+@media (prefers-reduced-motion: reduce) {
+  .ds *, .ds *::before, .ds *::after { transition: none !important; animation: none !important; }
+  html:has(.ds) { scroll-behavior: auto; }
+}

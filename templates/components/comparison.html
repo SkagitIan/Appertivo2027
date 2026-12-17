@@ -1,0 +1,55 @@
+<section class="ds-report" aria-label="Menu price comparison">
+  <div class="ds-tools">
+    <div class="ds-filters" role="group" aria-label="Filter by market position">
+      <button type="button" data-filter="below" aria-pressed="false"><span>Below</span> <b>{{ below }}</b></button>
+      <button type="button" data-filter="inline" aria-pressed="false"><span>In line</span> <b>{{ inline }}</b></button>
+      <button type="button" data-filter="above" aria-pressed="false"><span>Above</span> <b>{{ above }}</b></button>
+    </div>
+    {% if has_venue %}
+    <form class="ds-search" id="pc-quick" role="search" aria-label="Price a new menu item">
+      <span class="material-symbols-rounded" aria-hidden="true">search</span>
+      <input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item">
+      <button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="ds-data">
+    <div class="ds-list-title">
+      <h2 id="pg-title" aria-live="polite" data-base="All dishes">All dishes <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
+      <button id="pg-clear" type="button" hidden>Show all</button>
+      {% if has_venue %}<button type="button" class="pc-addbtn ds-action" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}
+    </div>
+    <div class="pc-list">
+      <div class="pc-thead">
+        <button type="button" data-sort="name">Dish</button>
+        <button type="button" data-sort="price">Your price</button>
+        <button type="button" data-sort="median">Local median</button>
+        <button type="button" data-sort="gap">Position</button>
+        <span title="Dot shows your price, line shows the local median">Range</span>
+      </div>
+      {% for r in rows %}
+      <article class="pc-item" data-group="{{ r.position|cut:'_' }}" data-name="{{ r.name|lower }}"
+        data-price="{{ r.price|floatformat:'2u' }}" data-median="{{ r.median|floatformat:'2u' }}"
+        data-gap="{% if r.position == 'below' %}-{% endif %}{{ r.gap_pct|floatformat:'4u' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
+        <button type="button" class="ds-dish" aria-haspopup="dialog" aria-controls="pc-sheet-{{ forloop.counter }}">
+          <span class="ds-name"><strong>{{ r.name }}</strong>
+            <small>{% if r.few %}only {% endif %}{{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby
+            {% if r.trend.dir == 'up' or r.trend.dir == 'down' %} · {% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}{% elif r.trend.dir == 'new' %} · New{% endif %}</small>
+          </span>
+          <span class="ds-money"><small>Your price</small>${{ r.price|floatformat:2 }}</span>
+          <span class="ds-money"><small>Local median</small>${{ r.median|floatformat:2 }}</span>
+          <span class="ds-position">{{ r.pill }}</span>
+          <span class="pc-mini" aria-hidden="true">
+            <i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:'1u' }}%;width:{{ r.seg_width|floatformat:'1u' }}%"></i>
+            <i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:'1u' }}%"></i>
+            <i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:'1u' }}%"></i>
+          </span>
+        </button>
+        {% include "components/watch.html" %}
+      </article>
+      {% endfor %}
+    </div>
+    <p class="ds-no-results">No dishes in this group.</p>
+  </div>
+  {% include "components/dish_sheets.html" %}
+</section>

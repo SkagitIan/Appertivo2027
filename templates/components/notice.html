@@ -1,0 +1,3 @@
+<div class="ds-notice" data-tone="{{ tone|default:'info' }}" role="{% if tone == 'negative' %}alert{% else %}status{% endif %}">
+  <strong>{{ title }}</strong>{% if detail %}<p>{{ detail }}</p>{% endif %}
+</div>
