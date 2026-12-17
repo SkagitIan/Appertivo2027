@@ -3,6 +3,9 @@
   {% if data.median %}<div><span>Typical</span><b>${{ data.median }}</b></div><div><span>Range</span><b>${{ data.low }}–${{ data.high }}</b></div>{% endif %}
   <div><span>{{ data.peers }} place{{ data.peers|pluralize }}</span><b>within {{ max_miles }} mi</b></div>
 </div>
+{% if data.position %}
+<p class="pd-pos">At ${{ data.candidate|floatformat:2 }}, your dish would be {% if data.position == "in_line" %}in line with{% else %}{{ data.position }}{% endif %} the local median.</p>
+{% endif %}
 <ul class="pd-list">
   {% for p in data.places %}
   <li class="{% if p.outlier %}is-outlier{% endif %}">

@@ -24,3 +24,30 @@ class DesignSystemTests(TestCase):
         self.assertNotContains(page, "data-start-url")
         self.assertEqual(self.client.post(url).status_code, 405)
         self.assertNotContains(self.client.get("/sitemap.xml"), url)
+
+    @override_settings(STAFF_ONLY_TOOLS=True)
+    def test_reference_scope_and_redirect(self):
+        from .tests import make_owner
+
+        user, _ = make_owner("sample@example.com", "Example")
+        self.client.force_login(user)
+        self.assertRedirects(self.client.get("/app/"), "/app/price-check/")
+        self.assertTemplateUsed(self.client.get("/app/price-check/"), "components/shell.html")
+        self.assertNotContains(self.client.get("/app/settings/"), "site/css/tokens.css")
+        user.is_staff = True
+        user.save()
+        self.assertTemplateUsed(self.client.get("/app/"), "components/shell.html")
+
+    def test_gallery_and_owner_comparison_have_the_same_controls(self):
+        from django.template.loader import render_to_string
+
+        markup = render_to_string("components/comparison.html", {
+            "rows": [{"name": "Soup & salad", "price": 12, "median": 14,
+                      "pill": "$2.00 below", "position": "below", "peer_count": 1, "few": True}],
+        })
+        self.assertIn('data-group="below"', markup)
+        self.assertIn('aria-controls="pc-sheet-1"', markup)
+        self.assertIn('id="pc-sheet-1"', markup)
+        self.assertIn('aria-label="Sort dishes"', markup)
+        self.assertIn('only 1 place nearby', markup)
+        self.assertIn('data-dish="Soup &amp; salad"', markup)

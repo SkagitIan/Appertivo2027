@@ -51,6 +51,15 @@
   filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
   if (clear) clear.onclick = () => filter(null);
 
+  // The compact picker uses the same sort state as the column headings.
+  root.querySelectorAll('.ds-sort select').forEach(function (picker) {
+    picker.addEventListener('change', function () {
+      const head = root.querySelector('.pc-thead [data-sort="' + picker.value + '"]');
+      if (head) head.click();
+      picker.selectedIndex = 0;
+    });
+  });
+
   // Desktop table: click a column heading to sort; click again to reverse.
   document.querySelectorAll('.pc-thead [data-sort]').forEach(function (head) {
     head.addEventListener('click', function () {
@@ -59,6 +68,15 @@
       const dir = head.dataset.dir === 'asc' ? -1 : 1;
       list.querySelectorAll('.pc-thead [data-sort]').forEach(function (other) { delete other.dataset.dir; });
       head.dataset.dir = dir === 1 ? 'asc' : 'desc';
+      const picker = list.parentElement.querySelector('.ds-sort select');
+      if (picker) {
+        for (const option of picker.options) {
+          if (option.value) option.textContent = option.textContent.replace(/ [↑↓]$/, '');
+          if (option.value === key) option.textContent += dir === 1 ? ' ↑' : ' ↓';
+        }
+      }
+      const status = list.parentElement.querySelector('[data-sort-status]');
+      if (status) status.textContent = head.textContent.trim() + (dir === 1 ? ', ascending' : ', descending');
       const value = function (row) { return key === 'name' ? row.dataset.name : parseFloat(row.dataset[key]) || 0; };
       [...list.querySelectorAll('.pc-item')]
         .sort(function (a, b) { const x = value(a), y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; })

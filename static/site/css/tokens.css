@@ -20,6 +20,7 @@
   --range: #afc6d7;
   --chart-soft: #eaf1f6;
   --family: system-ui, sans-serif;
+  --compact: .75rem;
   --caption: .8125rem;
   --small: .875rem;
   --body: 1rem;

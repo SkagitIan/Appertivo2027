@@ -45,7 +45,7 @@ class OwnerPageTests(TestCase):
         self.assertContains(page, "Check my prices")
         self.assertContains(page, "3 checks left in the current 30-day window")
         overview = self.client.get("/app/")
-        self.assertContains(overview, 'class="pg-card"')
+        self.assertContains(overview, 'class="ds-panel ds-feature" href="/app/price-check/"')
         self.assertContains(overview, 'href="/app/price-check/"')
 
     def test_start_runs_a_price_check_once_and_respects_the_monthly_limit(self):

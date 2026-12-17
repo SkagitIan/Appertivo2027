@@ -14,14 +14,14 @@ def design_system(request):
         raise Http404
     rows = [
         dict(name="Smoked brisket sandwich", price=16, median=19, position="below",
-             gap_pct=16, gap_text="−$3.00", pill="16% below", you_pct=20),
+             gap_pct=.1579, gap_text="−$3.00", pill="$3.00 below", you_pct=20),
         dict(name="Wild salmon", price=29, median=26, position="above",
-             gap_pct=12, gap_text="+$3.00", pill="12% above", you_pct=80),
+             gap_pct=.1154, gap_text="+$3.00", pill="$3.00 above", you_pct=80),
         dict(name="House burger", price=18, median=18, position="in_line",
              gap_pct=0, gap_text="$0.00", pill="In line", you_pct=50, watched=True),
     ]
     for row in rows:
-        row.update(peer_count=3, seg_left=10, seg_width=80, median_pct=50, peers=[
+        row.update(peer_count=3, seg_left=min(50, row["you_pct"]), seg_width=abs(50 - row["you_pct"]), median_pct=50, peers=[
             dict(venue=venue, dish=row["name"], price=row["median"] + offset, kind="Exact")
             for venue, offset in [("Harbor Grill", -4), ("Pine Cafe", 0), ("River House", 4)]
         ])

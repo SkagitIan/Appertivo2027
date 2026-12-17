@@ -1,0 +1,68 @@
+.ds .app-main-v2.ds-overview { max-width: 1040px; }
+.ds .ds-feature {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--s4);
+  margin-bottom: var(--s8);
+}
+.ds .ds-feature:hover { box-shadow: var(--lift); }
+.ds .ds-feature .material-symbols-rounded, .ds .ds-catalog .tool-tile-icon {
+  display: grid;
+  place-items: center;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
+  width: var(--target);
+  height: var(--target);
+  font-size: var(--title);
+}
+.ds-feature strong { display: block; font-size: var(--section); }
+.ds-feature strong + span, .ds-section small { font-size: var(--small); color: var(--secondary); font-weight: var(--regular); }
+.ds-section small { margin-left: var(--s2); }
+.ds-catalog { display: grid; gap: var(--s4); grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ds .ds-catalog .tool-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--s2);
+  padding: var(--s4) var(--s5) var(--s2);
+  border: var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: none;
+  min-height: 0;
+}
+.ds .ds-catalog .tool-tile-top { width: 100%; margin: 0; align-items: center; }
+.ds .ds-catalog .tool-tile-icon { color: var(--secondary); background: none; width: auto; height: var(--s6); font-size: var(--section); }
+.ds .ds-catalog .tool-tile-status {
+  color: var(--secondary);
+  background: var(--canvas);
+  font: var(--medium) var(--caption)/var(--reading) var(--family);
+  border: 0;
+  padding: var(--s1) var(--s2);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.ds .ds-catalog .tool-tile-status.is-needs { color: var(--warning); }
+.ds .ds-catalog .tool-tile-status.is-new { color: var(--positive); }
+.ds .ds-catalog .tool-tile h3 { font-size: var(--body); margin: 0; }
+.ds .ds-catalog .tool-tile p { font-size: var(--small); color: var(--secondary); margin: 0; min-height: 0; }
+.ds .ds-catalog .tool-tile-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  color: var(--brand-ink);
+  font-size: var(--small);
+  background: none;
+}
+.ds .ds-catalog .tool-tile-cta:hover { text-decoration: underline; }
+@media (max-width: 940px) {
+  .ds-catalog { grid-template-columns: 1fr; gap: var(--s2); }
+  .ds .ds-feature { grid-template-columns: auto 1fr; align-items: start; }
+  .ds .ds-feature .ds-action { grid-column: 1 / -1; }
+}

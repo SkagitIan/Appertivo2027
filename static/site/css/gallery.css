@@ -8,3 +8,4 @@
 .gallery .mobile-example { max-width: 390px; padding: var(--s4); background: var(--canvas); border-radius: var(--radius); }
 .gallery section { scroll-margin-top: 96px; }
 .gallery summary { cursor: pointer; min-height: var(--target); }
+.gallery [data-mobile][aria-pressed=true] { background: var(--sidebar); color: var(--surface); }

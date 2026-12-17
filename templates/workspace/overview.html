@@ -1,30 +1,21 @@
-{% extends "workspace/base.html" %}
+{% extends "components/shell.html" %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
+{% block page_assets %}<link rel="stylesheet" href="{% static 'site/css/overview.css' %}">{% endblock %}
 {% block title %}Overview | Appertivo{% endblock %}
 {% block app_content %}
-<main class="app-main-v2">
-  <div class="dashboard-heading"><div>
-    <p class="eyebrow">{% now "l, F j" %}</p>
-    <h1>{{ greeting }}{% if first_name %}, {{ first_name }}{% endif %}.</h1>
-  </div></div>
-
-  <a class="pg-card" href="{% url 'app-pricecheck' %}">
-    <span class="pg-card-icon material-symbols-rounded" aria-hidden="true">price_check</span>
-    <span class="pg-card-body">
-      <span class="pg-card-kicker">PriceGap</span>
-      <strong>Are your prices where they should be?</strong>
-      <span>{{ pg_line }}</span>
-    </span>
-    <span class="pg-card-go">{{ pg_label }} <span aria-hidden="true">→</span></span>
+<main class="app-main-v2 ds-page ds-overview">
+  {% now "l, F j" as today %}
+  {% include "components/heading.html" with label=today title=greeting name=first_name greeting_mode=True %}
+  <a class="ds-panel ds-feature" href="{% url 'app-pricecheck' %}">
+    <span class="material-symbols-rounded" aria-hidden="true">price_check</span>
+    <span><strong>PriceGap</strong><span>{{ pg_line }}</span></span>
+    <span class="ds-action">{{ pg_label }} <span aria-hidden="true">→</span></span>
   </a>
 
   {% if tools %}
-  <section class="tools-section" aria-labelledby="tools-heading">
-    <p class="eyebrow">Staff only</p>
-    <h2 id="tools-heading">Other tools</h2>
-    <p class="tools-sub">Built, but not shown to owners while PriceGap is the one product.</p>
-    <div class="tool-tiles">
+  <section aria-labelledby="tools-heading">
+    <h2 class="ds-section" id="tools-heading">Other tools {% if user.is_staff %}<small>Staff only</small>{% endif %}</h2>
+    <div class="ds-catalog">
       {% for tool in tools %}
       <article class="tool-tile{% if tool.badge.new %} is-new{% endif %}{% if tool.needs %} needs-info{% endif %}" data-tool="{{ tool.key }}">
         <div class="tool-tile-top">

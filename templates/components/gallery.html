@@ -42,7 +42,10 @@
     <details><summary>Menu actions</summary><button class="ds-action secondary" data-confirm>Save a copy</button></details>
   </section>
   <section id="comparison">
-    <h2 class="ds-section">Interactive comparison</h2>
+    <div class="ds-toolbar">
+      <h2 class="ds-section">Interactive comparison</h2>
+      <button type="button" class="ds-action secondary" aria-pressed="false" data-mobile>Phone width</button>
+    </div>
     {% include "components/comparison.html" %}
   </section>
   <section id="feedback" class="ds-panel ds-stack">

@@ -1,10 +1,9 @@
-{% extends "workspace/base.html" %}
+{% extends "components/report_shell.html" %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}PriceGap | Appertivo{% endblock %}
-{% block body_class %}owner-pricegap-page{% endblock %}
+{% block body_class %}{{ block.super }} owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg" data-status-url="{% url 'app-pricecheck-status' %}" data-watch-url="{% url 'app-pricecheck-watch' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}" data-csrf="{{ csrf_token }}">
+<main class="app-main-v2 ft-main pc pg ds-page" data-status-url="{% url 'app-pricecheck-status' %}" data-watch-url="{% url 'app-pricecheck-watch' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}" data-csrf="{{ csrf_token }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   {% if not has_venue %}
   <section class="ft-card"><h1>Connect your restaurant</h1>
@@ -22,7 +21,7 @@
   </section>
   {% elif not has_results and not run and not has_access %}
   <section class="ft-card pc-start pc-paywall">
-    <h2>Choose a plan to check your prices</h2>
+    <h1>Choose a plan to check your prices</h1>
     <p>Pay once and get 30 days of PriceGap, or keep it watched every week with monitoring. Then we search around you, read nearby menus and match your dishes to theirs.</p>
     <div class="pc-plans">
       {% for plan in plans %}
@@ -37,7 +36,7 @@
 
   {% elif not has_results and not run and not matching.choices and not can_rematch %}
   <section class="ft-card pc-start">
-    <h2>Ready to compare?</h2>
+    <h1>Ready to compare?</h1>
     <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left in the current 30-day window.</p>
     <form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}
       <button class="button button-green" type="submit"><span class="material-symbols-rounded">price_check</span> Check my prices</button>
@@ -49,24 +48,9 @@
   {% else %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <header class="pg-title"><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
+  <header class="pg-title"><p class="ds-label">My Menu</p><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
-  <div class="pg-layout">
-  <aside class="pg-rail">
-  <section class="pc-hero" aria-label="Summary">
-    <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>
-    <div class="pc-hero-nums">
-      <button type="button" data-filter="below" aria-pressed="false"><b>{{ below }}</b><span>Below</span></button>
-      <button type="button" data-filter="inline" aria-pressed="false"><b>{{ inline }}</b><span>In line</span></button>
-      <button type="button" data-filter="above" aria-pressed="false"><b>{{ above }}</b><span>Above</span></button>
-    </div>
-  </section>
-
-  {% if has_venue %}
-  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span><span class="pc-quick-label">Price dish</span></button></form>
-  {% endif %}
-
   {% if monitor.moves %}
   <section class="pc-changes" aria-label="What changed">
     <h2>What changed{% if monitor.when %} <small>since {{ monitor.when|date:"M j" }}</small>{% endif %}</h2>
@@ -74,21 +58,17 @@
     {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
   </section>
   {% endif %}
-  </aside>
-  <div class="pg-main">
-  {% include "workspace/price_check/_rows.html" with list_title="All dishes" %}
-  </div>
-  </div>
+  {% include "components/comparison.html" %}
   {% elif run %}
-  <section class="ft-card pg-empty"><h2>No comparisons yet</h2>
-    {% if matching.state == "failed" %}<p>Dish matching stopped before it finished.</p>
+  <section class="ft-card pg-empty"><h1>No comparisons yet</h1>
+    {% if matching.state == "failed" %}{% include "components/notice.html" with tone="negative" title="Dish matching stopped before it finished." %}
     {% elif own_prices == 0 %}<p>We couldn't read prices from your menu. Upload a photo or PDF, or run again to check your website.</p>
     {% elif left_out %}<p>We checked {{ searched }} nearby restaurant{{ searched|pluralize }}.</p>
     <details><summary>See unmatched dishes</summary>{% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}</details>
     {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a dish. Review your menu or add another restaurant.</p>{% endif %}
     {% if has_access %}
     <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">Review or upload menu</a>
-    {% if runs_left %}<form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}<button>Run again · {{ runs_left }} check{{ runs_left|pluralize }} left</button></form>{% endif %}
+    {% if runs_left %}<form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}<button class="ds-action">Run again · {{ runs_left }} check{{ runs_left|pluralize }} left</button></form>{% endif %}
     {% else %}<a href="{% url 'app-subscription' %}">View plans</a>{% endif %}
   </section>
   {% endif %}
@@ -108,11 +88,11 @@
       <div class="pd-bar"><i></i></div>
       <p id="pd-live-step" class="pd-live-step"></p>
     </div>
-    <p id="pd-msg" class="ft-hint" hidden></p>
-    <div id="pd-out" class="pd-out" hidden><div id="pd-result"></div></div>
+    <p role="status" id="pd-msg" class="ft-hint" hidden></p>
+    <div id="pd-out" class="pd-out" hidden><div aria-live="polite" id="pd-result"></div></div>
   </dialog>
 {% endif %}
 </main>
-<script src="{% static 'site/js/price-check.js' %}?v=6" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=7" defer></script>
 <script src="{% static 'site/js/price-dish.js' %}?v=2" defer></script>
 {% endblock %}

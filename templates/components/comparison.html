@@ -17,15 +17,26 @@
     <div class="ds-list-title">
       <h2 id="pg-title" aria-live="polite" data-base="All dishes">All dishes <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
       <button id="pg-clear" type="button" hidden>Show all</button>
+      <label class="ds-sort">
+        <span class="material-symbols-rounded" aria-hidden="true">sort</span>
+        <select aria-label="Sort dishes">
+          <option value="" disabled selected>Sort by</option>
+          <option value="name">Dish name</option>
+          <option value="price">Your price</option>
+          <option value="median">Local median</option>
+          <option value="gap">Market position</option>
+        </select>
+      </label>
       {% if has_venue %}<button type="button" class="pc-addbtn ds-action" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}
     </div>
+    <span class="ds-sr" role="status" data-sort-status></span>
     <div class="pc-list">
       <div class="pc-thead">
         <button type="button" data-sort="name">Dish</button>
         <button type="button" data-sort="price">Your price</button>
         <button type="button" data-sort="median">Local median</button>
         <button type="button" data-sort="gap">Position</button>
-        <span title="Dot shows your price, line shows the local median">Range</span>
+        <span class="ds-key" tabindex="0" aria-describedby="chart-key">Gap <span aria-hidden="true">ⓘ</span><span role="tooltip" id="chart-key">The dot marks your price. The line marks the local median.</span></span>
       </div>
       {% for r in rows %}
       <article class="pc-item" data-group="{{ r.position|cut:'_' }}" data-name="{{ r.name|lower }}"
