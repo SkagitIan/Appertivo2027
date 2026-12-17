@@ -1,50 +1,79 @@
 {% extends "workspace/base.html" %}
-{% load static %}
+{% load static datacheck %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}Menu opportunities | PriceGap{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pg-insight">
-  <div class="detail-breadcrumb"><a href="{% url 'app-pricecheck' %}">My Menu</a><span>/</span><span>Menu opportunities</span></div>
-  <div class="ft-head"><div>
-    <p class="eyebrow">Menu opportunities · Paid</p>
-    <h1>What could fit on your menu?</h1>
-    <p>Repeated patterns from the nearby menus already in your PriceGap comparison.</p>
-  </div></div>
+<main class="app-main-v2 ft-main pc pg pg-opportunities">
+  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-watch-header opp-page-header">
+    <div>
+      <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
+      <p class="pg-label">Menu opportunities · paid</p>
+      <h1>Ideas worth a closer look.</h1>
+      <p>One short AI read of your menu, the local profile and every saved nearby menu.</p>
+    </div>
+    {% if has_access and data.available %}
+    <form method="post" action="{% url 'app-opportunities-start' %}" class="opp-more-form">
+      {% csrf_token %}<input type="hidden" name="mode" value="more">
+      <button class="pc-addbtn" type="submit"{% if working or not opportunities_left %} disabled{% endif %}><span class="material-symbols-rounded">auto_awesome</span>Find more</button>
+    </form>
+    {% endif %}
+  </header>
+  {% tool_data_check "opportunities" %}
 
   {% if not has_access %}
   <section class="ft-card ft-empty pg-insight-paywall">
     <span class="material-symbols-rounded" aria-hidden="true">lock</span>
     <h2>Menu opportunities are part of PriceGap</h2>
-    <p>Choose the 30-day pass or Monitoring to see the ideas we found for your restaurant.</p>
+    <p>Choose the 30-day pass or Monitoring to read your menu against the local market.</p>
     <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
   </section>
+  {% elif working and not data.available %}
+  <section class="pg-live opp-live" aria-live="polite">
+    <p class="pg-label">PriceGap · Reading saved menus</p>
+    <h2>Finding a few ideas that fit.</h2>
+    <p>We’re reading the regional profile and nearby menus now. You can leave this page and come back.</p>
+  </section>
   {% elif not data.available %}
-  <section class="ft-card ft-empty">
-    <h2>We need a little more menu data.</h2>
-    <p>{{ data.reason }}</p>
-    <a class="button button-green" href="{% url 'app-pricecheck' %}">Open My Menu</a>
+  <section class="ft-card pc-start opp-start">
+    <p class="pg-label">A focused read, not a giant list</p>
+    <h2>Find what could fit next.</h2>
+    <p>PriceGap sends your regional profile and all saved menus to one capped analysis. It merges close variants, skips what you already serve, and returns a short list with the evidence behind each idea.</p>
+    {% if data.reason and latest_run and latest_run.status == 'failed' %}<p class="ft-note"><span class="material-symbols-rounded">info</span>{{ data.reason }}</p>{% endif %}
+    <form method="post" action="{% url 'app-opportunities-start' %}">{% csrf_token %}<button class="button button-green" type="submit"{% if not opportunities_left %} disabled{% endif %}><span class="material-symbols-rounded">auto_awesome</span>Find opportunities</button></form>
+    <p class="ft-hint">{{ opportunities_left }} analysis read{{ opportunities_left|pluralize }} left today · one capped AI read over the saved menus · no recommendation is a promise.</p>
   </section>
   {% else %}
-  <section class="ft-card opp-intro">
-    <div><p class="eyebrow">{{ data.total_found }} ideas found</p><h2>A short list worth discussing.</h2><p>Each item appears on multiple nearby menus and is absent from the menu we have for you.</p><p class="ft-hint">The fit score sorts menu frequency, local fit, ingredient overlap and price coverage. It is a sorting aid, not a demand forecast.</p></div>
-    <div class="ft-stats"><div class="ft-stat"><b>{{ data.competitors }}</b><span>nearby menus</span></div><div class="ft-stat"><b>{{ data.subject_items }}</b><span>items on your menu</span></div></div>
-  </section>
-  {% if data.opportunities %}
-  <section class="opp-list" aria-label="Menu opportunities">
+  {% if working %}<p class="ft-note opp-working-note" aria-live="polite"><span class="material-symbols-rounded">hourglass_top</span>Finding more ideas in the background. Your current shortlist stays here.</p>{% endif %}
+  <div class="opp-proof"><span><b>{{ data.competitors }}</b> nearby menus read</span><span><b>{{ data.subject_items }}</b> items on your menu</span><span><b>{{ data.opportunities|length }}</b> distinct ideas</span></div>
+  <div class="pc-listhead opp-listhead"><h2>Opportunities <small>{{ data.opportunities|length }}</small></h2><span>One idea per row · save the ones worth testing</span></div>
+  <section class="pc-list opp-list" aria-label="Menu opportunities">
     {% for item in data.opportunities %}
-    <article class="ft-card opp-card">
-      <div class="opp-card-top"><div><p class="eyebrow">{{ item.type }} · {{ item.category }}</p><h2>{{ item.name }}</h2></div><div class="opp-score"><b>{{ item.score }}</b><span>fit score</span></div></div>
-      <p class="opp-evidence">On <strong>{{ item.count }} of {{ item.total }}</strong> nearby menus{% if item.typical_price %} · usually <strong>${{ item.typical_price|floatformat:2 }}</strong>{% endif %}</p>
-      <p>{{ item.why }}</p>
-      {% if item.low_price and item.high_price %}<p class="ft-hint">Observed range ${{ item.low_price|floatformat:2 }}–${{ item.high_price|floatformat:2 }}.</p>{% endif %}
-      <details><summary>See the nearby menus</summary><p class="ft-hint">{{ item.venues|join:", " }}</p></details>
+    <article class="pc-item opp-item">
+      <div class="pc-item-main">
+        <strong>{{ item.name }}</strong>
+        <small><span class="opp-kind">{{ item.kind_label }}</span> · {{ item.menu_count }} nearby menu{{ item.menu_count|pluralize }}{% if item.regional %} · local profile{% endif %}</small>
+      </div>
+      <div class="opp-row-side">
+        <span class="opp-confidence opp-confidence-{{ item.confidence }}">{{ item.confidence }}</span>
+        <form method="post" action="{% url 'app-opportunity-save' %}">
+          {% csrf_token %}<input type="hidden" name="run_id" value="{{ item.source_run_id }}"><input type="hidden" name="key" value="{{ item.key }}"><input type="hidden" name="action" value="{% if item.saved %}remove{% else %}save{% endif %}">
+          <button class="pc-watch-toggle{% if item.saved %} is-watched{% endif %}" type="submit" aria-label="{% if item.saved %}Remove {{ item.name }} from saved opportunities{% else %}Save {{ item.name }}{% endif %}" title="{% if item.saved %}Saved{% else %}Save for later{% endif %}"><span class="material-symbols-rounded">star</span></button>
+        </form>
+      </div>
+      <details class="opp-details"><summary>Why this is here</summary><p>{{ item.summary }}</p><p>{{ item.why_fit }}</p><p class="ft-hint">Next step: {{ item.next_step }}</p>{% if item.evidence_ids %}<small class="opp-evidence">Based on {{ item.evidence_ids|length }} saved evidence row{{ item.evidence_ids|length|pluralize }}.</small>{% endif %}</details>
     </article>
+    {% empty %}
+    <div class="ft-empty"><h2>No distinct ideas surfaced this time.</h2><p>Try Find more after another nearby menu is saved.</p></div>
     {% endfor %}
   </section>
-  {% else %}
-  <section class="ft-card ft-empty"><h2>No clear opportunities yet.</h2><p>We found no repeated menu item that met the first-pass threshold. That can change as more nearby menus are saved.</p></section>
+  <p class="ft-note"><span class="material-symbols-rounded">info</span>These are hypotheses from stored menus and regional research, not proof of demand, sales or profit.</p>
+  {% if saved %}
+  <section class="ft-card opp-saved"><div class="pc-listhead"><h2>Saved for later <small>{{ saved|length }}</small></h2><span>Your shortlist</span></div>
+    {% for item in saved %}<div class="opp-saved-row"><strong>{{ item.name }}</strong><span>{{ item.kind|cut:"_" }}{% if item.category %} · {{ item.category }}{% endif %}</span></div>{% endfor %}
+  </section>
   {% endif %}
-  <p class="ft-note"><span class="material-symbols-rounded">info</span>{{ data.note }}</p>
   {% endif %}
 </main>
 {% endblock %}

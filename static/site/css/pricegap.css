@@ -220,6 +220,73 @@
   .opp-intro .ft-stats { margin-top: 20px; }
 }
 
+/* Insight pages stay in the PriceGap scan-first language: one list, short rows, optional detail. */
+.pg-opportunities .opp-page-header { align-items: end; }
+.pg-opportunities .opp-page-header h1 { margin-top: 8px; }
+.pg-opportunities .opp-page-header p:last-child { max-width: 560px; }
+.opp-more-form { flex: none; }
+.opp-more-form .pc-addbtn { display: inline-flex; align-items: center; gap: 7px; background: var(--forest); color: #fff; }
+.opp-more-form .pc-addbtn:disabled { opacity: .5; cursor: wait; }
+.opp-start { max-width: 720px; }
+.opp-start h2 { color: var(--forest); }
+.opp-start .button { margin-top: 4px; }
+.opp-live { max-width: 720px; text-align: left; padding: 28px; }
+.opp-live h2 { color: #fff; margin: 8px 0; }
+.opp-live p:last-child { color: #d9f2e9; margin: 0; }
+.opp-proof { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.opp-proof span { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-radius: 999px; background: #eaf2ee; color: #536b65; font-size: 12px; }
+.opp-proof b { color: var(--forest); font-size: 15px; }
+.opp-listhead { margin-top: 4px; }
+.opp-listhead > span { color: var(--muted); font-weight: 500; }
+.pg-opportunities .opp-list { display: flex; flex-direction: column; gap: 0; padding: 0 14px; border-radius: 20px; background: #fff; }
+.pg-opportunities .opp-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main side" "detail detail"; gap: 0 12px; min-height: 70px; padding: 14px 2px; border-bottom: 1px solid #e9ecec; cursor: default; }
+.pg-opportunities .opp-item:last-child { border-bottom: 0; }
+.pg-opportunities .opp-item:hover { background: #fafbfb; }
+.opp-item .pc-item-main { grid-area: main; justify-content: center; }
+.opp-item .pc-item-main strong { font-size: 17px; }
+.opp-item .pc-item-main small { font-size: 13px; }
+.opp-kind { color: var(--forest); font-weight: 700; text-transform: capitalize; }
+.opp-row-side { grid-area: side; display: flex; align-items: center; gap: 8px; }
+.opp-row-side form { display: contents; }
+.opp-confidence { min-width: 55px; padding: 5px 8px; border-radius: 999px; background: #eef3f0; color: #536b65; font-size: 11px; font-weight: 750; text-align: center; text-transform: capitalize; }
+.opp-confidence-high { background: #e0f2e8; color: #146c4d; }
+.opp-confidence-low { background: #f3f5f5; color: #697176; }
+.opp-details { grid-area: detail; margin-top: 8px; border-top: 1px solid #eef1ef; padding-top: 8px; }
+.opp-details summary { color: var(--forest); cursor: pointer; font-size: 12px; font-weight: 700; }
+.opp-details p { margin: 8px 0 0; color: #536b65; font-size: 13px; line-height: 1.45; max-width: 700px; }
+.opp-details .ft-hint { margin-top: 8px; }
+.opp-evidence { display: block; margin-top: 8px; color: #87938e; font-size: 11px; }
+.opp-saved { margin-top: 20px; }
+.opp-saved .pc-listhead { margin: 0 0 6px; }
+.opp-saved-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #e9ecec; }
+.opp-saved-row span { color: var(--muted); font-size: 12px; text-transform: capitalize; }
+
+/* Leaflet's Carto basemap gives the neighborhood view a quiet editorial feel, not a Google clone. */
+.nb-map { height: 340px; min-height: 340px; background: #e6efe8; }
+.nb-map-fallback { position: absolute; inset: 0; }
+.nb-map.is-leaflet::before { display: none; }
+.nb-map.is-leaflet .nb-map-fallback { display: none; }
+.nb-map .leaflet-container { width: 100%; height: 100%; border-radius: inherit; background: #e7f0eb; font: inherit; }
+.nb-map .leaflet-control-zoom { border: 0; box-shadow: 0 4px 18px #103e3420; }
+.nb-map .leaflet-control-zoom a { width: 30px; height: 30px; line-height: 30px; border: 0; color: var(--forest); }
+.nb-map .leaflet-control-attribution { background: #ffffffc9; color: #65756f; font-size: 9px; }
+.nb-map .leaflet-control-attribution a { color: #536b65; }
+.nb-leaflet-pin { background: transparent; border: 0; }
+.nb-leaflet-pin span { display: block; width: 13px; height: 13px; border: 3px solid #fff; border-radius: 50%; background: #0f766e; box-shadow: 0 2px 7px #103e3440; }
+.nb-leaflet-pin.you span { width: 20px; height: 20px; background: var(--coral); border-width: 4px; }
+.nb-leaflet-label { margin: 2px 0 0 11px; padding: 3px 6px; border: 0; border-radius: 999px; background: var(--coral); color: #fff; font-size: 10px; font-weight: 750; white-space: nowrap; box-shadow: none; }
+.nb-leaflet-label::before { display: none; }
+@media (max-width: 640px) {
+  .pg-opportunities .opp-page-header { align-items: flex-start; flex-direction: column; gap: 16px; }
+  .opp-more-form, .opp-more-form .pc-addbtn { width: 100%; }
+  .opp-more-form .pc-addbtn { justify-content: center; }
+  .opp-proof span { flex: 1 1 auto; justify-content: center; }
+  .pg-opportunities .opp-list { padding-inline: 10px; }
+  .pg-opportunities .opp-item { min-height: 66px; padding-inline: 2px; }
+  .opp-confidence { min-width: 48px; }
+  .nb-map { height: 280px; min-height: 280px; }
+}
+
 /* ---- PriceGap page layout --------------------------------------------------------------------
    Phone: one column (title, summary, search, card list).
    761-1279px: same, with the cards in two columns.
@@ -344,4 +411,74 @@
   .pg .pc-mini { grid-area: bar; margin-top: 6px; width: 100%; }
   .pg .pc-watch-toggle { grid-area: star; align-self: center; }
   .pg .pc-chev { display: none; }
+}
+
+.pg-neighborhood .nb-page-header { margin-bottom: 20px; }
+.pg-neighborhood .nb-page-header h1 { margin-top: 8px; }
+.pg-neighborhood .nb-hero { margin-bottom: 20px; padding: 24px; background: var(--forest); color: #fff; border-radius: 24px; box-shadow: none; }
+.pg-neighborhood .nb-hero h2 { margin: 8px 0 6px; color: #fff; font-size: clamp(28px, 5vw, 42px); letter-spacing: -.045em; }
+.pg-neighborhood .nb-hero > p:not(.pg-label) { margin: 0; color: #c9e4d8; font-size: 15px; }
+.pg-neighborhood .nb-hero .pg-label { color: #bde4d5; }
+.nb-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; max-width: 620px; }
+.nb-hero-stats > div { padding: 10px 12px; border: 1px solid #ffffff1f; border-radius: 12px; background: #ffffff10; }
+.nb-hero-stats b { display: block; color: #fff; font-size: 22px; }
+.nb-hero-stats span { display: block; color: #bde4d5; font-size: 11px; }
+.nb-map-card { margin-bottom: 20px; }
+.pg-neighborhood .nb-map-card .pc-listhead { margin: 0 2px 12px; }
+.pg-neighborhood .nb-map-card .pc-listhead h2, .pg-neighborhood .nb-ranking-section h2, .pg-neighborhood .nb-closest-card h2 { color: #111416; font-size: 19px; }
+.nb-ranking-section { margin-bottom: 20px; }
+.nb-ranking-section .pc-listhead { margin: 4px 2px 8px; }
+.nb-ranking-list { display: flex; flex-direction: column; gap: 0; padding: 0 14px; border-radius: 20px; background: #fff; }
+.nb-ranking-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 10px 2px; border-bottom: 1px solid #e9ecec; cursor: default; }
+.nb-ranking-row:last-child { border-bottom: 0; }
+.nb-ranking-row:hover { background: #fafbfb; }
+.nb-ranking-row.is-you { margin-inline: -2px; padding-inline: 8px; border: 1px solid var(--coral); border-radius: 12px; background: #fff6f2; }
+.nb-ranking-row .pc-item-main { min-width: 0; }
+.nb-ranking-row .pc-item-main strong { font-size: 15px; }
+.nb-ranking-row .pc-item-main small { font-size: 12px; }
+.nb-rank-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #edf4ef; color: var(--forest); font-size: 12px; font-weight: 750; }
+.nb-rank-pct { color: #536b65; font-size: 13px; white-space: nowrap; }
+.nb-ranking-row.is-you .nb-rank-number { background: var(--coral); color: #fff; }
+.nb-ranking-section > .ft-note { margin: 12px 2px 0; }
+.nb-closest-card { margin-bottom: 20px; }
+.pg-neighborhood .nb-closest-card .pc-listhead { margin: 0 2px 8px; }
+.nb-closest-list { display: flex; flex-direction: column; gap: 0; padding: 0 14px; border-radius: 20px; background: #fff; }
+.nb-closest-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid #e9ecec; cursor: default; }
+.nb-closest-row:last-child { border-bottom: 0; }
+.nb-closest-row > b { color: #536b65; font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .nb-hero-stats { gap: 6px; }
+  .nb-hero-stats > div { padding: 9px 8px; }
+  .nb-hero-stats b { font-size: 19px; }
+  .nb-ranking-list, .nb-closest-list { padding-inline: 10px; }
+  .nb-ranking-row { gap: 9px; }
+}
+
+/* Keep the opportunity rows compact at every PriceGap breakpoint. The shared
+   dish-list rules above intentionally change .pc-item into a table on wide
+   screens and a six-column card on phones; this page is its own two-column
+   scan row with an optional detail line. */
+.pg-opportunities .opp-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: "main side" "detail detail" !important;
+  align-items: center;
+  min-height: 70px;
+  padding: 14px 2px;
+  border-bottom: 1px solid #e9ecec;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pg-opportunities .opp-item .pc-item-main {
+  display: block !important;
+  grid-area: main;
+  min-width: 0;
+}
+.pg-opportunities .opp-item .pc-item-main strong { display: block; grid-area: auto; font-size: 17px; }
+.pg-opportunities .opp-item .pc-item-main small { display: block !important; grid-area: auto; margin-top: 4px; font-size: 13px; }
+.pg-opportunities .opp-item .opp-row-side { grid-area: side; display: flex !important; align-items: center; }
+.pg-opportunities .opp-item .opp-details { grid-area: detail; }
+@media (max-width: 640px) {
+  .pg-opportunities .opp-item { min-height: 66px; padding-inline: 2px; }
+  .pg-opportunities .opp-item .pc-item-main strong { font-size: 16px; }
 }

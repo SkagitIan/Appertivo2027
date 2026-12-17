@@ -22,3 +22,14 @@ def run_dish_query_job(query_id):
         execute(query_id)
     finally:
         close_old_connections()
+
+
+@app.task(name="price_check.menu_opportunities", queue="openai")
+def run_opportunity_job(run_id):
+    from apps.price_check.opportunity_analysis import execute
+
+    close_old_connections()
+    try:
+        execute(run_id)
+    finally:
+        close_old_connections()

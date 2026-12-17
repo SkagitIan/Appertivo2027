@@ -4,6 +4,7 @@ Reads stored data only (no provider calls). Menu and regional data come through 
 """
 import hashlib
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.db.models import Q
@@ -99,14 +100,16 @@ def _menus(subject, competitors):
     return "\n".join(lines), ids, with_menu, items_by_venue
 
 
-def _reviews(subject, competitors):
+def _reviews(subject, competitors, review_days=None):
     """Returns (text, row ids, {venue pk: [{id, text, stars, reply}]})."""
     lines, ids, data = ["Reviews with text, listed under each venue header. id | stars | date weekday | text | owner reply if any"], {}, {}
     limit = settings.MARKET_SYNTHESIS["REVIEW_MAX_CHARS"]
     now = timezone.now()
     for venue in [subject, *competitors]:
-        rows = (VenueReview.objects.filter(venue=venue).exclude(text="").filter(Q(content_expires_at__isnull=True) | Q(content_expires_at__gt=now))
-                .order_by("published_at", "pk"))
+        query = VenueReview.objects.filter(venue=venue).exclude(text="").filter(Q(content_expires_at__isnull=True) | Q(content_expires_at__gt=now))
+        if review_days:
+            query = query.filter(published_at__gte=now - timedelta(days=review_days))
+        rows = query.order_by("published_at", "pk")
         lines.append(f"{venue_label(venue)} {venue.name}: {len(rows)} reviews with text")
         data[venue.pk] = []
         for review in rows:
@@ -231,22 +234,28 @@ def _named_venues(venues, reviews_data):
     return ("\n".join(lines), ids) if ids else ("Guests naming another venue: none found.", {})
 
 
-def build_pack(subject, competitors):
-    """Return {text, sections, index, hash}. `index` maps every row id to its venue and the numbers printed on the row."""
+def build_pack(subject, competitors, review_days=None):
+    """Return {text, sections, index, hash}. `index` maps every row id to its venue and the numbers printed on the row.
+
+    ``review_days`` is optional so existing synthesis callers retain their
+    historical window; paid opportunity reads can deliberately use a recent
+    review window for hot-dish evidence.
+    """
     competitors = [v for v in competitors if v.pk != subject.pk]
     venues = [subject, *competitors]
     tiers = menu_api.peer_tiers(subject, competitors)
     overview, venue_numbers = _overview(subject, competitors, tiers)
     menus, menu_ids, with_menu, items_by_venue = _menus(subject, competitors)
-    reviews, review_ids, reviews_data = _reviews(subject, competitors)
+    reviews, review_ids, reviews_data = _reviews(subject, competitors, review_days=review_days)
     regional, regional_ids = _regional(subject)
     numbers, number_ids = _numbers(subject, competitors, reviews_data, menu_api.peers_of(subject, competitors, tiers))
     mentions, mention_ids = _dish_mentions(items_by_venue, reviews_data)
     named, named_ids = _named_venues(venues, reviews_data)
-    timeline, timeline_ids = insights.timeline(venues, venue_label_by_id, row_numbers)
-    read, read_ids = insights.read_reviews(subject, competitors, venue_label_by_id, _clean, row_numbers)
+    timeline, timeline_ids = insights.timeline(venues, venue_label_by_id, row_numbers, review_days=review_days)
+    read, read_ids = insights.read_reviews(subject, competitors, venue_label_by_id, _clean, row_numbers, review_days=review_days)
+    review_window = f"the most recent {review_days} days" if review_days else "the stored review window"
     limits = ("Data limits: venues listed as NO MENU FOUND have no menu to compare; menu prices are often not published (normal, especially for finer dining); "
-              f"{with_menu} of {len(venues)} venues have a menu; review text is as stored and may be a partial set for busy venues; keyword, dish-mention and venue-name matches are rough code matches; the timeline counts reviews we hold, not true review volume; the review-analysis tables exist only if that analysis was run; "
+              f"{with_menu} of {len(venues)} venues have a menu; review text is limited to {review_window} and may be a partial set for busy venues; keyword, dish-mention and venue-name matches are rough code matches; the timeline counts reviews we hold, not true review volume; the review-analysis tables exist only if that analysis was run; "
               "with about a dozen venues, patterns are descriptive of this set, not statistics.")
     parts = {"1 venues": overview, "2 menus": menus, "3 reviews": reviews, "4 regional profile": regional, "5 numbers": numbers,
              "6 dish mentions": mentions, "7 venues named by guests": named, "8 review timeline": timeline, "9 what the review analysis read": read, "10 data limits": limits}

@@ -4,7 +4,7 @@
 Free, stored data only. Each row has an id so the model can cite it. Rows are counts and quotes; the model never calculates.
 """
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.db.models import Q
@@ -29,17 +29,19 @@ def _avg(values):
     return f"{sum(values) / len(values):.1f}" if len(values) >= 3 else "-"
 
 
-def review_rows(venues, reviews_text_limit=None):
+def review_rows(venues, reviews_text_limit=None, review_days=None):
     """[(venue pk, review pk, stars float|None, date|None)] for the same reviews the pack lists (with text, unexpired)."""
     now = timezone.now()
-    rows = (VenueReview.objects.filter(venue__in=venues).exclude(text="").filter(Q(content_expires_at__isnull=True) | Q(content_expires_at__gt=now))
-            .values_list("venue_id", "pk", "rating", "published_at"))
+    query = VenueReview.objects.filter(venue__in=venues).exclude(text="").filter(Q(content_expires_at__isnull=True) | Q(content_expires_at__gt=now))
+    if review_days:
+        query = query.filter(published_at__gte=now - timedelta(days=review_days))
+    rows = query.values_list("venue_id", "pk", "rating", "published_at")
     return [(v, pk, float(r) if r is not None else None, p.date() if p else None) for v, pk, r, p in rows]
 
 
-def timeline(venues, label, clean_numbers):
+def timeline(venues, label, clean_numbers, review_days=None):
     """Review volume, rating and recency per venue over the same window (12 months to the newest stored review). Returns (text, ids)."""
-    rows = review_rows(venues)
+    rows = review_rows(venues, review_days=review_days)
     dated = [r[3] for r in rows if r[3]]
     if not dated:
         return "Review timeline: no dated reviews stored.", {}
@@ -77,10 +79,10 @@ def _pct(count, total):
     return f"{100 * count / total:.0f}%" if total else "-"
 
 
-def read_reviews(subject, competitors, label, clean, clean_numbers):
+def read_reviews(subject, competitors, label, clean, clean_numbers, review_days=None):
     """What the stored review analysis found, aggregated in code. Returns (text, ids). A note when no analysis exists."""
     venues = [subject, *competitors]
-    rows = review_rows(venues)
+    rows = review_rows(venues, review_days=review_days)
     owner = {pk: v for v, pk, _, _ in rows}
     signals = review_api.review_signals(owner)
     if not signals:

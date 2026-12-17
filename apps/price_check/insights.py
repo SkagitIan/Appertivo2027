@@ -5,12 +5,9 @@ page. They do not start a crawl, ask an AI model a new question, or make a
 recommendation about what an owner should charge.
 """
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from statistics import median
-
-from apps.menu_analysis import api as menu_api
-from apps.menu_analysis.services.matcher import normalize
 
 from . import owner, services
 
@@ -124,111 +121,4 @@ def neighborhood_snapshot(restaurant):
         "map_points": map_entries,
         "rows": report.get("rows", []),
         "as_of_date": report.get("as_of_date"),
-    }
-
-
-_GENERIC_DISHES = {
-    "appetizer", "appetizers", "entree", "entrees", "side", "sides", "dessert", "desserts",
-    "salad", "salads", "soup", "soups", "special", "specials", "lunch", "dinner", "brunch",
-}
-_DRINK_WORDS = {"bar", "beer", "beers", "cocktail", "cocktails", "coffee", "drink", "drinks", "wine", "wines"}
-
-
-def _dish_key(item):
-    text = normalize(item.get("name") or "")
-    words = [word for word in text.split() if word not in {"the", "a", "an", "our", "house"}]
-    return " ".join(words)
-
-
-def _candidate_type(prevalence, local):
-    if local:
-        return "Local fit"
-    if prevalence >= 0.5:
-        return "Local favorite"
-    return "Market gap"
-
-
-def menu_opportunities(restaurant, *, limit=10):
-    """Find repeated, priced menu items absent from the owner's saved menu.
-
-    This is a deliberately modest first pass. Frequency is a menu signal, not
-    a claim about sales or demand. The UI says that plainly beside the score.
-    """
-    subject = restaurant.venue
-    if subject is None:
-        return {"available": False, "reason": "Connect your Google restaurant listing first."}
-    subject_items = menu_api.menu_items(subject) or []
-    competitors = services.competitors_for(restaurant)
-    competitor_items = {venue: menu_api.menu_items(venue) for venue in competitors}
-    competitor_items = {venue: items for venue, items in competitor_items.items() if items}
-    if not subject_items:
-        return {"available": False, "reason": "Add your menu so we can find ideas that fit what you already serve."}
-    if not competitor_items:
-        return {"available": False, "reason": "We need saved nearby menus before we can find local menu opportunities."}
-
-    subject_keys = {_dish_key(item) for item in subject_items if _dish_key(item)}
-    subject_ingredients = {ingredient.casefold() for item in subject_items for ingredient in item.get("ingredients", [])}
-    local_groups = menu_api.local_term_groups(subject)
-    local_terms = [(term, group) for group in local_groups for term in group.get("terms", [])]
-    groups = defaultdict(list)
-    for venue, items in competitor_items.items():
-        for item in items:
-            if item.get("drink") or not item.get("name"):
-                continue
-            key = _dish_key(item)
-            if not key or key in subject_keys or key in _GENERIC_DISHES:
-                continue
-            groups[key].append((venue, item))
-
-    total = len(competitor_items)
-    opportunities = []
-    for key, rows in groups.items():
-        one_per_venue = {}
-        for venue, item in rows:
-            one_per_venue.setdefault(venue.pk, (venue, item))
-        rows = list(one_per_venue.values())
-        venues = [venue for venue, _ in rows]
-        count = len(venues)
-        if count < 2:
-            continue
-        names = Counter(item["name"].strip() for _, item in rows)
-        display_name = names.most_common(1)[0][0]
-        prices = [_money(item.get("price")) for _, item in rows]
-        prices = [price for price in prices if price is not None and price > 0]
-        local_matches = [group for term, group in local_terms if term and term.casefold() in key]
-        candidate_ingredients = {ingredient.casefold() for _, item in rows for ingredient in item.get("ingredients", [])}
-        ingredient_fit = bool(subject_ingredients & candidate_ingredients)
-        prevalence = count / total
-        score = min(99, round(prevalence * 55 + (20 if local_matches else 0) + (15 if ingredient_fit else 0) + (10 if prices else 0)))
-        category = next((item.get("section") for _, item in rows if item.get("section")), "Menu item")
-        if any(word in f"{category} {key}" for word in _DRINK_WORDS):
-            continue
-        opportunities.append({
-            "name": display_name,
-            "key": key,
-            "category": category,
-            "score": score,
-            "type": _candidate_type(prevalence, bool(local_matches)),
-            "count": count,
-            "total": total,
-            "prevalence": round(prevalence * 100),
-            "typical_price": median(prices) if prices else None,
-            "low_price": min(prices) if prices else None,
-            "high_price": max(prices) if prices else None,
-            "venues": sorted((venue.name for venue in venues), key=str.casefold),
-            "ingredient_fit": ingredient_fit,
-            "local_fit": bool(local_matches),
-            "why": ("It matches a local term from your area profile." if local_matches else
-                    "Your menu shares ingredients with this kind of item." if ingredient_fit else
-                    f"It appears on {count} of {total} nearby menus."),
-        })
-
-    opportunities.sort(key=lambda row: (-row["score"], -row["count"], row["name"].casefold()))
-    return {
-        "available": True,
-        "opportunities": opportunities[:limit],
-        "total_found": len(opportunities),
-        "competitors": total,
-        "subject_items": len(subject_items),
-        "note": "These are repeated menu patterns from public menus. They are not proof of demand, sales or profit.",
     }
