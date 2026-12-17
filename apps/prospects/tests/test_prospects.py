@@ -104,6 +104,18 @@ class BuildTests(TestCase):
         self.assertEqual(result["built"], 5)
         self.assertEqual(Prospect.objects.count(), 5)
 
+    def test_find_best_keeps_existing_drafts_in_the_connection_pool(self):
+        for index in range(6):
+            v = venue(f"draft{index}", f"Existing Restaurant {index}")
+            menu(v)
+            with mock.patch.object(build, "comparison", return_value=(ROWS, 6)):
+                build.build(v)
+        self.assertEqual(Prospect.objects.count(), 6)
+        with mock.patch.object(build, "comparison", return_value=(ROWS, 6)):
+            result = sweep.find_best(limit=5)
+        self.assertEqual(result["built"], 5)
+        self.assertEqual(len(result["built_ids"]), 5)
+
     @mock.patch("apps.prospects.build.AIGateway.generate")
     def test_ai_copy_is_grounded_and_kept_separate_until_staff_accepts_it(self, generate):
         v = venue()

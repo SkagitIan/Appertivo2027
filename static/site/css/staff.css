@@ -91,7 +91,7 @@ table.diff{width:100%;font-size:12px;font-family:ui-monospace,Menlo,monospace;bo
 .prospect-tabs{margin-bottom:12px}
 .prospect-tabs .button{display:inline-flex;align-items:center;gap:7px;padding:8px 11px}
 .prospect-toolbar{padding:11px 13px}
-.prospect-find-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 18px;padding:18px 20px;background:#111416;color:#fff}.prospect-find-card h2{margin:3px 0 5px}.prospect-find-card p:not(.eyebrow){margin:0;color:#d5dddd;line-height:1.45;font-size:13px}.prospect-find-card .eyebrow{color:#ffad96}.prospect-watch-card{margin-top:20px}.prospect-watch-card .prospect-card-head{align-items:flex-start}.prospect-watch-card .prospect-lede{margin:3px 0 0}.prospect-watch-card .prospect-table-wrap{padding:0;margin-top:12px}
+.prospect-find-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 18px;padding:18px 20px;background:#111416;color:#fff}.prospect-find-card h2{margin:3px 0 5px}.prospect-find-card p:not(.eyebrow){margin:0;color:#d5dddd;line-height:1.45;font-size:13px}.prospect-find-card .eyebrow{color:#ffad96}.prospect-find-card form{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}.prospect-find-card form small{color:#c3cece;font-size:12px}.prospect-find-card form.is-working button{opacity:.75}.prospect-watch-card{margin-top:20px}.prospect-watch-card .prospect-card-head{align-items:flex-start}.prospect-watch-card .prospect-lede{margin:3px 0 0}.prospect-watch-card .prospect-table-wrap{padding:0;margin-top:12px}
 .prospect-toolbar-note{margin-left:auto;color:#697176;font-size:12px}
 .prospect-table-wrap{padding:8px 10px}
 .prospect-table td{padding-top:11px;padding-bottom:11px}
@@ -155,7 +155,7 @@ table.diff{width:100%;font-size:12px;font-family:ui-monospace,Menlo,monospace;bo
 .social-platform-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#697176;font-size:11px;margin-bottom:7px}
 .social-platform-panel pre{margin:0;min-height:190px;max-height:330px;overflow:auto;background:#f7f8f8;border-radius:10px;padding:12px;font-size:14px;line-height:1.5}
 @media (max-width:760px){
-  .prospect-find-card{display:block}.prospect-find-card form{margin-top:14px}
+  .prospect-find-card{display:block}.prospect-find-card form{align-items:flex-start;margin-top:14px}
   .prospect-stats{max-width:none}
   .prospect-head-action{margin-top:10px}
   .prospect-toolbar-note{margin-left:0;flex-basis:100%}

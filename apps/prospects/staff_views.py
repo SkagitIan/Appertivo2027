@@ -37,9 +37,13 @@ def home(request):
     visited = Prospect.objects.filter(visits__gt=0).count()
     clicked = Prospect.objects.filter(clicked_at__isnull=False).count()
     signed_up = Prospect.objects.filter(signed_up_at__isnull=False).count()
+    visible_venue_ids = Prospect.objects.filter(
+        pk__in=request.session.get("prospect_review_ids", [])
+    ).values_list("venue_id", flat=True)
 
     return render(request, "staff/prospects.html", {
-        "nav": "prospects", "tab": tab, "query": query, "tabs": [(k, label, counts[k]) for k, label, _ in TABS], "rows": rows, "waiting": len(sweep.candidates()),
+        "nav": "prospects", "tab": tab, "query": query, "tabs": [(k, label, counts[k]) for k, label, _ in TABS], "rows": rows,
+        "waiting": len(sweep.connection_candidates(exclude_venue_ids=visible_venue_ids)),
         "address_set": bool(settings.PROSPECTS["POSTAL_ADDRESS"].strip()), "email_ready": not settings.EMAIL_BACKEND.endswith("console.EmailBackend"), "per_day": settings.PROSPECTS["MAX_PER_DAY"], "sent_today": send.sent_today(),
         "draft_count": counts["review"], "scheduled_count": counts["scheduled"], "sent_count": sent_count,
         "visited": visited, "clicked": clicked, "signed_up": signed_up,
@@ -61,8 +65,9 @@ def bulk(request):
         backfill.defer(limit=200)
         messages.success(request, "Drafting the restaurants we haven't done yet. Refresh in a minute.")
     elif action == "find_best":
-        result = sweep.find_best(limit=5)
         visible_ids = set(request.session.get("prospect_review_ids", []))
+        visible_venue_ids = Prospect.objects.filter(pk__in=visible_ids).values_list("venue_id", flat=True)
+        result = sweep.find_best(limit=5, exclude_venue_ids=visible_venue_ids)
         visible_ids.update(result.get("built_ids", []))
         request.session["prospect_review_ids"] = list(visible_ids)
         request.session.modified = True
