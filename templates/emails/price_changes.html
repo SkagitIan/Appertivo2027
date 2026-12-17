@@ -7,10 +7,10 @@
 <ul style="margin:0 0 14px;padding-left:20px;line-height:1.5;">
 {% for move in moves %}<li style="margin-bottom:6px;">{{ move.text }}</li>{% endfor %}
 </ul>
-{% if more %}<p style="margin:0 0 14px;color:#7a8286;">And {{ more }} more in the app.</p>{% endif %}
+{% if more %}<p style="margin:0 0 14px;color:#515e63;">And {{ more }} more in the app.</p>{% endif %}
 {% else %}
 <p style="margin:0 0 14px;">We looked at nearby menus again and found no price changes of note since the last check.</p>
 {% endif %}
 {% include "emails/_button.html" with url=app_url label="Open PriceGap" %}
-<p style="margin:0;font-size:13px;color:#7a8286;">Prices come from the menus restaurants post on their own sites. We show what others charge; we never tell you what to charge. Manage your plan any time at <a href="{{ subscription_url }}" style="color:#ff5b35;">{{ subscription_url }}</a>.</p>
+<p style="margin:0;font-size:13px;color:#515e63;">Prices come from the menus restaurants post on their own sites. We show what others charge; we never tell you what to charge. Manage your plan any time at <a href="{{ subscription_url }}" style="color:#a33214;">{{ subscription_url }}</a>.</p>
 {% endblock %}

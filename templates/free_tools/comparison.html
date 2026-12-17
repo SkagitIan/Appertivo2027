@@ -12,7 +12,7 @@
   <form method="post" class="ft-card">
     {% csrf_token %}
     {% for field in form %}
-      <div class="ft-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% include "components/field.html" %}
     {% endfor %}
     <button class="button button-green" type="submit">Compare prices</button>
     {% if result %}<div class="pg-result"><h2 role="status">{{ result }}</h2><p>This compares the two prices you entered. It doesn't account for differences in food costs or portions.</p></div>{% endif %}

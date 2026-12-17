@@ -4,25 +4,25 @@
 {% block og_title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | PriceGap{% endblock %}
 {% block og_description %}Practical guides for independent restaurant owners: food cost, menu pricing, delivery fees, vendors, and competitors.{% endblock %}
 {% block content %}
-<main class="section" style="max-width:960px;margin:0 auto;padding:48px 24px;">
+<main class="guide-index">
   <p class="eyebrow">PriceGap guides</p>
   <h1>Menu pricing for independent restaurants.</h1>
   <p>Start with your costs, then compare similar dishes on nearby menus. Examples use illustrative prices.</p>
   <a href="{% url 'product-demo' %}">Compare a dish free with PriceGap →</a>
-  <nav aria-label="Topics" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:20px">
+  <nav aria-label="Topics">
     <a class="pill{% if not active_tag %} green-pill{% endif %}" href="{% url 'resources-index' %}">All</a>
     {% for key, name, count in tags %}<a class="pill{% if key == active_tag %} green-pill{% endif %}" href="?tag={{ key }}">{{ name }} ({{ count }})</a>{% endfor %}
   </nav>
-  {% if active_tag %}<h2 style="margin-top:24px">{{ active_tag_name }} guides</h2>{% endif %}
-  <div class="resource-list" style="display:grid;gap:20px;margin-top:32px;">
+  {% if active_tag %}<h2>{{ active_tag_name }} guides</h2>{% endif %}
+  <div class="resource-list">
     {% for a in articles %}
-    <article style="border:1px solid #e6e2d8;border-radius:12px;padding:20px;">
-      <p class="eyebrow" style="margin:0 0 6px">{{ a.category }} · {{ a.read_minutes }} min read</p>
-      <h2 style="margin:0 0 8px;font-size:1.25rem;"><a href="{% url 'resources-article' a.slug %}">{{ a.title }}</a></h2>
-      <p style="margin:0">{{ a.description }}</p>
+    <article class="ds-panel">
+      <p class="eyebrow">{{ a.category }} · {{ a.read_minutes }} min read</p>
+      <h2><a href="{% url 'resources-article' a.slug %}">{{ a.title }}</a></h2>
+      <p>{{ a.description }}</p>
     </article>
     {% endfor %}
   </div>
-  <p style="margin-top:32px;"><a class="button button-green" href="{% url 'home' %}">See PriceGap →</a></p>
+  <p><a class="button button-green" href="{% url 'home' %}">See PriceGap →</a></p>
 </main>
 {% endblock %}

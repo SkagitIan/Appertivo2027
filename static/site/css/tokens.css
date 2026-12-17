@@ -1,5 +1,6 @@
 /* Opt in through components/shell.html. Keep names semantic and local to this shell. */
-.ds {
+:is(.ds, html[data-theme]) {
+  --forest: #0f3d33;
   --brand: #ff5b35;
   --brand-ink: #a33214;
   --brand-soft: #fff0e9;
@@ -41,7 +42,7 @@
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
-  --line: 1px solid var(--border);
+  --rule: 1px solid var(--border);
   --lift: 0 2px 4px rgb(17 20 22 / 6%);
   --overlay: 0 16px 48px rgb(17 20 22 / 18%);
   --target: 44px;
@@ -51,5 +52,5 @@
   --speed: 150ms;
 }
 @media (max-width: 1000px) {
-  .ds { --gutter: var(--s4); --title: 1.5rem; }
+  :is(.ds, html[data-theme]) { --gutter: var(--s4); --title: 1.5rem; }
 }

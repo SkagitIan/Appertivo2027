@@ -23,10 +23,10 @@
   </details>
   <details>
     <summary>{{ audit.items|length }} items extracted · {{ audit.counts.priced|default:0 }} priced after filters</summary>
-    <table class="ft-table"><thead><tr><th>Section</th><th>Item</th><th>Listed price</th><th>Outcome</th></tr></thead>
+    <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>Section</th><th>Item</th><th>Listed price</th><th>Outcome</th></tr></thead>
     <tbody>{% for d in audit.items %}<tr><td>{{ d.item.category }}</td><td>{{ d.item.name }}</td>
       <td>{{ d.item.price_text|default:d.item.price_min|default:"—" }}</td><td>{{ d.state }}{% if d.pending %} · {{ d.pending }} possible{% endif %}
-      {% if d.row.note and d.state == "No comparable retained" %}<br>{{ d.row.note }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+      {% if d.row.note and d.state == "No comparable retained" %}<br>{{ d.row.note }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
   </details>
   {% if data.matching.method == "model" %}
     <p>{{ audit.counts.matched|default:0 }} matched · {{ audit.counts.possible|default:0 }} possible only · {{ audit.counts.unmatched|default:0 }} without a retained comparison</p>

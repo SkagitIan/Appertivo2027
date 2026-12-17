@@ -26,7 +26,7 @@
   {% elif not r.dishes %}<div class="ft-empty">No eligible dishes were found on the menu.</div>
   {% else %}
   <p>{{ r.compared }} dishes had enough comparable peer dishes to show. The other {{ r.not_compared }} (no price on your menu, or no matching peer dish) are left out. {{ r.peers_with_prices }} of {{ r.peers|length }} places have prices.</p>
-  <table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>
+  <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>Dish</th><th>Your price</th><th>Peers (low, median, high)</th><th>Where it sits</th><th>Compared with</th></tr></thead><tbody>
   {% for d in r.dishes %}{% if d.status == "compared" %}
   <tr><td><strong>{{ d.name }}</strong><br><span class="ft-hint">{{ d.section }}{% if d.proteins %} · {{ d.proteins|join:", " }}{% endif %}</span></td>
     <td>{% if d.price %}${{ d.price|floatformat:2 }}{% else %}<span class="ft-hint">none listed</span>{% endif %}</td>
@@ -34,7 +34,7 @@
     <td>{% if d.position == "above" %}${{ d.gap_abs|floatformat:2 }} above the median{% elif d.position == "below" %}${{ d.gap_abs|floatformat:2 }} below the median{% elif d.position == "in_line" %}in line (within 10%){% else %}&ndash;{% endif %}</td>
     <td>{{ d.peers_with_match }} peer{{ d.peers_with_match|pluralize }}{% if d.peers_with_match < r.thin_below %} <span class="ft-hint">(thin)</span>{% endif %}, {% if d.basis == "exact" %}<strong>same dish</strong>{% else %}similar dishes{% endif %}{% if d.matches %}
       <details><summary class="ft-hint">dishes used</summary><ul>{% for m in d.matches %}<li>{{ m.venue }}: {{ m.name }}{% if m.price %} ${{ m.price|floatformat:2 }}{% else %} (no price){% endif %} <span class="ft-hint">{{ m.strength }}{% if m.shared %}: {{ m.shared|join:", " }}{% endif %}</span></li>{% endfor %}</ul></details>{% endif %}</td></tr>
-  {% endif %}{% endfor %}</tbody></table>
+  {% endif %}{% endfor %}</tbody></table></div>
   {% endif %}
 </section>
 <section class="ft-card">
@@ -44,10 +44,10 @@
     <input name="name" placeholder="Add a place by name (for example Evelyn's)" maxlength="120" style="flex:1 1 260px;padding:8px 10px;border:1px solid #d6d2c6;border-radius:8px">
     <button class="ft-btn" type="submit">Add</button>
   </form>
-  <table class="ft-table"><thead><tr><th>Restaurant</th><th>Role</th><th>Why</th><th>Menu</th></tr></thead><tbody>
+  <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>Restaurant</th><th>Role</th><th>Why</th><th>Menu</th></tr></thead><tbody>
   {% for v in data.roster %}<tr><td>{{ v.name }}</td><td>{{ v.tier|default:"&ndash;" }}</td><td>{{ v.why }}</td>
     <td>{% if v.has_menu is None %}<span class="ft-hint">no menu found</span>{% elif v.has_menu %}{{ v.priced_main_dishes }} priced main dishes{% else %}<span class="ft-hint">no menu found</span>{% endif %}</td></tr>{% endfor %}
-  </tbody></table>
+  </tbody></table></div>
 </section>
 {% endwith %}
 {% endif %}

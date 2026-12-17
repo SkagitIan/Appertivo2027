@@ -15,13 +15,13 @@
 <section class="ft-card">
   <h2>Recent experiments</h2>
   {% if runs %}
-  <table class="ft-table"><thead><tr><th>When</th><th>Name</th><th>Context</th><th>Model</th><th>Status</th><th></th></tr></thead><tbody>
+  <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>When</th><th>Name</th><th>Context</th><th>Model</th><th>Status</th><th></th></tr></thead><tbody>
   {% for r in runs %}<tr>
     <td>{{ r.created_at|date:"M j, H:i" }}</td><td><a href="{% url 'lab-detail' r.pk %}">{{ r }}</a>{% if r.parent_id %} <span class="ft-hint">(from an earlier run)</span>{% endif %}</td>
     <td>{{ r.context_source|truncatechars:48 }}</td><td>{{ r.provider }}{% if r.model %} / {{ r.model }}{% endif %}</td>
     <td><span class="lab-status {{ r.status }}">{{ r.get_status_display }}</span></td>
     <td><a href="{% url 'lab-new' %}?from={{ r.pk }}">Edit &amp; rerun</a></td></tr>{% endfor %}
-  </tbody></table>
+  </tbody></table></div>
   {% else %}<div class="ft-empty">No experiments yet. Start one above.</div>{% endif %}
 </section>
 {% endblock %}

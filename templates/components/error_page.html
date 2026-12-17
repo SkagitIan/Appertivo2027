@@ -1,0 +1,11 @@
+{% extends "site/base.html" %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block title %}{% block error_title %}{% endblock %} | PriceGap{% endblock %}
+{% block content %}
+<main class="legal-page ds-receipt ds-panel">
+  <p class="eyebrow">PriceGap</p>
+  <h1>{% block error_heading %}{% endblock %}</h1>
+  <p>{% block error_detail %}{% endblock %}</p>
+  <a class="button button-green" href="{% url 'home' %}">Return home</a>
+</main>
+{% endblock %}

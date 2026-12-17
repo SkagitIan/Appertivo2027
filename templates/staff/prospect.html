@@ -68,7 +68,7 @@
 <details class="ft-card prospect-secondary">
   <summary><span>Dishes shown</span><small>Choose dishes and the hook</small></summary>
   <form method="post" action="{% url 'prospects-act' p.pk %}">{% csrf_token %}
-    <table class="prospect-dish-table">
+    <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="prospect-dish-table">
       <thead><tr><th></th><th></th><th>Dish</th><th>Price</th><th>Median</th><th>Gap</th><th>Places</th></tr></thead>
       <tbody>
       {% for r in candidates %}
@@ -79,7 +79,7 @@
       </tr>
       {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% if editable %}<button class="button button-ghost" name="action" value="save_dishes" type="submit">Save and rewrite</button>{% endif %}
   </form>
 </details>

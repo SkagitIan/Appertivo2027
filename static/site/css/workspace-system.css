@@ -29,7 +29,7 @@
 .ds .app-main-v2 .ft-empty p { color: var(--secondary); font-size: var(--body); max-width: 70ch; }
 .ds .app-main-v2 :is(.ft-card,.sc-card,.sp-card,.analysis-start-card,.simple-page-card) {
   min-width: 0;
-  border: var(--line);
+  border: var(--rule);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: none;
@@ -57,7 +57,7 @@
 .ds .app-main-v2 .opp-live { background: var(--sidebar); color: var(--surface); border-radius: var(--radius); }
 .ds .app-main-v2 .opp-live :is(.pg-label,p,h1) { color: var(--surface); }
 .ds .app-main-v2 :is(.opp-more-form,.opp-start) .pc-addbtn { color: var(--ink); background: var(--brand); }
-.ds .app-main-v2 .opp-item { background: var(--surface); color: var(--ink); box-shadow: none; border: var(--line); }
+.ds .app-main-v2 .opp-item { background: var(--surface); color: var(--ink); box-shadow: none; border: var(--rule); }
 .ds .app-main-v2 .sc-wrap { gap: var(--s5); max-width: var(--wide); }
 .ds .app-main-v2 .sc-band { background: var(--sidebar); color: var(--surface); padding: var(--s5); border-radius: var(--radius); }
 .ds .app-main-v2 .sc-band :is(small,p) { color: var(--border); }

@@ -1,5 +1,5 @@
 // Appertivo service worker. It caches only the offline page. Signed-in pages and account data are never cached.
-const CACHE = 'appertivo-offline-v2';
+const CACHE = 'appertivo-offline-v3';
 const OFFLINE_URL = '/offline/';
 
 self.addEventListener('install', (event) => {

@@ -47,7 +47,7 @@ body.ds, .ds .app-shell {
 }
 .ds .ds-panel, .ds .app-main-v2 .ft-card {
   padding: var(--s5);
-  border: var(--line);
+  border: var(--rule);
   background: var(--surface);
   border-radius: var(--radius);
   box-shadow: none;
@@ -70,7 +70,7 @@ body.ds, .ds .app-shell {
   box-shadow: none;
   transition: background var(--speed), box-shadow var(--speed);
 }
-.ds .ds-action.secondary, .ds .ds-tabs a { background: var(--surface); border: var(--line); }
+.ds .ds-action.secondary, .ds .ds-tabs a { background: var(--surface); border: var(--rule); }
 .ds .ds-action.icon { width: var(--target); padding: 0; }
 .ds .ds-tabs a:is(:hover,[aria-current]), .ds .ds-action.secondary:hover { background: var(--hover); }
 .ds :is(.ds-action,.button):hover { box-shadow: var(--lift); transform: none; }
@@ -147,3 +147,10 @@ body.ds, .ds .app-shell {
 .ds .app-tabbar .app-tab { min-width: 0; min-height: var(--target); }
 .ds .app-main-v2 .ft-hint, .ds .app-main-v2 .pg-sub { color: var(--secondary); }
 .ds :is(input,textarea,select) { max-width: 100%; }
+.ds .ds-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; }
+.ds .ds-scroll table { border-collapse: collapse; width: 100%; font-size: var(--small); font-variant-numeric: tabular-nums; }
+.ds .ds-scroll :is(th,td) { border-bottom: var(--rule); padding: var(--s3); vertical-align: top; overflow-wrap: normal; }
+.ds .ds-scroll th { color: var(--secondary); background: var(--canvas); text-align: left; font-weight: var(--medium); }
+.ds .ds-scroll td a { color: var(--brand-ink); text-decoration: underline; }
+.ds .ds-scroll th:first-child { min-width: 120px; }
+.ds .ds-scroll tr:hover td { background: var(--canvas); }

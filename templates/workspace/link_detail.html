@@ -32,9 +32,9 @@
   <section class="ft-card">
     <h2>One link per place you advertise</h2>
     <p>Use a different variant on each flyer, receipt or post. They all go to the same page, and we count each one separately.</p>
-    <table class="ft-table"><thead><tr><th>Where</th><th>Link</th><th>Visits</th></tr></thead><tbody>
+    <div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>Where</th><th>Link</th><th>Visits</th></tr></thead><tbody>
     {% for v in variants %}<tr><td>{{ v.label }}</td><td><code>{{ v.url }}</code> <button class="ft-copy ft-chip" type="button" data-copy="{{ v.url }}">Copy</button></td><td>{{ v.n }}</td></tr>{% endfor %}
-    </tbody></table>
+    </tbody></table></div>
     <p class="ft-hint">Need your own label? Add <code>?src=</code> and lowercase letters, numbers, dashes or underscores.</p>
   </section>
 

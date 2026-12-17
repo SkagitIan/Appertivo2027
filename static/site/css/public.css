@@ -1,0 +1,72 @@
+/* Marketing, resources, legal and public tools share the application type and action scale. */
+.ds #landing { font-family: var(--family); color: var(--ink); background: var(--surface); }
+.ds #landing :is(h1,h2,h3,.wordmark,.hg,.pp,.pv,.button,.hg-btn,.eyebrow) { font-family: var(--family); }
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) {
+  width: 100%;
+  max-width: calc(var(--read) + 2 * var(--gutter));
+  padding: var(--s8) var(--gutter);
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--ink);
+  line-height: var(--reading);
+}
+.ds #landing .guide-index { max-width: var(--wide); }
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison,.ds-receipt) h1 {
+  font-size: var(--title);
+  letter-spacing: -.03em;
+  line-height: var(--tight);
+  margin-block: var(--s2) var(--s4);
+}
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) h2 {
+  font-size: var(--section);
+  line-height: var(--tight);
+  margin-block: var(--s6) var(--s3);
+}
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) p { font-size: var(--body); color: var(--secondary); }
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) .eyebrow,
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) a:not(.button,.pill) { color: var(--brand-ink); }
+.ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) a:not(.button,.pill):hover { text-decoration: underline; }
+.ds .guide-index nav, .ds .resource-list { margin-block: var(--s6); display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ds .guide-index .pill { display: inline-flex; align-items: center; min-height: var(--target); background: var(--canvas); color: var(--secondary); border-radius: var(--radius-sm); font-size: var(--small); }
+.ds .guide-index .green-pill { background: var(--sidebar); color: var(--surface); }
+.ds .guide-index .resource-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: var(--s4); }
+.ds #landing .resource-list article :is(h2,p) { margin: 0 0 var(--s2); }
+.ds #landing .resource-list h2 a:not(.button) { color: var(--ink); }
+.ds .article-body { line-height: 1.65; }
+.ds .article-body :is(img,svg) { max-width: 100%; height: auto; }
+.ds .pg-comparison form { display: grid; gap: var(--s4); border: var(--rule); padding: var(--s5); border-radius: var(--radius); }
+.ds .pg-comparison .pg-result { color: var(--chart); background: var(--chart-soft); }
+.ds .contact-trap { position: absolute; left: -9999px; }
+.ds #landing :is(.button,.hg-btn) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  min-height: var(--target);
+  padding: var(--s2) var(--s4);
+  font-size: var(--small);
+  font-weight: var(--medium);
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--rule);
+  box-shadow: none;
+  transform: none;
+}
+.ds #landing :is(.button-green,.hg-btn) { color: var(--ink); background: var(--brand); border-color: var(--brand); }
+.ds #landing :is(.button,.hg-btn):hover { box-shadow: var(--lift); text-decoration: underline; }
+.ds #landing .hg-hero { background: var(--forest); padding-block: clamp(32px,5vw,64px); }
+.ds #landing :is(.hg-hero,.pp-hero,.pv-hero) h1 { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.1; letter-spacing: -.035em; }
+.ds #landing .hg h2 { font-size: clamp(1.5rem,3vw,2.25rem); line-height: var(--tight); }
+.ds #landing .hg-lede { font-size: 1.125rem; }
+.ds #landing .hg-kicker.dark { color: var(--brand-ink); }
+.ds #landing .pgm .pc-item-side b { color: var(--chart); background: var(--chart-soft); }
+.ds #landing .pgm :is(.pc-mini-seg,.pc-mini-dot) { background: var(--chart); }
+.ds #landing .pgm .pc-hero-bars i { background: var(--range); border-right: 2px solid var(--sidebar); }
+.ds #landing .pv :is(.pv-below,.pv-above) { --accent: var(--chart); }
+.ds #landing .site-header .text-button { display: inline-flex; align-items: center; min-height: var(--target); }
+.ds #landing .mobile-site-menu summary { min-height: var(--target); }
+@media(max-width: 760px) {
+  .ds #landing .site-header .header-actions .text-button { display: none; }
+  .ds #landing :is(.hg-wrap,.pp-wrap) { padding-inline: var(--gutter); }
+}

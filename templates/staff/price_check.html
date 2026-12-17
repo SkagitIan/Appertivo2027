@@ -33,8 +33,8 @@
 </section>
 <section class="ft-card">
   <h2>Recent price checks</h2>
-  {% if runs %}<table class="ft-table"><thead><tr><th>Started</th><th>Restaurant</th><th>Status</th><th></th></tr></thead><tbody>
+  {% if runs %}<div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table"><thead><tr><th>Started</th><th>Restaurant</th><th>Status</th><th></th></tr></thead><tbody>
   {% for r in runs %}<tr><td>{{ r.started_at|date:"M j, H:i" }}</td><td>{{ r.restaurant.name }}</td><td>{{ r.get_status_display }}</td><td><a href="{% url 'price-check-detail' r.restaurant_id %}">Open</a></td></tr>{% endfor %}
-  </tbody></table>{% else %}<div class="ft-empty">None yet.</div>{% endif %}
+  </tbody></table></div>{% else %}<div class="ft-empty">None yet.</div>{% endif %}
 </section>
 {% endblock %}

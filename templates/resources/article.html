@@ -7,12 +7,12 @@
 {% block og_image %}{{ meta.share_image }}{% endblock %}
 {% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
 {% block content %}
-<main class="section" style="max-width:760px;margin:0 auto;padding:48px 24px;">
-  <p style="font-size:14px;"><a href="{% url 'resources-index' %}">← Resource center</a></p>
+<main class="guide-article">
+  <p><a href="{% url 'resources-index' %}">← Resource center</a></p>
   <p class="eyebrow">{{ meta.display_label }} · {{ meta.read_minutes }} min read</p>
   <h1>{{ meta.title }}</h1>
-  <p style="color:#6b7478;">Updated {{ meta.updated }}{% for key, name in tag_links %} · <a href="{% url 'resources-index' %}?tag={{ key }}">{{ name }}</a>{% endfor %}</p>
-  <div class="article-body" style="font-size:1.05rem;line-height:1.65;">
+  <p>Updated {{ meta.updated }}{% for key, name in tag_links %} · <a href="{% url 'resources-index' %}?tag={{ key }}">{{ name }}</a>{% endfor %}</p>
+  <div class="article-body">
     {% include article_template %}
   </div>
   <aside class="ft-card">

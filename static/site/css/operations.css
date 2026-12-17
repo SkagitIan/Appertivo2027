@@ -1,0 +1,38 @@
+/* Preserve Django admin's theme switcher, form widgets and permissions. */
+html[data-theme] {
+  --font-family-primary: var(--family);
+  --header-bg: var(--sidebar);
+  --header-color: var(--surface);
+  --header-branding-color: var(--surface);
+  --header-link-color: var(--surface);
+  --breadcrumbs-bg: var(--chart);
+  --breadcrumbs-fg: var(--surface);
+  --button-bg: var(--chart);
+  --default-button-bg: var(--sidebar);
+}
+html[data-theme] #content { min-width: 0; font-variant-numeric: tabular-nums; }
+html[data-theme] #content .module { max-width: 100%; overflow-x: auto; }
+html[data-theme] .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+  gap: var(--s3);
+  margin-block: var(--s4);
+}
+html[data-theme] .stat-grid div { border: 1px solid var(--hairline-color); border-radius: var(--radius); padding: var(--s4); }
+html[data-theme] .stat-grid strong { display: block; font-size: var(--section); }
+.ds .staff-main { min-width: 0; }
+.ds .app-main-v2.staff-main { max-width: 1480px; }
+.ds .staff-main :is(.ft-card,details,pre) { max-width: 100%; min-width: 0; }
+.ds .staff-main pre, .ds .staff-main .diff { overflow: auto; }
+.ds .staff-main .lab-status { font-size: var(--caption); border-radius: var(--radius-sm); }
+.ds .staff-main summary { cursor: pointer; padding-block: var(--s3); }
+.ds .staff-main :is(form,textarea,input,select) { max-width: 100%; min-width: 0; }
+.ds .staff-main :is(input:not([type=hidden],[type=checkbox],[type=radio]),select) { min-height: var(--target); font-size: var(--body); }
+.staff-mobile { display: none; }
+@media (max-width: 760px) {
+  .ds .staff-mobile { display: block; padding: var(--s2) var(--s4); color: var(--surface); background: var(--sidebar); }
+  .ds .staff-mobile summary { padding-block: var(--s3); cursor: pointer; font-weight: var(--medium); }
+  .ds .staff-mobile a { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); color: var(--surface); }
+  .ds .staff-mobile a.selected { background: var(--brand); color: var(--ink); }
+  .ds .staff-main .ft-head { align-items: start; }
+}

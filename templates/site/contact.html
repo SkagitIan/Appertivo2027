@@ -9,9 +9,9 @@
   <form method="post" class="contact-form" novalidate>{% csrf_token %}
     {% if form.non_field_errors %}<p class="form-error">{{ form.non_field_errors }}</p>{% endif %}
     {% for field in form.visible_fields %}{% if field.name != "website" %}
-    <label class="contact-field"><span>{{ field.label }}</span>{{ field }}{% if field.errors %}<small class="form-error">{{ field.errors|join:" " }}</small>{% endif %}</label>
+    <label class="contact-field ds-field"><span>{{ field.label }}</span>{{ field }}{% if field.errors %}<small class="form-error">{{ field.errors|join:" " }}</small>{% endif %}</label>
     {% endif %}{% endfor %}
-    <div style="position:absolute;left:-9999px;" aria-hidden="true"><label>Leave this empty {{ form.website }}</label></div>
+    <div class="contact-trap" aria-hidden="true"><label>Leave this empty {{ form.website }}</label></div>
     <button class="button button-green" type="submit">Send message</button>
   </form>
   <h2>If a result looks wrong</h2>
