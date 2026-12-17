@@ -15,6 +15,7 @@ from apps.workspace.navigation import nav_context
 from apps.workspace.onboarding import PLACE_ID_PATTERN
 from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
+from apps.prospects.flow import record_first_report
 
 from . import dish_find, owner, signals
 from .models import DishQuery
@@ -29,12 +30,38 @@ def page(request):
     restaurant = _restaurant(request)
     if restaurant is None:
         return redirect("onboarding")
+    record_first_report(request)
     setup = owner.setup_state(restaurant)
     context = owner.report(restaurant, request.user)
     signals.prepare(request.user, restaurant, context)
     return render(request, "workspace/price_check/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "plans": subscription.plans(), "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
         "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
+
+
+@owner_app
+def watchlist(request):
+    restaurant = _restaurant(request)
+    if restaurant is None:
+        return redirect("onboarding")
+    context = owner.report(restaurant, request.user)
+    context["rows"] = [row for row in context["rows"] if row["watched"]]
+    context["has_results"] = bool(context["rows"])
+    context["watchlist_only"] = True
+    return render(request, "workspace/price_check/watchlist.html", {
+        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None,
+        "watchlist_only": True, **context, **nav_context("watchlist", request.user)})
+
+
+@owner_app
+@require_POST
+def watch(request):
+    restaurant = _restaurant(request)
+    try:
+        watched, count = owner.toggle_watch(restaurant, request.POST.get("dish", ""))
+    except owner.Refused as refusal:
+        return JsonResponse({"error": str(refusal)}, status=400)
+    return JsonResponse({"watched": watched, "count": count})
 
 
 @owner_app

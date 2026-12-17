@@ -2,8 +2,9 @@
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/app-tiles.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
 {% block title %}PriceGap | Appertivo{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg" data-status-url="{% url 'app-pricecheck-status' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}">
+<main class="app-main-v2 ft-main pc pg" data-status-url="{% url 'app-pricecheck-status' %}" data-watch-url="{% url 'app-pricecheck-watch' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}" data-csrf="{{ csrf_token }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   {% if not has_venue %}
   <section class="ft-card"><h1>Connect your restaurant</h1>
@@ -46,21 +47,13 @@
   </section>
 
   {% else %}
-  {% if has_access and can_rematch %}
-  <section class="ft-card pc-start">
-    <h2>Check all menu sections</h2>
-    <p>Include appetizers, sides, desserts and kids’ meals. This uses saved menus and won’t use a full check.</p>
-    <form method="post" action="{% url 'app-pricecheck-rematch' %}">{% csrf_token %}
-      <button class="button button-green" type="submit">Match all sections</button>
-    </form>
-  </section>
-  {% endif %}
   {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <p class="pg-label">My Menu · {{ rows|length }} dish{{ rows|length|pluralize:"es" }}</p>
-  {% if finding %}<button type="button" class="pg-feature pc-item" data-sheet="pc-sheet-{{ finding.index }}">{{ finding.text }} <span aria-hidden="true">↗</span></button>{% endif %}
+  <header class="pg-title"><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
+  <div class="pg-layout">
+  <aside class="pg-rail">
   <section class="pc-hero" aria-label="Summary">
     <div class="pc-hero-bars"><i class="pc-below" style="flex:{{ below|default:0 }}"></i><i class="pc-in" style="flex:{{ inline|default:0 }}"></i><i class="pc-above" style="flex:{{ above|default:0 }}"></i></div>
     <div class="pc-hero-nums">
@@ -71,7 +64,7 @@
   </section>
 
   {% if has_venue %}
-  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span></button></form>
+  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span><span class="pc-quick-label">Price dish</span></button></form>
   {% endif %}
 
   {% if monitor.moves %}
@@ -81,63 +74,11 @@
     {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
   </section>
   {% endif %}
-
-  <div class="pc-listhead"><h2 id="pg-title" aria-live="polite">All dishes <small>{{ rows|length }}</small></h2><button id="pg-clear" hidden>Show all</button><button type="button" class="pc-addbtn" data-open="pc-add-choice">+ Add</button></div>
-  <section class="pc-list">
-    {% for r in rows %}
-    <button type="button" data-group="{{ r.position|cut:'_' }}" class="pc-item pc-{{ r.position|cut:'_' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
-      <span class="pc-item-main"><strong>{{ r.name }}</strong><small>${{ r.price|floatformat:2 }} {% if r.few %}· only {{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby{% else %}vs ${{ r.median|floatformat:2 }} typical{% endif %}{% if r.trend.dir == 'up' or r.trend.dir == 'down' %} <em class="pc-trend pc-trend-{{ r.trend.dir }}">{% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}</em>{% elif r.trend.dir == 'new' %} <em class="pc-trend pc-trend-new">New</em>{% endif %}</small></span>
-      <span class="pc-item-side"><b>{{ r.pill }}</b>
-        <span class="pc-mini" aria-hidden="true"><i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:1 }}%;width:{{ r.seg_width|floatformat:1 }}%"></i><i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:1 }}%"></i><i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:1 }}%"></i></span>
-      </span>
-      <span class="pc-chev" aria-hidden="true">›</span>
-    </button>
-    {% endfor %}
-  </section>
-
-  {% if left_out %}
-  <details class="pg-review"><summary>Unmatched dishes · {{ left_out|length }}</summary>
-    {% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}
-  </details>
-  {% endif %}
-  {% for r in rows %}
-  <dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
-    <div class="pc-sheet-grip" aria-hidden="true"></div>
-    <header><h3>{{ r.name }}</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <div class="pg-lab" data-original="{{ r.price|floatformat:'2u' }}">
-      <div class="pc-stats" aria-live="polite">
-        <div><small>Your menu</small><b>${{ r.price|floatformat:2 }}</b></div>
-        <div><small>Median</small><b data-median>${{ r.median|floatformat:2 }}</b></div>
-        <div class="pc-stat-gap"><small>Gap</small><b data-gap>{{ r.gap_text }}</b></div>
-      </div>
-      <div class="pg-trial"><label>Try a price <output></output></label><button type="button" data-reset>Reset</button></div>
-      <input type="range" aria-label="Try a price for {{ r.name }}" step="1">
-      <small data-rank></small>
-      <h4>Nearby prices</h4>
-      <small>Uncheck a match to update this preview. Your menu stays the same.</small>
-      <div class="pg-peers">
-        {% for p in r.peers %}
-        {% if p.price %}<label data-price="{{ p.price|floatformat:'2u' }}">
-          <input type="checkbox" checked aria-label="Include {{ p.venue }}">
-          <span>{{ p.venue }}<small>{{ p.dish }} · {{ p.kind }}{% if p.miles != None %} · {{ p.miles }} mi{% endif %}</small></span>
-          <b>${{ p.price|floatformat:2 }}</b>
-        </label>
-        {% if p.rating %}
-          <div class="pg-rating">Good match?
-            <span class="thumbs" role="group" aria-label="Rate {{ p.rating.subject }}" data-subject="{{ p.rating.subject }}" data-tool="pricecheck" data-ref="{{ p.rating.token }}">
-              <button type="button" data-verdict="up" class="thumb{% if p.rating.vote == 'up' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'up' %}true{% else %}false{% endif %}" aria-label="Good match">👍</button>
-              <button type="button" data-verdict="down" class="thumb{% if p.rating.vote == 'down' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'down' %}true{% else %}false{% endif %}" aria-label="Flag this match for review">👎</button>
-            </span>
-            <small role="status">{% if p.rating.vote == 'down' %}Flagged for review{% elif p.rating.vote %}Saved{% endif %}</small>
-          </div>
-        {% endif %}
-        {% endif %}
-        {% endfor %}
-        <div class="pg-you"><span>Your preview</span><b></b></div>
-      </div>
-    </div>
-  </dialog>
-  {% endfor %}
+  </aside>
+  <div class="pg-main">
+  {% include "workspace/price_check/_rows.html" with list_title="All dishes" %}
+  </div>
+  </div>
   {% elif run %}
   <section class="ft-card pg-empty"><h2>No comparisons yet</h2>
     {% if matching.state == "failed" %}<p>Dish matching stopped before it finished.</p>
@@ -147,7 +88,6 @@
     {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a dish. Review your menu or add another restaurant.</p>{% endif %}
     {% if has_access %}
     <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">Review or upload menu</a>
-    <button data-open="pc-add-modal">Add a restaurant</button>
     {% if runs_left %}<form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}<button>Run again · {{ runs_left }} check{{ runs_left|pluralize }} left</button></form>{% endif %}
     {% else %}<a href="{% url 'app-subscription' %}">View plans</a>{% endif %}
   </section>
@@ -155,19 +95,11 @@
 
   {% endif %}
 {% if has_venue %}
-  <dialog class="pc-sheet pc-choice" id="pc-add-choice" aria-label="Add">
-    <div class="pc-sheet-grip" aria-hidden="true"></div>
-    <header><h3>Explore nearby menus</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <button type="button" class="pc-choice-row" data-swap="pc-add-modal"><span class="material-symbols-rounded">add_business</span><span><strong>Restaurant</strong><small>A place we missed, to compare against.</small></span></button>
-    <button type="button" class="pc-choice-row" data-swap="pc-dish-modal"><span class="material-symbols-rounded">restaurant_menu</span><span><strong>Menu item</strong><small>A new dish. See what nearby places charge for it.</small></span></button>
-    <a class="pc-choice-row" href="{% url 'app-neighborhood' %}"><span class="material-symbols-rounded">map</span><span><strong>Your neighborhood</strong><small>See where your menu sits nearby.</small></span></a>
-    <a class="pc-choice-row" href="{% url 'app-opportunities' %}"><span class="material-symbols-rounded">lightbulb</span><span><strong>Menu opportunities</strong><small>Find repeated ideas on nearby menus.</small></span></a>
-  </dialog>
   <dialog class="pc-sheet pc-dish" id="pc-dish-modal" aria-label="Price a new menu item" data-start-url="{% url 'app-pricecheck-dish' %}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>
     <header><h3>Price a new menu item</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
     <form id="pd-form" class="pd-form">{% csrf_token %}
-      <label class="ft-field"><span>What is the dish?</span><input name="query" type="text" maxlength="120" required placeholder="e.g. fish sandwich" autocomplete="off"></label>
+      <label class="ft-field"><span>What is the dish?</span><input name="query" type="text" maxlength="120" required placeholder="e.g. tuna sandwich" autocomplete="off"></label>
       <label class="ft-field"><span>Anything that helps? (optional)</span><input name="notes" type="text" maxlength="300" placeholder="e.g. battered cod on a brioche bun"></label>
       <button class="button button-green" type="submit">Find nearby prices</button>
     </form>
@@ -177,37 +109,10 @@
       <p id="pd-live-step" class="pd-live-step"></p>
     </div>
     <p id="pd-msg" class="ft-hint" hidden></p>
-    <div id="pd-out" class="pd-out" hidden>
-      <label class="ft-field pd-price-in"><span>Where would my price sit? (optional)</span><input id="pd-price" type="text" inputmode="decimal" placeholder="$ price you are thinking of"></label>
-      <div id="pd-result"></div>
-    </div>
-  </dialog>
-  <dialog class="pc-sheet pc-add" id="pc-add-modal" aria-label="Add a restaurant" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
-    <div class="pc-sheet-grip" aria-hidden="true"></div>
-    <header><h3>Know a restaurant we missed?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <p class="ft-hint pc-add-hint">We'll read its menu and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
-    <input id="pc-query" type="text" autocomplete="off" placeholder="Search by name" aria-label="Search for a restaurant" {% if places|length >= cap %}disabled{% endif %}>
-    <ul id="pc-results" class="onb-results" hidden></ul>
-    <form method="post" action="{% url 'app-pricecheck-add' %}" id="pc-add-form" hidden>{% csrf_token %}<input type="hidden" name="place_id" id="pc-place"></form>
-    {% for p in places %}
-    <div class="pc-place pc-place-{{ p.state }}">
-      {% if p.state == "ready" %}<span class="pc-badge pc-badge-ok">✓</span>{% elif p.state == "reading" %}<span class="pc-spin"></span>{% else %}<span class="pc-badge pc-badge-warn">!</span>{% endif %}
-      <div class="pc-place-text"><strong>{{ p.venue.name }}{% if p.miles is not None %} <small>· {{ p.miles }} mi</small>{% endif %}</strong>
-        <small>{% if p.state == "ready" %}Menu read · in your comparison{% elif p.state == "reading" %}Reading the menu… you can leave this page{% else %}No menu found yet. Add one to include it.{% endif %}</small></div>
-      {% if p.state == "needs_menu" %}
-      <details class="pc-upload"><summary class="pc-addmenu">+ Add menu</summary>
-        <form method="post" action="{% url 'app-pricecheck-menu' p.venue.pk %}" enctype="multipart/form-data">{% csrf_token %}
-          <label class="ft-field"><span>Photos, a PDF or a text file ({{ max_files }} files, {{ max_mb }} MB each)</span><input type="file" name="menu_files" multiple accept="image/*,.pdf,.txt,.md,.csv"></label>
-          <label class="ft-field"><span>Or paste the menu</span><textarea name="menu_text" rows="4"></textarea></label>
-          <button class="button button-green" type="submit">Read this menu</button>
-        </form>
-      </details>
-      {% endif %}
-    </div>
-    {% endfor %}
+    <div id="pd-out" class="pd-out" hidden><div id="pd-result"></div></div>
   </dialog>
 {% endif %}
 </main>
-<script src="{% static 'site/js/price-check.js' %}?v=2" defer></script>
-<script src="{% static 'site/js/price-dish.js' %}" defer></script>
+<script src="{% static 'site/js/price-check.js' %}?v=6" defer></script>
+<script src="{% static 'site/js/price-dish.js' %}?v=2" defer></script>
 {% endblock %}

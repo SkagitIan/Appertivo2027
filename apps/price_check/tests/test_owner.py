@@ -6,7 +6,7 @@ from django.test import TestCase, override_settings
 
 from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorChoice, ExtractedMenu, MenuItem, Venue
 from apps.price_check import owner
-from apps.price_check.models import PriceMatch
+from apps.price_check.models import PriceMatch, WatchedDish
 from apps.workspace.tests import make_owner
 
 
@@ -84,7 +84,7 @@ class OwnerPageTests(TestCase):
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "Boneless Ribeye")
-        self.assertContains(page, "Nearby prices")
+        self.assertNotContains(page, "Nearby matches")
         self.assertContains(page, "Near Steaks")
         self.assertContains(page, "local")
 
@@ -125,11 +125,12 @@ class OwnerPageTests(TestCase):
     def test_this_tools_tab_bar_has_add_instead_of_specials_and_delivery(self):
         page = self.client.get("/app/price-check/")
         bar = page.content.decode().split('class="app-tabbar"')[1].split("</nav>")[0]
-        self.assertIn('data-open="pc-add-choice"', bar)
+        self.assertIn('href="/app/price-check/watchlist/"', bar)
         self.assertNotIn("Delivery", bar)
         self.assertNotIn("Specials", bar)
-        self.assertContains(page, 'id="pc-add-modal"')
         self.assertContains(page, 'id="pc-dish-modal"')
+        self.assertContains(page, "Price a new menu item")
+        self.assertNotContains(page, "+ Add restaurant")
         self.assertNotContains(page, "How this was worked out")
 
     def test_the_page_opens_with_one_finding_and_has_no_data_check(self):
@@ -144,6 +145,26 @@ class OwnerPageTests(TestCase):
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         data = owner.report(self.restaurant)
         self.assertIn("Your Boneless Ribeye is $14.00 below the median at 3 nearby places", data["finding"]["text"])
+        self.assertGreaterEqual(len(data["wow_lines"]), 3)
         page = self.client.get("/app/price-check/")
-        self.assertContains(page, "pg-feature")
+        self.assertContains(page, 'class="pg-title"')
+        self.assertNotContains(page, "pg-wow-card")
+        self.assertNotContains(page, "Unmatched dishes")
+        self.assertContains(page, 'id="pc-quick"')
         self.assertNotContains(page, "Data check")
+
+    def test_owner_can_star_a_dish_and_open_the_watch_list(self):
+        menu_for(self.venue, [("Boneless Ribeye", 50)])
+        rival = Venue.objects.create(google_place_id="watch-rival", name="Watch Rival", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
+        menu_for(rival, [("Ribeye", 70)])
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        from apps.price_check import llm_match
+
+        PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer={"dishes": [{"owner_row": "S.1", "owner_dish": "Boneless Ribeye", "note": "", "matches": [{"row": "V1.1", "match": "exact", "reason": "x"}]}]})
+        response = self.client.post("/app/price-check/watch/", {"dish": "Boneless Ribeye"})
+        self.assertEqual(response.json(), {"watched": True, "count": 1})
+        self.assertTrue(WatchedDish.objects.filter(restaurant=self.restaurant, dish_name="Boneless Ribeye").exists())
+        self.assertContains(self.client.get("/app/price-check/watchlist/"), "Boneless Ribeye")
+        response = self.client.post("/app/price-check/watch/", {"dish": "Boneless Ribeye"})
+        self.assertEqual(response.json(), {"watched": False, "count": 0})
+        self.assertNotContains(self.client.get("/app/price-check/watchlist/"), "Boneless Ribeye")

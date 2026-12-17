@@ -82,7 +82,7 @@ class ReviewTests(TestCase):
 
         self.match.input_hash = llm_match.input_hash(self.restaurant, version="price_match_v2")
         self.match.save()
-        self.assertContains(self.client.get(reverse("app-pricecheck")), "Match all sections")
+        self.assertNotContains(self.client.get(reverse("app-pricecheck")), "Match all sections")
         url = reverse("app-pricecheck-rematch")
         with patch("apps.price_check.tasks.run_match_job.defer") as queue:
             self.client.post(url, {"restaurant": 99999})

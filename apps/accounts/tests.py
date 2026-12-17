@@ -31,6 +31,11 @@ class HomePageTests(SimpleTestCase):
         response = self.client.get("/")
         self.assertContains(response, "made-up dishes and prices")
 
+    def test_homepage_uses_the_current_pricegap_plan_copy(self):
+        response = self.client.get("/")
+        self.assertContains(response, "Price a new menu item before you print it")
+        self.assertContains(response, "Save dishes to your watch list")
+
     def test_homepage_links_installable_app_manifest(self):
         response = self.client.get("/")
         self.assertContains(response, 'rel="manifest"')
@@ -54,17 +59,37 @@ class PublicInfoPageTests(SimpleTestCase):
         for href in ('href="/about/"', 'href="/privacy/"', 'href="/terms/"'):
             self.assertContains(response, href)
 
+    def test_legal_pages_use_current_precise_policies(self):
+        privacy = self.client.get("/privacy/")
+        terms = self.client.get("/terms/")
+
+        self.assertNotContains(privacy, "plain-language draft")
+        self.assertNotContains(privacy, "not yet been reviewed")
+        self.assertNotContains(terms, "plain-language draft")
+        self.assertNotContains(terms, "not yet been reviewed")
+        self.assertContains(privacy, "Service providers")
+        self.assertContains(terms, "Payments are non-refundable")
+        self.assertContains(terms, "State of Washington")
+
 
 class SignupTests(TestCase):
     def post_signup(self, **overrides):
-        data = {"name": "Maria Lopez", "restaurant_name": "Casa Maria", "email": "Maria@Example.com", "password": GOOD_PASSWORD}
+        data = {"name": "Maria Lopez", "restaurant_name": "Casa Maria", "email": "Maria@Example.com", "password": GOOD_PASSWORD, "agree_to_terms": True}
         data.update(overrides)
         return self.client.post("/signup/", data)
 
     def test_signup_page_renders(self):
         response = self.client.get("/signup/")
         self.assertContains(response, "Create your account")
+        self.assertContains(response, 'href="/terms/"')
+        self.assertContains(response, 'href="/privacy/"')
         self.assertNotContains(response, "Demo mode")
+
+    def test_signup_requires_terms_acceptance(self):
+        response = self.post_signup(agree_to_terms=False)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required")
+        self.assertEqual(User.objects.count(), 0)
 
     def test_signup_creates_user_then_sends_to_onboarding(self):
         response = self.post_signup()
@@ -144,7 +169,7 @@ from django.test import override_settings
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SITE_URL="https://example.test")
 class TransactionalEmailTests(TestCase):
     def test_signup_sends_welcome_email(self):
-        self.client.post("/signup/", {"name": "Maria Lopez", "email": "maria@example.com", "password": GOOD_PASSWORD})
+        self.client.post("/signup/", {"name": "Maria Lopez", "email": "maria@example.com", "password": GOOD_PASSWORD, "agree_to_terms": True})
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
         self.assertEqual(message.to, ["maria@example.com"])
@@ -154,7 +179,7 @@ class TransactionalEmailTests(TestCase):
 
     def test_signup_survives_mail_failure(self):
         with override_settings(EMAIL_BACKEND="django.core.mail.backends.dummy.NoSuchBackend"):
-            response = self.client.post("/signup/", {"name": "Sam", "email": "sam@example.com", "password": GOOD_PASSWORD})
+            response = self.client.post("/signup/", {"name": "Sam", "email": "sam@example.com", "password": GOOD_PASSWORD, "agree_to_terms": True})
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.filter(email="sam@example.com").exists())
 

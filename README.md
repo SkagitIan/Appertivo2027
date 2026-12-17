@@ -68,3 +68,5 @@ The suite runs serially (about 25 seconds); integrations require credentials for
 ## Later Railway deployment
 
 Use a Railway PostgreSQL service and set Django, database, provider, storage, and host settings as Railway variables. Set `DJANGO_DEBUG=false`, use a unique strong `DJANGO_SECRET_KEY`, configure `ALLOWED_HOSTS`, add secure proxy/HTTPS settings, and add a production WSGI server and static-file collection before the first deployment. This phase deliberately does not add deployment automation or production infrastructure.
+
+See [Production repair queue](docs/SENTRY_REPAIRS.md) for optional Sentry alerts and Codex draft PRs.

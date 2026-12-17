@@ -1,13 +1,20 @@
 {% extends "auth/_layout.html" %}
 {% block title %}Create your account | PriceGap{% endblock %}
 {% block signup_tab %}active{% endblock %}
-{% block intro_title %}See where your menu prices sit.{% endblock %}
-{% block intro_copy %}Create your account, find your restaurant, and PriceGap lines up your dishes against the same dishes nearby.{% endblock %}
+{% block intro_title %}{% if prospect %}Your menu comparison is ready.{% else %}See where your menu prices sit.{% endif %}{% endblock %}
+{% block intro_copy %}{% if prospect %}Your private preview is ready. Create an account to carry it into your full comparison.{% else %}Create your account, find your restaurant, and PriceGap lines up your dishes against the same dishes nearby.{% endif %}{% endblock %}
 {% block card_title %}Create your account{% endblock %}
-{% block card_copy %}Takes about a minute. Nothing is charged until you choose a plan.{% endblock %}
+{% block card_copy %}{% if prospect %}Set up PriceGap for {{ prospect.venue.name }}. Takes about a minute; no card required.{% else %}Takes about a minute. Nothing is charged until you choose a plan.{% endif %}{% endblock %}
 {% block fields %}
   {% include "auth/_field.html" with field=form.name %}
   {% include "auth/_field.html" with field=form.email %}
   {% include "auth/_field.html" with field=form.password %}
+  <div class="auth-consent">
+    <label for="{{ form.agree_to_terms.id_for_label }}">
+      {{ form.agree_to_terms }}
+      <span>I agree to the <a href="{% url 'terms' %}" target="_blank" rel="noopener">Terms and conditions</a> and <a href="{% url 'privacy' %}" target="_blank" rel="noopener">Privacy policy</a>.</span>
+    </label>
+    {{ form.agree_to_terms.errors }}
+  </div>
 {% endblock %}
 {% block submit_label %}Create account{% endblock %}

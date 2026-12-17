@@ -1,0 +1,80 @@
+{% extends "staff/base.html" %}
+{% block staff_title %}Content studio{% endblock %}
+{% block staff_content %}
+<div class="social-head">
+  <div>
+    <p class="eyebrow">Content</p>
+    <h1>Create a post.</h1>
+    <p>One idea in. Facebook, Instagram, and X copy plus an image out.</p>
+  </div>
+  <div class="social-budget"><b>{{ remaining }}</b><span>left today</span></div>
+</div>
+
+<section class="ft-card social-create-card">
+  <form method="post" action="{% url 'social-content-generate' %}" class="social-form">
+    {% csrf_token %}
+    <label class="ft-field"><span>What are you promoting?</span><textarea name="brief" rows="4" required placeholder="Example: Show restaurant owners why checking prices before a menu refresh is useful."></textarea></label>
+    <details class="social-options">
+      <summary>Optional details</summary>
+      <div class="social-form-grid">
+        <label class="ft-field"><span>Audience</span><input type="text" name="audience" value="independent restaurant owners" maxlength="200"></label>
+        <label class="ft-field"><span>Tone</span><select name="tone"><option>warm and direct</option><option>curious and useful</option><option>bold but grounded</option><option>friendly and local</option></select></label>
+      </div>
+      <div class="social-form-grid">
+        <label class="ft-field"><span>Call to action</span><input type="text" name="call_to_action" placeholder="See how PriceGap works." maxlength="240"></label>
+        <label class="ft-field"><span>Link</span><input type="url" name="destination_url" value="{{ site_url }}" maxlength="500"></label>
+      </div>
+    </details>
+    <div class="social-form-actions"><button class="button button-green" type="submit" {% if not remaining %}disabled{% endif %}>Make posts</button><span class="social-cost-note">3 posts + 1 image</span></div>
+  </form>
+</section>
+
+{% if working or image_working %}
+<div class="social-working"><span class="material-symbols-rounded">progress_activity</span><strong>{% if working %}Making your posts…{% else %}Finishing the image…{% endif %}</strong><span>Refresh in a moment.</span></div>
+{% endif %}
+
+{% for item in records %}
+{% with r=item.record %}
+<section class="ft-card social-result {% if forloop.first %}social-result-latest{% endif %}">
+  <div class="social-result-head">
+    <div><span class="social-status social-status-{{ r.status }}">{{ r.get_status_display }}</span><h2>{{ r.brief }}</h2></div>
+    {% if r.image_status == 'ready' %}<a class="button button-ghost" href="{% url 'social-content-image' r.pk %}?download=1">Download image</a>{% endif %}
+  </div>
+  {% if r.status == 'failed' %}<div class="prospect-alert prospect-alert-error"><span class="material-symbols-rounded">error</span><span>{{ r.error }}</span></div>{% endif %}
+  {% if r.status == 'complete' and r.error %}<div class="prospect-alert"><span class="material-symbols-rounded">info</span><span>Copy is ready. The image needs attention.</span></div>{% endif %}
+  {% if r.status == 'complete' %}
+  <div class="social-output-grid">
+    <div class="social-image-panel">
+      {% if r.image_status == 'ready' %}<img src="{% url 'social-content-image' r.pk %}" alt="Generated social image for {{ r.brief }}">{% elif r.image_status == 'pending' or r.image_status == 'generating' %}<div class="social-image-empty"><span class="material-symbols-rounded">image</span><span>Image is being created…</span></div>{% else %}<div class="social-image-empty"><span class="material-symbols-rounded">image_not_supported</span><span>No image generated</span></div>{% endif %}
+    </div>
+    <div class="social-copy-panel">
+      <div class="social-platform-tabs" role="tablist" aria-label="Social posts">
+        {% for p in item.platforms %}<button type="button" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="social-panel-{{ r.pk }}-{{ p.key }}" data-social-tab="{{ p.key }}">{{ p.label }}</button>{% endfor %}
+      </div>
+      {% for p in item.platforms %}
+      <div class="social-platform-panel" id="social-panel-{{ r.pk }}-{{ p.key }}" role="tabpanel" data-social-panel="{{ p.key }}" {% if not forloop.first %}hidden{% endif %}>
+        <div class="social-platform-meta"><span>{{ p.length }} / {{ p.limit }}</span><button class="ft-copy ft-chip" type="button" data-copy="{{ p.copy|escapejs }}">Copy</button></div>
+        <pre>{{ p.copy }}</pre>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endwith %}
+{% empty %}
+<div class="ft-card ft-empty">No posts yet. Start with one idea.</div>
+{% endfor %}
+
+<script>
+document.addEventListener("click",function(e){
+  var copy=e.target.closest("[data-copy]");
+  if(copy){navigator.clipboard&&navigator.clipboard.writeText(copy.dataset.copy);var label=copy.textContent;copy.textContent="Copied";setTimeout(function(){copy.textContent=label},1200);return}
+  var tab=e.target.closest("[data-social-tab]");
+  if(!tab)return;
+  var panel=tab.closest(".social-copy-panel");
+  panel.querySelectorAll("[data-social-tab]").forEach(function(button){button.setAttribute("aria-selected",button===tab)});
+  panel.querySelectorAll("[data-social-panel]").forEach(function(view){view.hidden=view.dataset.socialPanel!==tab.dataset.socialTab});
+});
+</script>
+{% endblock %}

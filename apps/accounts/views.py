@@ -24,13 +24,17 @@ def home(request):
     faq = [(q, a if on_sale or q != "What does it cost?" else
             "PriceGap is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
            for q, a in PRICEGAP_FAQ]
+    software = {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
+                "description": "Price smarter, see where your menu sits in the neighborhood, and find menu ideas worth considering next.",
+                "publisher": {"@id": f"{site}/#org"}}
+    if on_sale:
+        software["offers"] = [{"@type": "Offer", "name": plan["title"], "price": plan["price"].replace("$", ""), "priceCurrency": "USD", "url": f"{site}/#pricing"}
+                              for plan in offers if plan["available"]]
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
          "logo": f"{site}/static/site/icons/icon-512.png"},
         {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "PriceGap", "publisher": {"@id": f"{site}/#org"}},
-        {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
-         "description": "Price smarter, see where your menu sits in the neighborhood, and find menu ideas worth considering next.",
-         "publisher": {"@id": f"{site}/#org"}},
+        software,
         {"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
     ]
@@ -105,7 +109,9 @@ def signup(request):
         send_welcome_email(user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         return redirect("onboarding")
-    return render(request, "auth/signup.html", {"form": form})
+    from apps.prospects.flow import session_prospect
+
+    return render(request, "auth/signup.html", {"form": form, "prospect": session_prospect(request)})
 
 
 def password_reset_sent(request):

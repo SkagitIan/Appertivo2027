@@ -4,16 +4,17 @@
 {% block title %}Set up your restaurant | PriceGap{% endblock %}
 {% block shell %}
 <main class="onboarding pg-entry" {% if single_product %}data-direct="{% url 'app-pricecheck' %}"{% endif %} data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
-  data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}">
+  data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}"
+  {% if prospect %}data-prefill-place-id="{{ prospect.venue.google_place_id }}"{% endif %}>
   {% csrf_token %}
   <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">PriceGap<span>✦</span></a>
 
   <section id="onb-find" class="onb-card"{% if step == "tools" %} hidden{% endif %}>
-    <p class="eyebrow">{% if single_product %}PriceGap{% else %}Step 1 of 2{% endif %}</p>
-    <h1>Find your restaurant.</h1>
-    <p class="onb-sub">Compare your main dishes with menus nearby.</p>
+    <p class="eyebrow">{% if prospect %}Your private preview{% elif single_product %}PriceGap{% else %}Step 1 of 2{% endif %}</p>
+    <h1>{% if prospect %}Open your comparison.{% else %}Find your restaurant.{% endif %}</h1>
+    <p class="onb-sub">{% if prospect %}We found {{ prospect.venue.name }} from the preview you were sent. Confirm it to continue.{% else %}Compare your main dishes with menus nearby.{% endif %}</p>
 
-    <div id="onb-search-wrap" class="onb-search">
+    <div id="onb-search-wrap" class="onb-search"{% if prospect %} hidden{% endif %}>
       <label for="onb-query" class="visually-hidden">Restaurant name</label>
       <span class="material-symbols-rounded" aria-hidden="true">search</span>
       <input id="onb-query" type="text" autocomplete="off" placeholder="Restaurant name or city" role="combobox" aria-expanded="false" aria-controls="onb-results">
@@ -21,17 +22,17 @@
       <p id="onb-attrib" class="onb-attrib" hidden></p>
     </div>
 
-    <div id="onb-confirm" class="onb-confirm" hidden>
+    <div id="onb-confirm" class="onb-confirm"{% if not prospect %} hidden{% endif %}>
       <span class="material-symbols-rounded" aria-hidden="true">storefront</span>
-      <div><strong id="onb-confirm-name"></strong><p id="onb-confirm-address"></p></div>
+      <div><strong id="onb-confirm-name">{% if prospect %}{{ prospect.venue.name }}{% endif %}</strong><p id="onb-confirm-address">{% if prospect %}{{ prospect.venue.address }}{% endif %}</p></div>
       <p class="onb-question">Is this your restaurant?</p>
-      <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">{% if single_product %}Confirm &amp; check prices{% else %}Yes, that's me{% endif %}</button><button id="onb-change" class="link-button" type="button">Search again</button></div>
+      <div class="onb-actions"><button id="onb-yes" class="button button-green" type="button">{% if single_product %}Confirm &amp; check prices{% else %}Yes, that's me{% endif %}</button><button id="onb-change" class="link-button" type="button">{% if prospect %}Not my restaurant{% else %}Search again{% endif %}</button></div>
     </div>
 
     {% if relink %}
     <p class="onb-note">Can't find it? <a href="{% url 'contact' %}">Write to us</a> and we will set it up for you. <a href="{% url 'app-restaurant' %}">Back to my account</a></p>
     {% else %}
-    <button id="onb-manual-toggle" class="link-button onb-manual-link" type="button">I can't find my restaurant</button>
+    <button id="onb-manual-toggle" class="link-button onb-manual-link" type="button">{% if prospect %}Not here? Enter it manually{% else %}I can't find my restaurant{% endif %}</button>
     {% endif %}
     <form id="onb-manual" class="app-form" method="post" action="{% url 'onboarding-manual' %}" novalidate{% if not show_manual %} hidden{% endif %}>
       {% csrf_token %}

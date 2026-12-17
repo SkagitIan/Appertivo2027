@@ -1,6 +1,6 @@
-"""Find restaurants we know that have no prospect yet and draft them. Runs on a schedule (new venues and new menus show up on their own),
+"""Find restaurants we know that are still prospects and draft them. Runs on a schedule (new venues and new menus show up on their own),
 from the staff "Draft more" button for the backfill, and from `build_prospects`."""
-from apps.market_data.models import Venue
+from apps.market_data.models import ExtractedMenu, Venue
 
 from . import build
 from .models import Prospect
@@ -10,6 +10,76 @@ def candidates():
     """Venues with no prospect yet that are worth drafting, newest first."""
     done = set(Prospect.objects.values_list("venue_id", flat=True))
     return [v for v in Venue.objects.exclude(pk__in=done).exclude(website="").order_by("-id") if build.eligible(v)]
+
+
+def connection_candidates(*, exclude_venue_ids=None):
+    """All eligible non-subscribers that can still be considered for outreach.
+
+    A venue stays in this pool after a draft or a no-hook result. Existing
+    sent, scheduled, signed-up, skipped, and do-not-contact records are not
+    offered a second outreach. Customer restaurants are excluded by
+    ``build.eligible``.
+    """
+    protected = set(
+        Prospect.objects.filter(
+            status__in=[
+                Prospect.Status.APPROVED,
+                Prospect.Status.SENT,
+                Prospect.Status.SIGNED_UP,
+                Prospect.Status.SKIPPED,
+                Prospect.Status.DNC,
+            ]
+        ).values_list("venue_id", flat=True)
+    )
+    protected.update(exclude_venue_ids or ())
+    return [
+        venue
+        for venue in Venue.objects.exclude(pk__in=protected).exclude(website="").order_by("-id")
+        if build.eligible(venue)
+    ]
+
+
+def _candidate_score(venue):
+    """Rank stored, complete accounts before attempting an expensive comparison."""
+    menu = ExtractedMenu.current_for(venue, usable_only=True)
+    nearby = len(build.nearby_venues(venue))
+    return (
+        nearby >= build._setting("MIN_PEERS"),
+        nearby,
+        bool(menu and menu.status == ExtractedMenu.Status.COMPLETE),
+        bool(venue.city),
+        venue.pk,
+    )
+
+
+def find_best(*, limit=5, exclude_venue_ids=None):
+    """Build the next best connection candidates until `limit` usable drafts exist.
+
+    This is intentionally code-only: all ranking and comparison facts come from our
+    stored menus and venue records, so the button is predictable and costs nothing.
+    """
+    built, no_hook, attempted = 0, 0, 0
+    built_ids = []
+    todo = sorted(connection_candidates(exclude_venue_ids=exclude_venue_ids), key=_candidate_score, reverse=True)
+    for venue in todo:
+        if built >= limit:
+            break
+        attempted += 1
+        try:
+            prospect = build.build(venue)
+        except Exception as error:  # one bad menu must not stop the batch
+            from apps.activity.errors import report_error
+
+            report_error(error, "prospects.find_best", venue=venue.pk)
+            continue
+        if prospect is None:
+            continue
+        if prospect.status == Prospect.Status.DRAFT:
+            built += 1
+            built_ids.append(prospect.pk)
+        elif prospect.status == Prospect.Status.NO_HOOK:
+            no_hook += 1
+    return {"built": built, "built_ids": built_ids, "no_hook": no_hook, "attempted": attempted, "waiting": len(connection_candidates(exclude_venue_ids=exclude_venue_ids))}
 
 
 def run(*, limit=25, dry_run=False):

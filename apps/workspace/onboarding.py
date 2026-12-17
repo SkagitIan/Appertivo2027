@@ -21,6 +21,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.integrations.services.policies import DataPolicyBlocked
 from apps.integrations.services.places import GooglePlacesService, IntegrationNotConfigured
+from apps.prospects.flow import confirm_session_prospect, forget_session_prospect, session_prospect
 
 from .forms import ManualRestaurantForm
 from .services import (
@@ -61,6 +62,7 @@ def _tool_picker_context(request, restaurant):
 @login_required
 def page(request):
     restaurant = primary_restaurant(request.user)
+    prospect = session_prospect(request) if restaurant is None else None
     wants_tools = request.GET.get("step") == "tools"
     # A restaurant entered by hand has no Google place, so nothing can be compared yet: "?relink=1" lets them find it on Google now.
     relink = bool(restaurant and request.GET.get("relink") and google_identity(restaurant) is None)
@@ -70,6 +72,7 @@ def page(request):
     context = {
         "step": "find" if (relink or not restaurant) else "tools",
         "restaurant": restaurant,
+        "prospect": prospect,
         "session_token": _session_token(request) if (relink or not restaurant) else "",
         "attribution": places_attribution(),
         "manual_form": ManualRestaurantForm(),
@@ -125,9 +128,10 @@ def _json_body(request):
 @require_POST
 def confirm(request):
     existing = primary_restaurant(request.user)
-    if existing and google_identity(existing) is not None:
-        return JsonResponse({"ok": True, "restaurant": existing.name})
     place_id = str(_json_body(request).get("place_id", ""))
+    if existing and google_identity(existing) is not None:
+        confirm_session_prospect(request, place_id)
+        return JsonResponse({"ok": True, "restaurant": existing.name})
     # Only places this visitor was actually shown can be claimed.
     suggestion = request.session.get("places_suggestions", {}).get(place_id)
     if not suggestion:
@@ -135,6 +139,7 @@ def confirm(request):
     try:
         if existing:  # entered by hand earlier: link the Google place they just picked to it
             link_google_place(existing, place_id)
+            confirm_session_prospect(request, place_id)
             return JsonResponse({"ok": True, "restaurant": existing.name, "address": suggestion["address"]})
         restaurant = claim_google_place(request.user, place_id, suggestion["name"] or "My restaurant")
     except RestaurantAlreadyClaimed:
@@ -142,6 +147,7 @@ def confirm(request):
             "ok": False,
             "error": "This restaurant is already linked to another Appertivo account. If that's a mistake, please contact the Appertivo team.",
         }, status=409)
+    confirm_session_prospect(request, place_id)
     return JsonResponse({"ok": True, "restaurant": restaurant.name, "address": suggestion["address"]})
 
 
@@ -197,6 +203,7 @@ def manual(request):
     data = form.cleaned_data
     create_owner_restaurant(request.user, data["name"], address=data["address"], city=data["city"], region=data["region"])
     _clear_search_session(request)
+    forget_session_prospect(request)
     return redirect(f"{request.path.rsplit('manual/', 1)[0]}?step=tools")
 
 

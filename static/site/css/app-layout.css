@@ -1,0 +1,15 @@
+/* Layout system for every signed-in owner page. One place for the phone vs. desktop rules.
+   Phone (under 761px): one column, bottom tab bar, no sidebar (see the phone shell in django-compat.css).
+   Desktop (761px and up): dark sidebar plus a centered content area.
+     - data pages (PriceGap, Watch list, Specials, Delivery, Links, Menu): wide, up to 1480px
+     - form pages (My restaurant, Settings, Subscription, Monitoring): reading width, up to 960px
+   Pages set no widths or page padding of their own; they only choose one of the two classes. */
+:root { --app-wide: 1480px; --app-read: 960px; --app-pad: clamp(28px, 4vw, 64px); }
+.app-main-v2.ft-main, .app-main-v2.pg, .app-main-v2.detail-main, .app-main-v2.simple-page { min-width: 0; }
+@media (min-width: 761px) {
+  .app-main-v2.ft-main, .app-main-v2.pg, .app-main-v2.detail-main, .app-main-v2.simple-page {
+    width: 100%; margin-inline: auto; box-sizing: border-box; padding: 44px var(--app-pad) 96px;
+  }
+  .app-main-v2.ft-main, .app-main-v2.pg, .app-main-v2.detail-main { max-width: var(--app-wide); }
+  .app-main-v2.simple-page { max-width: var(--app-read); }
+}

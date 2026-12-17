@@ -18,6 +18,7 @@
         <a class="app-nav-item {% if nav == 'customers' %}selected{% endif %}" href="{% url 'staff-home' %}"><span class="material-symbols-rounded">groups</span><span>Customers</span></a>
         <a class="app-nav-item {% if nav == 'price' %}selected{% endif %}" href="{% url 'price-check-home' %}"><span class="material-symbols-rounded">sell</span><span>Price check</span></a>
         <a class="app-nav-item {% if nav == 'prospects' %}selected{% endif %}" href="{% url 'prospects-home' %}"><span class="material-symbols-rounded">outgoing_mail</span><span>Prospects</span></a>
+        <a class="app-nav-item {% if nav == 'social' %}selected{% endif %}" href="{% url 'social-content-home' %}"><span class="material-symbols-rounded">campaign</span><span>Content studio</span></a>
         <a class="app-nav-item {% if nav == 'lab' %}selected{% endif %}" href="{% url 'lab-home' %}"><span class="material-symbols-rounded">science</span><span>Prompt lab</span></a>
         <a class="app-nav-item" href="/admin/"><span class="material-symbols-rounded">admin_panel_settings</span><span>Django admin</span></a>
       </nav>

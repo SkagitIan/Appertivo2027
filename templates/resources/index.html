@@ -1,7 +1,7 @@
 {% extends "site/base.html" %}
-{% block title %}Restaurant pricing guides | PriceGap{% endblock %}
+{% block title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | PriceGap{% endblock %}
 {% block description %}Practical guides for independent restaurant owners on food cost, menu pricing, delivery fees, vendor invoices, and competitor research.{% endblock %}
-{% block og_title %}Restaurant pricing guides | PriceGap{% endblock %}
+{% block og_title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | PriceGap{% endblock %}
 {% block og_description %}Practical guides for independent restaurant owners: food cost, menu pricing, delivery fees, vendors, and competitors.{% endblock %}
 {% block content %}
 <main class="section" style="max-width:960px;margin:0 auto;padding:48px 24px;">

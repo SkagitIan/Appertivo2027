@@ -22,7 +22,9 @@ class ResourceCenterTests(SimpleTestCase):
             self.assertIn(f"<title>{article['title']} | PriceGap</title>", html.replace("&amp;", "&"))
             self.assertEqual(html.count("<h1>"), 1, article["slug"])
             block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
-            self.assertEqual(json.loads(block)["@type"], "Article")
+            graph = json.loads(block)
+            self.assertEqual({node["@type"] for node in graph["@graph"]}, {"Article", "BreadcrumbList"})
+            self.assertIn(f"/static/site/img/guides/{article['slug']}.svg", html)
             self.assertLessEqual(len(article["description"]), 170)
 
     def test_internal_article_links_resolve(self):

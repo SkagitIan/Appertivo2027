@@ -11,6 +11,7 @@ class SeoTests(SimpleTestCase):
     def test_home_has_canonical_og_and_jsonld(self):
         html = self.client.get("/").content.decode()
         self.assertIn('<link rel="canonical" href="https://appertivo.example/">', html)
+        self.assertIn("<title>Compare Your Menu Prices to Nearby Restaurants | PriceGap</title>", html)
         self.assertIn('property="og:title"', html)
         self.assertIn('name="twitter:card"', html)
         block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
@@ -28,6 +29,16 @@ class SeoTests(SimpleTestCase):
     def test_auth_pages_are_noindex(self):
         for path in ("/login/", "/signup/", "/password-reset/"):
             self.assertContains(self.client.get(path), 'content="noindex,follow"')
+
+    def test_nonproduction_host_gets_noindex_header(self):
+        with override_settings(PUBLIC_INDEX_HOSTS={"appertivo.com", "www.appertivo.com"}, ALLOWED_HOSTS=["*"]):
+            response = self.client.get("/", HTTP_HOST="web-development.example")
+        self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
+
+    def test_public_host_does_not_get_noindex_header(self):
+        with override_settings(PUBLIC_INDEX_HOSTS={"appertivo.com", "www.appertivo.com"}, ALLOWED_HOSTS=["*"]):
+            response = self.client.get("/", HTTP_HOST="appertivo.com")
+        self.assertIsNone(response.get("X-Robots-Tag"))
 
     def test_robots_txt(self):
         response = self.client.get("/robots.txt")

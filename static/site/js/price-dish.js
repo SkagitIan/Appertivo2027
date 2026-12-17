@@ -1,4 +1,4 @@
-// PriceGap: the Add chooser (restaurant or menu item) and the "price a new menu item" dialog.
+// PriceGap: the "price a new menu item" dialog.
 // The dish search types example dishes into the box, shows a live search indicator while the job runs, and reveals the results one by one.
 (function () {
   document.querySelectorAll('[data-swap]').forEach(function (b) {
@@ -11,7 +11,7 @@
   var dialog = document.getElementById('pc-dish-modal');
   if (!dialog) return;
   var form = document.getElementById('pd-form'), msg = document.getElementById('pd-msg'), out = document.getElementById('pd-out');
-  var result = document.getElementById('pd-result'), price = document.getElementById('pd-price');
+  var result = document.getElementById('pd-result');
   var live = document.getElementById('pd-live'), liveText = document.getElementById('pd-live-text'), liveStep = document.getElementById('pd-live-step');
   var input = form.querySelector('[name=query]');
   var quick = document.getElementById('pc-quick');
@@ -100,8 +100,7 @@
   }
   function url() { return dialog.dataset.startUrl + current + '/'; }
   function poll() {
-    var q = price.value.trim() ? '?price=' + encodeURIComponent(price.value.trim()) : '';
-    fetch(url() + q, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+    fetch(url(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
       if (d.status === 'complete' && out.hidden === false) { result.innerHTML = d.html; return; }  // a price typed after the results: update in place
       show(d);
     }).catch(function () { hideLive(); say('Could not check the search. Reload and try again.'); });
@@ -116,7 +115,6 @@
       .then(function (x) { if (!x.ok) { hideLive(); say(x.d.error || 'Something went wrong.'); return; } current = x.d.id; show(x.d); })
       .catch(function () { hideLive(); say('Something went wrong. Try again.'); });
   });
-  price.addEventListener('change', function () { if (current) poll(); });
   result.addEventListener('click', function (e) {
     var b = e.target.closest('.pd-remove');
     if (!b || !current) return;
