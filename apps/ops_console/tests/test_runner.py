@@ -63,34 +63,38 @@ class RunnerTests(TestCase):
             self.assertEqual(env.get("GH_TOKEN"), expected)
 
     def test_railway_gate(self):
-        import importlib.util
         import sys
         from pathlib import Path
 
-        spec = importlib.util.spec_from_file_location(
-            "worker", Path(repair_queue.__file__).parent / "railway_runner/worker.py"
-        )
-        worker = importlib.util.module_from_spec(spec)
-        with patch.dict(sys.modules, {"repair_queue": repair_queue}):
-            spec.loader.exec_module(worker)
         with (
-            patch.dict(
-                "os.environ",
-                {
-                    "REPAIR_ENABLED": "false",
-                    "GH_TOKEN": "test",
-                    "REPAIR_CLOUD_ENV": "env",
-                    "REPAIR_DAILY_CAP": "9",
-                },
-            ) as env,
+            patch.object(
+                sys, "path", [str(Path(repair_queue.__file__).parent / "railway_runner"), *sys.path]
+            ),
+            patch.dict(sys.modules, {"repair_queue": repair_queue}),
+        ):
+            import worker
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        worker.initialize(db)
+        sha = "a" * 40
+        body = f"https://sentry.io/organizations/example/issues/12/\nProduction error | ValueError\nRelease {sha}\nView view\nSource apps/accounts/views.py:14"
+        issues = [{"number": n, "title": f"Sentry 12 / {sha}", "body": body} for n in (2, 1)]
+        with (
+            patch.dict("os.environ", {"REPAIR_ENABLED": "false", "REPAIR_DAILY_CAP": "9"}) as env,
             patch.object(repair_queue, "verify_private"),
-            patch.object(repair_queue, "run", return_value='{"tasks":[]}'),
-            patch.object(repair_queue, "tick") as tick,
+            patch.object(repair_queue, "run", return_value=json.dumps(issues)) as command,
+            patch.object(
+                worker.local_fix, "repair", return_value="https://example.org/pr"
+            ) as repair,
             patch("builtins.print"),
         ):
-            worker.poll(None)
-            tick.assert_not_called()
+            worker.poll(db)
+            repair.assert_not_called()
             env["REPAIR_ENABLED"] = "true"
-            worker.poll(None)
-            tick.assert_called_once()
-            self.assertEqual(tick.call_args.args[-1], 1)
+            worker.poll(db)
+            worker.poll(db)
+            repair.assert_called_once_with(1, body)
+            self.assertIn("comment", command.call_args_list[1].args)
+            db.execute("UPDATE attempts SET day='2020-01-01'")
+            worker.poll(db)
+            repair.assert_called_with(2, body)

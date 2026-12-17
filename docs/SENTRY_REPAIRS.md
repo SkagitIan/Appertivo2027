@@ -7,9 +7,9 @@ the deployed release in Sentry. No automated merge, resolution or rollback.
 ## Railway and Sentry
 
 1. Create a dedicated **private** GitHub repository for incidents and add the
-   label `codex-fix`. Use a dedicated bot and a fine-grained token limited to
+   label `codex-fix`. Use a SkagitIan fine-grained token limited to
    that repo with Issues read/write and Metadata read. Set
-   `REPAIR_GITHUB_QUEUE=owner/private-repo` and `REPAIR_GITHUB_TOKEN` on Railway.
+   `REPAIR_GITHUB_QUEUE=SkagitIan/Appertivo2027-repairs` and `REPAIR_GITHUB_TOKEN` on Railway.
    The application repository is public. Draft PRs, branches, reviewer handles
    and tests there are public too. Use synthetic fixtures and only enable
    automatic draft publication if public patches are acceptable.
@@ -38,108 +38,67 @@ the deployed release in Sentry. No automated merge, resolution or rollback.
    If absent, reset attempts to 1 and retry_at to None for that row to retry
    with reconciliation. Clearing REPAIR_GITHUB_TOKEN pauses delivery.
 
-## Trusted runner
 
-Use one persistent host with Python 3.10+, Git identity, gh and Codex CLI.
-Keep production secrets off it and keep its credentials out of the Cloud task.
-Authenticate with gh, configure `gh auth setup-git`, and sign into Codex.
-Grant access to read/comment on queue issues and create branches and PRs on
-SkagitIan/Appertivo2027. Configure a Codex Cloud environment for this repo with
-requirements.txt, an isolated test PostgreSQL database and no live provider keys.
-Verify `codex cloud list --env "$REPAIR_CLOUD_ENV" --json` works after setting
+## Railway worker
 
-- REPAIR_CLOUD_ENV to the registered Codex Cloud environment ID
-- REPAIR_GITHUB_QUEUE to the same private repository
-- REPAIR_AUTHOR to the dedicated issue bot login
-- REPAIR_REVIEWER to your GitHub login without @
-- REPAIR_DAILY_CAP to the maximum submissions per UTC day (default 1, 0 pauses new work)
+The dedicated codex-repair-runner runs in appertivo2027-dev / development.
+The web service hosts the webhook. The separate Appertivo2027 service on
+appertivo.com deploys main. Merging a repair into development updates web only.
+Set SENTRY_ENVIRONMENT=staging on web to separate events in the shared project.
 
-Run `python scripts/repair_queue.py` to preview one prompt or see pending status.
-One attempt can consume variable Codex credits. Configure account spending limits.
-Run `python scripts/repair_queue.py --run` once to submit, then again to poll.
-After verifying the CLI output on a controlled issue, schedule the latter command
-every five minutes under the same user with a non-overlap lock. Protect runner
-logs because they contain the private prompt. Monitor nonzero exits.
+The worker reads up to 100 open codex-fix issues authored by SkagitIan in
+SkagitIan/Appertivo2027-repairs every five minutes. Only reports in the
+bridge format qualify. It checks out public development and gives codex exec
+the sanitized diagnosis and one referenced Python source file. It uses the
+saved ChatGPT login. No Cloud environment ID or Cloud task is involved.
+The old scripts/repair_queue.py Cloud watcher is obsolete. Do not run it in
+parallel. The deployed worker imports its GitHub command helpers only.
 
-The experimental CLI must return a task_ID in stdout, a tasks list with id and
-status, and a unified diff. The runner processes one pending job at a time.
-It requests tests in Cloud and publishes a draft on a ready diff. It does
-not independently certify test results. Review the task output, code, privacy
-and checks before marking ready. Enable GitHub mention notifications.
-The queue comment includes the task ID and draft link.
+The model receives neither GitHub token in its environment. It returns an
+exact replacement and a new regression test. The runner compiles the proposal
+and runs the regression before and after the change, then manage.py check.
+The test account has no GitHub credentials or production database access.
+A seccomp filter denies internet sockets. PostgreSQL runs in a disposable
+directory with local Unix sockets only. This is process isolation on the
+worker host. Never add production credentials to this service.
 
-Back up ~/.appertivo-repairs.sqlite3. If submission is ambiguous inspect Cloud
-before setting jobs.task for that issue number or deleting an unsubmitted row.
-For failed, missing, stale or empty tasks, inspect the task manually and set
-jobs.pr to 'skipped' to unblock further work. If a push succeeded but PR
-creation failed, inspect the existing branch and open the draft manually
-against development. Do not force-push. Keep the private queue limited to
-trusted maintainers. Pause the runner to stop submissions and publication.
+Only one Python source file under apps/ and one test module can be published.
+Unknown locations, oversized files, missing reproductions and failed checks
+require human review. Real cases may need more context than a sanitized frame.
+Draft PRs target development and are public. Inspect all changes for privacy,
+correctness and test coverage before merging. The worker does not run the
+entire suite for each repair. It never merges or marks incidents resolved.
+A private issue comment follows on the next poll. GitHub can suppress
+self-mentions, so watch both repositories or use a separate publisher account.
 
-## Quick start for SkagitIan
+## Operations
 
-Railway service `web` tracks development. The separate `Appertivo2027` service
-serving appertivo.com tracks main. Only enable the bridge on web. For alerts
-from main, use the production project's ID and confirm that only production
-events have the production environment tag. Both services default to production
-if SENTRY_ENVIRONMENT is unset. Set web to staging if they share a project.
+Keep a single replica with restart ALWAYS, npm start, no public domain, and
+a persistent /data volume. Use the project-linked Railway CLI and run
+`sh scripts/railway_runner/deploy.sh` for a standalone upload. The service
+does not deploy from the application branch. Set these runner variables only.
 
-From a trusted checkout on an always-on host, sign in using `gh auth login`,
-`gh auth setup-git` and `codex login`. Configure Git author name and email.
-Run these commands in order, replacing the environment ID.
+- CODEX_HOME=/data/codex. For interactive renewal use `sh /app/login.sh`
+  in the runner console. Never copy the device code or login file into logs.
+- REPAIR_QUEUE_TOKEN references web.REPAIR_GITHUB_TOKEN for private issues.
+- GH_TOKEN is scoped to the application repo with Contents and Pull requests
+  read/write, Metadata read. Protect main and development with branch rules.
+- RAILPACK_DEPLOY_APT_PACKAGES is `python3 python3-venv git gh ca-certificates libatomic1 libseccomp2 postgresql-17`.
+- REPAIR_ENABLED=true enables repairs. Set false to pause. REPAIR_DAILY_CAP=1
+  allows one attempt per UTC day. Zero stops new jobs and notifications.
+  A failed or interrupted reservation counts toward the cap.
 
-```sh
-python scripts/repair_queue.py --setup
-export REPAIR_CLOUD_ENV=your_codex_cloud_environment_id
-python scripts/repair_queue.py
-python scripts/repair_queue.py --watch
-```
+After an empty-volume installation, authenticate and set REPAIR_ENABLED=false,
+REPAIR_PROBE=true to run one real Codex call on a synthetic fixture. It uses
+the day's attempt and never publishes. Confirm the synthetic regression passed,
+then unset REPAIR_PROBE and set REPAIR_ENABLED=true. Each restart runs an
+offline fixture, database-backed Django tests and a dry-run push. Confirm
+'Active' and 'Queue checked' in the logs. A green deployment status alone
+does not prove polling started.
 
-Setup creates the private SkagitIan/Appertivo2027-repairs repository and label
-using your GitHub login. The default author and reviewer are SkagitIan.
-Override REPAIR_AUTHOR when using a separate bot token. A separate runner
-account is recommended because GitHub can suppress self-mentions. Watch mode
-runs every five minutes and exits on errors. Use a process supervisor with
-restart on failure and persistent home storage. Use either watch mode or cron.
-
-## Railway runner
-
-Use the existing codex-repair-runner service in appertivo2027-dev / development.
-Do not also run a local watcher. The two hosts would have independent job ledgers.
-The runner has no public domain. Its SQLite ledger and Codex login live on /data.
-Restrict Railway service, SSH, log and volume access to trusted administrators.
-Use a dedicated Codex account with limited repository access where possible.
-
-1. Open an interactive Railway SSH shell on codex-repair-runner. Run
-   `sh /app/login.sh`. Follow the device verification prompt privately.
-   Enable device code authorization in ChatGPT security settings if needed.
-   This is a ChatGPT login, not an API key. Never send the code or auth file to others.
-   The helper checks Cloud access and prints environments from recent tasks.
-   If missing, find the environment ID in Codex Cloud settings for Appertivo2027.
-2. Set REPAIR_CLOUD_ENV on the runner to that environment ID. Confirm it uses
-   the correct repository and development branch, can run Django tests with
-   PostgreSQL and has no production credentials. Set GH_TOKEN to a separate
-   GitHub fine-grained token for SkagitIan/Appertivo2027 only with Contents
-   and Pull requests read/write and Metadata read. Protect main and development
-   against direct pushes by the token identity. The queue token is referenced
-   from web.REPAIR_GITHUB_TOKEN and is used for queue operations only.
-3. Keep REPAIR_ENABLED=false while applying settings. Verify the service logs
-   report Cloud authentication and repository checks passed. These checks
-   confirm read access. A real task and PR are needed to verify write access.
-4. Set REPAIR_ENABLED=true and deploy the variable change when ready for paid
-   attempts and public draft PRs. The poll runs on startup and every five minutes.
-   The cap is one submission per UTC day. Setting REPAIR_ENABLED=false pauses
-   submissions and publication. Already submitted Cloud tasks may still run.
-   Review the first PR manually, verify tests, delivery of notifications and
-   the base branch. GitHub may suppress notifications for your own mentions.
-   A separate GitHub publisher identity avoids self-mentions.
-
-The runner is deployed as a standalone upload. From a Railway CLI session
-linked to this project run `sh scripts/railway_runner/deploy.sh` after changes.
-Keep a single replica, ALWAYS restart, npm start, /data volume, CODEX_HOME=/data/codex,
-RAILPACK_DEPLOY_APT_PACKAGES="python3 git gh ca-certificates libatomic1".
-The CLI is pinned to 0.165.0 because 0.178.0 lacks the experimental cloud
-subcommand. If authentication expires, repeat the interactive login.
-If Cloud endpoints change, pause the service and verify compatibility first.
-Review service logs for failures. Inspect /data/jobs.sqlite3 for ambiguous
-submissions using the same recovery procedure described above.
+Preserve /data/local-fixes.sqlite3 across releases. The attempts table stores
+the issue number, UTC day, outcome and notification flag. Row 0 records the
+synthetic probe. If startup fails, check logs, package compatibility, login
+and tokens. A failed issue is consumed once. Check for an existing branch
+or PR before manually retrying. On interrupted publication, review the
+codex/repair-* branch and open the draft manually if needed. Never force push.
