@@ -1,16 +1,17 @@
 """Paid, saved menu-opportunity analysis over the stored local market."""
 
 import hashlib
-import json
 import re
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.ai_engine.services.gateway import AIGateway
-from apps.market_synthesis.services.pack import approx_tokens, build_pack
+from apps.market_data.models import VenueReview
+from apps.market_synthesis.services.pack import approx_tokens
 from apps.workspace.feedback import with_feedback
 
 from . import opportunity_prompts, services
@@ -66,6 +67,70 @@ def _previous_names(restaurant):
     return names[:40]
 
 
+def _compact_evidence(subject, competitors, subject_items, *, review_days=90):
+    """Build only the evidence this decision needs, as compressed markdown."""
+    lines = ["# PRICEGAP OPPORTUNITY EVIDENCE", "", "## REGIONAL PROFILE"]
+    index = {}
+    regional = services.menu_api.local_term_groups(subject) or []
+    if regional:
+        for number, group in enumerate(regional, 1):
+            row_id = f"G{number}"
+            terms = ", ".join(group.get("terms") or [])
+            lines.append(f"- {row_id} | {group.get('section', '')} | {group.get('basis', '')} | {group.get('title', '')} | {terms}")
+            index[row_id] = {"venue": None}
+    else:
+        lines.append("- No regional terms are stored.")
+
+    lines.extend(["", "## SUBJECT MENU", f"### {subject.name} [SUBJECT]"])
+    subject_names = []
+    for item in subject_items:
+        if item.get("drink"):
+            continue
+        subject_names.append(item.get("name", ""))
+        row_id = f"I{item['id']}"
+        price = f"${item['price']}" if item.get("price") else "price unknown"
+        lines.append(f"- {row_id} | {item.get('section', '')} | {item.get('name', '')} | {price}")
+        index[row_id] = {"venue": subject.pk, "drink": False}
+
+    lines.extend(["", "## NEARBY FOOD MENUS"])
+    items_by_venue = {}
+    for venue in competitors:
+        items = services.menu_api.menu_items(venue) or []
+        items_by_venue[venue.pk] = items
+        lines.append(f"### {venue.name} [V{venue.pk}]")
+        if not items:
+            lines.append("- No food menu stored.")
+            continue
+        for item in items:
+            if item.get("drink"):
+                continue
+            row_id = f"I{item['id']}"
+            price = f"${item['price']}" if item.get("price") else "price unknown"
+            lines.append(f"- {row_id} | {item.get('section', '')} | {item.get('name', '')} | {price}")
+            index[row_id] = {"venue": venue.pk, "drink": False}
+
+    lines.extend(["", f"## RECENT NAMED-DISH REVIEWS ({review_days} DAYS)"])
+    since = timezone.now() - timedelta(days=review_days)
+    reviews = (VenueReview.objects.filter(venue__in=competitors, published_at__gte=since).select_related("venue").exclude(text="")
+               .filter(Q(content_expires_at__isnull=True) | Q(content_expires_at__gt=timezone.now()))
+               .order_by("-published_at", "pk"))
+    review_rows = []
+    for review in reviews:
+        items = items_by_venue.get(review.venue_id) or []
+        mentions = services.menu_api.dish_mentions([(item["id"], item["name"]) for item in items], [(review.pk, review.text)])
+        if mentions:
+            review_rows.append(review)
+    for review in review_rows[:30]:
+        row_id = f"R{review.pk}"
+        date = review.published_at.date().isoformat() if review.published_at else "date unknown"
+        text = _clean(review.text, 320)
+        lines.append(f"- {row_id} | {review.venue.name} | {review.rating or '?'} stars | {date} | {text}")
+        index[row_id] = {"venue": review.venue_id}
+    if not review_rows:
+        lines.append("- No recent review explicitly names a saved menu item.")
+    return "\n".join(lines), index, subject_names
+
+
 def context_for(restaurant, mode="first"):
     subject = restaurant.venue
     if subject is None:
@@ -77,20 +142,20 @@ def context_for(restaurant, mode="first"):
     if not competitors:
         raise OpportunityRefused("We need nearby menus before we can find local opportunities.")
 
-    pack = build_pack(subject, competitors, review_days=90)
+    evidence, index, subject_names = _compact_evidence(subject, competitors, subject_items)
     avoid = _previous_names(restaurant)
     avoid_text = ", ".join(avoid) if avoid else "none yet"
     mode_text = "This is a first read." if mode == MenuOpportunityRun.Mode.FIRST else "This is a request for more ideas; do not repeat the ideas listed in AVOID."
     text = (
-        f"{mode_text}\n"
-        f"AVOID (already shown or saved; merge close variants too): {avoid_text}\n\n"
-        "Use the regional profile and every menu in the pack. The SUBJECT menu is the menu to improve.\n\n"
-        + pack["text"]
+        f"## READ MODE\n{mode_text}\n\n"
+        f"## AVOID\n{avoid_text}\n\n"
+        "Use the regional profile, every nearby food menu and the named-dish review evidence. The SUBJECT menu is the menu to improve.\n\n"
+        + evidence
     )
     text = with_feedback(text, restaurant.organization)
-    return {"text": text, "index": pack["index"], "hash": hashlib.sha256(text.encode()).hexdigest(),
+    return {"text": text, "index": index, "hash": hashlib.sha256(text.encode()).hexdigest(),
             "competitors": len(competitors), "subject_pk": subject.pk, "subject": subject,
-            "subject_names": [item.get("name", "") for item in subject_items], "avoid_names": avoid}
+            "subject_names": subject_names, "avoid_names": avoid, "subject_items": len(subject_names)}
 
 
 def _input_hash(context, mode):
@@ -146,6 +211,38 @@ def start(run):
     return run
 
 
+def parse_markdown(text):
+    """Turn the model's small markdown contract into the internal result shape."""
+    if isinstance(text, dict):  # compatibility for old queued/caller results
+        return text
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("The model returned no usable opportunity markdown.")
+    result = {"opportunities": [], "data_notes": []}
+    headings = list(re.finditer(r"(?im)^#{2,3}\s*(?:IDEA|OPPORTUNITY)\s*:\s*(.+?)\s*$", text))
+    notes_match = re.search(r"(?ims)^#{2,3}\s*NOTES\s*$([\s\S]*)$", text)
+    if notes_match:
+        result["data_notes"] = [_clean(line, 260) for line in re.findall(r"(?m)^\s*[-*]\s+(.+?)\s*$", notes_match.group(1))[:4]]
+    for number, heading in enumerate(headings):
+        block_end = headings[number + 1].start() if number + 1 < len(headings) else (notes_match.start() if notes_match else len(text))
+        block = text[heading.end():block_end]
+        fields = {key: value.strip() for key, value in re.findall(r"(?im)^\s*[-*]\s*(?:\*\*)?([a-z_]+)(?:\*\*)?\s*:\s*(.+?)\s*$", block)}
+        evidence = re.findall(r"\b[IRG]\d+\b", fields.get("evidence", ""))
+        result["opportunities"].append({
+            "name": heading.group(1).strip(" #:-*"),
+            "kind": fields.get("kind", "menu_gap"),
+            "category": fields.get("category", ""),
+            "confidence": fields.get("confidence", "medium"),
+            "evidence_ids": evidence,
+            "marketing_angle": fields.get("angle", ""),
+            "summary": fields.get("summary", ""),
+            "why_fit": fields.get("why_fit", ""),
+            "next_step": fields.get("next_step", ""),
+        })
+    if not result["opportunities"]:
+        raise ValueError("The model returned no markdown ideas.")
+    return result
+
+
 def _good_ids(values, known):
     return [str(value).strip() for value in values or [] if str(value).strip() in known][:12]
 
@@ -160,6 +257,8 @@ def _evidence_counts(ids, context):
 
 
 def clean(output, context):
+    if isinstance(output, str):
+        output = parse_markdown(output)
     if not isinstance(output, dict):
         raise ValueError("The model returned no usable opportunity list.")
     known = set(context["index"])
@@ -197,6 +296,7 @@ def clean(output, context):
             "kind": kind,
             "kind_label": kind.replace("_", " "),
             "category": _clean(raw.get("category"), 80),
+            "marketing_angle": _clean(raw.get("marketing_angle") or raw.get("angle"), 260),
             "summary": _clean(raw.get("summary"), 260),
             "why_fit": _clean(raw.get("why_fit"), 320),
             "next_step": _clean(raw.get("next_step"), 240),
@@ -215,7 +315,7 @@ def clean(output, context):
     opportunities.sort(key=lambda item: (confidence_order.get(item["confidence"], 1), -item["menu_count"], item["name"].casefold()))
     for rank, item in enumerate(opportunities[:8], 1):
         item["rank"] = rank
-    return {"opportunities": opportunities[:8], "notes": output_notes, "competitors": context["competitors"], "subject_items": len(services.menu_api.menu_items(context["subject"]) or [])}
+    return {"opportunities": opportunities[:8], "notes": output_notes, "competitors": context["competitors"], "subject_items": context.get("subject_items", len(context.get("subject_names", [])))}
 
 
 def execute(run_id, *, caller=None):
@@ -234,14 +334,12 @@ def execute(run_id, *, caller=None):
         else:
             result = AIGateway().generate(
                 context["text"] + "\n\n" + opportunity_prompts.INSTRUCTION,
-                task_category="structured", system_instruction=opportunity_prompts.SYSTEM, response_schema=opportunity_prompts.SCHEMA,
+                task_category="structured", system_instruction=opportunity_prompts.SYSTEM,
                 provider=_config().get("PROVIDER", "openai"), model=_config().get("MODEL", "gpt-5"),
                 organization=run.restaurant.organization, restaurant=run.restaurant, user=run.created_by,
                 max_output_tokens=_config().get("MAX_OUTPUT_TOKENS", 8000), timeout=_config().get("TIMEOUT", 600),
             )
-            output = result.get("structured_output")
-            if output is None and (result.get("text") or "").strip().startswith("{"):
-                output = json.loads(result["text"])
+            output = result.get("text") or ""
             usage = {**(result.get("usage") or {}), "model": result.get("model"), "estimated_cost_usd": result.get("estimated_cost_usd"), "request_id": result.get("request_id")}
         run.result, run.usage = clean(output, context), usage
         run.status = MenuOpportunityRun.Status.COMPLETE

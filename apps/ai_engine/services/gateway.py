@@ -125,6 +125,8 @@ class AIGateway:
             if response_schema:
                 arguments["text"] = {"format": {"type": "json_schema", "name": "structured_result", "strict": True, "schema": response_schema}}
             response = requests.post(f"{config['base_url'].rstrip('/')}/responses", headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"}, json=arguments, timeout=config["timeout"])
+            if response.status_code == 404:
+                return self._call_openai_chat_completions(model, config, prompt, system_instruction, response_schema, max_output_tokens, reasoning_effort=reasoning_effort)
             if response.status_code == 401:
                 raise AIProviderUnavailable(
                     "OpenAI rejected the API credentials (401). Check OPENAI_API_KEY "
@@ -283,10 +285,41 @@ class AIGateway:
     def _call_openai(self, model, config, prompt, system_instruction, response_schema, max_output_tokens, *, tools=None, images=None, strict=True, reasoning_effort=None):
         body = self._openai_body(model, prompt, system_instruction, response_schema, max_output_tokens, tools=tools, images=images, strict=strict, reasoning_effort=reasoning_effort)
         response = requests.post(f"{config['base_url'].rstrip('/')}/responses", headers=self._openai_headers(config), json=body, timeout=config["timeout"])
+        # A few OpenAI-compatible gateways expose Chat Completions but not the
+        # newer Responses route. Keep the preferred route first, then fall back
+        # only for a route-level 404; model/auth errors still surface normally.
+        if response.status_code == 404 and not tools and not images:
+            return self._call_openai_chat_completions(model, config, prompt, system_instruction, response_schema, max_output_tokens, strict=strict, reasoning_effort=reasoning_effort)
         if response.status_code == 401:
             raise AIProviderUnavailable("OpenAI rejected the API credentials (401). Check OPENAI_API_KEY in the local environment and restart Django before retrying.")
         response.raise_for_status()
         return self._parse_openai(response.json(), response_schema)
+
+    def _call_openai_chat_completions(self, model, config, prompt, system_instruction, response_schema, max_output_tokens, *, strict=True, reasoning_effort=None):
+        """Compatibility path for OpenAI-compatible hosts without /responses."""
+        messages = ([{"role": "system", "content": system_instruction}] if system_instruction else [])
+        messages.append({"role": "user", "content": prompt})
+        body = {"model": model, "messages": messages, "max_completion_tokens": max_output_tokens}
+        if reasoning_effort:
+            body["reasoning_effort"] = reasoning_effort
+        if response_schema:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "structured_result", "strict": strict, "schema": response_schema}}
+        response = requests.post(f"{config['base_url'].rstrip('/')}/chat/completions", headers=self._openai_headers(config), json=body, timeout=config["timeout"])
+        if response.status_code == 401:
+            raise AIProviderUnavailable("OpenAI rejected the API credentials (401). Check OPENAI_API_KEY in the local environment and restart Django before retrying.")
+        response.raise_for_status()
+        data = response.json()
+        choices = data.get("choices") or []
+        message = (choices[0].get("message") or {}) if choices else {}
+        text = message.get("content") or ""
+        output = None
+        if response_schema:
+            try:
+                output = json.loads(text)
+            except ValueError:
+                output = None
+        usage = data.get("usage") or {}
+        return usage.get("prompt_tokens"), usage.get("completion_tokens"), text, output, data.get("id", ""), {"status": choices[0].get("finish_reason", "") if choices else "", "compatibility_route": "chat_completions"}
 
     def submit_background(self, prompt, *, task_category="structured", system_instruction="", response_schema=None, model=None, max_output_tokens=None, tools=None, strict=True, user=None, organization=None, restaurant=None):
         """Start a long OpenAI request in background mode. Returns {"request_id", "response_id", "status"}.

@@ -28,10 +28,12 @@
     <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
   </section>
   {% elif working and not data.available %}
-  <section class="pg-live opp-live" aria-live="polite">
+  <section class="opp-live" aria-live="polite">
     <p class="pg-label">PriceGap · Reading saved menus</p>
     <h2>Finding a few ideas that fit.</h2>
-    <p>We’re reading the regional profile and nearby menus now. You can leave this page and come back.</p>
+    <p class="opp-live-status"><span class="opp-spinner" aria-hidden="true"></span><span>Comparing your menu with the local profile and nearby menus.</span></p>
+    <div class="opp-progress" role="progressbar" aria-label="Opportunity read in progress"><span></span></div>
+    <p class="opp-live-note">Usually under a minute. You can leave this page and come back.</p>
   </section>
   {% elif not data.available %}
   <section class="ft-card pc-start opp-start">
@@ -60,7 +62,7 @@
           <button class="pc-watch-toggle{% if item.saved %} is-watched{% endif %}" type="submit" aria-label="{% if item.saved %}Remove {{ item.name }} from saved opportunities{% else %}Save {{ item.name }}{% endif %}" title="{% if item.saved %}Saved{% else %}Save for later{% endif %}"><span class="material-symbols-rounded">star</span></button>
         </form>
       </div>
-      <details class="opp-details"><summary>Why this is here</summary><p>{{ item.summary }}</p><p>{{ item.why_fit }}</p><p class="ft-hint">Next step: {{ item.next_step }}</p>{% if item.evidence_ids %}<small class="opp-evidence">Based on {{ item.evidence_ids|length }} saved evidence row{{ item.evidence_ids|length|pluralize }}.</small>{% endif %}</details>
+      <details class="opp-details"><summary>Why this is here</summary>{% if item.marketing_angle %}<p class="opp-angle"><strong>Marketing angle:</strong> {{ item.marketing_angle }}</p>{% endif %}<p>{{ item.summary }}</p><p>{{ item.why_fit }}</p><p class="ft-hint">Next step: {{ item.next_step }}</p>{% if item.evidence_ids %}<small class="opp-evidence">Based on {{ item.evidence_ids|length }} saved evidence row{{ item.evidence_ids|length|pluralize }}.</small>{% endif %}</details>
     </article>
     {% empty %}
     <div class="ft-empty"><h2>No distinct ideas surfaced this time.</h2><p>Try Find more after another nearby menu is saved.</p></div>

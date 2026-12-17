@@ -45,6 +45,20 @@ class GatewayHttpTests(SimpleTestCase):
         AIGateway()._call("gemini", "m", {**config, "base_url": "https://g.example/v1beta"}, "p", "", None, 100, reasoning_effort="high")
         self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["thinkingConfig"], {"thinkingLevel": "high"})
 
+    @patch("apps.ai_engine.services.gateway.requests.post")
+    def test_openai_falls_back_when_responses_route_is_missing(self, post):
+        missing = Mock(status_code=404)
+        compatible = Mock(status_code=200)
+        compatible.json.return_value = {
+            "id": "chat_example",
+            "choices": [{"message": {"content": "# ideas"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 20, "completion_tokens": 3},
+        }
+        post.side_effect = [missing, compatible]
+        result = AIGateway()._call("openai", "gpt-5", {"api_key": "test", "base_url": "https://api.example/v1", "timeout": 10}, "prompt", "system", None, 100)
+        self.assertEqual(result[:5], (20, 3, "# ideas", None, "chat_example"))
+        self.assertEqual(post.call_args_list[1].args[0], "https://api.example/v1/chat/completions")
+
     def test_unknown_reasoning_effort_is_refused_before_any_call(self):
         with self.assertRaises(ValueError):
             AIGateway().generate("p", reasoning_effort="extreme")

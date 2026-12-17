@@ -55,7 +55,7 @@ def opportunities(request):
             opportunities.append({**item, "saved": is_saved, "source_run_id": run.pk})
     result = {**result, "opportunities": opportunities}
     data = {**result, "available": bool(complete), "opportunities": opportunities,
-            "reason": (latest.error if latest and latest.status == MenuOpportunityRun.Status.FAILED else
+            "reason": ("That read could not finish. Nothing was charged; try again in a moment." if latest and latest.status == MenuOpportunityRun.Status.FAILED else
                        "Ask PriceGap to read your menu against the regional profile and nearby menus.")}
     return render(request, "workspace/opportunities.html", _base(
         request, "opportunities", data=data, has_access=has_access, latest_run=latest, complete_run=complete,

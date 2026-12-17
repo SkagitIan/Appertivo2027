@@ -261,7 +261,8 @@
 .opp-saved-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #e9ecec; }
 .opp-saved-row span { color: var(--muted); font-size: 12px; text-transform: capitalize; }
 
-/* Leaflet's Carto basemap gives the neighborhood view a quiet editorial feel, not a Google clone. */
+/* Leaflet's keyless OpenStreetMap basemap supplies the map; PriceGap styling
+   keeps the neighborhood view quiet and distinct from a Google clone. */
 .nb-map { height: 340px; min-height: 340px; background: #e6efe8; }
 .nb-map-fallback { position: absolute; inset: 0; }
 .nb-map-fallback .nb-pin { border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; }
@@ -547,4 +548,59 @@
 @media (max-width: 640px) {
   .pg-opportunities .opp-item { min-height: 66px; padding-inline: 2px; }
   .pg-opportunities .opp-item .pc-item-main strong { font-size: 16px; }
+}
+
+/* Visual contract for these insight pages: white surfaces, quiet borders,
+   coral action accents. Forest is reserved for small type accents, never a
+   full-page status box. */
+.pg-neighborhood .nb-hero {
+  background: #fff;
+  color: #111416;
+  border: 1px solid #dfe5e2;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(17, 20, 22, .04);
+}
+.pg-neighborhood .nb-hero h2 { color: #111416; }
+.pg-neighborhood .nb-hero > p:not(.pg-label) { color: #536b65; }
+.pg-neighborhood .nb-hero .pg-label { color: #697176; }
+.pg-neighborhood .nb-hero-stats > div { border-color: #e4e8e6; background: #f4f6f5; }
+.pg-neighborhood .nb-hero-stats b { color: #111416; }
+.pg-neighborhood .nb-hero-stats span { color: #697176; }
+.pg-neighborhood .nb-ranking-section .pc-listhead > span { color: #697176; }
+.nb-rank-bar { background: #a9b8b1; }
+.nb-rank-bar-above { background: var(--coral); }
+
+.pg-opportunities .opp-live {
+  max-width: 720px;
+  padding: 24px;
+  color: #111416;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #dfe5e2;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(17, 20, 22, .04);
+}
+.pg-opportunities .opp-live h2 { margin: 8px 0 10px; color: #111416; }
+.pg-opportunities .opp-live .pg-label { color: #697176; }
+.opp-live-status { display: flex; align-items: center; gap: 9px; margin: 0; color: #536b65; font-size: 14px; }
+.opp-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  border: 2px solid #dfe5e2;
+  border-top-color: var(--coral);
+  border-radius: 50%;
+  animation: opp-spin .8s linear infinite;
+}
+.opp-progress { height: 5px; margin: 18px 0 10px; overflow: hidden; border-radius: 999px; background: #eef1ef; }
+.opp-progress span { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--coral); animation: opp-progress 1.8s ease-in-out infinite; }
+.opp-live-note { margin: 0 !important; color: #697176 !important; font-size: 12px !important; }
+.opp-proof span { background: #fff; border: 1px solid #dfe5e2; }
+.opp-angle { color: #111416 !important; }
+.opp-angle strong { color: var(--coral); }
+@keyframes opp-spin { to { transform: rotate(360deg); } }
+@keyframes opp-progress { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(310%); } }
+@media (prefers-reduced-motion: reduce) {
+  .opp-spinner, .opp-progress span { animation: none; }
 }
