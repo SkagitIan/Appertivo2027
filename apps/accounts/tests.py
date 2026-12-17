@@ -59,6 +59,18 @@ class PublicInfoPageTests(SimpleTestCase):
         for href in ('href="/about/"', 'href="/privacy/"', 'href="/terms/"'):
             self.assertContains(response, href)
 
+    def test_legal_pages_use_current_precise_policies(self):
+        privacy = self.client.get("/privacy/")
+        terms = self.client.get("/terms/")
+
+        self.assertNotContains(privacy, "plain-language draft")
+        self.assertNotContains(privacy, "not yet been reviewed")
+        self.assertNotContains(terms, "plain-language draft")
+        self.assertNotContains(terms, "not yet been reviewed")
+        self.assertContains(privacy, "Service providers")
+        self.assertContains(terms, "Payments are non-refundable")
+        self.assertContains(terms, "State of Washington")
+
 
 class SignupTests(TestCase):
     def post_signup(self, **overrides):
