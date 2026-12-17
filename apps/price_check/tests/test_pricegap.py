@@ -40,7 +40,7 @@ class OneProductTests(TestCase):
         self.assertEqual(self.client.get("/app/menu/").status_code, 200)
 
     def test_account_pages_stay_focused_on_pricegap(self):
-        for path in ("restaurant", "settings", "menu", "monitoring", "subscription", "price-check"):
+        for path in ("restaurant", "settings", "menu", "subscription", "price-check"):
             page = self.client.get(f"/app/{path}/")
             self.assertContains(page, "PriceGap")
             for retired in ("every tool", "special drafts", "delivery plans", "/app/specials/", "/app/links/", "/app/delivery/"):

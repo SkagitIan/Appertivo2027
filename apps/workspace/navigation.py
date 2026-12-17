@@ -5,7 +5,6 @@ from .tool_catalog import TOOLS
 
 ACCOUNT_NAV = [
     ("restaurant", "storefront", "My restaurant", "app-restaurant", None, False),
-    ("monitoring", "monitoring", "Weekly monitoring", "app-monitoring", None, False),
     ("subscription", "credit_card", "Subscription", "app-subscription", None, False),
     ("settings", "settings", "Settings", "app-settings", None, False),
 ]
@@ -14,15 +13,20 @@ ACCOUNT_NAV = [
 def _main_rows(user=None):
     """Overview, then every tool in the same format. Tools are never grouped or styled by price.
     While PriceGap is the one owner product, the other tools are listed for staff only."""
+    watch = ("watchlist", "star", "Watch list", "app-pricecheck-watchlist", None, False)
     rows = [("overview", "space_dashboard", "Overview", "app-overview", None, False)]
     show_all = bool(user is not None and user.is_staff) or not settings.STAFF_ONLY_TOOLS
     if not show_all:
-        return [("pricecheck", "restaurant_menu", "My Menu", "app-pricecheck", None, False)]
+        return [("pricecheck", "restaurant_menu", "My Menu", "app-pricecheck", None, False), watch]
     for tool in TOOLS:
         if tool.get("staff_only") and not show_all:
             continue
         arg = None if tool["available"] else tool["key"]
         rows.append((tool["key"], tool["icon"], tool["title"], tool["url_name"], arg, not tool["available"]))
+        if tool["key"] == "pricecheck":
+            rows.append(watch)
+    if watch not in rows:
+        rows.append(watch)
     return rows
 
 
@@ -41,8 +45,7 @@ def nav_context(active, user=None):
     by_key = {item["key"]: item for item in main + account}
     tabs = [
         {**by_key["pricecheck"], "label": "My Menu", "icon": "restaurant_menu"},
-        {"key": "watchlist", "label": "Watch list", "icon": "star",
-         "url": reverse("app-pricecheck-watchlist")},
+        by_key["watchlist"],
     ]
     tab_keys = {t["key"] for t in tabs}
     more = [item for item in main + account if item["key"] not in tab_keys]

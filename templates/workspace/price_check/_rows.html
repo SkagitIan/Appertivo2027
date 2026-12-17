@@ -1,6 +1,6 @@
 <div class="pc-listhead">
   <h2 id="pg-title" aria-live="polite" data-base="{{ list_title|default:"Menu price comparison" }}">{{ list_title|default:"Menu price comparison" }} <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
-  {% if not watchlist_only %}<span class="pc-list-actions"><button id="pg-clear" hidden>Show all</button></span>{% endif %}
+  {% if not watchlist_only %}<span class="pc-list-actions"><button id="pg-clear" hidden>Show all</button>{% if has_venue %}<button type="button" class="pc-addbtn" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}</span>{% endif %}
 </div>
 <section class="pc-list" aria-label="{{ list_title|default:'Menu price comparison' }}">
   <div class="pc-thead" role="row">

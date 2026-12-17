@@ -49,7 +49,6 @@ urlpatterns = [
     path("price-check/dish/", price_check_views.dish_start, name="app-pricecheck-dish"),
     path("price-check/dish/<int:query_id>/", price_check_views.dish_status, name="app-pricecheck-dish-status"),
     path("price-check/dish/<int:query_id>/remove/", price_check_views.dish_remove, name="app-pricecheck-dish-remove"),
-    path("monitoring/", monitoring_views.page, name="app-monitoring"),
     path("price-check/recheck/", monitoring_views.recheck, name="app-pricecheck-recheck"),
     path("price-check/add/", price_check_views.add, name="app-pricecheck-add"),
     path("price-check/menu/<int:venue_id>/", price_check_views.menu, name="app-pricecheck-menu"),
