@@ -1,6 +1,6 @@
 """Prompt and schema for the paid menu-opportunity read."""
 
-PROMPT_VERSION = "menu_opportunities_v1"
+PROMPT_VERSION = "menu_opportunities_v2"
 
 SYSTEM = (
     "You are a sharp menu strategist for an independent restaurant owner. "

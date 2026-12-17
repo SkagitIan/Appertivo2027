@@ -13,11 +13,25 @@
       tap: true,
     });
 
-    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    // CARTO's light basemap is keyless. If a tile host is unavailable, switch
+    // to standard OpenStreetMap tiles rather than leaving a blank/API-key map.
+    var carto = window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
       maxZoom: 19,
       subdomains: 'abcd',
       attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-    }).addTo(map);
+    });
+    var osm = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    });
+    var tileFallbackUsed = false;
+    carto.on('tileerror', function () {
+      if (tileFallbackUsed) return;
+      tileFallbackUsed = true;
+      map.removeLayer(carto);
+      osm.addTo(map);
+    });
+    carto.addTo(map);
 
     var bounds = [];
     pins.forEach(function (pin) {

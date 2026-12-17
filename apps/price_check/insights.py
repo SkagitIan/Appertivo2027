@@ -72,6 +72,13 @@ def neighborhood_snapshot(restaurant):
         entry["percent"] = round(float((entry["index"] - 1) * 100), 1)
         entry["percent_text"] = f"{abs(entry['percent']):g}% {'above' if entry['percent'] > 0 else 'below' if entry['percent'] < 0 else 'in line with'} the local midpoint"
 
+    # Give the ranking a shared visual scale. The bar is not a recommendation;
+    # it simply makes the observed distance from the local midpoint scannable.
+    largest_gap = max((abs(entry["percent"]) for entry in entries), default=0) or 1
+    for entry in entries:
+        entry["bar_width"] = round(abs(entry["percent"]) / largest_gap * 100, 1)
+        entry["bar_side"] = "above" if entry["percent"] > 0 else "below" if entry["percent"] < 0 else "line"
+
     subject_rank = subject_entry["position"]
     competitor_count = max(0, len(entries) - 1)
     percent = subject_entry["percent"]

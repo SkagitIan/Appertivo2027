@@ -235,6 +235,7 @@ def execute(run_id, *, caller=None):
             result = AIGateway().generate(
                 context["text"] + "\n\n" + opportunity_prompts.INSTRUCTION,
                 task_category="structured", system_instruction=opportunity_prompts.SYSTEM, response_schema=opportunity_prompts.SCHEMA,
+                provider=_config().get("PROVIDER", "openai"), model=_config().get("MODEL", "gpt-5"),
                 organization=run.restaurant.organization, restaurant=run.restaurant, user=run.created_by,
                 max_output_tokens=_config().get("MAX_OUTPUT_TOKENS", 8000), timeout=_config().get("TIMEOUT", 600),
             )

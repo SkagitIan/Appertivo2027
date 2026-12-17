@@ -455,6 +455,71 @@
   .nb-ranking-row { gap: 9px; }
 }
 
+/* The neighborhood list is intentionally a four-column scan row. These
+   higher-specificity rules keep the shared PriceGap table/card breakpoints
+   from stretching the rows into an empty multi-column grid. */
+.pg-neighborhood .nb-ranking-row {
+  display: grid !important;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(110px, 26%) auto !important;
+  grid-template-areas: "rank name visual pct" !important;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 2px;
+}
+.pg-neighborhood .nb-ranking-row .nb-rank-number { grid-area: rank; }
+.pg-neighborhood .nb-ranking-row .pc-item-main {
+  display: flex !important;
+  grid-area: name;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.pg-neighborhood .nb-ranking-row .pc-item-main strong { display: block; }
+.pg-neighborhood .nb-ranking-row .pc-item-main small { display: block !important; margin: 0; }
+.nb-rank-visual {
+  grid-area: visual;
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1ef;
+}
+.nb-rank-bar {
+  display: block;
+  width: var(--bar-width);
+  height: 100%;
+  border-radius: inherit;
+  background: #7ea99a;
+}
+.nb-rank-bar-above { background: #d88770; }
+.nb-rank-bar-line { width: 5px; margin-left: 0; background: #7b8783; }
+.pg-neighborhood .nb-ranking-row .nb-rank-pct { grid-area: pct; }
+.nb-definition {
+  max-width: 780px;
+  margin: 0 2px 12px;
+  color: #536b65;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.nb-definition strong { color: var(--forest); }
+.nb-definition b { color: #111416; }
+.pg-neighborhood .nb-closest-row {
+  display: flex !important;
+  grid-template-columns: none !important;
+}
+@media (max-width: 640px) {
+  .pg-neighborhood .nb-ranking-row {
+    grid-template-columns: 28px minmax(0, 1fr) 76px auto !important;
+    gap: 9px;
+  }
+  .pg-neighborhood .nb-ranking-row .pc-item-main strong { font-size: 14px; }
+  .pg-neighborhood .nb-ranking-row .pc-item-main small { font-size: 11px; }
+  .nb-rank-pct { font-size: 12px; }
+}
+
 /* Keep the opportunity rows compact at every PriceGap breakpoint. The shared
    dish-list rules above intentionally change .pc-item into a table on wide
    screens and a six-column card on phones; this page is its own two-column

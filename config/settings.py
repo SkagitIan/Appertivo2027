@@ -504,9 +504,11 @@ PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call tha
     "DISPATCH": os.getenv("PRICE_CHECK_DISH_QUERY_DISPATCH", "queue"),  # "inline" only in tests
 }
 
-MENU_OPPORTUNITIES = {  # paid owner analysis: one capped call over the stored regional profile and all saved menus
+MENU_OPPORTUNITIES = {  # paid owner analysis: one large-context call over the stored regional profile and all saved menus
+    "PROVIDER": os.getenv("MENU_OPPORTUNITIES_PROVIDER", "openai"),
+    "MODEL": os.getenv("MENU_OPPORTUNITIES_MODEL", "gpt-5"),
     "MAX_PER_DAY": int(os.getenv("MENU_OPPORTUNITIES_MAX_PER_DAY", "3")),
-    "MAX_INPUT_TOKENS": int(os.getenv("MENU_OPPORTUNITIES_MAX_INPUT_TOKENS", "120000")),
+    "MAX_INPUT_TOKENS": int(os.getenv("MENU_OPPORTUNITIES_MAX_INPUT_TOKENS", "250000")),
     "MAX_OUTPUT_TOKENS": int(os.getenv("MENU_OPPORTUNITIES_MAX_OUTPUT_TOKENS", "8000")),
     "TIMEOUT": int(os.getenv("MENU_OPPORTUNITIES_TIMEOUT", "600")),
     "DISPATCH": os.getenv("MENU_OPPORTUNITIES_DISPATCH", "queue"),  # "inline" only in tests
