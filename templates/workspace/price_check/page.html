@@ -160,6 +160,8 @@
     <header><h3>Explore nearby menus</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
     <button type="button" class="pc-choice-row" data-swap="pc-add-modal"><span class="material-symbols-rounded">add_business</span><span><strong>Restaurant</strong><small>A place we missed, to compare against.</small></span></button>
     <button type="button" class="pc-choice-row" data-swap="pc-dish-modal"><span class="material-symbols-rounded">restaurant_menu</span><span><strong>Menu item</strong><small>A new dish. See what nearby places charge for it.</small></span></button>
+    <a class="pc-choice-row" href="{% url 'app-neighborhood' %}"><span class="material-symbols-rounded">map</span><span><strong>Your neighborhood</strong><small>See where your menu sits nearby.</small></span></a>
+    <a class="pc-choice-row" href="{% url 'app-opportunities' %}"><span class="material-symbols-rounded">lightbulb</span><span><strong>Menu opportunities</strong><small>Find repeated ideas on nearby menus.</small></span></a>
   </dialog>
   <dialog class="pc-sheet pc-dish" id="pc-dish-modal" aria-label="Price a new menu item" data-start-url="{% url 'app-pricecheck-dish' %}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>

@@ -1,0 +1,50 @@
+{% extends "workspace/base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
+{% block title %}Menu opportunities | PriceGap{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main pg-insight">
+  <div class="detail-breadcrumb"><a href="{% url 'app-pricecheck' %}">My Menu</a><span>/</span><span>Menu opportunities</span></div>
+  <div class="ft-head"><div>
+    <p class="eyebrow">Menu opportunities · Paid</p>
+    <h1>What could fit on your menu?</h1>
+    <p>Repeated patterns from the nearby menus already in your PriceGap comparison.</p>
+  </div></div>
+
+  {% if not has_access %}
+  <section class="ft-card ft-empty pg-insight-paywall">
+    <span class="material-symbols-rounded" aria-hidden="true">lock</span>
+    <h2>Menu opportunities are part of PriceGap</h2>
+    <p>Choose the 30-day pass or Monitoring to see the ideas we found for your restaurant.</p>
+    <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
+  </section>
+  {% elif not data.available %}
+  <section class="ft-card ft-empty">
+    <h2>We need a little more menu data.</h2>
+    <p>{{ data.reason }}</p>
+    <a class="button button-green" href="{% url 'app-pricecheck' %}">Open My Menu</a>
+  </section>
+  {% else %}
+  <section class="ft-card opp-intro">
+    <div><p class="eyebrow">{{ data.total_found }} ideas found</p><h2>A short list worth discussing.</h2><p>Each item appears on multiple nearby menus and is absent from the menu we have for you.</p><p class="ft-hint">The fit score sorts menu frequency, local fit, ingredient overlap and price coverage. It is a sorting aid, not a demand forecast.</p></div>
+    <div class="ft-stats"><div class="ft-stat"><b>{{ data.competitors }}</b><span>nearby menus</span></div><div class="ft-stat"><b>{{ data.subject_items }}</b><span>items on your menu</span></div></div>
+  </section>
+  {% if data.opportunities %}
+  <section class="opp-list" aria-label="Menu opportunities">
+    {% for item in data.opportunities %}
+    <article class="ft-card opp-card">
+      <div class="opp-card-top"><div><p class="eyebrow">{{ item.type }} · {{ item.category }}</p><h2>{{ item.name }}</h2></div><div class="opp-score"><b>{{ item.score }}</b><span>fit score</span></div></div>
+      <p class="opp-evidence">On <strong>{{ item.count }} of {{ item.total }}</strong> nearby menus{% if item.typical_price %} · usually <strong>${{ item.typical_price|floatformat:2 }}</strong>{% endif %}</p>
+      <p>{{ item.why }}</p>
+      {% if item.low_price and item.high_price %}<p class="ft-hint">Observed range ${{ item.low_price|floatformat:2 }}–${{ item.high_price|floatformat:2 }}.</p>{% endif %}
+      <details><summary>See the nearby menus</summary><p class="ft-hint">{{ item.venues|join:", " }}</p></details>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="ft-card ft-empty"><h2>No clear opportunities yet.</h2><p>We found no repeated menu item that met the first-pass threshold. That can change as more nearby menus are saved.</p></section>
+  {% endif %}
+  <p class="ft-note"><span class="material-symbols-rounded">info</span>{{ data.note }}</p>
+  {% endif %}
+</main>
+{% endblock %}

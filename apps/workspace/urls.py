@@ -6,6 +6,7 @@ from . import competitive, links, menu_page, review_topup, onboarding, staff_too
 from apps.delivery_builder import views as delivery_builder_views
 from apps.monitoring import views as monitoring_views
 from apps.price_check import owner_views as price_check_views
+from apps.price_check import insights_views as price_insights_views
 from apps.specials import views as specials_views
 
 def path(route, view, name=None):
@@ -40,6 +41,8 @@ urlpatterns = [
     staff_path("delivery/", delivery_builder_views.page, name="app-delivery"),
     staff_path("delivery/build/", delivery_builder_views.build, name="app-delivery-build"),
     path("price-check/", price_check_views.page, name="app-pricecheck"),
+    path("neighborhood/", price_insights_views.neighborhood, name="app-neighborhood"),
+    path("opportunities/", price_insights_views.opportunities, name="app-opportunities"),
     path("price-check/review/<int:match_id>/", price_check_views.review_pair, name="app-pricecheck-review"),
     path("price-check/rematch/", price_check_views.rematch, name="app-pricecheck-rematch"),
     path("price-check/start/", price_check_views.start, name="app-pricecheck-start"),

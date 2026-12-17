@@ -29,7 +29,7 @@ def home(request):
          "logo": f"{site}/static/site/icons/icon-512.png"},
         {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "PriceGap", "publisher": {"@id": f"{site}/#org"}},
         {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
-         "description": "Compare your restaurant's menu prices with the same dishes at nearby restaurants, and see what others charge before you price a new dish.",
+         "description": "Price smarter, see where your menu sits in the neighborhood, and find menu ideas worth considering next.",
          "publisher": {"@id": f"{site}/#org"}},
         {"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
