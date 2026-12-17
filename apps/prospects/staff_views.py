@@ -62,7 +62,7 @@ def bulk(request):
         if result["built"]:
             messages.success(request, f"Added {result['built']} best connection{'s' if result['built'] != 1 else ''} to review.")
         else:
-            messages.error(request, "I couldn't find five complete connection candidates yet. Keep collecting menus and try again.")
+            messages.info(request, "No new complete connection candidates are waiting yet.")
     elif not chosen:
         messages.error(request, "Tick at least one restaurant first.")
     elif action == "schedule":

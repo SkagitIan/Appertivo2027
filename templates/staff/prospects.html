@@ -7,12 +7,11 @@
     <h1>Review and send.</h1>
     <p class="prospect-lede">Open a restaurant, check the preview, and send the message.</p>
   </div>
-  <div class="prospect-head-action"><span class="material-symbols-rounded">outgoing_mail</span><span>{{ draft_count }} ready</span></div>
 </div>
 
 <div class="ft-card prospect-find-card">
   <div><p class="eyebrow">Next connections</p><h2>Find the best five to review.</h2><p>Ranks complete stored accounts with nearby menu matches. It uses existing data only and makes no provider call.</p></div>
-  <form method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}<button class="button button-green" name="action" value="find_best" type="submit"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Find best connections</button></form>
+  <form method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}{% if waiting %}<button class="button button-green" name="action" value="find_best" type="submit"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Find best connections</button><small>{{ waiting }} complete account{{ waiting|pluralize }} waiting</small>{% else %}<button class="button button-green" type="button" disabled>No new connections waiting</button><small>More will appear as complete account data is collected.</small>{% endif %}</form>
 </div>
 
 {% if not address_set %}
@@ -22,52 +21,21 @@
 <div class="prospect-alert"><span class="material-symbols-rounded">mail_lock</span><span>Send now is not connected yet. Gmail handoff is available.</span></div>
 {% endif %}
 
-<div class="ft-stats prospect-stats" aria-label="Prospect funnel">
-  <div class="ft-stat"><b>{{ draft_count }}</b><span>Ready</span></div>
-  <div class="ft-stat"><b>{{ sent_count }}</b><span>Sent</span></div>
-  <div class="ft-stat"><b>{{ signed_up }}</b><span>Signed up</span></div>
-</div>
-
-<nav class="staff-tabs prospect-tabs" aria-label="Prospect status">
-  {% for key, label, n in tabs %}<a class="button {% if key == tab %}button-green{% else %}button-ghost{% endif %}" href="?tab={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ label }} ({{ n }})</a>{% endfor %}
-</nav>
-
-<form method="get" class="prospect-search">
-  <input type="hidden" name="tab" value="{{ tab }}">
-  <label for="prospect-search">Search this queue</label>
-  <input id="prospect-search" type="search" name="q" value="{{ query }}" placeholder="Restaurant, city, or email">
-  <button class="button button-ghost" type="submit">Search</button>
-  {% if query %}<a class="button button-ghost" href="?tab={{ tab }}">Clear</a>{% endif %}
-</form>
-
-<form method="post" action="{% url 'prospects-bulk' %}">
-  {% csrf_token %}
-  <div class="ft-card prospect-toolbar">
-    {% if tab == 'review' %}
-    <button class="button button-green" name="action" value="schedule" type="submit">Approve selected</button>
-    <button class="button button-ghost" name="action" value="skip" type="submit">Skip selected</button>
-    {% endif %}
-    {% if tab != 'sent' %}<button class="button button-ghost" name="action" value="rebuild" type="submit">Refresh selected</button>{% endif %}
-    <button class="button button-ghost" name="action" value="draft_more" type="submit">Draft more</button>
-    <span class="prospect-toolbar-note">{{ sent_today }} / {{ per_day }} sent today</span>
-  </div>
-  <div class="ft-card prospect-table-wrap">
+<div class="ft-card prospect-table-wrap">
     <table class="ft-table prospect-table">
-      <thead><tr><th></th><th>Restaurant</th><th>Hook</th><th>Status</th><th>Activity</th></tr></thead>
+      <thead><tr><th>Restaurant</th><th>Hook</th><th>Status</th><th>Activity</th></tr></thead>
       <tbody>
       {% for p in rows %}
         <tr>
-          <td><input type="checkbox" name="ids" value="{{ p.pk }}" aria-label="Select {{ p.venue.name }}"></td>
           <td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><small>{{ p.venue.city }}</small></td>
           <td>{% if p.hook %}<span class="prospect-hook">{{ p.hook }}</span>{% endif %}<small>{{ p.subject|default:p.note }}</small></td>
           <td><span class="prospect-status prospect-status-{{ p.status }}">{{ p.get_status_display }}</span>{% if p.scheduled_for %}<small>{{ p.scheduled_for|date:"M j, g:i a" }}</small>{% endif %}</td>
           <td>{% if p.signed_up_at %}<span class="prospect-signal good">Signed up</span>{% elif p.clicked_at %}<span class="prospect-signal">CTA clicked</span>{% elif p.visits %}<span class="prospect-signal">{{ p.visits }} visit{{ p.visits|pluralize }}</span>{% else %}<span class="prospect-signal muted">No visit yet</span>{% endif %}</td>
         </tr>
-      {% empty %}<tr><td colspan="5"><div class="ft-empty">{% if query %}No prospects match “{{ query }}”.{% else %}Nothing here yet. Click Find more when you are ready.{% endif %}</div></td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="4"><div class="ft-empty">Nothing here yet.</div></td></tr>{% endfor %}
       </tbody>
     </table>
-  </div>
-</form>
+</div>
 
 {% if tab == 'review' %}
 <section class="ft-card prospect-watch-card">
