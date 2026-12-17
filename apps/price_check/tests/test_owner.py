@@ -84,7 +84,7 @@ class OwnerPageTests(TestCase):
         PriceMatch.objects.create(restaurant=self.restaurant, input_hash=llm_match.input_hash(self.restaurant), status="complete", answer=answer)
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "Boneless Ribeye")
-        self.assertContains(page, "Nearby matches")
+        self.assertNotContains(page, "Nearby matches")
         self.assertContains(page, "Near Steaks")
         self.assertContains(page, "local")
 
@@ -128,9 +128,9 @@ class OwnerPageTests(TestCase):
         self.assertIn('href="/app/price-check/watchlist/"', bar)
         self.assertNotIn("Delivery", bar)
         self.assertNotIn("Specials", bar)
-        self.assertContains(page, 'id="pc-add-modal"')
-        self.assertNotContains(page, 'id="pc-dish-modal"')
-        self.assertNotContains(page, "Price a new menu item")
+        self.assertContains(page, 'id="pc-dish-modal"')
+        self.assertContains(page, "Price a new menu item")
+        self.assertNotContains(page, "+ Add restaurant")
         self.assertNotContains(page, "How this was worked out")
 
     def test_the_page_opens_with_one_finding_and_has_no_data_check(self):
@@ -149,6 +149,7 @@ class OwnerPageTests(TestCase):
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "pg-wow-card")
         self.assertContains(page, "What stands out at")
+        self.assertContains(page, 'id="pc-quick"')
         self.assertNotContains(page, "Data check")
 
     def test_owner_can_star_a_dish_and_open_the_watch_list(self):

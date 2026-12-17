@@ -69,12 +69,10 @@
       <a href="{% url 'app-restaurant' %}">Menu settings <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
     </div>
   </header>
-  {% if wow_lines %}<section class="pg-wow" aria-label="What stands out">
-    <div class="pg-wow-top"><p class="pg-label">What stands out at {{ restaurant_name }}</p><span class="pg-wow-count" id="pg-wow-count">1 / {{ wow_lines|length }}</span></div>
-    <button type="button" class="pg-wow-card" id="pg-wow-card" data-sheet="pc-sheet-{{ wow_lines.0.index }}"><span id="pg-wow-text">{{ wow_lines.0.text }}</span><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
-    <div class="pg-wow-dots" id="pg-wow-dots" aria-label="Report takeaways">{% for line in wow_lines %}<button type="button" aria-label="Show takeaway {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}</div>
-    <small>Built from this report’s saved menu matches. Tap to see the dishes behind each takeaway.</small>
-  </section>{{ wow_lines|json_script:"pg-wow-lines" }}{% endif %}
+  {% if wow_line %}<section class="pg-wow" aria-label="What stands out">
+    <p class="pg-label">What stands out at {{ restaurant_name }}</p>
+    <button type="button" class="pg-wow-card" data-sheet="pc-sheet-{{ wow_line.index }}"><span>{{ wow_line.text }}</span><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+  </section>{% endif %}
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
   <section class="pc-hero" aria-label="Summary">
@@ -85,6 +83,10 @@
       <button type="button" data-filter="above" aria-pressed="false"><b>{{ above }}</b><span>Above</span></button>
     </div>
   </section>
+
+  {% if has_venue %}
+  <form class="pc-quick" id="pc-quick" role="search" aria-label="Price a new menu item"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="text" name="q" maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item"><button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded">arrow_forward</span></button></form>
+  {% endif %}
 
   {% if monitor.moves %}
   <section class="pc-changes" aria-label="What changed">
@@ -104,7 +106,6 @@
     {% else %}<p>We found {{ own_prices }} priced item{{ own_prices|pluralize }} on your menu but couldn't match a dish. Review your menu or add another restaurant.</p>{% endif %}
     {% if has_access %}
     <a class="button button-green" href="{% url 'app-menu' %}?next={% url 'app-pricecheck' %}">Review or upload menu</a>
-    <button data-open="pc-add-modal">Add a restaurant</button>
     {% if runs_left %}<form method="post" action="{% url 'app-pricecheck-start' %}">{% csrf_token %}<button>Run again · {{ runs_left }} check{{ runs_left|pluralize }} left</button></form>{% endif %}
     {% else %}<a href="{% url 'app-subscription' %}">View plans</a>{% endif %}
   </section>
@@ -112,31 +113,24 @@
 
   {% endif %}
 {% if has_venue %}
-  <dialog class="pc-sheet pc-add" id="pc-add-modal" aria-label="Add a restaurant" data-autocomplete-url="{% url 'onboarding-autocomplete' %}">
+  <dialog class="pc-sheet pc-dish" id="pc-dish-modal" aria-label="Price a new menu item" data-start-url="{% url 'app-pricecheck-dish' %}">
     <div class="pc-sheet-grip" aria-hidden="true"></div>
-    <header><h3>Know a restaurant we missed?</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <p class="ft-hint pc-add-hint">We'll read its menu and add it to your comparison. {{ places|length }} of {{ cap }} added.</p>
-    <input id="pc-query" type="text" autocomplete="off" placeholder="Search by name" aria-label="Search for a restaurant" {% if places|length >= cap %}disabled{% endif %}>
-    <ul id="pc-results" class="onb-results" hidden></ul>
-    <form method="post" action="{% url 'app-pricecheck-add' %}" id="pc-add-form" hidden>{% csrf_token %}<input type="hidden" name="place_id" id="pc-place"></form>
-    {% for p in places %}
-    <div class="pc-place pc-place-{{ p.state }}">
-      {% if p.state == "ready" %}<span class="pc-badge pc-badge-ok">✓</span>{% elif p.state == "reading" %}<span class="pc-spin"></span>{% else %}<span class="pc-badge pc-badge-warn">!</span>{% endif %}
-      <div class="pc-place-text"><strong>{{ p.venue.name }}{% if p.miles is not None %} <small>· {{ p.miles }} mi</small>{% endif %}</strong>
-        <small>{% if p.state == "ready" %}Menu read · in your comparison{% elif p.state == "reading" %}Reading the menu… you can leave this page{% else %}No menu found yet. Add one to include it.{% endif %}</small></div>
-      {% if p.state == "needs_menu" %}
-      <details class="pc-upload"><summary class="pc-addmenu">+ Add menu</summary>
-        <form method="post" action="{% url 'app-pricecheck-menu' p.venue.pk %}" enctype="multipart/form-data">{% csrf_token %}
-          <label class="ft-field"><span>Photos, a PDF or a text file ({{ max_files }} files, {{ max_mb }} MB each)</span><input type="file" name="menu_files" multiple accept="image/*,.pdf,.txt,.md,.csv"></label>
-          <label class="ft-field"><span>Or paste the menu</span><textarea name="menu_text" rows="4"></textarea></label>
-          <button class="button button-green" type="submit">Read this menu</button>
-        </form>
-      </details>
-      {% endif %}
+    <header><h3>Price a new menu item</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
+    <form id="pd-form" class="pd-form">{% csrf_token %}
+      <label class="ft-field"><span>What is the dish?</span><input name="query" type="text" maxlength="120" required placeholder="e.g. tuna sandwich" autocomplete="off"></label>
+      <label class="ft-field"><span>Anything that helps? (optional)</span><input name="notes" type="text" maxlength="300" placeholder="e.g. battered cod on a brioche bun"></label>
+      <button class="button button-green" type="submit">Find nearby prices</button>
+    </form>
+    <div id="pd-live" class="pd-live" hidden aria-live="polite">
+      <p class="pd-live-q"><i class="material-symbols-rounded">search</i><span id="pd-live-text"></span><b class="pd-caret"></b></p>
+      <div class="pd-bar"><i></i></div>
+      <p id="pd-live-step" class="pd-live-step"></p>
     </div>
-    {% endfor %}
+    <p id="pd-msg" class="ft-hint" hidden></p>
+    <div id="pd-out" class="pd-out" hidden><div id="pd-result"></div></div>
   </dialog>
 {% endif %}
 </main>
 <script src="{% static 'site/js/price-check.js' %}?v=3" defer></script>
+<script src="{% static 'site/js/price-dish.js' %}?v=2" defer></script>
 {% endblock %}

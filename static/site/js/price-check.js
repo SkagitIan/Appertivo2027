@@ -51,35 +51,13 @@
   filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
   if (clear) clear.onclick = () => filter(null);
 
-  // Rotate the report's saved takeaways. Each takeaway points at the exact dish behind it.
-  const wowScript = document.getElementById('pg-wow-lines');
-  if (wowScript) {
-    const lines = JSON.parse(wowScript.textContent || '[]');
-    const card = document.getElementById('pg-wow-card');
-    const text = document.getElementById('pg-wow-text');
-    const count = document.getElementById('pg-wow-count');
-    const dots = [...document.querySelectorAll('#pg-wow-dots button')];
-    let current = 0;
-    function showWow(index) {
-      if (!lines[index] || !card || !text) return;
-      current = index;
-      text.textContent = lines[index].text;
-      card.dataset.sheet = 'pc-sheet-' + lines[index].index;
-      if (count) count.textContent = (index + 1) + ' / ' + lines.length;
-      dots.forEach((dot, i) => dot.setAttribute('aria-current', i === index ? 'true' : 'false'));
-    }
-    dots.forEach((dot, index) => dot.addEventListener('click', () => showWow(index)));
-    if (lines.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      window.setInterval(() => showWow((current + 1) % lines.length), 7000);
-    }
-  }
-
   function openSheet(sheet) {
     if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
   }
   function openFromRow(row) { openSheet(document.getElementById(row.dataset.sheet)); }
-  const wowCard = document.getElementById('pg-wow-card');
-  if (wowCard) wowCard.addEventListener('click', function () { openSheet(document.getElementById(wowCard.dataset.sheet)); });
+  document.querySelectorAll('.pg-wow-card').forEach(function (card) {
+    card.addEventListener('click', function () { openSheet(document.getElementById(card.dataset.sheet)); });
+  });
   document.querySelectorAll('.pc-item[data-sheet]').forEach(function (row) {
     row.addEventListener('click', function (event) {
       if (event.target.closest('.pc-watch-toggle')) return;
@@ -152,40 +130,4 @@
     }, 5000);
   }
 
-  // After adding a restaurant the page reloads with #add so the progress sheet reopens.
-  var addDialog = document.getElementById('pc-add-modal');
-  if (addDialog && window.location.hash === '#add' && addDialog.showModal) addDialog.showModal();
-
-  var input = document.getElementById('pc-query');
-  if (!input) return;
-  var list = document.getElementById('pc-results');
-  var url = input.closest('.pc-add').dataset.autocompleteUrl;
-  var timer = null;
-  input.addEventListener('input', function () {
-    clearTimeout(timer);
-    var q = input.value.trim();
-    if (q.length < 3) { list.hidden = true; return; }
-    timer = setTimeout(function () {
-      fetch(url + '?q=' + encodeURIComponent(q), {credentials: 'same-origin'})
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          list.innerHTML = '';
-          (data.results || []).forEach(function (r) {
-            var li = document.createElement('li');
-            var text = document.createElement('div');
-            var name = document.createElement('strong'); name.textContent = r.name;
-            var addr = document.createElement('small'); addr.textContent = ' ' + r.address;
-            text.appendChild(name); text.appendChild(addr); li.appendChild(text);
-            li.addEventListener('click', function () {
-              document.getElementById('pc-place').value = r.place_id;
-              document.getElementById('pc-add-form').submit();
-            });
-            list.appendChild(li);
-          });
-          if (data.error) { var li = document.createElement('li'); li.textContent = data.error; list.appendChild(li); }
-          list.hidden = !list.children.length;
-        })
-        .catch(function () { list.hidden = true; });
-    }, 300);
-  });
 })();

@@ -1,6 +1,6 @@
 <div class="pc-listhead">
   <h2 id="pg-title" aria-live="polite">{{ list_title|default:"All dishes" }} <small>{{ rows|length }}</small></h2>
-  {% if not watchlist_only %}<span class="pc-list-actions"><button id="pg-clear" hidden>Show all</button><button type="button" class="pc-addbtn" data-open="pc-add-modal">+ Add restaurant</button></span>{% endif %}
+  {% if not watchlist_only %}<span class="pc-list-actions"><button id="pg-clear" hidden>Show all</button></span>{% endif %}
 </div>
 <section class="pc-list" aria-label="{{ list_title|default:'All dishes' }}">
   {% for r in rows %}
@@ -39,7 +39,6 @@
       <div class="pc-stat-median"><small>Nearby median</small><b>${{ r.median|floatformat:2 }}</b></div>
       <div class="pc-stat-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
     </div>
-    <div class="pc-evidence-intro"><strong>Nearby matches</strong><span>One price per restaurant · {{ r.rank }}</span></div>
     <div class="pg-peers">
       {% for p in r.peers %}
       {% if p.price %}<div class="pg-peer">
@@ -59,7 +58,6 @@
       {% endfor %}
       <div class="pg-you"><span>Your menu</span><b>${{ r.price|floatformat:2 }}</b></div>
     </div>
-    <p class="pc-sheet-footnote">Observed menu prices only. This shows where the dish sits; it is not a price recommendation.</p>
   </div>
 </dialog>
 {% endfor %}
