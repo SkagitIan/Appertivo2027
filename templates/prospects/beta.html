@@ -1,0 +1,42 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Private menu comparison · PriceGap</title>
+  <link rel="stylesheet" href="{% static 'site/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'site/css/components.css' %}">
+</head>
+<body class="ds beta-report">
+<main class="app-main-v2 ds-page ds-stack">
+  <header>
+    <strong>PriceGap · Private beta</strong>
+    <h1>{{ report.name }}</h1>
+    <p>We compared {{ report.rows|length }} dish{{ report.rows|length|pluralize:"es" }} with published prices at nearby restaurants. Open a dish to check the matches.</p>
+    <p>{{ report.below }} below the median · {{ report.inline }} in line · {{ report.above }} above</p>
+    {% if report.partial %}<p>Some menus were unavailable. These results cover the prices we could verify.</p>{% endif %}
+  </header>
+  <section class="ds-panel">
+    <h2>How do these matches look?</h2>
+    <p>Would you mind replying to the person who shared this report with one thing we got right or missed? This free preview expires {{ expires|date:"F j, Y" }}.</p>
+  </section>
+  {% for dish in report.rows %}
+  <details class="ds-panel">
+    <summary class="ds-section">{{ dish.name }} · ${{ dish.price|floatformat:2 }} · {{ dish.pill }}{% if dish.position != 'in_line' %} median{% endif %}</summary>
+    <p>Median ${{ dish.median|floatformat:2 }} · Range ${{ dish.low|floatformat:2 }} to ${{ dish.high|floatformat:2 }} · {{ dish.peer_count }} matches</p>
+    {% for peer in dish.peers %}
+      <p><strong>{{ peer.venue }}</strong> · {{ peer.dish }} · ${{ peer.price|floatformat:2 }}<br>{{ peer.kind }}{% if peer.miles != None %} · {{ peer.miles|floatformat:1 }} mi{% endif %}{% if peer.why %} · {{ peer.why }}{% endif %}</p>
+    {% endfor %}
+  </details>
+  {% endfor %}
+  {% if report.left_out %}
+    <details class="ds-panel">
+      <summary>Other menu items ({{ report.left_out|length }})</summary>
+      {% for item in report.left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}
+    </details>
+  {% endif %}
+  <footer>Restaurant locations from Google Maps. Prices and portions may vary. Anyone with this link can view the report.</footer>
+</main>
+</body>
+</html>

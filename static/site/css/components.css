@@ -154,3 +154,6 @@ body.ds, .ds .app-shell {
 .ds .ds-scroll td a { color: var(--brand-ink); text-decoration: underline; }
 .ds .ds-scroll th:first-child { min-width: 120px; }
 .ds .ds-scroll tr:hover td { background: var(--canvas); }
+
+.beta-report .ds-page { box-sizing: border-box; }
+.beta-report summary { cursor: pointer; min-height: var(--target); }
