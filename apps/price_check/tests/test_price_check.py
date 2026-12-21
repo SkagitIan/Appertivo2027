@@ -157,7 +157,7 @@ class SweepTests(TestCase):
                 "location": {"latitude": 48.42, "longitude": -122.33}}
         return {**base, **extra}
 
-    def test_google_sweep_runs_first_queues_menu_reads_once_and_skips_fast_food_closed_and_far_places(self):
+    def test_google_sweep_runs_first_queues_menu_reads_once_and_skips_closed_and_far_places(self):
         from apps.market_data.models import AcquisitionTask
         from apps.market_data.services import competitors
 
@@ -171,10 +171,10 @@ class SweepTests(TestCase):
                 mock.patch.object(competitors, "search_text_page", return_value=(found, "", mock.Mock(estimated_cost_usd=None))) as search:
             first = competitors._sweep_first(run, subject, task)
             again = competitors._sweep_first(run, subject, task)  # a retry reuses the saved sweep and queues nothing twice
-        self.assertEqual((first, again), (1, 1))
+        self.assertEqual((first, again), (2, 2))
         self.assertEqual(search.call_count, 1)
-        self.assertEqual(run.tasks.filter(kind="crawl").count(), 1)
-        entry = CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.get()
+        self.assertEqual(run.tasks.filter(kind="crawl").count(), 2)
+        entry = CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.get(ai_name="Prime House")
         self.assertEqual((entry.ai_name, entry.match_status), ("Prime House", "matched"))
         self.assertTrue(entry.reason.startswith("Google search:"))
 
@@ -268,7 +268,7 @@ class LaneTests(TestCase):
         for name in ("Prime Rib", "Prime Burger", "Steak Bite Pasta", "Sockeye Salmon"):
             MenuItem.objects.create(menu=menu, name=name, category="Entrees")
         labels = [label for label, _ in menu_lanes(subject)]
-        self.assertEqual(labels, ["prime rib", "steaks", "burgers", "pasta and Italian entrees", "seafood"])
+        self.assertTrue({"prime rib", "steaks", "burgers", "pasta and Italian entrees", "seafood"}.issubset(labels))
         prompt = discovery_prompt(subject, 45, by_menu=True)
         self.assertIn("burgers", prompt)
         self.assertIn("ANY type", prompt)
@@ -283,14 +283,77 @@ class ShortNameTests(TestCase):
             self.assertEqual(services.add_competitor(restaurant, "Il Granaio").google_place_id, "g1")
 
 
-class RivalTypeTests(TestCase):
-    def test_other_cuisines_are_filtered_even_when_google_calls_them_just_a_restaurant(self):
-        from apps.market_data.services.competitors import is_rival_type
+class AdaptiveDiscoveryTests(TestCase):
+    def test_menu_first_and_profile_cache(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.market_data.services import competitors
+        from apps.market_data.services.outcomes import Wait
 
-        grill = Venue.objects.create(google_place_id="g", name="Grill", primary_type="restaurant", places_normalized={"types": ["mexican_restaurant", "restaurant"]})
-        steak = Venue.objects.create(google_place_id="s", name="Steak", primary_type="steak_house", places_normalized={"types": ["steak_house"]})
-        plain = Venue.objects.create(google_place_id="p", name="Plain", primary_type="restaurant")
-        self.assertEqual([is_rival_type(grill), is_rival_type(steak), is_rival_type(plain)], [False, True, True])
+        subject = Venue.objects.create(google_place_id="b", name="Bistro", primary_type="family_restaurant")
+        run = services.start(make_restaurant(subject))
+        task = run.tasks.get(kind="discover")
+        self.assertIsInstance(competitors.run_discover(task), Wait)
+        self.assertEqual(competitors.sweep_plan(subject)[0], ["family restaurant"])
+        menu = ExtractedMenu.objects.create(venue=subject, input_hash="b", status="partial")
+        MenuItem.objects.create(menu=menu, name="Eggs Benedict", category="Breakfast")
+        queries, _ = competitors.sweep_plan(subject)
+        self.assertEqual(queries[0], "breakfast and brunch")
+        self.assertNotIn("steakhouse", queries)
+        run.tasks.exclude(pk=task.pk).update(status="succeeded")
+        places = [dict(id=t, businessStatus="OPERATIONAL", primaryType=t, displayName={"text": t})
+                  for t in ("brunch_restaurant", "breakfast_restaurant", "cafe", "mexican_restaurant")]
+        with mock.patch.object(competitors, "_search_cell", return_value=(places, 1)):
+            competitors.run_discover(task)
+        self.assertEqual(run.competitor_set.entries.count(), 4)
+        MenuItem.objects.create(menu=menu, name="Miso Ramen")
+        self.assertIsNone(competitors._cached_set(subject, competitors.SWEEP_VERSION))
+
+    def test_varied_menus(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.market_data.services.competitors import sweep_plan
+
+        for dish, expected in [("Unagi sushi", "sushi"), ("Pork Tacos", "taqueria"),
+                               ("Sour Cherry Khachapuri", "restaurants serving Sour Cherry Khachapuri"),
+                               ("Masala dosa", "Indian restaurant"), ("Margherita Pizza", "pizza"),
+                               ("Prime Rib", "prime rib restaurant"), ("Café Latte", "coffee shop")]:
+            venue = Venue.objects.create(name=dish, google_place_id=dish)
+            menu = ExtractedMenu.objects.create(venue=venue, input_hash="x", status="complete")
+            MenuItem.objects.create(menu=menu, name=dish)
+            self.assertIn(expected, sweep_plan(venue)[0])
+
+    def test_large_breakfast_menu_is_not_a_steakhouse(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.market_data.services.competitors import sweep_plan
+
+        venue = Venue.objects.create(name="Bistro", google_place_id="c", primary_type="family_restaurant")
+        menu = ExtractedMenu.objects.create(venue=venue, input_hash="x", status="partial")
+        MenuItem.objects.bulk_create([MenuItem(menu=menu, category="Breakfast", name=f"Scramble {i}") for i in range(20)])
+        MenuItem.objects.create(menu=menu, name="Country Ham Steak", category="Breakfast side")
+        MenuItem.objects.create(menu=menu, name="Steak Frites", category="Dinner")
+        queries, _ = sweep_plan(venue)
+        self.assertEqual(queries[0], "breakfast and brunch")
+        self.assertNotIn("steakhouse", queries)
+
+    def test_different_restaurants_sharing_a_first_word(self):
+        self.assertNotEqual(services.chain_key(Venue(name="Portland Bakery")), services.chain_key(Venue(name="Portland Bistro")))
+        self.assertNotEqual(services.chain_key(Venue(name="寿司")), services.chain_key(Venue(name="拉麺")))
+
+    def test_local_before_popular(self):
+        from apps.market_data.services.price_discovery import rank
+        self.assertLess(rank({"distance": 1200, "queries": ["a"]}, 5),
+                        rank({"distance": 50000, "queries": ["a", "b", "c"]}, 5))
+
+    def test_price_evidence(self):
+        from apps.market_data.models import ExtractedMenu, MenuItem
+        from apps.market_data.services.published_prices import recover
+
+        venue = Venue.objects.create(google_place_id="x", name="X")
+        menu = ExtractedMenu.objects.create(venue=venue, input_hash="x", status="partial")
+        for name in ("Fried Zucchini", "Toast", "Pie", "Fruit", "Soup"):
+            MenuItem.objects.create(menu=menu, name=name, source_url="lunch", price_text="MP" if name == "Soup" else "")
+        page = "-\n\nFried Zucchini\n\n15.00\nToast\n$3\nToast\n$4\nPie\n$5\n$8\nSoup\n$10"
+        recover(menu, [{"url": "lunch", "markdown": page}, {"url": "other", "markdown": "Fruit\n$6"}])
+        self.assertEqual(list(menu.items.exclude(price_min=None).values_list("name", "price_min")), [("Fried Zucchini", 15)])
 
 
 class DishSearchTests(TestCase):

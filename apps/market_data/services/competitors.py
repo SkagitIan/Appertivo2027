@@ -13,6 +13,7 @@ from apps.ai_engine.services.gateway import AIGateway
 from apps.integrations.services.places import fetch_place_details, search_text_near, search_text_page
 from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, CompetitorEntry, CompetitorSet, SearchCell
+from apps.market_data.services import price_discovery
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services.venues import apply_details, needs_details, upsert_from_search
 
@@ -62,29 +63,22 @@ def distance_meters(lat_a, lng_a, lat_b, lng_b):
 # Dish lanes: what the subject sells decides who it is compared with. (keywords in a dish name, lane label, what a guest would type into Google)
 DISH_LANES = (
     (("prime rib",), "prime rib", "prime rib restaurant"),
-    (("steak", "filet", "ribeye", "rib eye", "striploin", "strip loin", "sirloin", "tenderloin", "t-bone", "porterhouse"), "steaks", "steakhouse"),
-    (("burger",), "burgers", "pub burgers"),
+    (("steak", "filet mignon", "ribeye", "rib eye", "striploin", "strip loin", "sirloin", "beef tenderloin", "t-bone", "porterhouse"), "steaks", "steakhouse"),
+    (("burger",), "burgers", "burgers"),
     (("pasta", "spaghetti", "linguine", "fettuccine", "ravioli", "lasagna", "gnocchi", "alfredo", "marsala", "parmesan"), "pasta and Italian entrees", "Italian restaurant"),
     (("salmon", "halibut", "cod", "prawn", "shrimp", "crab", "oyster", "clam", "mussel", "scallop", "seafood", "tuna", "fish"), "seafood", "seafood restaurant"),
-    (("pork chop", "chop"), "chops", "chop house"),
-    (("chicken",), "chicken dishes", "American restaurant chicken dinner"),
+    (("pork chop", "lamb chop"), "chops", "chop house"),
+    (("chicken",), "chicken dishes", "restaurants serving chicken"),
     (("fish & chips", "fish and chips"), "fish and chips", "fish and chips"),
 )
 
 
 def menu_lanes(subject):
-    """The dish lanes on the subject's menu: [(label, google query)], from the stored menu (no calls). Empty when there is no menu."""
-    from apps.market_data.models import ExtractedMenu
-
-    menu = ExtractedMenu.current_for(subject, usable_only=True)
-    if menu is None:
-        return []
-    names = " | ".join(menu.items.values_list("name", flat=True)).lower()
-    return [(label, query) for words, label, query in DISH_LANES if any(word in names for word in words)]
+    return [(label, query) for label, query, _ in price_discovery.groups(subject, DISH_LANES)]
 
 
 def discovery_prompt(subject, count, by_menu=False):
-    lanes = ", ".join(label for label, _ in menu_lanes(subject)) or "steaks, seafood, pasta, burgers"
+    lanes = ", ".join(label for label, _ in menu_lanes(subject)) or subject.primary_type.replace("_", " ") or "the published menu"
     places = subject.places_normalized or {}
     attributes = places.get("service_attributes") or {}
     facts = {
@@ -101,9 +95,9 @@ SUBJECT
 {json.dumps(facts, ensure_ascii=False, separators=(",", ":"))}
 
 TASK
-Find nearby places a guest would compare this restaurant's DISHES and PRICES against. Search about 50 miles around the subject (every nearby town and city), not just its own town. The subject's menu has these dish lanes: {lanes}.
+Find nearby places a guest would compare this restaurant's DISHES and PRICES against. Prefer the same neighborhood and expand only when local choices are sparse. The subject's menu has these dish lanes: {lanes}.
 
-For EACH lane, find at least 5 operating restaurants that serve that kind of dish and publish a menu online, of ANY type: a pub or tavern for burgers, an Italian restaurant for pasta, a steakhouse or prime rib house for steaks, a seafood restaurant for fish. Local favorites, pubs, family restaurants, resorts and casinos count when the dish is on their menu. Do not skip a place because its cuisine or atmosphere differs from the subject's; skip only fast food chains and places with no menu. List a place once, under its strongest lane. Return up to {count} places in all, at least 25.
+For EACH lane, find operating restaurants with published menus of ANY type serving comparable dishes. Include different cuisines when the dishes fit. Return up to {count} distinct places, closest relevant options first.
 
 For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason that names the lane and the dishes they serve, and the source URLs you relied on.
 
@@ -124,8 +118,9 @@ Only include real, currently operating businesses you can support with search re
 # ----- discovery -----
 
 def _cached_set(subject, version=PROMPT_VERSION):
+    filters = {"search_summary": _sweep_summary(subject)} if version == SWEEP_VERSION else {}
     return CompetitorSet.objects.filter(
-        subject=subject, status=CompetitorSet.Status.RESOLVED, prompt_version=version, expires_at__gt=timezone.now(),
+        **filters, subject=subject, status=CompetitorSet.Status.RESOLVED, prompt_version=version, expires_at__gt=timezone.now(),
     ).first()
 
 
@@ -174,6 +169,10 @@ def run_discover(task):
     by_menu = run.kind == run.Kind.PRICE
     version = MENU_PROMPT_VERSION if by_menu else PROMPT_VERSION
     if by_menu and not task.remote_job_id:
+        # On first use the crawl may still be creating the menu task.
+        if run.tasks.filter(venue=subject, kind__in=[Kind.CRAWL, Kind.MENU, Kind.DETAILS],
+                            status__in=[Status.QUEUED, Status.RUNNING, Status.WAITING]).exists():
+            return Wait(10, "Reading the restaurant menu before finding competitors.")
         _sweep_first(run, subject, task)
     if by_menu and not _setting("PRICE_CHECK_AI_SEARCH") and not _setting("PRICE_CHECK_DISH_SEARCH"):
         sweep = _cached_set(subject, SWEEP_VERSION)  # Google alone found the rivals; no AI search unless PRICE_CHECK_AI_SEARCH is on
@@ -339,24 +338,8 @@ def review_candidates(run):
     return venues[:_setting("MAX_OWNER_COMPETITORS")]
 
 
-NOT_A_RIVAL_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "sandwich_shop", "pizza_restaurant", "night_club", "meal_takeaway",
-                     "mexican_restaurant", "chinese_restaurant", "japanese_restaurant", "sushi_restaurant", "thai_restaurant", "indian_restaurant",
-                     "vietnamese_restaurant", "korean_restaurant", "brunch_restaurant", "breakfast_restaurant", "donut_shop", "juice_shop", "dessert_shop", "catering_service"}
-GENERIC_TYPES = {"", "restaurant", "food", "establishment", "point_of_interest"}
 SWEEP_MARK = "Google search:"
-
-
-def is_rival_type(venue):
-    """False for fast food, cafes and other cuisines: by Google's primary type, or by any listed type when the primary one is just "restaurant"."""
-    primary = (venue.primary_type or "").strip()
-    if primary in NOT_A_RIVAL_TYPES:
-        return False
-    if primary in GENERIC_TYPES:
-        return not (set((venue.places_normalized or {}).get("types") or []) & NOT_A_RIVAL_TYPES)
-    return True
-
-
-SWEEP_VERSION = 901  # the Google sweep's own competitor set: found in seconds, so menu reading starts while the AI search is still running
+SWEEP_VERSION = 902
 
 
 def sweep_tiles(subject):
@@ -409,16 +392,18 @@ def _search_cell(query, tile, subject, max_distance, tally, requests_left):
 
 
 def sweep_plan(subject):
-    queries = list(dict.fromkeys([query for _, query in menu_lanes(subject)] + _setting("PRICE_CHECK_SEARCHES")))
+    profile = price_discovery.groups(subject, DISH_LANES)
+    queries = price_discovery.queries(subject, profile, _setting("PRICE_CHECK_SEARCHES"))
     return queries, sweep_tiles(subject) if subject.latitude is not None else []
 
 
+def _sweep_summary(subject):
+    queries, _ = sweep_plan(subject)
+    return "Google search: " + json.dumps(queries, ensure_ascii=False)
+
+
 def _sweep_first(run, subject, task):
-    """Price checks: find the rivals with Google alone, no AI. Every dish-lane query ("steakhouse", "pub burgers", "Italian restaurant"...)
-    runs once per map tile (a hard rectangle), and follows the next page while a page still brings new places, up to
-    PRICE_CHECK_SWEEP_REQUESTS Google requests in all. Places that several queries return rank first, then the nearest. Operating,
-    in-radius, not fast food/cafe/other cuisine. The set is cached like the AI one; menu reading is queued for the best `PRICE_CHECK_SWEEP_MAX`.
-    Returns how many places it queued."""
+    """Search each local food group before spending the remaining budget farther away."""
     limit, max_distance = _setting("PRICE_CHECK_SWEEP_MAX"), _setting("PRICE_CHECK_MAX_DISTANCE_METERS")
     excluded, _ = _owner_choices(run)
     competitor_set = _cached_set(subject, SWEEP_VERSION)
@@ -426,19 +411,21 @@ def _sweep_first(run, subject, task):
     if competitor_set is None:
         competitor_set = CompetitorSet.objects.create(
             subject=subject, status=CompetitorSet.Status.DISCOVERED, provider="google_places", prompt_version=SWEEP_VERSION,
-            search_summary="Google text-search sweep: dish-lane queries over map tiles, with pages", expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")))
+            search_summary=_sweep_summary(subject), expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")))
         queries, tiles = sweep_plan(subject)
         found, requests_left = {}, _setting("PRICE_CHECK_SWEEP_REQUESTS")
         try:
-            for query in queries:
-                for tile in tiles or [None]:
+            for tile in tiles or [None]:
+                for index, query in enumerate(queries):
                     if requests_left <= 0:
                         break
-                    places, used = _search_cell(query, tile, subject, max_distance, tally, requests_left)
+                    # Reserve a first page for every remaining query in this tile.
+                    allowance = max(1, requests_left - (len(queries) - index - 1))
+                    places, used = _search_cell(query, tile, subject, max_distance, tally, allowance)
                     requests_left -= used
                     for place in places:
                         place_id = place.get("id")
-                        if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL" or place.get("primaryType") in NOT_A_RIVAL_TYPES:
+                        if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
                             continue
                         location = place.get("location") or {}
                         distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
@@ -451,7 +438,7 @@ def _sweep_first(run, subject, task):
         finally:
             tally.apply(task)
             task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
-        ranked = sorted(found.values(), key=lambda item: (-len(item["queries"]), item["distance"] if item["distance"] is not None else 10**9))
+        ranked = sorted(found.values(), key=lambda item: price_discovery.rank(item, _setting("PRICE_CHECK_LOCAL_MILES")))
         for rank, item in enumerate(ranked[: _setting("PRICE_CHECK_SWEEP_KEEP")], start=1):
             venue = upsert_from_search(item["place"])
             CompetitorEntry.objects.create(
@@ -508,8 +495,6 @@ def run_resolve(task):
                 entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.CLOSED, f"Google status: {match.get('businessStatus') or 'unknown'}"
             elif match.get("id") in accepted_place_ids:
                 entry.match_status = CompetitorEntry.MatchStatus.DUPLICATE
-            elif run.kind == run.Kind.PRICE and match.get("primaryType") in NOT_A_RIVAL_TYPES:
-                entry.match_status, entry.match_note = CompetitorEntry.MatchStatus.NOT_NEEDED, f"Not a like dining place ({match.get('primaryType')})"
             else:
                 location = match.get("location") or {}
                 distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
