@@ -427,31 +427,39 @@ def _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_l
     pages = 1 if adaptive else _setting("PRICE_CHECK_SWEEP_PAGES")
     cache_namespace = strategy if adaptive else ""
     target = _setting("PRICE_CHECK_DISCOVERY_TARGET") if adaptive else None
-    for tile in tiles or [None]:
-        for index, query in enumerate(pass_queries):
-            if requests_left <= 0:
-                return found, requests_left
-            # Reserve a first page for every remaining query in this tile.
-            allowance = max(1, requests_left - (len(pass_queries) - index - 1))
-            places, used = _search_cell(
-                query, tile, subject, max_distance, tally, allowance,
-                field_mask=field_mask, pages=pages, cache_namespace=cache_namespace,
-            )
-            requests_left -= used
-            for place in places:
-                place_id = place.get("id")
-                if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
-                    continue
-                location = place.get("location") or {}
-                distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
-                if distance is not None and distance > max_distance:
-                    continue
-                if place_id not in found:
-                    found[place_id] = {"place": place, "queries": [], "distance": distance}
-                if query not in found[place_id]["queries"]:
-                    found[place_id]["queries"].append(query)
-            if adaptive and len(found) >= target:
-                return found, requests_left
+    if adaptive:
+        # Spend the cheap first pass in the center, then add the remaining menu signals before moving outward.
+        center, outer = (tiles or [None])[:1], (tiles or [None])[1:]
+        remaining_queries = queries[len(pass_queries):]
+        phases = [(center, pass_queries), (center, remaining_queries), (outer, pass_queries), (outer, remaining_queries)]
+    else:
+        phases = [(tiles or [None], pass_queries)]
+    for phase_tiles, phase_queries in phases:
+        for tile in phase_tiles:
+            for index, query in enumerate(phase_queries):
+                if requests_left <= 0:
+                    return found, requests_left
+                # Reserve a first page for every remaining query in this tile.
+                allowance = max(1, requests_left - (len(phase_queries) - index - 1))
+                places, used = _search_cell(
+                    query, tile, subject, max_distance, tally, allowance,
+                    field_mask=field_mask, pages=pages, cache_namespace=cache_namespace,
+                )
+                requests_left -= used
+                for place in places:
+                    place_id = place.get("id")
+                    if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
+                        continue
+                    location = place.get("location") or {}
+                    distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+                    if distance is not None and distance > max_distance:
+                        continue
+                    if place_id not in found:
+                        found[place_id] = {"place": place, "queries": [], "distance": distance}
+                    if query not in found[place_id]["queries"]:
+                        found[place_id]["queries"].append(query)
+                if adaptive and len(found) >= target:
+                    return found, requests_left
     return found, requests_left
 
 
