@@ -1,3 +1,4 @@
+from apps.ops_console.beta import report_page
 from django.contrib import admin
 from django.urls import include, path
 from apps.accounts.views import about, contact, home, privacy, terms
@@ -44,6 +45,7 @@ urlpatterns = [
     path("sw.js", pwa.service_worker, name="pwa-service-worker"),
     path("offline/", pwa.offline, name="pwa-offline"),
     path("events/track/", track_event, name="track-event"),
+    path("beta/<str:token>/", report_page, name="beta-report"),
     path("ops/", include("apps.ops_console.urls")),
     path("staff/", include("apps.staff_console.urls")),
     path("p/unsubscribe/<str:token>/", prospect_views.unsubscribe, name="prospect-unsubscribe"),

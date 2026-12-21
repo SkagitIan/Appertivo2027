@@ -1,4 +1,4 @@
-"""Token-protected, read-only JSON endpoint for staff tooling (status checks, prompt tuning). Off unless OPS_TOKEN is set."""
+"""Token-protected JSON endpoint for staff tooling (status checks, prompt tuning). Off unless OPS_TOKEN is set."""
 import hmac
 import json
 
@@ -297,6 +297,14 @@ def query(request):
         raise Http404
     try:
         body = json.loads(request.body or b"{}")
+        if body.get("action") == "beta":
+            from .beta import prepare
+            result = prepare(body.get("args") or {})
+            if isinstance(result, dict) and "path" in result:
+                result["url"] = request.build_absolute_uri(result.pop("path"))
+            response = JsonResponse({"result": result})
+            response["Cache-Control"] = "no-store"
+            return response
         if body.get("action") == "resume_report_chain":
             return JsonResponse({"result": resume_report_chain(body.get("run_id"))})
         if body.get("action") == "retry_blocked_crawls":

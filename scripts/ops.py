@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Query the deployed app's read-only ops endpoint.
+"""Operate the deployed app through its authenticated ops endpoint.
+
+  python scripts/ops.py beta find "Restaurant" "Address"  # see docs/BETA.md
 
   OPS_URL=https://<host> OPS_TOKEN=... python scripts/ops.py runs
   python scripts/ops.py synthesis <id>
@@ -28,7 +30,13 @@ def main(argv):
     load_env()
     if not argv:
         sys.exit(__doc__)
-    if argv[0] == "resume":
+    if argv[0] == "beta":
+        step = argv[1] if len(argv) > 1 else "plan"
+        fields = {"find": ("name", "address"), "start": ("selection",), "status": ("id",), "revoke": ("id",), "plan": (), "revoke_all": ()}
+        if step not in fields or len(argv[2:]) != len(fields[step]):
+            sys.exit("beta [plan | find NAME ADDRESS | start SELECTION | status ID | revoke ID | revoke_all]")
+        body = {"action": "beta", "args": {"step": step, **dict(zip(fields[step], argv[2:]))}}
+    elif argv[0] == "resume":
         body = {"action": "resume_report_chain", "run_id": argv[1]}
     elif argv[0] == "retry_crawls":
         body = {"action": "retry_blocked_crawls", "run_id": argv[1]}

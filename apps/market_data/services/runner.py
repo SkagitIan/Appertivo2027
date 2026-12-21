@@ -138,13 +138,13 @@ def price_check_plan(restaurant):
     }
 
 
-def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=None, recrawl=False):
+def start_price_check(restaurant, *, user=None, force_refresh=False, budget_usd=None, recrawl=False, preview_venue=None):
     """Start (or return the active) menu price check: find competitors, then read their menus. Nothing else is collected."""
     active = active_price_run(restaurant)
     if active:
         return active
     with transaction.atomic():
-        venue = ensure_subject_venue(restaurant)
+        venue = preview_venue or ensure_subject_venue(restaurant)
         run = AcquisitionRun.objects.create(
             organization=restaurant.organization, restaurant=restaurant, subject=venue, initiated_by=user, kind=AcquisitionRun.Kind.PRICE,
             force_refresh=force_refresh, recrawl=recrawl, budget_usd=_run_budget(budget_usd),

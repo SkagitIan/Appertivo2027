@@ -14,3 +14,10 @@ class Repair(models.Model):
         constraints = (
             models.UniqueConstraint(fields=["issue", "release"], name="unique_sentry_release"),
         )
+
+
+class BetaPreview(models.Model):
+    run = models.OneToOneField("market_data.AcquisitionRun", on_delete=models.CASCADE)
+    expires_at = models.DateTimeField()
+    revoked = models.BooleanField(default=False)
+    snapshot = models.JSONField(default=dict)
