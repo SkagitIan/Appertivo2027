@@ -79,3 +79,18 @@ class BetaTests(TestCase):
         preview.run.finished_at = timezone.now() - timedelta(minutes=10)
         preview.run.save()
         self.assertEqual(self.ops(step="status", id=preview.pk)["state"], "needs_review")
+
+    def test_rerun_preserves_report_and_retries_once(self):
+        source = self.launch()
+        source.run.status = "complete"
+        source.run.save()
+        source.snapshot = {"name": "Original"}
+        source.save()
+        with patch("apps.market_data.services.dispatch.enqueue"):
+            new = self.ops(step="rerun", id=source.pk)
+            again = self.ops(step="rerun", id=source.pk)
+        self.assertEqual(new["id"], again["id"])
+        self.assertNotEqual(new["run"], source.run_id)
+        source.refresh_from_db()
+        self.assertEqual(source.snapshot, {"name": "Original"})
+        self.assertFalse(source.revoked)

@@ -9,3 +9,5 @@ Use the existing OPS_URL and OPS_TOKEN for the intended deployment. Keep the tok
 5. Return the URL, ID and expiry to the operator. Anyone with the URL can read the report for 14 days from creation. No login, subscription, owner session or monitoring enrollment is granted.
 
 Use `python scripts/ops.py beta revoke ID` for one report or `python scripts/ops.py beta revoke_all` to close all existing previews on that deployment. Revocation does not stop queued work, delete records or disable future preparation. The inactive account uses example.invalid and no usable password. A real owner can claim the business independently.
+
+For an explicitly requested paid rerun, use `python scripts/ops.py beta rerun ID` with the most recent completed preview. This preserves the original link, uses fresh cached inputs where available and returns a separate preview ID. Repeating the same command reuses that successor.
