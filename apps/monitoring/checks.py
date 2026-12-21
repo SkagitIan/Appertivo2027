@@ -81,9 +81,9 @@ def start_check(restaurant, kind, user=None, *, enforce_plan=True):
         raise Refused("You've used this week's checks. The next one runs on Monday.")
     ensure_baseline(restaurant)
     if _s("SEARCH_NEW_COMPETITORS"):  # an expired competitor set makes this run's Google sweep look for places again
-        from apps.market_data.services.competitors import SWEEP_VERSION
+        from apps.market_data.services.competitors import ADAPTIVE_SWEEP_VERSION, SWEEP_VERSION
 
-        CompetitorSet.objects.filter(subject=restaurant.venue, prompt_version=SWEEP_VERSION, status=CompetitorSet.Status.RESOLVED, expires_at__gt=timezone.now()).update(expires_at=timezone.now())
+        CompetitorSet.objects.filter(subject=restaurant.venue, prompt_version__in=[SWEEP_VERSION, ADAPTIVE_SWEEP_VERSION], status=CompetitorSet.Status.RESOLVED, expires_at__gt=timezone.now()).update(expires_at=timezone.now())
     run = services.runner.start_price_check(restaurant, user=user, budget_usd=Decimal(str(_s("BUDGET_USD"))), recrawl=True)
     check = MonitorCheck.objects.create(restaurant=restaurant, kind=kind, started_by=user, run=run)
     queue_finish(check.pk, minutes=5)
