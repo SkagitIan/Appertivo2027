@@ -174,7 +174,7 @@ def _strings(values, limit=200):
 
 
 def _item_key(item):
-    name = re.sub(r"[^a-z0-9]+", " ", str(item.get("name") or "").lower()).strip()
+    name = re.sub(r"[^\w]+", " ", str(item.get("name") or "").lower()).strip()
     price = re.sub(r"\s+", "", str(item.get("price_text") or "").lower())
     return name, price
 
@@ -252,6 +252,7 @@ def build_menu(venue, digest, results, failures, notes, request_ids, pages_used,
 
 
 def run_menu(task, *, http=requests):
+    from .published_prices import recover
     venue, run = task.venue, task.run
     snapshot = venue.crawls.filter(status=CrawlSnapshot.Status.COMPLETED).first()
     if snapshot is None:
@@ -272,6 +273,7 @@ def run_menu(task, *, http=requests):
     if not run.force_refresh:
         existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
         if existing:
+            recover(existing, text_pages)
             tagged = _tag(existing, task, run)
             return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
     if not text_pages and not images:
@@ -306,6 +308,7 @@ def run_menu(task, *, http=requests):
     task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
 
     menu, status, items = build_menu(venue, digest, results, failures, notes, request_ids, [page["url"] for page in used_pages], [url for url, _, _ in images])
+    recover(menu, text_pages)
     if status == ExtractedMenu.Status.FAILED:
         raise StopTask("Every menu extraction call failed; see the menu's coverage notes.")
     tagged = _tag(menu, task, run)

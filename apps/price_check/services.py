@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.conf import settings
 
-from apps.market_data.services.competitors import MENU_PROMPT_VERSION, SWEEP_VERSION, is_rival_type
+from apps.market_data.services.competitors import MENU_PROMPT_VERSION, SWEEP_VERSION
 from apps.market_data.services.dish_search import DISH_VERSION
 
 from apps.market_data.models import AcquisitionRun, CompetitorChoice, CompetitorEntry, CompetitorSet
@@ -36,7 +36,6 @@ def competitors_for(restaurant):
             if choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE and e.venue_id != subject.pk and e.venue_id not in seen_ids:
                 seen_ids.add(e.venue_id)
                 venues.append(e.venue)
-    venues = [v for v in venues if is_rival_type(v)]  # teriyaki, Mexican, fast food and the like are not rivals for a dish
     venues = _one_per_chain(venues)[:limit]
     have = {v.pk for v in venues}
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue").order_by("pk"):
@@ -46,10 +45,15 @@ def competitors_for(restaurant):
 
 
 def chain_key(venue):
-    """The chain a venue belongs to: its first real word ("Anthony's at Cap Sante" and "Anthony's Hearthfire Grill" are one chain)."""
-    words = re.findall(r"[a-z0-9]+", venue.name.lower().replace("\u2019", "").replace("'", ""))
-    words = [w for w in words if w not in ("the", "a", "an")]
-    return words[0] if words and len(words[0]) >= 4 else " ".join(words)
+    """Keep distinct restaurants like Portland Grill and Portland Bakery separate."""
+    name = venue.name.casefold().replace("’", "'")
+    name = re.split(r"\s+[|–-]\s+|,|\s+at\s+", name, maxsplit=1)[0]
+    words = re.findall(r"[\w']+", name)
+    if words and words[0] == "the":
+        words.pop(0)
+    if words and words[0].endswith("'s"):
+        return words[0]
+    return " ".join(words) or str(venue.pk)
 
 
 def _one_per_chain(venues):

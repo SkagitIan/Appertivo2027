@@ -9,7 +9,6 @@ from django.conf import settings
 
 from apps.ai_engine.models import AIRequest, AIResponse
 from apps.ai_engine.services.gateway import AIGateway
-from apps.market_data.models import ExtractedMenu
 
 DISH_VERSION = 105
 
@@ -22,16 +21,9 @@ def dish_groups(subject):
     """[(lane label, [dish names from the subject's stored menu])], at most PRICE_CHECK_DISH_SEARCHES. No calls."""
     from apps.market_data.services.competitors import DISH_LANES
 
-    menu = ExtractedMenu.current_for(subject, usable_only=True)
-    if menu is None:
-        return []
-    names = list(dict.fromkeys(menu.items.values_list("name", flat=True)))
-    groups = []
-    for words, label, _query in DISH_LANES:
-        found = [n for n in names if any(w in n.lower() for w in words)][:4]
-        if found:
-            groups.append((label, found))
-    return groups[: _setting("PRICE_CHECK_DISH_SEARCHES")]
+    from apps.market_data.services.price_discovery import groups
+
+    return [(label, names) for label, _, names in groups(subject, DISH_LANES)[:_setting("PRICE_CHECK_DISH_SEARCHES")]]
 
 
 def dish_prompt(subject, label, dishes, count):
@@ -46,7 +38,7 @@ SUBJECT
 The subject serves these dishes: {listed}.
 
 TASK
-Search about 50 miles around the subject, in every nearby town and city, for operating restaurants that serve the same kind of dish ({label}) and publish their menu online. Look for the dish itself on menus (for example "{dishes[0]}" or similar), not for the subject's cuisine. Pubs, taverns, family restaurants, Italian places, steakhouses, seafood houses, resorts and casinos all count when the dish is on their menu. Skip fast food chains and places with no menu online. Return up to {count} places.
+Search the immediate neighborhood first, expanding only for sparse results, for operating restaurants that serve the same kind of dish ({label}) and publish their menu online. Look for the dish itself on menus (for example "{dishes[0]}" or similar), not for the subject's cuisine. Pubs, taverns, family restaurants, Italian places, steakhouses, seafood houses, resorts and casinos all count when the dish is on their menu. Prefer nearby options with a published menu. Return up to {count} places.
 
 For each, give the business name, full street address, official website if found (otherwise null), the occasion tag "direct" for every one, a one or two sentence reason naming the dish they serve, and the source URLs you relied on.
 

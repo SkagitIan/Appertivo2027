@@ -50,6 +50,8 @@ def prepare(params):
                 (p.get("displayName") or {}).get("text") and p.get("businessStatus") != "CLOSED_PERMANENTLY"]
     if step == "start":
         return start(signing.loads(params["selection"], salt=LOOKUP, max_age=900))
+    if step == "rerun":
+        return rerun(params["id"])
     if step == "revoke_all":
         return {"revoked": BetaPreview.objects.filter(revoked=False).update(revoked=True)}
     preview = BetaPreview.objects.select_related("run__restaurant").get(pk=params["id"])
@@ -70,7 +72,7 @@ def start(place):
     # Serialize retries for this venue without reserving the real owner's listing.
     type(venue).objects.select_for_update().get(pk=venue.pk)
     now = timezone.now()
-    existing = BetaPreview.objects.filter(run__subject=venue, revoked=False, expires_at__gt=now).first()
+    existing = BetaPreview.objects.filter(run__subject=venue, revoked=False, expires_at__gt=now).order_by("-pk").first()
     if existing:
         return {"id": existing.pk, "reused": True}
     email = f"beta-{uuid4().hex}@example.invalid"
@@ -80,6 +82,26 @@ def start(place):
     run = services.start(restaurant, preview_venue=venue, budget_usd=budget())
     preview = BetaPreview.objects.create(run=run, expires_at=now + timedelta(days=14))
     return {"id": preview.pk, "run": run.pk, "restaurant": restaurant.pk, "account": email}
+
+
+@transaction.atomic
+def rerun(preview_id):
+    """Keep the original report frozen. Retrying the same request reuses its successor."""
+    source = BetaPreview.objects.select_for_update().get(pk=preview_id)
+    if not source.snapshot or source.revoked or source.expires_at <= timezone.now():
+        raise ValueError("A current, finished report is required.")
+    venue = source.run.subject
+    if ExternalBusinessIdentity.objects.filter(provider="google_places", external_id=venue.google_place_id).exists():
+        raise ValueError("This place already has an owner.")
+    newer = BetaPreview.objects.filter(run__subject=venue, pk__gt=source.pk).order_by("-pk").first()
+    if newer:
+        return {"id": newer.pk, "run": newer.run_id, "reused": True}
+    restaurant = source.run.restaurant
+    if restaurant.venue_id != venue.pk or restaurant.created_by.is_active:
+        raise ValueError("The beta account has changed.")
+    run = services.start(restaurant, preview_venue=venue, budget_usd=budget())
+    preview = BetaPreview.objects.create(run=run, expires_at=timezone.now() + timedelta(days=14))
+    return {"id": preview.pk, "run": run.pk, "restaurant": restaurant.pk}
 
 
 def status(preview):

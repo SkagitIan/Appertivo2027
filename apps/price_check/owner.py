@@ -381,7 +381,7 @@ def _comparison_rows(restaurant, light):
             elif dish["status"] == "compared":
                 left_out.append({"name": dish["name"], "reason": f"only {len(dish['matches'])} matching dish{'es' if len(dish['matches']) != 1 else ''} nearby; we need {MIN_PEERS}"})
             else:
-                left_out.append({"name": dish["name"], "reason": "no price on your menu" if dish["status"] == "no_price" else "no matching dish found nearby"})
+                left_out.append({"name": dish["name"], "reason": "we could not verify a price" if dish["status"] == "no_price" else "no matching dish found nearby"})
         rows.sort(key=lambda r: -abs(r["price"] - r["median"]))
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
     last_key = f"pricegap:last:v4:{restaurant.pk}"

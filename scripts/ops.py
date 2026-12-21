@@ -32,9 +32,9 @@ def main(argv):
         sys.exit(__doc__)
     if argv[0] == "beta":
         step = argv[1] if len(argv) > 1 else "plan"
-        fields = {"find": ("name", "address"), "start": ("selection",), "status": ("id",), "revoke": ("id",), "plan": (), "revoke_all": ()}
+        fields = {"find": ("name", "address"), "start": ("selection",), "rerun": ("id",), "status": ("id",), "revoke": ("id",), "plan": (), "revoke_all": ()}
         if step not in fields or len(argv[2:]) != len(fields[step]):
-            sys.exit("beta [plan | find NAME ADDRESS | start SELECTION | status ID | revoke ID | revoke_all]")
+            sys.exit("beta [plan | find NAME ADDRESS | start SELECTION | rerun ID | status ID | revoke ID | revoke_all]")
         body = {"action": "beta", "args": {"step": step, **dict(zip(fields[step], argv[2:]))}}
     elif argv[0] == "resume":
         body = {"action": "resume_report_chain", "run_id": argv[1]}
