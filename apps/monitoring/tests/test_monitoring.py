@@ -87,6 +87,14 @@ class CheckTests(TestCase):
         sweep.refresh_from_db()
         self.assertLessEqual(sweep.expires_at, timezone.now())
 
+    def test_start_expires_adaptive_competitor_sweeps_too(self):
+        from apps.market_data.services.competitors import ADAPTIVE_SWEEP_VERSION
+
+        sweep = CompetitorSet.objects.create(subject=self.venue, status="resolved", prompt_version=ADAPTIVE_SWEEP_VERSION, expires_at=timezone.now() + timezone.timedelta(days=20))
+        self.start()
+        sweep.refresh_from_db()
+        self.assertLessEqual(sweep.expires_at, timezone.now())
+
     def test_one_check_at_a_time_and_a_weekly_limit_for_owner_checks(self):
         check = self.start()
         with self.assertRaisesMessage(checks.Refused, "already running"):

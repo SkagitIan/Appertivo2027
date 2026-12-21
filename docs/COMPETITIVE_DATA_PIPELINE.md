@@ -4,6 +4,8 @@ Status: **built (steps 1–9), mocked tests passing; live acceptance run (step 1
 
 Code: `apps/market_data/`. Run: `python manage.py acquire_market_data --restaurant <id>` then `python manage.py procrastinate worker` (or add `--inline`).
 
+For price-check discovery cost comparisons, use `python manage.py benchmark_discovery --restaurant <id>` for a no-call plan. Add `--run` only with an explicit provider budget: it runs legacy and adaptive Google discovery side by side and reports candidate overlap, request counts, and estimated cost. Adaptive discovery is controlled by `MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY` and remains `legacy` by default until the benchmark quality gate passes.
+
 ## The line between acquisition and analysis
 
 - **Acquisition** collects what the outside world says, stores it raw and normalized, with its source. Reshaping data (e.g., menu pages into menu item rows) is acquisition.
