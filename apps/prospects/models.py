@@ -26,6 +26,9 @@ class Prospect(models.Model):
     ai_copy_error = models.CharField(max_length=300, blank=True)
     ai_copy_generated_at = models.DateTimeField(null=True, blank=True)
     findings = models.JSONField(default=dict, blank=True)  # built from stored data by `build.py`; names are shown only as grounded preview proof
+    quality_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    fit_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    score_breakdown = models.JSONField(default=dict, blank=True)
     selected = models.JSONField(default=list, blank=True)  # dish names shown on the preview and used in the email
     hook = models.CharField(max_length=300, blank=True)  # the dish the subject line is about
     note = models.CharField(max_length=500, blank=True)  # why there is no hook, or a staff note

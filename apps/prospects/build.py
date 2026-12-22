@@ -8,8 +8,9 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.market_data.models import ExtractedMenu, Venue, WebPage
+from apps.market_data.models import ExtractedMenu, Venue
 from apps.market_data.services.competitors import distance_meters
+from apps.market_data.services.email_addresses import index_venue_emails
 from apps.menu_analysis import api as menu_api
 from apps.ai_engine.services.gateway import AIGateway
 from apps.ai_engine.services.guards import UNSUPPORTED_WORDS
@@ -50,31 +51,25 @@ def nearby_venues(subject):
     return [v for _, v in found[: _setting("MAX_NEARBY")]]
 
 
-JUNK_DOMAINS = ("sentry", "wixpress", "squarespace", "godaddy", "wordpress", "yourdomain", "cloudflare")
-PLACEHOLDER_DOMAINS = {"example.com", "example.org", "domain.com", "email.com", "yourdomain.com", "mysite.com"}
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PREFERRED = ("owner", "manager", "info", "hello", "contact", "reservations", "events", "catering", "dine")
 
 
 def find_email(venue):
-    """An address the restaurant published on its own website (pages we already stored). Returns (email, page url) or ("", "")."""
+    """The best usable address the restaurant published on its own website."""
+    from apps.market_data.models import WebsiteEmail
+
+    index_venue_emails(venue)
     host = (urlparse(venue.website).hostname or "").lower().removeprefix("www.")
     best = None
-    for page in WebPage.objects.filter(venue=venue).order_by("-fetched_at")[:30]:
-        found = set(EMAIL.findall(page.markdown or ""))
-        for link in page.links or []:
-            url = link if isinstance(link, str) else (link.get("url") or link.get("href") or "")
-            if url.lower().startswith("mailto:"):
-                found.update(EMAIL.findall(url[7:]))
-        for address in found:
-            address = address.lower().rstrip(".")
-            domain = address.split("@", 1)[1]
-            if domain in PLACEHOLDER_DOMAINS or any(j in domain for j in JUNK_DOMAINS) or address.endswith((".png", ".jpg", ".gif", ".webp")) or DoNotContact.objects.filter(email=address).exists():
-                continue
-            local = address.split("@", 1)[0]
-            score = (domain.endswith(host) if host else False, -next((i for i, p in enumerate(PREFERRED) if local.startswith(p)), len(PREFERRED)))
-            if best is None or score > best[0]:
-                best = (score, address, page.url)
+    for email in WebsiteEmail.objects.filter(venue=venue, usable=True).order_by("-last_seen_at"):
+        address = email.address
+        if DoNotContact.objects.filter(email=address).exists():
+            continue
+        domain = address.split("@", 1)[1]
+        local = address.split("@", 1)[0]
+        score = (domain.endswith(host) if host else False, -next((i for i, p in enumerate(PREFERRED) if local.startswith(p)), len(PREFERRED)))
+        if best is None or score > best[0]:
+            best = (score, address, email.source_url)
     return (best[1], best[2]) if best else ("", "")
 
 
@@ -138,6 +133,10 @@ def build(venue, *, force=False):
     menu = ExtractedMenu.current_for(venue, usable_only=True)
     if menu is None:
         return None
+    # Keep the full website email index current before selecting the one address
+    # used by the draft. This preserves every referenced address, not just the
+    # preferred recipient.
+    index_venue_emails(venue)
     prospect = Prospect.objects.filter(venue=venue).first()
     if prospect and prospect.status not in (Prospect.Status.DRAFT, Prospect.Status.NO_HOOK) and not force:
         return prospect
@@ -146,6 +145,14 @@ def build(venue, *, force=False):
         prospect = Prospect(venue=venue, slug=_unique_slug(venue))
     counts = {"below": sum(1 for r in rows if r["position"] == "below"), "in_line": sum(1 for r in rows if r["position"] == "in_line"), "above": sum(1 for r in rows if r["position"] == "above")}
     prospect.findings = {"dishes": rows, "nearby": nearby, "counts": counts, "menu_read_at": menu.extracted_at.isoformat(), "analysis_version": ANALYSIS_VERSION}
+    from .scoring import score_venue
+
+    evaluation = score_venue(venue, index_emails=False)
+    prospect.quality_score = evaluation["quality_score"]
+    prospect.fit_score = evaluation["fit_score"]
+    prospect.score_breakdown = evaluation
+    prospect.findings["quality"] = evaluation["quality"]
+    prospect.findings["fit"] = evaluation["fit"]
     prospect.menu_id, prospect.built_at = menu.pk, timezone.now()
     if not prospect.email:
         prospect.email, prospect.email_source = find_email(venue)

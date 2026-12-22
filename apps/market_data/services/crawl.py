@@ -19,6 +19,7 @@ from apps.integrations.services.provider_errors import ProviderError
 from apps.market_data.models import AcquisitionTask, CrawlSnapshot, ExtractedMenu, WebPage
 from apps.market_data.services.outcomes import CostTally, Done, StopTask, Wait
 from apps.market_data.services import freecrawl
+from apps.market_data.services.email_addresses import index_page_emails
 from apps.market_data.services.pages import classify_page
 from apps.market_data.services.social import collect_social_links
 
@@ -284,14 +285,29 @@ def store_pages(venue, snapshot, pages, *, include_links=True):
         status_code = metadata.get("statusCode")
         if isinstance(status_code, int) and status_code >= 400:
             continue  # the site answered with an error page (e.g. 404); nothing to keep
+        raw_links = page.get("links") or []
+        links = []
+        for link in raw_links:
+            if isinstance(link, str):
+                value = link
+            elif isinstance(link, dict):
+                value = link.get("url") or link.get("href") or ""
+            else:
+                value = ""
+            if isinstance(value, str) and value:
+                links.append(value[:1000])
         record, _ = WebPage.objects.update_or_create(
             venue=venue, url_hash=sha256(url),
             defaults={
                 "snapshot": snapshot, "url": url, "content_hash": sha256(markdown), "title": title, "markdown": markdown,
                 "status_code": status_code if isinstance(status_code, int) and 0 < status_code < 1000 else None,
                 "kind": classify_page(url, title, markdown), "fetched_at": now,
-                "links": [str(link)[:1000] for link in (page.get("links") or []) if isinstance(link, str)] if include_links else [],
+                "links": links if include_links else [],
             },
         )
+        # Email discovery is useful to outreach and costs nothing. It runs even
+        # when links are omitted for a price-only crawl because page text still
+        # contains many published addresses.
+        index_page_emails(record, raw_links=raw_links)
         stored.append(record)
     return stored

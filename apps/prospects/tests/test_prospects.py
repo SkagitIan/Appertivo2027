@@ -7,9 +7,11 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.accounts.models import Organization, User
-from apps.market_data.models import ExtractedMenu, Venue, WebPage
+from apps.market_data.models import CrawlSnapshot, ExtractedMenu, MenuItem, Venue, WebPage, WebsiteEmail
+from apps.market_data.services.crawl import store_pages
 from apps.prospects import build, send, sweep
 from apps.prospects.models import DoNotContact, Prospect
+from apps.prospects.scoring import score_venue
 from apps.restaurants.models import Restaurant
 
 ADDRESS = {**__import__("django.conf", fromlist=["settings"]).settings.PROSPECTS, "POSTAL_ADDRESS": "1 Main St, Mount Vernon, WA 98273"}
@@ -98,6 +100,39 @@ class BuildTests(TestCase):
         v = venue()
         WebPage.objects.create(venue=v, url="https://cask-room.com/contact", url_hash="a", content_hash="b", markdown="Write info@cask-room.com or noreply@sentry.io", fetched_at=timezone.now())
         self.assertEqual(build.find_email(v), ("info@cask-room.com", "https://cask-room.com/contact"))
+        self.assertEqual(set(WebsiteEmail.objects.filter(venue=v).values_list("address", flat=True)), {"info@cask-room.com", "noreply@sentry.io"})
+
+    def test_scrape_indexes_every_email_with_page_provenance(self):
+        v = venue()
+        snapshot = CrawlSnapshot.objects.create(venue=v, start_url=v.website)
+        store_pages(v, snapshot, [{
+            "markdown": "Contact hello@cask-room.com or events@cask-room.com",
+            "metadata": {"sourceURL": "https://cask-room.com/contact", "title": "Contact", "statusCode": 200},
+            "links": ["mailto:reservations@cask-room.com?subject=Table", "https://cask-room.com/menu"],
+        }])
+        rows = WebsiteEmail.objects.filter(venue=v)
+        self.assertEqual(set(rows.values_list("address", flat=True)), {"hello@cask-room.com", "events@cask-room.com", "reservations@cask-room.com"})
+        self.assertEqual(rows.get(source_kind="mailto").source_url, "https://cask-room.com/contact")
+
+    def test_score_records_menu_change_and_grounded_fit_signals(self):
+        v = venue(city="Mount Vernon", places_has_details=True, places_normalized={"rating": 4.7, "user_rating_count": 200})
+        WebPage.objects.create(
+            venue=v, url="https://cask-room.com/about", url_hash="a", content_hash="b",
+            markdown="Locally owned. We sponsor the neighborhood school fundraiser and host local artists.",
+            kind="about", fetched_at=timezone.now(),
+        )
+        older = menu(v)
+        MenuItem.objects.create(menu=older, name="Ribeye", price_min=30)
+        MenuItem.objects.create(menu=older, name="Salmon", price_min=24)
+        newer = ExtractedMenu.objects.create(venue=v, input_hash="new", status=ExtractedMenu.Status.COMPLETE)
+        MenuItem.objects.create(menu=newer, name="Ribeye", price_min=31)
+        MenuItem.objects.create(menu=newer, name="Pasta", price_min=22)
+        older.extracted_at = timezone.now() - timedelta(days=60)
+        older.save(update_fields=["extracted_at"])
+        evaluation = score_venue(v)
+        self.assertGreater(evaluation["fit"]["community"]["score"], 0)
+        self.assertGreater(evaluation["menu_change"]["average_changed_pct"], 0)
+        self.assertEqual(evaluation["version"], 1)
 
     def test_customers_and_fast_food_are_not_prospects(self):
         from apps.accounts.models import Organization

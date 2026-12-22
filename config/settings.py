@@ -487,6 +487,8 @@ PROSPECTS = {
     # AI copy is an optional, review-only assist. It never replaces the factual draft or sends by itself.
     "AI_COPY_MAX_PER_DAY": int(os.getenv("PROSPECTS_AI_COPY_MAX_PER_DAY", "20")),
     "AI_COPY_MAX_OUTPUT_TOKENS": int(os.getenv("PROSPECTS_AI_COPY_MAX_OUTPUT_TOKENS", "900")),
+    "MIN_FIT_SCORE": int(os.getenv("PROSPECTS_MIN_FIT_SCORE", "60")),
+    "MIN_QUALITY_SCORE": int(os.getenv("PROSPECTS_MIN_QUALITY_SCORE", "60")),
 }
 
 # Staff social content studio: one grounded copy pack plus one crop-safe image. Nothing is published automatically.
