@@ -86,7 +86,15 @@ def apply_details(venue, normalized, raw, fields, *, fetched_at=None, expires_at
 def upsert_from_search(place):
     """Create or refresh a Venue from a Text Search result. Never discards fuller Place Details."""
     place_id = place.get("id")
-    venue, created = Venue.objects.get_or_create(google_place_id=place_id, defaults={"name": _display_name(place)[:200] or place_id})
+    venue, created = Venue.objects.get_or_create(
+        google_place_id=place_id,
+        defaults={
+            "name": _display_name(place)[:200] or place_id,
+            "pricegap_site_failures": 0,
+            "pricegap_site_blocked": False,
+            "pricegap_site_block_reason": "",
+        },
+    )
     location = place.get("location") or {}
     if not venue.places_has_details or created:
         venue.name = _display_name(place)[:200] or venue.name

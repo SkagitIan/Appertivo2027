@@ -258,7 +258,9 @@ def build_menu(venue, digest, results, failures, notes, request_ids, pages_used,
                 menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
                 description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
                 price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
-                price_options=normalized_price_options(item.get("price_options")),
+                # Keep the JSON column non-null even when a model returns null or
+                # omits the optional structured options field.
+                price_options=normalized_price_options(item.get("price_options")) or [],
                 variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
                 ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
                 source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
