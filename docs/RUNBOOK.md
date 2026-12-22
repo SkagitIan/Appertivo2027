@@ -9,6 +9,7 @@ python scripts/ops.py runs                    # recent acquisition runs
 python scripts/ops.py run <run id>            # one run: tasks, stage, report_note
 python scripts/ops.py quality_score <run id>  # read-only data-quality scorecard
 python scripts/ops.py pricegap_state <restaurant id>  # customer-facing result gate
+python scripts/ops.py pricegap_share <restaurant id>  # create the no-signup preview; sends no email
 python scripts/ops.py sql "select id, task_name, status from procrastinate_jobs where status='doing'"
 python scripts/ops.py api_calls               # recent provider calls
 python scripts/ops.py api_response <id>       # a stored provider response

@@ -165,6 +165,78 @@ def build(venue, *, force=False):
     return prospect
 
 
+def build_pricegap_preview(restaurant):
+    """Create the public, no-signup preview from a completed owner PriceGap report.
+
+    This is intentionally separate from the outreach sweep: customer venues are
+    excluded from that sweep, but an owner may choose to share a read-only
+    preview of the results they just reviewed.
+    """
+    from apps.price_check import owner
+
+    if restaurant.venue is None:
+        raise ValueError("Connect the restaurant before creating a shareable preview.")
+    report = owner.report(restaurant)
+    if report["working"]:
+        raise ValueError("Wait until the comparison finishes before sharing it.")
+    if not report["rows"]:
+        raise ValueError("There are no verified comparisons to share yet.")
+
+    rows = []
+    for dish in report["rows"]:
+        peers = []
+        for peer in dish.get("peers", []):
+            if peer.get("price") is None:
+                continue
+            peers.append({
+                "name": peer.get("venue", ""), "price": float(peer["price"]),
+                "miles": peer.get("miles"), "similar": peer.get("kind") != "Direct",
+            })
+        if len(peers) < _setting("MIN_PEERS"):
+            continue
+        price, median = float(dish["price"]), float(dish["median"])
+        gap = round(price - median, 2)
+        rows.append({
+            "name": tidy(dish["name"]), "price": price, "median": median,
+            "low": float(dish["low"]), "high": float(dish["high"]),
+            "position": dish["position"], "gap": gap,
+            "gap_pct": round(abs(gap) / median * 100, 1) if median else 0.0,
+            "peer_count": len(peers), "peers": peers[:6],
+            "basis": "exact" if all(not peer["similar"] for peer in peers) else "similar",
+            "confidence": "medium", "confidence_reason": "Saved PriceGap comparison", "claimable": True,
+        })
+    if not rows:
+        raise ValueError("There are not enough verified nearby matches to share yet.")
+
+    venue = restaurant.venue
+    menu = ExtractedMenu.current_for(venue, usable_only=True)
+    prospect = Prospect.objects.filter(venue=venue).first()
+    if prospect is None:
+        prospect = Prospect(venue=venue, slug=_unique_slug(venue))
+    prospect.findings = {
+        "dishes": rows, "nearby": report["searched"],
+        "counts": {
+            "below": sum(1 for row in rows if row["position"] == "below"),
+            "in_line": sum(1 for row in rows if row["position"] == "in_line"),
+            "above": sum(1 for row in rows if row["position"] == "above"),
+        },
+        "menu_read_at": menu.extracted_at.isoformat() if menu else "",
+        "analysis_version": "pricegap-owner-share-v1",
+    }
+    prospect.menu_id = menu.pk if menu else None
+    prospect.built_at = timezone.now()
+    hooks = hook_rows(rows)
+    prospect.status = Prospect.Status.APPROVED
+    prospect.scheduled_for = None  # sharing never queues or sends marketing email
+    prospect.note = "Shared by the restaurant owner."
+    prospect.hook = hooks[0]["name"] if hooks else rows[0]["name"]
+    ranked = hooks + [row for row in sorted(rows, key=lambda row: -abs(row["gap"])) if row not in hooks]
+    prospect.selected = [row["name"] for row in ranked[: _setting("PREVIEW_DISHES")]]
+    prospect.subject, prospect.body = compose(prospect)
+    prospect.save()
+    return prospect
+
+
 def public_url(prospect, *, source=""):
     url = f"{settings.SITE_URL.rstrip('/')}/p/{prospect.slug}/"
     return f"{url}?src={source}" if source else url
