@@ -18,6 +18,7 @@ from apps.ai_engine.services.gateway import AIGateway
 from apps.menu_analysis.services import dish_compare as dc
 from apps.price_check import prompts, services
 from apps.price_check.models import PriceMatch
+from apps.market_data.services.prices import comparison_price
 
 
 def _limit(name, default):
@@ -163,7 +164,7 @@ def as_result(restaurant, answer, code_result, rows):
 
 
 def _price(item):
-    return Decimal(item.price_min) if item.price_min else None
+    return comparison_price(item)
 
 
 def compare(restaurant, answer, *, rows=None):
@@ -205,6 +206,8 @@ def compare(restaurant, answer, *, rows=None):
         row = {"tag": dish["owner_row"], "section": own_item.category, "description": own_item.description, "name": own_item.name, "price": own_price, "basis": "exact" if has_exact else "similar", "peers": len(matches),
                "low": min(prices) if prices else None, "high": max(prices) if prices else None,
                "median": Decimal(str(median(prices))) if prices else None, "matches": matches, "note": dish.get("note", "")}
+        row["confidence"], row["confidence_reason"] = dc.match_confidence(len(matches), row["basis"])
+        row["claimable"] = len(matches) >= 3
         row["position"] = dc._position(own_price, row["median"]) if own_price and prices else None
         out.append(row)
     return {"dishes": out, "dropped": dropped}

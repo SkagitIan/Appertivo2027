@@ -10,7 +10,18 @@
   <header class="app-header-v2">
     <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
     <div class="app-header-right">
-      <span>{{ restaurant_name }}</span>
+      {% if staff_bar and staff_bar.accounts %}
+      <details class="app-account-switcher">
+        <summary><span class="app-account-switcher-label">Viewing</span><strong>{{ restaurant_name }}</strong><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></summary>
+        <div class="app-account-switcher-panel">
+          <p class="app-account-switcher-heading">Prospect and unclaimed workspaces</p>
+          {% for account in staff_bar.accounts %}
+          <form method="post" action="{% url 'app-preview-switch' %}">{% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ account.pk }}"><input type="hidden" name="next" value="{{ request.path }}"><button type="submit"{% if account.pk == staff_bar.restaurant_id %} aria-current="true"{% endif %}><span class="material-symbols-rounded" aria-hidden="true">{% if account.pk == staff_bar.restaurant_id %}check_circle{% else %}storefront{% endif %}</span><span><strong>{{ account.name }}</strong><small>{{ account.city|default:"Prospect workspace" }}</small></span></button></form>
+          {% endfor %}
+          {% if staff_bar.preview_active %}<form method="post" action="{% url 'app-preview-exit' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="app-account-switcher-exit" type="submit"><span class="material-symbols-rounded" aria-hidden="true">logout</span><span>Exit prospect preview</span></button></form>{% endif %}
+        </div>
+      </details>
+      {% else %}<span>{{ restaurant_name }}</span>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button" type="submit">Log out</button></form>
       <span class="avatar">{{ avatar_initial }}</span>
     </div>
@@ -38,6 +49,11 @@
   <header><strong>{{ restaurant_name }}</strong><button type="button" class="app-more-close" aria-label="Close">×</button></header>
   <div class="app-more-list">
     {% for item in nav_more %}<a href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
+    {% if staff_bar and staff_bar.accounts %}
+    <p class="app-more-label">Prospect preview</p>
+    {% for account in staff_bar.accounts %}<form method="post" action="{% url 'app-preview-switch' %}">{% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ account.pk }}"><input type="hidden" name="next" value="{{ request.path }}"><button type="submit"><span class="material-symbols-rounded">{% if account.pk == staff_bar.restaurant_id %}check_circle{% else %}storefront{% endif %}</span><span>{{ account.name }}</span></button></form>{% endfor %}
+    {% if staff_bar.preview_active %}<form method="post" action="{% url 'app-preview-exit' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit"><span class="material-symbols-rounded">logout</span><span>Exit prospect preview</span></button></form>{% endif %}
+    {% endif %}
     {% if staff_bar %}
     <p class="app-more-label">Staff</p>
     {% if staff_bar.restaurant_id %}<a href="{% url 'staff-customer' staff_bar.restaurant_id %}"><span class="material-symbols-rounded">manage_accounts</span><span>This customer's tools</span></a>{% endif %}

@@ -19,6 +19,8 @@ from apps.market_data.services.venues import apply_details, needs_details, upser
 
 PROMPT_VERSION = 1
 MENU_PROMPT_VERSION = 104  # price checks: rivals chosen by what is on the menu, not by occasion
+SWEEP_VERSION = 904  # staged 5/10/20-mile discovery; legacy rows are intentionally not reused
+ADAPTIVE_SWEEP_VERSION = 903
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 OCCASIONS = [choice for choice, _ in CompetitorEntry.Occasion.choices]
@@ -46,6 +48,39 @@ DISCOVERY_SCHEMA = {
 
 def _setting(name):
     return settings.MARKET_DATA[name]
+
+
+def sweep_strategy():
+    """Return the configured PriceGap discovery strategy, failing closed to staged."""
+    strategy = str(_setting("PRICE_CHECK_DISCOVERY_STRATEGY") or "staged").strip().lower()
+    return strategy if strategy in {"staged", "adaptive", "legacy"} else "staged"
+
+
+def sweep_version(strategy=None):
+    return ADAPTIVE_SWEEP_VERSION if (strategy or sweep_strategy()) == "adaptive" else SWEEP_VERSION
+
+
+def discovery_radii_miles():
+    """Positive, increasing radius bands used by staged discovery."""
+    configured = _setting("PRICE_CHECK_DISCOVERY_RADII_MILES")
+    if isinstance(configured, str):
+        configured = [value.strip() for value in configured.split(",")]
+    values = []
+    for value in configured or (5, 10, 20):
+        try:
+            miles = int(value)
+        except (TypeError, ValueError):
+            continue
+        if miles > 0:
+            values.append(miles)
+    return tuple(sorted(set(values))) or (5, 10, 20)
+
+
+def pricegap_max_distance_meters():
+    """Cap PriceGap resolution at the final staged radius, even when an old env var is wider."""
+    configured = int(_setting("PRICE_CHECK_MAX_DISTANCE_METERS"))
+    staged = int(max(discovery_radii_miles()) * 1609.344)
+    return min(configured, staged)
 
 
 def normalized_name(value):
@@ -175,7 +210,7 @@ def run_discover(task):
             return Wait(10, "Reading the restaurant menu before finding competitors.")
         _sweep_first(run, subject, task)
     if by_menu and not _setting("PRICE_CHECK_AI_SEARCH") and not _setting("PRICE_CHECK_DISH_SEARCH"):
-        sweep = _cached_set(subject, SWEEP_VERSION)  # Google alone found the rivals; no AI search unless PRICE_CHECK_AI_SEARCH is on
+        sweep = _cached_set(subject, sweep_version())  # Google alone found the rivals; no AI search unless PRICE_CHECK_AI_SEARCH is on
         run.competitor_set = sweep
         run.save(update_fields=["competitor_set"])
         _queue_resolve(run)
@@ -295,10 +330,13 @@ def best_match(entry, places):
 def _queue_competitor_lanes(run, venue, rank):
     from apps.market_data.services.runner import add_task
 
+    if run.kind == run.Kind.PRICE and venue.pricegap_site_blocked:
+        return  # Firecrawl refused this site twice; PriceGap does not spend on it again.
     if run.kind == run.Kind.PRICE and run.tasks.filter(kind=Kind.CRAWL, venue=venue).exists():
         return  # the Google sweep and the AI list can name the same place; read its menu once
     if needs_details(venue):
-        add_task(run, Kind.DETAILS, venue=venue, priority=50 + rank)
+        # Details must precede a crawl when discovery used the lean mask and did not return a website.
+        add_task(run, Kind.DETAILS, venue=venue, priority=10 + rank)
     add_task(run, Kind.CRAWL, venue=venue, priority=20 + rank)
     if run.kind == run.Kind.PRICE:  # a menu price check needs menus only: no reviews or search results
         return
@@ -328,18 +366,17 @@ def review_candidates(run):
     seen, venues = {run.subject.google_place_id} | excluded, []
     if run.competitor_set_id:
         for entry in run.competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED).select_related("venue").order_by("rank"):
-            if entry.venue and entry.venue.google_place_id not in seen and len(venues) < _setting("MAX_COMPETITORS"):
+            if entry.venue and not entry.venue.pricegap_site_blocked and entry.venue.google_place_id not in seen and len(venues) < _setting("MAX_COMPETITORS"):
                 seen.add(entry.venue.google_place_id)
                 venues.append((entry.venue, entry))
     for venue in included:
-        if venue.google_place_id not in seen:
+        if not venue.pricegap_site_blocked and venue.google_place_id not in seen:
             seen.add(venue.google_place_id)
             venues.append((venue, None))
     return venues[:_setting("MAX_OWNER_COMPETITORS")]
 
 
 SWEEP_MARK = "Google search:"
-SWEEP_VERSION = 902
 
 
 def sweep_tiles(subject):
@@ -361,20 +398,22 @@ def sweep_tiles(subject):
     return [box for _, box in sorted(tiles)]
 
 
-def _search_cell(query, tile, subject, max_distance, tally, requests_left):
+def _search_cell(query, tile, subject, max_distance, tally, requests_left, *, field_mask=None, pages=None, cache_namespace=""):
     """The places one query returns over one map cell, following next pages while they bring new places.
     Reads the shared `SearchCell` first (no Google request); otherwise searches and saves it, unless the request cap cut the walk short.
     Returns (places, requests_made)."""
     days = _setting("PRICE_CHECK_CELL_CACHE_DAYS")
+    pages = pages or _setting("PRICE_CHECK_SWEEP_PAGES")
     area = ",".join(f"{v:.5f}" for v in tile) if tile else ""
-    if days and tile and (hit := SearchCell.objects.filter(query=query[:200], area=area, expires_at__gt=timezone.now()).first()):
+    cache_query = f"{cache_namespace}:{query}"[:200] if cache_namespace else query[:200]
+    if days and tile and (hit := SearchCell.objects.filter(query=cache_query, area=area, expires_at__gt=timezone.now()).first()):
         return hit.places, 0
     token, used, seen, collected, complete = "", 0, set(), [], False
-    while used < _setting("PRICE_CHECK_SWEEP_PAGES"):
+    while used < pages:
         if used >= requests_left:
             break  # the run's request cap cut this walk short: use what we have, but do not save it as the full answer
         used += 1
-        places, token, log = search_text_page(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, rectangle=tile, page_token=token, max_results=20)
+        places, token, log = search_text_page(query, latitude=subject.latitude, longitude=subject.longitude, radius_meters=max_distance, rectangle=tile, page_token=token, max_results=20, field_mask=field_mask)
         tally.add_log(log)
         fresh = 0
         for place in places:
@@ -385,9 +424,9 @@ def _search_cell(query, tile, subject, max_distance, tally, requests_left):
         if not token or fresh < _setting("PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE"):
             complete = True  # a page that brought almost nothing new is not worth the next request
             break
-    complete = complete or used >= _setting("PRICE_CHECK_SWEEP_PAGES")
+    complete = complete or used >= pages
     if days and tile and complete:
-        SearchCell.objects.update_or_create(query=query[:200], area=area, defaults={"places": collected, "requests_used": used, "expires_at": timezone.now() + timedelta(days=days)})
+        SearchCell.objects.update_or_create(query=cache_query, area=area, defaults={"places": collected, "requests_used": used, "expires_at": timezone.now() + timedelta(days=days)})
     return collected, used
 
 
@@ -397,47 +436,140 @@ def sweep_plan(subject):
     return queries, sweep_tiles(subject) if subject.latitude is not None else []
 
 
-def _sweep_summary(subject):
+def _sweep_summary(subject, strategy=None):
     queries, _ = sweep_plan(subject)
-    return "Google search: " + json.dumps(queries, ensure_ascii=False)
+    strategy = strategy or sweep_strategy()
+    if strategy == "staged":
+        return f"Google search (staged {','.join(map(str, discovery_radii_miles()))} mi): " + json.dumps(queries, ensure_ascii=False)
+    if strategy == "legacy":
+        return "Google search: " + json.dumps(queries, ensure_ascii=False)
+    return "Google search (adaptive): " + json.dumps(queries, ensure_ascii=False)
 
 
-def _sweep_first(run, subject, task):
-    """Search each local food group before spending the remaining budget farther away."""
-    limit, max_distance = _setting("PRICE_CHECK_SWEEP_MAX"), _setting("PRICE_CHECK_MAX_DISTANCE_METERS")
+def _collect_staged_sweep(subject, queries, tally, requests_left, found):
+    """Search the smallest radius first and expand only when the local market is sparse.
+
+    Each radius has its own shared SearchCell namespace so a five-mile result is never
+    mistaken for a ten- or twenty-mile result. Google results are de-duplicated by Place
+    ID across every band.
+    """
+    query_limit = max(1, _setting("PRICE_CHECK_DISCOVERY_MAX_QUERIES"))
+    pass_queries = queries[:query_limit]
+    target = max(1, _setting("PRICE_CHECK_DISCOVERY_TARGET"))
+    local_target = max(1, _setting("PRICE_CHECK_DISCOVERY_LOCAL_TARGET"))
+    radii = discovery_radii_miles()
+    last_radius = radii[-1]
+    for radius_miles in radii:
+        if requests_left <= 0:
+            break
+        radius_meters = int(radius_miles * 1609.344)
+        for index, query in enumerate(pass_queries):
+            if requests_left <= 0:
+                break
+            allowance = max(1, requests_left - (len(pass_queries) - index - 1))
+            places, used = _search_cell(
+                query, None, subject, radius_meters, tally, allowance,
+                field_mask=settings.PLACES_TEXT_SEARCH_DISCOVERY_FIELDS,
+                pages=1,
+                cache_namespace=f"staged:{radius_miles}",
+            )
+            requests_left -= used
+            for place in places:
+                place_id = place.get("id")
+                if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
+                    continue
+                location = place.get("location") or {}
+                distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+                if distance is not None and distance > radius_meters:
+                    continue
+                if place_id not in found:
+                    found[place_id] = {"place": place, "queries": [], "distance": distance}
+                if query not in found[place_id]["queries"]:
+                    found[place_id]["queries"].append(query)
+        threshold = local_target if radius_miles == radii[0] else target
+        if len(found) >= threshold or radius_miles == last_radius:
+            break
+    return found, requests_left
+
+
+def _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, strategy, found):
+    """Collect one discovery strategy pass, returning candidates and remaining request budget."""
+    adaptive = strategy == "adaptive"
+    query_limit = _setting("PRICE_CHECK_DISCOVERY_MAX_QUERIES") if adaptive else len(queries)
+    pass_queries = queries[:max(1, query_limit)]
+    field_mask = settings.PLACES_TEXT_SEARCH_DISCOVERY_FIELDS if adaptive else settings.PLACES_TEXT_SEARCH_FIELDS
+    pages = 1 if adaptive else _setting("PRICE_CHECK_SWEEP_PAGES")
+    cache_namespace = strategy if adaptive else ""
+    target = _setting("PRICE_CHECK_DISCOVERY_TARGET") if adaptive else None
+    if adaptive:
+        # Spend the cheap first pass in the center, then add the remaining menu signals before moving outward.
+        center, outer = (tiles or [None])[:1], (tiles or [None])[1:]
+        remaining_queries = queries[len(pass_queries):]
+        phases = [(center, pass_queries), (center, remaining_queries), (outer, pass_queries), (outer, remaining_queries)]
+    else:
+        phases = [(tiles or [None], pass_queries)]
+    for phase_tiles, phase_queries in phases:
+        for tile in phase_tiles:
+            for index, query in enumerate(phase_queries):
+                if requests_left <= 0:
+                    return found, requests_left
+                # Reserve a first page for every remaining query in this tile.
+                allowance = max(1, requests_left - (len(phase_queries) - index - 1))
+                places, used = _search_cell(
+                    query, tile, subject, max_distance, tally, allowance,
+                    field_mask=field_mask, pages=pages, cache_namespace=cache_namespace,
+                )
+                requests_left -= used
+                for place in places:
+                    place_id = place.get("id")
+                    if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
+                        continue
+                    location = place.get("location") or {}
+                    distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
+                    if distance is not None and distance > max_distance:
+                        continue
+                    if place_id not in found:
+                        found[place_id] = {"place": place, "queries": [], "distance": distance}
+                    if query not in found[place_id]["queries"]:
+                        found[place_id]["queries"].append(query)
+                if adaptive and len(found) >= target:
+                    return found, requests_left
+    return found, requests_left
+
+
+def _sweep_first(run, subject, task, *, queue=True, force_refresh=False):
+    """Search local food groups, starting at five miles and expanding only when sparse."""
+    limit, max_distance = _setting("PRICE_CHECK_SWEEP_MAX"), pricegap_max_distance_meters()
     excluded, _ = _owner_choices(run)
-    competitor_set = _cached_set(subject, SWEEP_VERSION)
+    strategy = sweep_strategy()
+    version = sweep_version(strategy)
+    competitor_set = None if force_refresh else _cached_set(subject, version)
     tally = CostTally()
     if competitor_set is None:
         competitor_set = CompetitorSet.objects.create(
-            subject=subject, status=CompetitorSet.Status.DISCOVERED, provider="google_places", prompt_version=SWEEP_VERSION,
-            search_summary=_sweep_summary(subject), expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")))
+            subject=subject, status=CompetitorSet.Status.DISCOVERED, provider="google_places", prompt_version=version,
+            search_summary=_sweep_summary(subject, strategy), expires_at=timezone.now() + timedelta(days=_setting("COMPETITOR_SET_DAYS")))
         queries, tiles = sweep_plan(subject)
         found, requests_left = {}, _setting("PRICE_CHECK_SWEEP_REQUESTS")
+        strategy_used = strategy
+        fallback_reason = ""
         try:
-            for tile in tiles or [None]:
-                for index, query in enumerate(queries):
-                    if requests_left <= 0:
-                        break
-                    # Reserve a first page for every remaining query in this tile.
-                    allowance = max(1, requests_left - (len(queries) - index - 1))
-                    places, used = _search_cell(query, tile, subject, max_distance, tally, allowance)
-                    requests_left -= used
-                    for place in places:
-                        place_id = place.get("id")
-                        if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
-                            continue
-                        location = place.get("location") or {}
-                        distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
-                        if distance is not None and distance > max_distance:
-                            continue
-                        if place_id not in found:
-                            found[place_id] = {"place": place, "queries": [], "distance": distance}
-                        if query not in found[place_id]["queries"]:
-                            found[place_id]["queries"].append(query)
+            if strategy == "staged":
+                found, requests_left = _collect_staged_sweep(subject, queries, tally, requests_left, found)
+            else:
+                found, requests_left = _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, strategy, found)
+            if strategy == "adaptive" and len(found) < _setting("PRICE_CHECK_DISCOVERY_FALLBACK_MIN"):
+                fallback_reason = f"adaptive found {len(found)} usable candidates"
+                found = {}
+                found, requests_left = _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, "legacy", found)
+                strategy_used = "legacy_fallback"
         finally:
             tally.apply(task)
-            task.save(update_fields=["estimated_cost_usd", "cost_unknown"])
+            radius_note = f" across {','.join(map(str, discovery_radii_miles()))} mi" if strategy == "staged" else ""
+            task.detail = f"Discovery {strategy_used}{radius_note}: {(_setting('PRICE_CHECK_SWEEP_REQUESTS') - requests_left)} requests, {len(found)} candidates"
+            if fallback_reason:
+                task.detail += f"; fallback: {fallback_reason}"
+            task.save(update_fields=["estimated_cost_usd", "cost_unknown", "detail"])
         ranked = sorted(found.values(), key=lambda item: price_discovery.rank(item, _setting("PRICE_CHECK_LOCAL_MILES")))
         for rank, item in enumerate(ranked[: _setting("PRICE_CHECK_SWEEP_KEEP")], start=1):
             venue = upsert_from_search(item["place"])
@@ -447,6 +579,10 @@ def _sweep_first(run, subject, task):
                 distance_meters=int(item["distance"]) if item["distance"] is not None else None)
         competitor_set.status, competitor_set.resolved_at = CompetitorSet.Status.RESOLVED, timezone.now()
         competitor_set.save(update_fields=["status", "resolved_at"])
+        run.competitor_set = competitor_set
+        run.save(update_fields=["competitor_set"])
+    if not queue:
+        return competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED).count()
     queued = 0
     for entry in competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED).select_related("venue").order_by("rank"):
         if entry.venue.google_place_id not in excluded and queued < limit:
@@ -462,7 +598,7 @@ def run_resolve(task):
         return Done(Status.SKIPPED, "No competitor set to resolve.")
     subject = run.subject
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS" if run.kind == run.Kind.PRICE else "MAX_COMPETITORS")
-    max_distance = _setting("PRICE_CHECK_MAX_DISTANCE_METERS" if run.kind == run.Kind.PRICE else "MAX_DISTANCE_METERS")
+    max_distance = pricegap_max_distance_meters() if run.kind == run.Kind.PRICE else _setting("MAX_DISTANCE_METERS")
     tally = CostTally()
     excluded, included = _owner_choices(run)
     accepted_place_ids = set()
@@ -544,7 +680,8 @@ def run_details(task):
     venue = task.venue
     if not needs_details(venue):
         return Done(Status.CACHED, "Place Details still fresh.")
-    normalized, raw, fields, log = fetch_place_details(venue.google_place_id)
+    fields = settings.PLACES_PRICE_CHECK_DETAILS_FIELDS if task.run.kind == task.run.Kind.PRICE else settings.PLACES_DETAILS_FIELDS
+    normalized, raw, fields, log = fetch_place_details(venue.google_place_id, fields=fields)
     tally = CostTally()
     tally.add_log(log)
     tally.apply(task)

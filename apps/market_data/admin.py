@@ -131,7 +131,7 @@ class WebPageAdmin(admin.ModelAdmin):
 class MenuItemInline(admin.TabularInline):
     model = MenuItem
     extra = 0
-    fields = ("category", "name", "price_text", "price_min", "price_max", "source_kind", "source_url")
+    fields = ("category", "name", "price_text", "price_min", "price_max", "price_options", "source_kind", "source_url")
     readonly_fields = fields
 
 

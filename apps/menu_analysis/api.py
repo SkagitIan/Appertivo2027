@@ -97,6 +97,7 @@ def menu_items(venue, *, drinks=False):
     """
     from apps.menu_analysis.models import DishIngredient
     from apps.menu_analysis.services.numbers import is_beverage, is_main_course
+    from apps.market_data.services.prices import comparison_price
 
     menu = resolve.latest_venue_menu(venue)
     if menu is None:
@@ -110,7 +111,7 @@ def menu_items(venue, *, drinks=False):
         drink = is_beverage(item, {i.category for i in ingredients})
         if drink and not drinks:
             continue
-        price = item.price_min if item.price_min is not None else item.price_max
+        price = comparison_price(item)
         out.append({"id": item.pk, "section": item.category, "name": item.name, "description": item.description, "drink": drink, "main": is_main_course(item),
                     "price": None if price is None else f"{price:.2f}", "ingredients": sorted({i.name for i in ingredients})})
     return out

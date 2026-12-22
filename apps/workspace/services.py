@@ -6,6 +6,7 @@ reach another organization's restaurant or research jobs through these helpers.
 import logging
 
 import requests
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -29,7 +30,74 @@ def user_restaurants(user):
     return Restaurant.objects.filter(organization__memberships__user=user).order_by("created_at", "pk")
 
 
+def can_preview_prospects(user):
+    return bool(
+        getattr(user, "is_authenticated", False)
+        and user.is_staff
+        and (
+            user.is_superuser
+            or user.get_username().strip().lower() in settings.PROSPECT_PREVIEW_USERNAMES
+        )
+    )
+
+
+def preview_restaurants(user):
+    """Restaurant workspaces staff may inspect as prospects.
+
+    A preview is deliberately narrower than "every restaurant staff can see".
+    It includes workspaces created for an inactive owner, a venue that already
+    has an outreach Prospect, or an organization with no membership yet. The
+    last case keeps orphaned beta/prospect records recoverable without making
+    staff impersonate an owner. Customer workspaces with an active member stay
+    out of the switcher and continue to use the staff customer page.
+    """
+    if not can_preview_prospects(user):
+        return Restaurant.objects.none()
+    return (
+        Restaurant.objects.filter(
+            Q(created_by__is_active=False)
+            | Q(venue__prospect__isnull=False)
+            | Q(organization__memberships__isnull=True)
+        )
+        .exclude(organization__memberships__user__is_active=True)
+        .exclude(pk__in=user_restaurants(user).values("pk"))
+        .select_related("organization", "venue")
+        .distinct()
+        .order_by("name", "pk")
+    )
+
+
+def preview_restaurant_for_user(user, restaurant_id, *, include_customer=False):
+    """Return an allowlisted workspace for a staff user.
+
+    ``include_customer`` is only used by the explicit staff-console action.
+    The normal dropdown remains limited to prospects and unclaimed workspaces.
+    """
+    try:
+        restaurant_id = int(restaurant_id)
+    except (TypeError, ValueError):
+        return None
+    allowed = preview_restaurants(user)
+    if include_customer and can_preview_prospects(user):
+        allowed = Restaurant.objects.exclude(pk__in=user_restaurants(user).values("pk")).select_related("organization", "venue")
+    return allowed.filter(pk=restaurant_id).first()
+
+
+def is_staff_preview(request):
+    return bool(
+        getattr(request, "user", None)
+        and request.user.is_authenticated
+        and can_preview_prospects(request.user)
+        and getattr(request.user, "_staff_preview_restaurant", None) is not None
+    )
+
+
 def primary_restaurant(user):
+    # Staff preview state is attached by StaffPreviewMiddleware for this
+    # request. It is never consulted for background work or ordinary owners.
+    preview = getattr(user, "_staff_preview_restaurant", None)
+    if getattr(user, "is_staff", False) and preview is not None:
+        return preview
     return user_restaurants(user).first()
 
 

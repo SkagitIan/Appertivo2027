@@ -4,6 +4,7 @@ import json
 
 from django.conf import settings
 from django.http import Http404, JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -276,13 +277,56 @@ def price_check(params):
         run.status = AcquisitionRun.Status.FAILED
         run.save(update_fields=["status"])
         return {"stopped": run.pk, "tasks_closed": count}
+    if params.get("extract_now"):
+        # Recovery for a menu task claimed by an older shared worker.  Reset and
+        # enqueue it; provider calls must stay out of this HTTP request or a
+        # slow model response can make Gunicorn abort the worker (SystemExit).
+        from apps.market_data.models import AcquisitionTask
+        from apps.market_data.services import dispatch
+
+        task = AcquisitionTask.objects.select_related("run").get(pk=params["extract_now"])
+        if task.kind != AcquisitionTask.Kind.MENU or task.run.kind != task.run.Kind.PRICE:
+            raise ValueError("extract_now accepts only a PriceGap menu task")
+        if not task.is_terminal:
+            return {"task_id": task.pk, "queued": False, "status": task.status, "detail": "Task is already active; no duplicate recovery job was queued."}
+        task.status = AcquisitionTask.Status.QUEUED
+        task.error = ""
+        task.detail = "Queued for the current extractor (staff recovery)."
+        task.finished_at = None
+        task.next_check_at = None
+        task.save(update_fields=["status", "error", "detail", "finished_at", "next_check_at"])
+        dispatch.enqueue(task, 0)
+        return {"task_id": task.pk, "queued": True, "status": task.status, "detail": task.detail}
+    if params.get("reset_task"):
+        from apps.market_data.models import AcquisitionTask
+        from apps.market_data.services.runner import refresh_run
+
+        task = AcquisitionTask.objects.select_related("run").get(pk=params["reset_task"])
+        if task.status == AcquisitionTask.Status.RUNNING:
+            task.status = AcquisitionTask.Status.FAILED
+            task.error = "Synchronous staff recovery timed out; no menu was written."
+            task.detail = "Failed safely after the recovery request timed out."
+            task.finished_at = timezone.now()
+            task.save(update_fields=["status", "error", "detail", "finished_at"])
+            refresh_run(task.run)
+        return {"task_id": task.pk, "status": task.status, "detail": task.detail, "error": task.error}
+    if params.get("quarantine_menu"):
+        from apps.market_data.models import ExtractedMenu
+
+        menu = ExtractedMenu.objects.get(pk=params["quarantine_menu"])
+        if menu.items.exists():
+            raise ValueError("Only an empty menu artifact can be quarantined")
+        menu.status = ExtractedMenu.Status.FAILED
+        menu.coverage_notes = list(menu.coverage_notes or []) + ["Quarantined by staff: extraction completed without any menu items."]
+        menu.save(update_fields=["status", "coverage_notes"])
+        return {"menu_id": menu.pk, "status": menu.status}
     if params.get("add"):
         venue = services.add_competitor(restaurant, params["add"])
         return {"added": venue.name, "place_id": venue.google_place_id, "address": venue.address}
     plan = services.plan(restaurant)
     if not params.get("run"):
         return {"queued": False, "plan": plan}
-    run = services.start(restaurant, user=None)
+    run = services.start(restaurant, user=None, force_refresh=bool(params.get("force_refresh")))
     return {"queued": True, "run_id": run.pk, "status": run.status, "plan": plan}
 
 

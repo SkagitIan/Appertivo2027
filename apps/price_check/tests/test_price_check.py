@@ -45,6 +45,14 @@ class StartTests(TestCase):
             again = runner.start_price_check(self.restaurant)
         self.assertEqual(first.pk, again.pk)
 
+    def test_linked_venue_restores_a_missing_google_identity(self):
+        from apps.market_data.services.venues import ensure_subject_venue
+
+        ExternalBusinessIdentity.objects.filter(restaurant=self.restaurant).delete()
+        ensure_subject_venue(self.restaurant)
+        identity = ExternalBusinessIdentity.objects.get(restaurant=self.restaurant, provider="google_places")
+        self.assertEqual(identity.external_id, self.venue.google_place_id)
+
     def test_competitor_lanes_are_menus_only_for_a_price_check(self):
         from apps.market_data.services.competitors import _queue_competitor_lanes
 
@@ -177,6 +185,70 @@ class SweepTests(TestCase):
         entry = CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.get(ai_name="Prime House")
         self.assertEqual((entry.ai_name, entry.match_status), ("Prime House", "matched"))
         self.assertTrue(entry.reason.startswith("Google search:"))
+
+    def test_adaptive_sweep_stops_at_target_and_uses_the_lean_discovery_mask(self):
+        from apps.market_data.services import competitors
+        from django.conf import settings
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover")
+        found = [self.place("a", "Prime House"), self.place("b", "Burger Barn")]
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_DISCOVERY_STRATEGY": "adaptive", "PRICE_CHECK_DISCOVERY_MAX_QUERIES": 2,
+                                             "PRICE_CHECK_DISCOVERY_TARGET": 2, "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": 1,
+                                             "PRICE_CHECK_TILES": 3, "PRICE_CHECK_SWEEP_MAX": 2}), \
+                mock.patch.object(competitors, "search_text_page", return_value=(found, "next", mock.Mock(estimated_cost_usd=None))) as search:
+            competitors._sweep_first(run, subject, task)
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(search.call_args.kwargs["field_mask"], settings.PLACES_TEXT_SEARCH_DISCOVERY_FIELDS)
+        self.assertEqual(CompetitorSet.objects.get(prompt_version=competitors.ADAPTIVE_SWEEP_VERSION).entries.count(), 2)
+        self.assertIn("Discovery adaptive: 1 requests", AcquisitionTask.objects.get(pk=task.pk).detail)
+
+    def test_staged_sweep_stops_in_the_five_mile_band_when_the_local_target_is_met(self):
+        from apps.market_data.services import competitors
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover")
+        found = [self.place("a", "Prime House"), self.place("b", "Burger Barn")]
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_DISCOVERY_STRATEGY": "staged", "PRICE_CHECK_DISCOVERY_RADII_MILES": (5, 10, 20),
+                                             "PRICE_CHECK_DISCOVERY_LOCAL_TARGET": 2, "PRICE_CHECK_DISCOVERY_TARGET": 5,
+                                             "PRICE_CHECK_DISCOVERY_MAX_QUERIES": 1, "PRICE_CHECK_SEARCHES": ["steakhouse"],
+                                             "PRICE_CHECK_SWEEP_REQUESTS": 10}), \
+                mock.patch.object(competitors, "search_text_page", return_value=(found, "", mock.Mock(estimated_cost_usd=None))) as search:
+            competitors._sweep_first(run, subject, task)
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.count(), 2)
+        self.assertIn("staged across 5,10,20 mi", AcquisitionTask.objects.get(pk=task.pk).detail)
+
+    def test_sparse_adaptive_sweep_falls_back_to_legacy_fields(self):
+        from apps.market_data.services import competitors
+        from django.conf import settings
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover")
+        place = self.place("a", "Prime House")
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+
+        def fake_search(query, **kwargs):
+            return [place], "", mock.Mock(estimated_cost_usd=None)
+
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_DISCOVERY_STRATEGY": "adaptive", "PRICE_CHECK_DISCOVERY_MAX_QUERIES": 1,
+                                             "PRICE_CHECK_DISCOVERY_TARGET": 3, "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": 2,
+                                             "PRICE_CHECK_TILES": 1, "PRICE_CHECK_SEARCHES": ["steakhouse"], "PRICE_CHECK_SWEEP_PAGES": 1,
+                                             "PRICE_CHECK_SWEEP_MAX": 1}), \
+                mock.patch.object(competitors, "search_text_page", side_effect=fake_search) as search:
+            competitors._sweep_first(run, subject, task)
+        self.assertEqual(search.call_count, 2)
+        self.assertEqual(search.call_args_list[0].kwargs["field_mask"], settings.PLACES_TEXT_SEARCH_DISCOVERY_FIELDS)
+        self.assertEqual(search.call_args_list[1].kwargs["field_mask"], settings.PLACES_TEXT_SEARCH_FIELDS)
+        self.assertIn("legacy_fallback", AcquisitionTask.objects.get(pk=task.pk).detail)
 
 
 class TileSweepTests(TestCase):
@@ -408,6 +480,21 @@ class StopTests(TestCase):
         task.refresh_from_db()
         self.assertEqual((run.status, task.status), ("failed", "failed"))
         self.assertIsNone(runner.active_price_run(restaurant))
+
+    def test_extract_recovery_queues_without_running_provider_in_http_request(self):
+        subject = Venue.objects.create(google_place_id="subj-recovery", name="Subject")
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind=AcquisitionTask.Kind.MENU, venue=subject, status=AcquisitionTask.Status.FAILED)
+        from apps.ops_console.views import price_check
+
+        with mock.patch("apps.market_data.services.dispatch.enqueue") as enqueue, mock.patch("apps.market_data.services.runner.execute_task") as execute:
+            result = price_check({"restaurant_id": restaurant.pk, "extract_now": task.pk})
+        task.refresh_from_db()
+        self.assertTrue(result["queued"])
+        self.assertEqual(task.status, AcquisitionTask.Status.QUEUED)
+        execute.assert_not_called()
+        enqueue.assert_called_once_with(task, 0)
 
 
 class MenusTextTests(TestCase):

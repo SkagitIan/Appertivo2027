@@ -28,6 +28,11 @@ class Venue(models.Model):
     places_fetched_at = models.DateTimeField(null=True, blank=True)
     places_expires_at = models.DateTimeField(null=True, blank=True)
     reviews_fetched_at = models.DateTimeField(null=True, blank=True)
+    # PriceGap remembers a site-specific scrape block so it does not spend repeatedly on a venue
+    # that Firecrawl explicitly refuses. This is separate from provider-wide outages.
+    pricegap_site_failures = models.PositiveSmallIntegerField(default=0)
+    pricegap_site_blocked = models.BooleanField(default=False)
+    pricegap_site_block_reason = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -113,6 +118,7 @@ class CompetitorEntry(models.Model):
         TOO_FAR = "too_far", "Too far away"
         IS_SUBJECT = "is_subject", "Is the subject"
         DUPLICATE = "duplicate", "Duplicate"
+        WEBSITE_BLOCKED = "website_blocked", "Website blocked"
         NOT_NEEDED = "not_needed", "Not needed (limit reached)"
         ERROR = "error", "Lookup error"
 
@@ -271,6 +277,7 @@ class MenuItem(models.Model):
     price_text = models.CharField(max_length=120, blank=True)
     price_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_options = models.JSONField(default=list, blank=True)  # explicitly labelled portions or variants from the displayed menu
     variants = models.JSONField(default=list, blank=True)
     included_items = models.JSONField(default=list, blank=True)
     ingredients_explicit = models.JSONField(default=list, blank=True)

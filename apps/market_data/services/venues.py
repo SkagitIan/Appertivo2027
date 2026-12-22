@@ -31,6 +31,15 @@ def subject_place_id(restaurant):
 def ensure_subject_venue(restaurant):
     """Link the owner's restaurant to its shared Venue, using the onboarding Place Details (no API call)."""
     place_id = subject_place_id(restaurant)
+    # Older/orphaned customer records can retain the canonical Venue link while
+    # losing the ExternalBusinessIdentity row. Restore that identity from the
+    # already-linked Google Place ID instead of making the owner onboard again.
+    if not place_id and restaurant.venue_id:
+        place_id = restaurant.venue.google_place_id
+        ExternalBusinessIdentity.objects.get_or_create(
+            restaurant=restaurant, provider="google_places", external_id=place_id,
+            defaults={"selected_at": timezone.now()},
+        )
     if not place_id:
         raise ValueError("This restaurant has no Google place yet. Finish onboarding first.")
     venue, _ = Venue.objects.get_or_create(google_place_id=place_id, defaults={"name": restaurant.name})
@@ -77,7 +86,15 @@ def apply_details(venue, normalized, raw, fields, *, fetched_at=None, expires_at
 def upsert_from_search(place):
     """Create or refresh a Venue from a Text Search result. Never discards fuller Place Details."""
     place_id = place.get("id")
-    venue, created = Venue.objects.get_or_create(google_place_id=place_id, defaults={"name": _display_name(place)[:200] or place_id})
+    venue, created = Venue.objects.get_or_create(
+        google_place_id=place_id,
+        defaults={
+            "name": _display_name(place)[:200] or place_id,
+            "pricegap_site_failures": 0,
+            "pricegap_site_blocked": False,
+            "pricegap_site_block_reason": "",
+        },
+    )
     location = place.get("location") or {}
     if not venue.places_has_details or created:
         venue.name = _display_name(place)[:200] or venue.name

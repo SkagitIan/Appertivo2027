@@ -304,7 +304,7 @@ def _places_error(response, operation):
     return error_from_response("google_places", response, operation)
 
 
-def search_text_page(query, *, latitude=None, longitude=None, radius_meters=30000, rectangle=None, page_token=None, max_results=20, api_key=None, timeout=15):
+def search_text_page(query, *, latitude=None, longitude=None, radius_meters=30000, rectangle=None, page_token=None, max_results=20, field_mask=None, api_key=None, timeout=15):
     """One page of Text Search. Returns (places, next_page_token or "", IntegrationRequest).
 
     `rectangle` = (south, west, north, east) is a hard boundary (locationRestriction); otherwise a latitude/longitude gives a soft
@@ -317,7 +317,7 @@ def search_text_page(query, *, latitude=None, longitude=None, radius_meters=3000
     key = api_key or settings.PLACES_API_KEY
     if not key:
         raise IntegrationNotConfigured("Set GOOGLE_PLACES_API_KEY to search Google Places.")
-    fields = _field_list(settings.PLACES_TEXT_SEARCH_FIELDS, prefix="places.")
+    fields = _field_list(field_mask or settings.PLACES_TEXT_SEARCH_FIELDS, prefix="places.")
     body = {"textQuery": query.strip(), "pageSize": max(1, min(20, max_results)), "languageCode": "en"}
     if rectangle is not None:
         south, west, north, east = rectangle
@@ -350,14 +350,14 @@ def search_text_page(query, *, latitude=None, longitude=None, radius_meters=3000
         raise error from exc
 
 
-def search_text_near(query, *, latitude=None, longitude=None, radius_meters=30000, max_results=5, api_key=None, timeout=15):
+def search_text_near(query, *, latitude=None, longitude=None, radius_meters=30000, max_results=5, field_mask=None, api_key=None, timeout=15):
     """Text Search with an optional location bias. Returns (places, IntegrationRequest).
 
     Used to match an AI-named competitor ("name, address") to a real Google place. The field mask
     (PLACES_TEXT_SEARCH_FIELDS) already includes status, website and location, so no Details call is
     needed to decide whether a candidate is usable.
     """
-    places, _, log = search_text_page(query, latitude=latitude, longitude=longitude, radius_meters=radius_meters, max_results=max_results, api_key=api_key, timeout=timeout)
+    places, _, log = search_text_page(query, latitude=latitude, longitude=longitude, radius_meters=radius_meters, max_results=max_results, field_mask=field_mask, api_key=api_key, timeout=timeout)
     return places, log
 
 

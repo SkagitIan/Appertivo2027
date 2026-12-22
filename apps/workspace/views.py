@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, JsonResponse
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
@@ -16,7 +18,7 @@ from .models import Feedback
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
 from .scorecard import report_badge
-from .services import foundation_status, load_foundation, primary_restaurant, recent_activity, tool_statuses
+from .services import can_preview_prospects, foundation_status, load_foundation, primary_restaurant, preview_restaurant_for_user, recent_activity, tool_statuses
 from .tool_catalog import SOON_PAGES, TOOLS
 
 
@@ -36,6 +38,85 @@ def _context(request, active, **extra):
 def _greeting():
     hour = timezone.localtime().hour
     return "Good morning" if hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
+
+
+def _safe_app_next(request):
+    target = request.POST.get("next", "")
+    return target if target.startswith("/app/") and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}) else "app-overview"
+
+
+@login_required
+@require_POST
+def switch_preview(request):
+    if not can_preview_prospects(request.user):
+        raise Http404
+    restaurant = preview_restaurant_for_user(request.user, request.POST.get("restaurant_id"))
+    if restaurant is None:
+        messages.error(request, "That prospect workspace is not available for preview.")
+        return redirect(_safe_app_next(request))
+    request.session["staff_preview_restaurant_id"] = restaurant.pk
+    request.session.modified = True
+    from apps.activity.models import ActivityEvent
+
+    ActivityEvent.objects.create(
+        event_type="staff_prospect_preview_started",
+        user=request.user,
+        organization=restaurant.organization,
+        restaurant=restaurant,
+        object_type="Restaurant",
+        object_id=str(restaurant.pk),
+    )
+    messages.success(request, f"Now previewing {restaurant.name}. This workspace is read-only.")
+    return redirect(_safe_app_next(request))
+
+
+@login_required
+@require_POST
+def switch_customer_preview(request):
+    """Open one known customer workspace read-only from the staff console."""
+    if not can_preview_prospects(request.user):
+        raise Http404
+    restaurant = preview_restaurant_for_user(request.user, request.POST.get("restaurant_id"), include_customer=True)
+    if restaurant is None:
+        messages.error(request, "That workspace is not available for preview.")
+        return redirect("staff-home")
+    request.session["staff_preview_restaurant_id"] = restaurant.pk
+    request.session.modified = True
+    from apps.activity.models import ActivityEvent
+
+    ActivityEvent.objects.create(
+        event_type="staff_customer_preview_started",
+        user=request.user,
+        organization=restaurant.organization,
+        restaurant=restaurant,
+        object_type="Restaurant",
+        object_id=str(restaurant.pk),
+    )
+    messages.success(request, f"Now previewing {restaurant.name}. This workspace is read-only.")
+    return redirect(_safe_app_next(request))
+
+
+@login_required
+@require_POST
+def exit_preview(request):
+    if not can_preview_prospects(request.user):
+        raise Http404
+    restaurant = getattr(request.user, "_staff_preview_restaurant", None)
+    if restaurant is not None:
+        from apps.activity.models import ActivityEvent
+
+        ActivityEvent.objects.create(
+            event_type="staff_prospect_preview_ended",
+            user=request.user,
+            organization=restaurant.organization,
+            restaurant=restaurant,
+            object_type="Restaurant",
+            object_id=str(restaurant.pk),
+        )
+    request.session.pop("staff_preview_restaurant_id", None)
+    request.session.modified = True
+    messages.success(request, "Exited prospect preview.")
+    return redirect(_safe_app_next(request))
 
 
 @owner_app

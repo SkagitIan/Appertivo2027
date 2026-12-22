@@ -171,3 +171,11 @@ table.diff{width:100%;font-size:12px;font-family:ui-monospace,Menlo,monospace;bo
   .social-working{align-items:flex-start;flex-wrap:wrap}
   .social-working span:last-child{margin-left:29px;flex-basis:100%}
 }
+.prospect-workspace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s3); }
+.prospect-workspace-card { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; padding: var(--s4); border: var(--rule); border-radius: var(--radius); background: var(--canvas); }
+.prospect-workspace-card > div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s2); align-items: center; min-width: 0; }
+.prospect-workspace-card .material-symbols-rounded { grid-row: span 2; color: var(--brand-ink); }
+.prospect-workspace-card strong, .prospect-workspace-card small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prospect-workspace-card small { grid-column: 2; color: var(--secondary); }
+@media (max-width: 600px) { .prospect-workspace-card { align-items: stretch; flex-direction: column; } .prospect-workspace-card .button { width: 100%; } }
+.staff-preview-inline{display:inline}

@@ -51,6 +51,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.workspace.preview.StaffPreviewMiddleware",
     "apps.activity.sentry_user.SentryUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -137,10 +138,13 @@ PLACES_API_BASE_URL = os.getenv("PLACES_API_BASE_URL", "https://places.googleapi
 PLACES_STORE_RAW_RESPONSES = os.getenv("PLACES_STORE_RAW_RESPONSES", "true" if APPERTIVO_INTERNAL_TOOL_MODE else "false").lower() == "true"
 # Autocomplete returns prediction fields, not Place fields. Keep this mask small for the selector.
 PLACES_AUTOCOMPLETE_FIELDS = os.getenv("PLACES_AUTOCOMPLETE_FIELDS", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat")
-# Text Search is used for candidate discovery. This mask supplies identity, location, type, status, price, rating, and website signals.
+# Text Search is used for candidate discovery. The legacy mask keeps the original qualification signals;
+# adaptive discovery uses the cheaper identity/location/status mask and fetches website data in Details.
 PLACES_TEXT_SEARCH_FIELDS = os.getenv("PLACES_TEXT_SEARCH_FIELDS", "places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.primaryType,places.primaryTypeDisplayName,places.types,places.businessStatus,places.googleMapsUri,places.websiteUri,places.priceLevel,places.rating,places.userRatingCount")
+PLACES_TEXT_SEARCH_DISCOVERY_FIELDS = os.getenv("PLACES_TEXT_SEARCH_DISCOVERY_FIELDS", "places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.businessStatus")
 # Place Details is the authoritative subject/competitor snapshot. Reviews are intentionally excluded because Outscraper is the review source.
 PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,formattedAddress,shortFormattedAddress,addressComponents,postalAddress,location,viewport,plusCode,types,primaryType,primaryTypeDisplayName,businessStatus,googleMapsUri,googleMapsLinks,websiteUri,nationalPhoneNumber,internationalPhoneNumber,openingDate,timeZone,utcOffsetMinutes,regularOpeningHours,regularSecondaryOpeningHours,currentOpeningHours,currentSecondaryOpeningHours,priceLevel,priceRange,rating,userRatingCount,dineIn,takeout,delivery,reservable,outdoorSeating,parkingOptions,paymentOptions,accessibilityOptions,servesBeer,servesWine,servesCocktails,servesCoffee,servesBreakfast,servesBrunch,servesLunch,servesDinner,servesDessert,servesVegetarianFood,goodForChildren,goodForGroups,goodForWatchingSports,liveMusic,allowsDogs,menuForChildren,pureServiceAreaBusiness,editorialSummary")
+PLACES_PRICE_CHECK_DETAILS_FIELDS = os.getenv("PLACES_PRICE_CHECK_DETAILS_FIELDS", "id,name,displayName,formattedAddress,location,primaryType,businessStatus,websiteUri")
 # Serve a stored Place Details snapshot for as long as the retention policy allows (30 days) so repeat
 # lookups of the same place_id never trigger another paid call. Cache expiry is capped at retention expiry.
 PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", str(30 * 24 * 3600)))
@@ -242,7 +246,7 @@ SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
 MARKET_DATA = {
     "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
     "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "40")),  # menu reads are cached by hash; peers are chosen from these by menu
-    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "80000")),  # outer radius for sparse markets
+    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "32187")),  # hard outer radius for sparse markets (20 mi by default)
     # Google searches that find rivals the AI search missed (one text search each, no AI): what a guest would type for this kind of menu
     "PRICE_CHECK_SEARCHES": [q.strip() for q in os.getenv("MARKET_DATA_PRICE_CHECK_SEARCHES", "").split(",") if q.strip()],
     "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "45")),  # places the Google sweep queues menu reads for
@@ -256,6 +260,13 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_OWNER_PLACES": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_OWNER_PLACES", "10")),  # restaurants an owner can add by name
     "PRICE_CHECK_LOCAL_MILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_LOCAL_MILES", "5")),  # within this many miles a rival is flagged as local
     "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
+    # PriceGap discovers in bands: dense markets can finish at five miles; sparse markets expand gradually.
+    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "staged").strip().lower(),
+    "PRICE_CHECK_DISCOVERY_RADII_MILES": tuple(int(value) for value in os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_RADII_MILES", "5,10,20").split(",") if value.strip().isdigit() and int(value) > 0),
+    "PRICE_CHECK_DISCOVERY_LOCAL_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_LOCAL_TARGET", "12")),
+    "PRICE_CHECK_DISCOVERY_MAX_QUERIES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_MAX_QUERIES", "4")),
+    "PRICE_CHECK_DISCOVERY_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_TARGET", "20")),
+    "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_FALLBACK_MIN", "12")),
     "PRICE_CHECK_TILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILES", "3")),
     "PRICE_CHECK_TILE_SPAN_KM": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILE_SPAN_KM", "60")),
     "PRICE_CHECK_SWEEP_REQUESTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_REQUESTS", "90")),
@@ -263,6 +274,7 @@ MARKET_DATA = {
     "PRICE_CHECK_SWEEP_PAGES": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_PAGES", "3")),
     "PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE", "6")),
     "PRICE_CHECK_SWEEP_KEEP": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_KEEP", "60")),
+    "PRICE_CHECK_SITE_BLOCK_ATTEMPTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SITE_BLOCK_ATTEMPTS", "2")),
     "PRICE_CHECK_DISH_SEARCHES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCHES", "8")),
     "PRICE_CHECK_DISH_PER_SEARCH": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_PER_SEARCH", "12")),
     "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),
@@ -448,6 +460,9 @@ BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
 
 # Outreach previews (apps/prospects): a personalised preview page and one drafted email per restaurant we already know. Staff review and send.
+PROSPECT_PREVIEW_USERNAMES = tuple(
+    name.strip().lower() for name in os.getenv("PROSPECT_PREVIEW_USERNAMES", "ian").split(",") if name.strip()
+)
 PROSPECTS = {
     "SWEEP_CRON": os.getenv("PROSPECTS_SWEEP_CRON", "7,37 * * * *"),  # finds new restaurants with a menu and drafts them
     "SEND_CRON": os.getenv("PROSPECTS_SEND_CRON", "*/10 * * * *"),  # sends approved emails that are due
