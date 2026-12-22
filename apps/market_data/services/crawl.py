@@ -143,12 +143,12 @@ def run_crawl(task):
         return Done(Status.SKIPPED, f"No menu pages from the free fetch{free_note}; Firecrawl is unavailable (account needs attention).")
     service = FirecrawlService()
     limit = _setting("CRAWL_PAGE_LIMIT")
-    with transaction.atomic():
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [SLOT_LOCK_KEY])
-        if active_crawl_count() >= settings.FIRECRAWL_MAX_ACTIVE_JOBS:
-            return Wait(_setting("CRAWL_SLOT_RETRY_SECONDS"), f"Waiting for a free crawl slot ({settings.FIRECRAWL_MAX_ACTIVE_JOBS} at a time).")
-        try:
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [SLOT_LOCK_KEY])
+            if active_crawl_count() >= settings.FIRECRAWL_MAX_ACTIVE_JOBS:
+                return Wait(_setting("CRAWL_SLOT_RETRY_SECONDS"), f"Waiting for a free crawl slot ({settings.FIRECRAWL_MAX_ACTIVE_JOBS} at a time).")
             crawl_kwargs = {
                 "limit": limit, "depth": _setting("CRAWL_DEPTH"), "webhook_url": webhook_url(),
                 "webhook_metadata": {"task_id": task.pk},
@@ -156,20 +156,20 @@ def run_crawl(task):
             if task.run.kind == task.run.Kind.PRICE:
                 crawl_kwargs["include_links"] = False
             job_id, log = service.start_crawl(start_url, **crawl_kwargs)
-        except ProviderError as error:
-            if task.run.kind == task.run.Kind.PRICE and _site_specific_block(error):
-                failures, blocked = _record_site_block(venue, error)
-                if blocked:
-                    _mark_pricegap_entry_blocked(task, venue)
-                raise SiteBlockedError(
-                    f"PriceGap site block {failures}/{_setting('PRICE_CHECK_SITE_BLOCK_ATTEMPTS')}: {error}",
-                    provider="firecrawl", status_code=error.status_code,
-                ) from error
-            raise
-        CrawlSnapshot.objects.create(venue=venue, start_url=start_url, remote_job_id=job_id, page_limit=limit, integration_request=log)
-        task.remote_job_id, task.remote_started_at = job_id, timezone.now()
-        task.status = Status.WAITING
-        task.save(update_fields=["remote_job_id", "remote_started_at", "status"])
+            CrawlSnapshot.objects.create(venue=venue, start_url=start_url, remote_job_id=job_id, page_limit=limit, integration_request=log)
+            task.remote_job_id, task.remote_started_at = job_id, timezone.now()
+            task.status = Status.WAITING
+            task.save(update_fields=["remote_job_id", "remote_started_at", "status"])
+    except ProviderError as error:
+        if task.run.kind == task.run.Kind.PRICE and _site_specific_block(error):
+            failures, blocked = _record_site_block(venue, error)
+            if blocked:
+                _mark_pricegap_entry_blocked(task, venue)
+            raise SiteBlockedError(
+                f"PriceGap site block {failures}/{_setting('PRICE_CHECK_SITE_BLOCK_ATTEMPTS')}: {error}",
+                provider="firecrawl", status_code=error.status_code,
+            ) from error
+        raise
     return Wait(_setting("CRAWL_POLL_SECONDS"), f"Crawling {urlparse(start_url).netloc} (up to {limit} pages).{free_note}")
 
 
