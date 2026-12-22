@@ -141,7 +141,7 @@ def save_place_menu(restaurant, user, venue_id, files, text):
 
 
 MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few places it rests on
-FEW_PEERS = 3  # below this the card says "only N nearby" instead of "typical peer"
+FEW_PEERS = 3  # below this the nearby count is treated as a small sample
 BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
 
 
@@ -177,7 +177,7 @@ def _bars(dish, peers):
     return items, top
 
 
-def _row(dish, subject, venues_by_name):
+def _row(dish, subject, venues_by_name, menu_order=0):
     median, low, high, price = dish["median"], dish["low"], dish["high"], dish["price"]
     gap = price - median
     lo, hi = min(price, low) * Decimal("0.94"), max(price, high) * Decimal("1.04")
@@ -198,10 +198,28 @@ def _row(dish, subject, venues_by_name):
     cheaper = sum(1 for p in peers if p["price"] is not None and p["price"] < price)
     rank = "cheapest" if cheaper == 0 else "priciest" if cheaper == len(peers) else f"#{len(peers) - cheaper + 1} priciest"
     word = {"above": f"${abs(gap):.2f} above", "below": f"${abs(gap):.2f} below", "in_line": "In line"}[position]
-    return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
+    return {"name": dish["name"], "category": (dish.get("section") or "Other").strip() or "Other", "menu_order": menu_order,
+            "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
             "peer_count": len(peers), "few": len(peers) < FEW_PEERS, "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
-            "bars": bars, "gap_text": ("+" if gap > 0 else "−" if gap < 0 else "") + "$" + f"{abs(gap):.2f}", "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
+            "bars": bars, "gap_text": ("+" if gap > 0 else "-" if gap < 0 else "") + "$" + f"{abs(gap):.2f}", "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
             "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
+
+
+def menu_groups(rows):
+    """Group displayed dishes by their original menu section, keeping menu order."""
+    groups = []
+    by_key = {}
+    ordered = sorted(enumerate(rows), key=lambda pair: pair[1].get("menu_order", pair[0]))
+    for fallback_order, row in ordered:
+        label = " ".join((row.get("category") or "Other").split()) or "Other"
+        key = label.casefold()
+        group = by_key.get(key)
+        if group is None:
+            group = {"name": label, "rows": [], "order": fallback_order}
+            by_key[key] = group
+            groups.append(group)
+        group["rows"].append(row)
+    return groups
 
 
 def setup_state(restaurant):
@@ -373,9 +391,9 @@ def _comparison_rows(restaurant, light):
     if data and not waiting_on_model:
         venues_by_name = {v.name: v for v in data["competitors"]}
         pending_pairs = {c["owner"] for c in matching.get("choices", []) if not c["approved"]}
-        for dish in data["result"]["dishes"]:
+        for menu_order, dish in enumerate(data["result"]["dishes"]):
             if dish["status"] == "compared" and len(dish["matches"]) >= MIN_PEERS:
-                rows.append(_row(dish, restaurant.venue, venues_by_name))
+                rows.append(_row(dish, restaurant.venue, venues_by_name, menu_order=menu_order))
             elif dish.get("tag") in pending_pairs:
                 left_out.append({"name": dish["name"], "reason": "possible match awaiting review"})
             elif dish["status"] == "compared":
@@ -403,7 +421,7 @@ def report(restaurant, user=None):
 
     monitor = monitoring.page_state(restaurant)
     watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
-    rows = [{**r, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for r in heavy["rows"]]  # copies: the saved rows stay as they are
+    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None
     if not rows and restaurant.venue_id and not light["working"]:
@@ -413,7 +431,7 @@ def report(restaurant, user=None):
     can_rematch = bool(previous and previous.status in ("complete", "failed") and
                        (heavy["matching"].get("legacy") or heavy["matching"]["method"] == "code" or heavy.get("stale")))
     lines = wow_lines(rows, restaurant.name)
-    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
+    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "groups": menu_groups(rows), "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}

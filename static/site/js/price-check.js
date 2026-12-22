@@ -40,10 +40,12 @@
 
   const filters = [...root.querySelectorAll('[data-filter]')];
   const rows = [...root.querySelectorAll('[data-group]')];
+  const groups = [...root.querySelectorAll('.pc-menu-group')];
   const clear = document.getElementById('pg-clear');
   function filter(active) {
     filters.forEach(button => button.setAttribute('aria-pressed', String(button === active)));
     rows.forEach(row => row.hidden = Boolean(active && row.dataset.group !== active.dataset.filter));
+    groups.forEach(group => group.hidden = Boolean(active && !group.querySelector('.pc-item:not([hidden])')));
     if (clear) clear.hidden = !active;
     const title = document.getElementById('pg-title');
     if (title) { const n = rows.filter(row => !row.hidden).length; title.innerHTML = (active ? active.querySelector('span').textContent : (title.dataset.base || 'All dishes')) + ' <small>' + n + (n === 1 ? ' dish' : ' dishes') + '</small>'; }
@@ -63,24 +65,27 @@
   // Desktop table: click a column heading to sort; click again to reverse.
   document.querySelectorAll('.pc-thead [data-sort]').forEach(function (head) {
     head.addEventListener('click', function () {
-      const list = head.closest('.pc-list');
+      const report = head.closest('.ds-report');
+      const lists = [...report.querySelectorAll('.pc-menu-group .pc-list')];
       const key = head.dataset.sort;
       const dir = head.dataset.dir === 'asc' ? -1 : 1;
-      list.querySelectorAll('.pc-thead [data-sort]').forEach(function (other) { delete other.dataset.dir; });
+      report.querySelectorAll('.pc-thead [data-sort]').forEach(function (other) { delete other.dataset.dir; });
       head.dataset.dir = dir === 1 ? 'asc' : 'desc';
-      const picker = list.parentElement.querySelector('.ds-sort select');
+      const picker = report.querySelector('.ds-sort select');
       if (picker) {
         for (const option of picker.options) {
           if (option.value) option.textContent = option.textContent.replace(/ [↑↓]$/, '');
           if (option.value === key) option.textContent += dir === 1 ? ' ↑' : ' ↓';
         }
       }
-      const status = list.parentElement.querySelector('[data-sort-status]');
+      const status = report.querySelector('[data-sort-status]');
       if (status) status.textContent = head.textContent.trim() + (dir === 1 ? ', ascending' : ', descending');
       const value = function (row) { return key === 'name' ? row.dataset.name : parseFloat(row.dataset[key]) || 0; };
-      [...list.querySelectorAll('.pc-item')]
-        .sort(function (a, b) { const x = value(a), y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; })
-        .forEach(function (row) { list.appendChild(row); });
+      lists.forEach(function (list) {
+        [...list.querySelectorAll('.pc-item')]
+          .sort(function (a, b) { const x = value(a), y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; })
+          .forEach(function (row) { list.appendChild(row); });
+      });
     });
   });
 

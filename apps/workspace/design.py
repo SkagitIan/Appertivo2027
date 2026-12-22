@@ -18,11 +18,11 @@ def design_system(request):
     if not request.user.is_authenticated or not request.user.is_active or not request.user.is_staff:
         raise Http404
     rows = [
-        dict(name="Smoked brisket sandwich", price=16, median=19, position="below",
-             gap_pct=.1579, gap_text="−$3.00", pill="$3.00 below", you_pct=20),
-        dict(name="Wild salmon", price=29, median=26, position="above",
+        dict(name="Smoked brisket sandwich", category="Dinner", menu_order=0, sheet_index=1, price=16, median=19, position="below",
+             gap_pct=.1579, gap_text="-$3.00", pill="$3.00 below", you_pct=20),
+        dict(name="Wild salmon", category="Dinner", menu_order=1, sheet_index=2, price=29, median=26, position="above",
              gap_pct=.1154, gap_text="+$3.00", pill="$3.00 above", you_pct=80),
-        dict(name="House burger", price=18, median=18, position="in_line",
+        dict(name="House burger", category="Lunch", menu_order=2, sheet_index=3, price=18, median=18, position="in_line",
              gap_pct=0, gap_text="$0.00", pill="In line", you_pct=50, watched=True),
     ]
     for row in rows:
@@ -34,7 +34,7 @@ def design_system(request):
         **nav_context("design", request.user),
         "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",
         "example": ExampleForm(),
-        "rows": rows, "below": 1, "above": 1, "inline": 1,
+        "rows": rows, "groups": [{"name": "Lunch", "rows": [rows[2]]}, {"name": "Dinner", "rows": rows[:2]}], "below": 1, "above": 1, "inline": 1,
         "colors": "brand brand-ink canvas surface ink secondary border positive negative warning info chart".split(),
         "steps": [1, 2, 3, 4, 5, 6, 8],
     })
