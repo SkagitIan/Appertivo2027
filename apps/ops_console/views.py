@@ -4,6 +4,7 @@ import json
 
 from django.conf import settings
 from django.http import Http404, JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -295,6 +296,19 @@ def price_check(params):
         task.save(update_fields=["status", "error", "detail", "finished_at", "next_check_at"])
         execute_task(task.pk)
         task.refresh_from_db()
+        return {"task_id": task.pk, "status": task.status, "detail": task.detail, "error": task.error}
+    if params.get("reset_task"):
+        from apps.market_data.models import AcquisitionTask
+        from apps.market_data.services.runner import refresh_run
+
+        task = AcquisitionTask.objects.select_related("run").get(pk=params["reset_task"])
+        if task.status == AcquisitionTask.Status.RUNNING:
+            task.status = AcquisitionTask.Status.FAILED
+            task.error = "Synchronous staff recovery timed out; no menu was written."
+            task.detail = "Failed safely after the recovery request timed out."
+            task.finished_at = timezone.now()
+            task.save(update_fields=["status", "error", "detail", "finished_at"])
+            refresh_run(task.run)
         return {"task_id": task.pk, "status": task.status, "detail": task.detail, "error": task.error}
     if params.get("add"):
         venue = services.add_competitor(restaurant, params["add"])
