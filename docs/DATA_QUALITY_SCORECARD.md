@@ -24,14 +24,14 @@ The numeric score is a summary, not a substitute for the individual checks. Any 
 | Check | Pass | Warning | Failure |
 |---|---|---|---|
 | Completion | Run status is `complete` | Status is `partial` | `failed`, `blocked`, or still running |
-| Task health | Every non-retired task is succeeded, cached, or skipped | At least 90% are healthy | Less than 90% are healthy |
+| Task health | Every considered task is succeeded, cached, or skipped | At least 90% are healthy | Less than 90% are healthy |
 | Core lanes | No discovery, resolution, details, crawl, menu, review, search, or regional lane failed/blocked | One core lane failed/blocked | Two or more core lanes failed/blocked |
 | Menu integrity | Every menu-task venue has a usable menu with items and no NULL JSON-array fields | Some menu-task venues are missing a usable menu | Any menu item has a NULL JSON-array field, or fewer than 80% of venues have usable menus |
 | Menu source provenance | At least 95% of menu items retain a source URL | 80–94% retain a source URL | Less than 80% retain a source URL |
 | Review text coverage | Every review-task venue has stored review text | At least half do | Fewer than half do |
 | Run closure | Finish time exists and no acquisition task is active | — | Active tasks remain or finish time is missing |
 
-Retired Yelp and Tripadvisor tasks are excluded from task-health scoring because they belong to older runs and are no longer collected. They remain visible in the run details for historical explanation.
+Retired Yelp and Tripadvisor tasks are excluded from task-health scoring because they belong to older runs and are no longer collected. A failed or blocked crawl for a competitor marked `pricegap_site_blocked` is also excluded: PriceGap removes that venue from the competitor roster, so it is recorded as an excluded data gap rather than a run failure. The subject's own crawl/menu failures still count.
 
 ## What to record for each accepted run
 
@@ -45,11 +45,11 @@ Retired Yelp and Tripadvisor tasks are excluded from task-health scoring because
 
 ## Calibration from the Mother's Bistro run
 
-Run 27 (`Mother's Bistro & Bar`, price run) is the first live calibration after the fixes. It finished `partial` with a score of `41/100`:
+Run 27 (`Mother's Bistro & Bar`, price run) is the first live calibration after the fixes. With the blocked competitor crawl excluded, it scores `51/100`:
 
-- `85/87` non-retired tasks were healthy; no tasks remained active at finish.
+- `85/86` considered tasks were healthy; the one Firecrawl-blocked competitor crawl was excluded, and no tasks remained active at finish.
 - `14/18` menu-task venues had usable menus, yielding `851` items.
 - `851/851` menu items retained source URLs, and `0` rows had NULL JSON-array fields.
 - The subject menu timed out and was safely marked failed; one competitor crawl was blocked by Firecrawl with HTTP 403.
 
-This is correctly a `fail`: the subject menu and a core crawl lane failed, so the result stays out of owner-facing analysis despite strong provenance and closure. Future runs should specifically verify that the previous `price_options = NULL`, `pricegap_site_block_reason = NULL`, synchronous menu-recovery timeout, and orphaned-job symptoms do not recur. A successful run must retain source URLs and usable menu rows; a green run status alone is not enough.
+This remains a `fail` because Mother's own menu extraction timed out and only `14/18` menu-task venues had usable menus. The blocked competitor is not part of that decision and is not included in the comparison roster. Future runs should specifically verify that the previous `price_options = NULL`, `pricegap_site_block_reason = NULL`, synchronous menu-recovery timeout, and orphaned-job symptoms do not recur. A successful run must retain source URLs and usable menu rows; a green run status alone is not enough.
