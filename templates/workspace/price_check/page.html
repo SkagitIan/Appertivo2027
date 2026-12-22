@@ -46,7 +46,6 @@
   </section>
 
   {% else %}
-  {% include "workspace/price_check/review.html" %}
   {% if has_results %}
   <header class="pg-title"><p class="ds-label">My Menu</p><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}

@@ -1,4 +1,4 @@
-.ds .ds-report { container: comparison / inline-size; }
+.ds .ds-report { container: comparison / inline-size; --columns: minmax(0,1fr) 112px 76px 112px 92px; }
 .ds .ds-tools, .ds .ds-list-title {
   display: flex;
   align-items: center;
@@ -52,7 +52,6 @@
 .ds .ds-list-title h2 { margin: 0 auto 0 0; font-size: var(--section); }
 .ds .ds-list-title small { font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
 .ds .ds-report .pc-list {
-  --columns: minmax(0,1fr) 112px 76px 112px 92px;
   display: block;
   background: none;
   padding: 0;

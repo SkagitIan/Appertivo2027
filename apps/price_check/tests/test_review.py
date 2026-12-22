@@ -30,6 +30,7 @@ class ReviewTests(TestCase):
     def test_approval_changes_cached_median_and_undo_restores(self):
         page = self.client.get(reverse("app-pricecheck"))
         self.assertContains(page, "Include this price")
+        self.assertNotContains(page, "Review possible matches")
         self.assertFalse(page.context["rows"])
         page = self.client.post(self.url, self.payload, follow=True)
         self.assertEqual([(r["price"], r["median"]) for r in page.context["rows"]], [(8, 9)])

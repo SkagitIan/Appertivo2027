@@ -52,6 +52,7 @@ class DesignSystemTests(TestCase):
         self.assertIn('aria-label="Sort dishes"', markup)
         self.assertIn('>Nearby</button>', markup)
         self.assertIn('pc-nearby-count is-solo', markup)
+        self.assertNotIn('Review possible matches', markup)
         self.assertNotIn('only 1 place nearby', markup)
         self.assertNotIn('>Gap', markup)
         self.assertNotIn('+ Add Dish', markup)
