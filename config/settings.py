@@ -456,6 +456,9 @@ BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
 
 # Outreach previews (apps/prospects): a personalised preview page and one drafted email per restaurant we already know. Staff review and send.
+PROSPECT_PREVIEW_USERNAMES = tuple(
+    name.strip().lower() for name in os.getenv("PROSPECT_PREVIEW_USERNAMES", "ian").split(",") if name.strip()
+)
 PROSPECTS = {
     "SWEEP_CRON": os.getenv("PROSPECTS_SWEEP_CRON", "7,37 * * * *"),  # finds new restaurants with a menu and drafts them
     "SEND_CRON": os.getenv("PROSPECTS_SEND_CRON", "*/10 * * * *"),  # sends approved emails that are due

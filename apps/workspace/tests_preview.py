@@ -88,6 +88,14 @@ class ProspectPreviewTests(TestCase):
             404,
         )
 
+    def test_other_staff_accounts_cannot_switch_preview_workspaces(self):
+        staff = User.objects.create_user(username="staff", password="staff-pass", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(
+            self.client.post(reverse("app-preview-switch"), {"restaurant_id": self.prospect.pk}).status_code,
+            404,
+        )
+
     def test_unknown_workspace_does_not_set_preview_state(self):
         response = self.client.post(reverse("app-preview-switch"), {"restaurant_id": 999999}, follow=True)
         self.assertContains(response, "not available for preview")

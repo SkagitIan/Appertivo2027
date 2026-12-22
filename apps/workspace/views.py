@@ -18,7 +18,7 @@ from .models import Feedback
 from .forms import RestaurantForm, SettingsForm
 from .navigation import nav_context
 from .scorecard import report_badge
-from .services import foundation_status, load_foundation, primary_restaurant, preview_restaurant_for_user, recent_activity, tool_statuses
+from .services import can_preview_prospects, foundation_status, load_foundation, primary_restaurant, preview_restaurant_for_user, recent_activity, tool_statuses
 from .tool_catalog import SOON_PAGES, TOOLS
 
 
@@ -48,7 +48,7 @@ def _safe_app_next(request):
 @login_required
 @require_POST
 def switch_preview(request):
-    if not request.user.is_staff:
+    if not can_preview_prospects(request.user):
         raise Http404
     restaurant = preview_restaurant_for_user(request.user, request.POST.get("restaurant_id"))
     if restaurant is None:
@@ -73,7 +73,7 @@ def switch_preview(request):
 @login_required
 @require_POST
 def exit_preview(request):
-    if not request.user.is_staff:
+    if not can_preview_prospects(request.user):
         raise Http404
     restaurant = getattr(request.user, "_staff_preview_restaurant", None)
     if restaurant is not None:

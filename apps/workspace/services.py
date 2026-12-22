@@ -6,6 +6,7 @@ reach another organization's restaurant or research jobs through these helpers.
 import logging
 
 import requests
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -29,6 +30,17 @@ def user_restaurants(user):
     return Restaurant.objects.filter(organization__memberships__user=user).order_by("created_at", "pk")
 
 
+def can_preview_prospects(user):
+    return bool(
+        getattr(user, "is_authenticated", False)
+        and user.is_staff
+        and (
+            user.is_superuser
+            or user.get_username().strip().lower() in settings.PROSPECT_PREVIEW_USERNAMES
+        )
+    )
+
+
 def preview_restaurants(user):
     """Restaurant workspaces staff may inspect as prospects.
 
@@ -37,7 +49,7 @@ def preview_restaurants(user):
     already has an outreach Prospect. Customer workspaces stay out of the
     switcher and continue to use the staff customer page.
     """
-    if not getattr(user, "is_authenticated", False) or not user.is_staff:
+    if not can_preview_prospects(user):
         return Restaurant.objects.none()
     return (
         Restaurant.objects.filter(
@@ -64,7 +76,7 @@ def is_staff_preview(request):
     return bool(
         getattr(request, "user", None)
         and request.user.is_authenticated
-        and request.user.is_staff
+        and can_preview_prospects(request.user)
         and getattr(request.user, "_staff_preview_restaurant", None) is not None
     )
 
