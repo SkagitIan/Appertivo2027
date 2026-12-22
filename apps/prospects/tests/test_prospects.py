@@ -6,12 +6,13 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import Organization, User
 from apps.market_data.models import CrawlSnapshot, ExtractedMenu, MenuItem, Venue, WebPage, WebsiteEmail
 from apps.market_data.services.crawl import store_pages
 from apps.prospects import build, send, sweep
 from apps.prospects.models import DoNotContact, Prospect
 from apps.prospects.scoring import score_venue
+from apps.restaurants.models import Restaurant
 
 ADDRESS = {**__import__("django.conf", fromlist=["settings"]).settings.PROSPECTS, "POSTAL_ADDRESS": "1 Main St, Mount Vernon, WA 98273"}
 
@@ -73,6 +74,27 @@ class BuildTests(TestCase):
             p.status, p.subject = Prospect.Status.APPROVED, "My edit"
             p.save()
             self.assertEqual(build.build(v).subject, "My edit")
+
+    @mock.patch("apps.price_check.owner.report")
+    def test_owner_can_create_a_live_share_preview_without_sending_email(self, report):
+        v = venue("mother", "Mother's Bistro & Bar")
+        current_menu = menu(v)
+        restaurant = Restaurant.objects.create(organization=Organization.objects.create(name="Mother's Bistro", slug="mothers-bistro"), name=v.name, venue=v)
+        report.return_value = {
+            "working": False, "searched": 6, "rows": [{
+                "name": "Ribeye", "price": Decimal("29"), "median": Decimal("42"), "low": Decimal("39"), "high": Decimal("45"),
+                "position": "below", "peers": [{"venue": "A", "price": Decimal("42"), "kind": "Direct", "miles": 1.0},
+                                                     {"venue": "B", "price": Decimal("42"), "kind": "Direct", "miles": 1.2},
+                                                     {"venue": "C", "price": Decimal("43"), "kind": "Direct", "miles": 1.4}],
+            }],
+        }
+
+        prospect = build.build_pricegap_preview(restaurant)
+
+        self.assertEqual(prospect.status, Prospect.Status.APPROVED)
+        self.assertEqual(prospect.menu_id, current_menu.pk)
+        self.assertIn(f"/p/{prospect.slug}/", build.public_url(prospect))
+        self.assertEqual(self.client.get(f"/p/{prospect.slug}/").status_code, 200)
 
     def test_the_email_address_comes_from_their_own_stored_pages(self):
         v = venue()

@@ -71,3 +71,16 @@ def nightly_housekeeping(timestamp=None):
         purge_expired()
     finally:
         close_old_connections()
+
+
+@app.periodic(cron="*/2 * * * *")
+@app.task(name="market_data.recover_stale_jobs", queue="default")
+def recover_stale_jobs(timestamp=None):
+    """Return acquisition work to the queue when a worker dies mid-task."""
+    from apps.market_data.maintenance import recover_stale_acquisition_jobs
+
+    close_old_connections()
+    try:
+        recover_stale_acquisition_jobs()
+    finally:
+        close_old_connections()

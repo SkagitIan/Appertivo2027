@@ -29,6 +29,33 @@ def run(run_id, **_):
                        "detail": t.detail, "error": t.error} for t in tasks]}
 
 
+def quality_score(run_id, **_):
+    """Score a stored acquisition run without making provider calls or changing data."""
+    from apps.market_data.models import AcquisitionRun
+    from apps.market_data.services.quality import score_run as build_scorecard
+
+    return build_scorecard(AcquisitionRun.objects.select_related("subject").get(pk=run_id))
+
+
+def pricegap_state(restaurant_id, **_):
+    """Read the customer-facing PriceGap state without rendering the page."""
+    from apps.price_check import owner
+    from apps.restaurants.models import Restaurant
+
+    report = owner.report(Restaurant.objects.get(pk=restaurant_id))
+    return {
+        "run_id": report["run"].pk if report["run"] else None,
+        "run_status": report["run"].status if report["run"] else None,
+        "working": report["working"],
+        "subject_menu_ready": report["subject_menu_ready"],
+        "subject_menu_problem": report["subject_menu_problem"],
+        "has_results": report["has_results"],
+        "compared": len(report["rows"]),
+        "searched": report["searched"],
+        "stale": report["stale"],
+    }
+
+
 def syntheses(limit=6, **_):
     return [{"id": str(s.pk), "venue": s.subject.name, "status": s.status, "model": s.model, "prompt": s.prompt_version,
              "tokens_in": s.estimated_input_tokens, "findings": len(s.findings), "dropped": len(s.dropped), "created": _time(s.created_at),
@@ -136,4 +163,4 @@ def trends_show(**_):
     return None if p is None else {"period": p.period, "created": p.created_at, "expires": p.expires_at, "model": p.model, "summary": p.summary, "trends": p.findings}
 
 
-PRESETS = {"specials_show": specials_show, "trends_show": trends_show, "delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+PRESETS = {"specials_show": specials_show, "trends_show": trends_show, "delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "quality_score": quality_score, "pricegap_state": pricegap_state, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}

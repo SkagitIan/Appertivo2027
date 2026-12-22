@@ -330,6 +330,15 @@ def price_check(params):
     return {"queued": True, "run_id": run.pk, "status": run.status, "plan": plan}
 
 
+def share_price_check(params):
+    """Create the owner-approved public preview without sending any email."""
+    from apps.prospects.build import build_pricegap_preview, public_url
+    from apps.restaurants.models import Restaurant
+
+    prospect = build_pricegap_preview(Restaurant.objects.get(pk=params["restaurant_id"]))
+    return {"id": prospect.pk, "status": prospect.status, "url": public_url(prospect), "dishes": len(prospect.selected)}
+
+
 @csrf_exempt
 @require_POST
 def query(request):
@@ -371,6 +380,8 @@ def query(request):
             return JsonResponse({"result": price_dish(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "price_check":
             return JsonResponse({"result": price_check(body.get("params") or {})}, json_dumps_params={"default": str})
+        if body.get("action") == "share_price_check":
+            return JsonResponse({"result": share_price_check(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "synthesize":
             return JsonResponse({"result": synthesize(body.get("run_id"))})
         if "preset" in body:

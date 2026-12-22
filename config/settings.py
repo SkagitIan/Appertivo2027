@@ -339,6 +339,11 @@ MARKET_DATA = {
     "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
+    # A Procrastinate worker can disappear while its job remains `doing`. The
+    # recovery sweep only touches jobs whose worker heartbeat (or last start
+    # event when the worker row is gone) is older than this window.
+    "STALE_JOB_TIMEOUT_SECONDS": int(os.getenv("MARKET_DATA_STALE_JOB_TIMEOUT_SECONDS", "120")),
+    "STALE_JOB_MAX_RECOVERIES": int(os.getenv("MARKET_DATA_STALE_JOB_MAX_RECOVERIES", "2")),
     "LIST_REMINDER_HOURS": int(os.getenv("MARKET_DATA_LIST_REMINDER_HOURS", "24")),
 }
 

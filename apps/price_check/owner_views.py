@@ -78,6 +78,21 @@ def start(request):
 
 
 @owner_app
+@require_POST
+@rate_limit("price_check_share", 3, 3600)
+def share_preview(request):
+    restaurant = _restaurant(request)
+    try:
+        from apps.prospects.build import build_pricegap_preview
+
+        build_pricegap_preview(restaurant)
+        messages.success(request, "Your shareable preview is ready below. No email was sent.")
+    except ValueError as error:
+        messages.error(request, str(error))
+    return redirect("app-pricecheck")
+
+
+@owner_app
 @require_GET
 @never_cache
 def status(request):

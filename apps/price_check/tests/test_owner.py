@@ -114,6 +114,24 @@ class OwnerPageTests(TestCase):
         self.assertTrue(data["rows"][0]["few"])
         self.assertContains(self.client.get("/app/price-check/"), "only 1 place nearby")
 
+    def test_failed_subject_refresh_does_not_present_an_older_comparison_as_current(self):
+        menu_for(self.venue, [("Boneless Ribeye", 50)])
+        rival = Venue.objects.create(google_place_id="stale-rival", name="Stale Rival", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
+        menu_for(rival, [("Ribeye", 70)])
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        run = AcquisitionRun.objects.create(
+            organization=self.restaurant.organization, restaurant=self.restaurant, subject=self.venue,
+            kind=AcquisitionRun.Kind.PRICE, status=AcquisitionRun.Status.PARTIAL,
+        )
+        AcquisitionTask.objects.create(run=run, kind=AcquisitionTask.Kind.MENU, venue=self.venue,
+                                       status=AcquisitionTask.Status.FAILED, error="menu timeout")
+
+        data = owner.report(self.restaurant)
+
+        self.assertEqual(data["rows"], [])
+        self.assertIn("not showing an older comparison", data["subject_menu_problem"])
+        self.assertContains(self.client.get("/app/price-check/"), "We are keeping the previous menu stored")
+
     def test_the_phone_tab_bar_links_the_main_tools_and_more_holds_the_rest(self):
         page = self.client.get("/app/price-check/")
         self.assertContains(page, 'class="app-tabbar"')
