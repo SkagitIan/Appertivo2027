@@ -481,6 +481,21 @@ class StopTests(TestCase):
         self.assertEqual((run.status, task.status), ("failed", "failed"))
         self.assertIsNone(runner.active_price_run(restaurant))
 
+    def test_extract_recovery_queues_without_running_provider_in_http_request(self):
+        subject = Venue.objects.create(google_place_id="subj-recovery", name="Subject")
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind=AcquisitionTask.Kind.MENU, venue=subject, status=AcquisitionTask.Status.FAILED)
+        from apps.ops_console.views import price_check
+
+        with mock.patch("apps.market_data.services.dispatch.enqueue") as enqueue, mock.patch("apps.market_data.services.runner.execute_task") as execute:
+            result = price_check({"restaurant_id": restaurant.pk, "extract_now": task.pk})
+        task.refresh_from_db()
+        self.assertTrue(result["queued"])
+        self.assertEqual(task.status, AcquisitionTask.Status.QUEUED)
+        execute.assert_not_called()
+        enqueue.assert_called_once_with(task, 0)
+
 
 class MenusTextTests(TestCase):
     def test_text_has_row_ids_skips_drinks_and_unpriced_rival_rows(self):
