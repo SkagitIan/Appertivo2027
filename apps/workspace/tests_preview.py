@@ -5,8 +5,9 @@ from django.urls import reverse
 from apps.accounts.models import Organization, OrganizationMembership
 from apps.activity.models import ActivityEvent
 from apps.market_data.models import Venue
+from apps.prospects.models import Prospect
 from apps.restaurants.models import Restaurant
-from apps.workspace.services import preview_restaurants
+from apps.workspace.services import preview_prospects, preview_restaurants
 
 
 User = get_user_model()
@@ -29,6 +30,7 @@ class ProspectPreviewTests(TestCase):
             created_by=inactive_owner,
             venue=Venue.objects.create(google_place_id="mothers", name="Mother's Bistro & Bar", city="Portland"),
         )
+        self.prospect_record = Prospect.objects.create(venue=self.prospect.venue, slug="mothers-bistro")
 
         active_owner = User.objects.create_user(username="customer@example.com", password="customer-pass")
         customer_org = Organization.objects.create(name="Customer", slug="customer", created_by=active_owner)
@@ -55,6 +57,11 @@ class ProspectPreviewTests(TestCase):
             venue=Venue.objects.create(google_place_id="unclaimed", name="Unclaimed Bistro"),
         )
         self.assertIn(orphan.pk, preview_restaurants(self.staff).values_list("pk", flat=True))
+
+    def test_switcher_contains_the_actual_prospect_record(self):
+        records = list(preview_prospects(self.staff))
+        self.assertEqual([record.pk for record in records], [self.prospect_record.pk])
+        self.assertEqual(records[0].venue.name, "Mother's Bistro & Bar")
 
     def test_staff_can_switch_and_owner_pages_use_the_selected_workspace(self):
         response = self.client.post(
