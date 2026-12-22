@@ -138,10 +138,13 @@ PLACES_API_BASE_URL = os.getenv("PLACES_API_BASE_URL", "https://places.googleapi
 PLACES_STORE_RAW_RESPONSES = os.getenv("PLACES_STORE_RAW_RESPONSES", "true" if APPERTIVO_INTERNAL_TOOL_MODE else "false").lower() == "true"
 # Autocomplete returns prediction fields, not Place fields. Keep this mask small for the selector.
 PLACES_AUTOCOMPLETE_FIELDS = os.getenv("PLACES_AUTOCOMPLETE_FIELDS", "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat")
-# Text Search is used for candidate discovery. This mask supplies identity, location, type, status, price, rating, and website signals.
+# Text Search is used for candidate discovery. The legacy mask keeps the original qualification signals;
+# adaptive discovery uses the cheaper identity/location/status mask and fetches website data in Details.
 PLACES_TEXT_SEARCH_FIELDS = os.getenv("PLACES_TEXT_SEARCH_FIELDS", "places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.primaryType,places.primaryTypeDisplayName,places.types,places.businessStatus,places.googleMapsUri,places.websiteUri,places.priceLevel,places.rating,places.userRatingCount")
+PLACES_TEXT_SEARCH_DISCOVERY_FIELDS = os.getenv("PLACES_TEXT_SEARCH_DISCOVERY_FIELDS", "places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.businessStatus")
 # Place Details is the authoritative subject/competitor snapshot. Reviews are intentionally excluded because Outscraper is the review source.
 PLACES_DETAILS_FIELDS = os.getenv("PLACES_DETAILS_FIELDS", "id,name,displayName,formattedAddress,shortFormattedAddress,addressComponents,postalAddress,location,viewport,plusCode,types,primaryType,primaryTypeDisplayName,businessStatus,googleMapsUri,googleMapsLinks,websiteUri,nationalPhoneNumber,internationalPhoneNumber,openingDate,timeZone,utcOffsetMinutes,regularOpeningHours,regularSecondaryOpeningHours,currentOpeningHours,currentSecondaryOpeningHours,priceLevel,priceRange,rating,userRatingCount,dineIn,takeout,delivery,reservable,outdoorSeating,parkingOptions,paymentOptions,accessibilityOptions,servesBeer,servesWine,servesCocktails,servesCoffee,servesBreakfast,servesBrunch,servesLunch,servesDinner,servesDessert,servesVegetarianFood,goodForChildren,goodForGroups,goodForWatchingSports,liveMusic,allowsDogs,menuForChildren,pureServiceAreaBusiness,editorialSummary")
+PLACES_PRICE_CHECK_DETAILS_FIELDS = os.getenv("PLACES_PRICE_CHECK_DETAILS_FIELDS", "id,name,displayName,formattedAddress,location,primaryType,businessStatus,websiteUri")
 # Serve a stored Place Details snapshot for as long as the retention policy allows (30 days) so repeat
 # lookups of the same place_id never trigger another paid call. Cache expiry is capped at retention expiry.
 PLACES_CACHE_SECONDS = int(os.getenv("PLACES_CACHE_SECONDS", str(30 * 24 * 3600)))
@@ -257,6 +260,10 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_OWNER_PLACES": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_OWNER_PLACES", "10")),  # restaurants an owner can add by name
     "PRICE_CHECK_LOCAL_MILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_LOCAL_MILES", "5")),  # within this many miles a rival is flagged as local
     "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
+    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "legacy").strip().lower(),
+    "PRICE_CHECK_DISCOVERY_MAX_QUERIES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_MAX_QUERIES", "4")),
+    "PRICE_CHECK_DISCOVERY_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_TARGET", "20")),
+    "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_FALLBACK_MIN", "12")),
     "PRICE_CHECK_TILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILES", "3")),
     "PRICE_CHECK_TILE_SPAN_KM": int(os.getenv("MARKET_DATA_PRICE_CHECK_TILE_SPAN_KM", "60")),
     "PRICE_CHECK_SWEEP_REQUESTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_REQUESTS", "90")),

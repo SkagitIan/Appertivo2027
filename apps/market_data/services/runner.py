@@ -112,22 +112,31 @@ def active_price_run(restaurant):
 def price_check_plan(restaurant):
     """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
     from apps.market_data.services import dish_search
-    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, SWEEP_VERSION, _cached_set, sweep_plan
+    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set, sweep_plan, sweep_strategy, sweep_version
 
     venue = ensure_subject_venue(restaurant)
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
     ai = _setting("PRICE_CHECK_AI_SEARCH") or _setting("PRICE_CHECK_DISH_SEARCH")
     queries, tiles = sweep_plan(venue)
-    sweep_cached = bool(_cached_set(venue, SWEEP_VERSION))
+    strategy = sweep_strategy()
+    sweep_cached = bool(_cached_set(venue, sweep_version(strategy)))
     ai_calls = 0
     if ai:
         groups = dish_search.dish_groups(venue) if _setting("PRICE_CHECK_DISH_SEARCH") else []
         ai_calls = 0 if _cached_set(venue, dish_search.DISH_VERSION if groups else MENU_PROMPT_VERSION) else (len(groups) or 1)
+    initial_queries = queries[:_setting("PRICE_CHECK_DISCOVERY_MAX_QUERIES")] if strategy == "adaptive" else queries
+    pages = 1 if strategy == "adaptive" else _setting("PRICE_CHECK_SWEEP_PAGES")
+    initial_requests = min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), len(initial_queries) * max(len(tiles), 1) * pages)
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
         "discovery_calls": ai_calls, "ai_search": "on" if ai else "off (Google finds the rivals)",
         "google_sweep": {
-            "queries": queries, "tiles": len(tiles), "requests_at_most": 0 if sweep_cached else min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), len(queries) * max(len(tiles), 1) * _setting("PRICE_CHECK_SWEEP_PAGES")),
+            "strategy": strategy,
+            "queries": initial_queries,
+            "tiles": len(tiles),
+            "initial_requests_at_most": 0 if sweep_cached else initial_requests,
+            "requests_at_most": 0 if sweep_cached else (_setting("PRICE_CHECK_SWEEP_REQUESTS") if strategy == "adaptive" else initial_requests),
+            "fallback_below": _setting("PRICE_CHECK_DISCOVERY_FALLBACK_MIN") if strategy == "adaptive" else None,
             "cached": sweep_cached, "menu_reads_queued_for": _setting("PRICE_CHECK_SWEEP_MAX"),
         },
         "model_matching": __import__("apps.price_check.llm_match", fromlist=["plan"]).plan(restaurant),
