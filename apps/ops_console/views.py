@@ -276,6 +276,26 @@ def price_check(params):
         run.status = AcquisitionRun.Status.FAILED
         run.save(update_fields=["status"])
         return {"stopped": run.pk, "tasks_closed": count}
+    if params.get("extract_now"):
+        # Recovery for a menu task claimed by an older shared worker.  Do not
+        # enqueue another job: reset only the specified terminal menu task and
+        # execute it in this (current) web process so the hardened extractor is
+        # the sole writer.  The ops endpoint is token-protected.
+        from apps.market_data.models import AcquisitionTask
+        from apps.market_data.services.runner import execute_task
+
+        task = AcquisitionTask.objects.select_related("run").get(pk=params["extract_now"])
+        if task.kind != AcquisitionTask.Kind.MENU or task.run.kind != task.run.Kind.PRICE:
+            raise ValueError("extract_now accepts only a PriceGap menu task")
+        task.status = AcquisitionTask.Status.QUEUED
+        task.error = ""
+        task.detail = "Running the current extractor for staff recovery."
+        task.finished_at = None
+        task.next_check_at = None
+        task.save(update_fields=["status", "error", "detail", "finished_at", "next_check_at"])
+        execute_task(task.pk)
+        task.refresh_from_db()
+        return {"task_id": task.pk, "status": task.status, "detail": task.detail, "error": task.error}
     if params.get("add"):
         venue = services.add_competitor(restaurant, params["add"])
         return {"added": venue.name, "place_id": venue.google_place_id, "address": venue.address}
