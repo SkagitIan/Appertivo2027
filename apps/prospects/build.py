@@ -21,6 +21,7 @@ from .events import record
 SKIP_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "night_club", "donut_shop", "juice_shop", "dessert_shop", "catering_service", "meal_takeaway"}
 CLOSED = {"CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"}
 MILE = 1609.34
+ANALYSIS_VERSION = "pricegap-comparison-v2"
 
 
 def _setting(name):
@@ -114,7 +115,7 @@ def comparison(venue):
     menu_api.ensure_matched([venue, *competitors])
     result = menu_api.dish_price_check(venue, competitors)
     by_name = {v.name: v for v in competitors}
-    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS") and d.get("claimable", False)]
+    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS") and d.get("claimable", d["peers_with_match"] >= _setting("MIN_PEERS"))]
     return rows, len(competitors)
 
 
@@ -144,7 +145,7 @@ def build(venue, *, force=False):
     if prospect is None:
         prospect = Prospect(venue=venue, slug=_unique_slug(venue))
     counts = {"below": sum(1 for r in rows if r["position"] == "below"), "in_line": sum(1 for r in rows if r["position"] == "in_line"), "above": sum(1 for r in rows if r["position"] == "above")}
-    prospect.findings = {"dishes": rows, "nearby": nearby, "counts": counts, "menu_read_at": menu.extracted_at.isoformat()}
+    prospect.findings = {"dishes": rows, "nearby": nearby, "counts": counts, "menu_read_at": menu.extracted_at.isoformat(), "analysis_version": ANALYSIS_VERSION}
     prospect.menu_id, prospect.built_at = menu.pk, timezone.now()
     if not prospect.email:
         prospect.email, prospect.email_source = find_email(venue)
