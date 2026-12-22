@@ -52,7 +52,7 @@ MENU_SCHEMA = {
     },
 }
 
-RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Copy category, description, included sides, the displayed price exactly as written (price_text) and ingredients the menu lists; leave a field empty rather than guess. Fill price_min/price_max only from a displayed price. Give the source URL for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
+RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Copy description, included sides, the displayed price exactly as written (price_text) and ingredients the menu lists; leave a field empty rather than guess. Every item must have a category: copy the menu's own section heading; only when the menu shows none, use the plain section the item belongs in (for example Breakfast, Appetizers, Salads, Sandwiches, Entrees, Sides, Desserts or Drinks). Fill price_min/price_max only from a displayed price. Give the source URL for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
 
 
 def _setting(name):

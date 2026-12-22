@@ -67,15 +67,19 @@ class OwnerPageTests(TestCase):
         page = self.client.get("/app/price-check/")
         self.assertNotContains(page, "Secret Steak")
 
-    def test_menu_groups_keep_categories_in_menu_order(self):
-        rows = [
-            {"name": "Dinner item", "category": "Dinner", "menu_order": 2},
-            {"name": "Breakfast item", "category": "Breakfast", "menu_order": 0},
-            {"name": "Second dinner item", "category": "Dinner", "menu_order": 1},
-        ]
-        groups = owner.menu_groups(rows)
-        self.assertEqual([group["name"] for group in groups], ["Breakfast", "Dinner"])
-        self.assertEqual([row["name"] for row in groups[1]["rows"]], ["Second dinner item", "Dinner item"])
+    def test_menu_groups_by_category_and_sort_furthest_below_first(self):
+        def row(name, category, order, price):
+            return {"name": name, "category": category, "menu_order": order, "price": price, "median": 10}
+
+        groups = owner.menu_groups([
+            row("Loose item", "Other", 0, 10),
+            row("Breakfast item", "Breakfast", 1, 10),
+            row("Above", "Dinner", 2, 14),
+            row("Far below", "Dinner", 3, 3),
+            row("Below", "dinner", 4, 8),
+        ])
+        self.assertEqual([group["name"] for group in groups], ["Breakfast", "Dinner", "Other"])
+        self.assertEqual([r["name"] for r in groups[1]["rows"]], ["Far below", "Below", "Above"])
 
     def test_report_shows_peers_with_distance_and_flags_local_ones_and_colors_by_position(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])

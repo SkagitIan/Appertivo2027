@@ -206,7 +206,7 @@ def _row(dish, subject, venues_by_name, menu_order=0):
 
 
 def menu_groups(rows):
-    """Group displayed dishes by their original menu section, keeping menu order."""
+    """Group displayed dishes by menu section (menu order, "Other" last); inside each, smallest signed gap first, so the furthest below leads."""
     groups = []
     by_key = {}
     ordered = sorted(enumerate(rows), key=lambda pair: pair[1].get("menu_order", pair[0]))
@@ -219,7 +219,9 @@ def menu_groups(rows):
             by_key[key] = group
             groups.append(group)
         group["rows"].append(row)
-    return groups
+    for group in groups:
+        group["rows"].sort(key=lambda r: r["price"] - r["median"])
+    return sorted(groups, key=lambda g: g["name"].casefold() == "other")
 
 
 def setup_state(restaurant):
