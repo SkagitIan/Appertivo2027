@@ -287,6 +287,8 @@ def price_check(params):
         task = AcquisitionTask.objects.select_related("run").get(pk=params["extract_now"])
         if task.kind != AcquisitionTask.Kind.MENU or task.run.kind != task.run.Kind.PRICE:
             raise ValueError("extract_now accepts only a PriceGap menu task")
+        if not task.is_terminal:
+            return {"task_id": task.pk, "queued": False, "status": task.status, "detail": "Task is already active; no duplicate recovery job was queued."}
         task.status = AcquisitionTask.Status.QUEUED
         task.error = ""
         task.detail = "Queued for the current extractor (staff recovery)."
