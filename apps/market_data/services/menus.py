@@ -25,7 +25,7 @@ from apps.market_data.services.outcomes import CostTally, Done, StopTask
 from apps.market_data.services.pages import extract_menu_image_urls, pages_block, prepare_pages
 from apps.market_data.services.prices import normalized_price_options
 
-PROMPT_VERSION = 3  # 3: preserve explicitly labelled price options for safe comparisons
+PROMPT_VERSION = 4  # 4: preserve labelled options and rebuild after non-null write hardening
 Status = AcquisitionTask.Status
 
 ITEM_SCHEMA = {
