@@ -34,7 +34,7 @@
     <p class="ft-hint"><a href="{% url 'product-demo' %}">Compare one dish manually for free</a></p>
   </section>
 
-  {% elif not has_results and not run and not matching.choices and not can_rematch %}
+  {% elif not has_results and not run and not can_rematch %}
   <section class="ft-card pc-start">
     <h1>Ready to compare?</h1>
     <p>We search around you, read the menus we can find, and match your dishes to theirs. It takes a few minutes and you can leave the page. {{ runs_left }} check{{ runs_left|pluralize }} left in the current 30-day window.</p>
@@ -46,7 +46,6 @@
   </section>
 
   {% else %}
-  {% include "workspace/price_check/review.html" %}
   {% if has_results %}
   <header class="pg-title"><p class="ds-label">My Menu</p><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}

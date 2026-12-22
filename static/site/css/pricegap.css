@@ -316,7 +316,6 @@
   .pg .pc-as-of { margin: 0 0 14px; }
   .pg > .pc-as-of:not(.pc-lapsed) { display: none; }
   .pg > .pc-start { max-width: 720px; }
-  .pg .pg-review summary { display: inline-flex; align-items: center; gap: 7px; color: #697176; font-size: 13px; }
   .pg-watch-header h1 { font-size: clamp(32px, 3.2vw, 44px); }
 }
 @media (min-width: 1280px) {

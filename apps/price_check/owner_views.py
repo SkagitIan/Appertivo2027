@@ -181,7 +181,7 @@ def review_pair(request, match_id):
         messages.error(request, "This comparison has changed. Review the latest prices.")
     else:
         messages.success(request, "Prices updated.")
-    return redirect(reverse("app-pricecheck") + "?review=1#possible")
+    return redirect(reverse("app-pricecheck"))
 
 
 @owner_app

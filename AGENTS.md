@@ -302,5 +302,5 @@ For a beta restaurant request by name and address, follow docs/BETA.md. Use the 
 
 ### PriceGap menu coverage and review
 - Staff can open **Menu audit** from the customer page. It compares latest crawl discovery with the selected menu's attempted sources and item citations. An attempted page alone does not establish extraction. Owner uploads can override website menus.
-- Matching v3 includes all standalone food sections. Staff can rematch stored v2 menus with two capped calls. A pair picked by one pass stays out of the median until approved. Decisions are scoped to a saved match and reversible. New menu inputs require new decisions. The numeric price guard and one-price-per-venue rule still apply.
+- Matching v3 includes all standalone food sections. Staff can rematch stored v2 menus with two capped calls. A pair picked by one pass stays out of the median until approved; the owner page no longer shows a review box, so nothing in the UI approves new pairs. Decisions are scoped to a saved match and reversible. New menu inputs require new decisions. The numeric price guard and one-price-per-venue rule still apply.
 - Uploaded PDFs are evaluated page by page. Image-only or poorly aligned pages use visual extraction within the existing limits. See coverage notes for skipped pages.

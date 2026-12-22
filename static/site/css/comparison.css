@@ -1,4 +1,4 @@
-.ds .ds-report { container: comparison / inline-size; }
+.ds .ds-report { container: comparison / inline-size; --columns: minmax(0,1fr) 112px 76px 112px 92px; }
 .ds .ds-tools, .ds .ds-list-title {
   display: flex;
   align-items: center;
@@ -52,7 +52,6 @@
 .ds .ds-list-title h2 { margin: 0 auto 0 0; font-size: var(--section); }
 .ds .ds-list-title small { font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
 .ds .ds-report .pc-list {
-  --columns: minmax(0,1fr) 112px 76px 112px 92px;
   display: block;
   background: none;
   padding: 0;
@@ -103,6 +102,7 @@
 }
 .ds .ds-report .pc-thead button {
   display: block;
+  justify-self: stretch;
   font: inherit;
   color: inherit;
   background: none;
@@ -117,6 +117,7 @@
 .ds .ds-report .pc-thead button:is(:hover,[data-dir]) { color: var(--brand-ink); }
 .ds .ds-name strong { font-weight: var(--medium); font-size: var(--body); }
 .ds .ds-dish small { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
+.ds .ds-report .pc-thead button[data-sort=nearby] { text-align: center; }
 .ds .ds-money { font-weight: var(--medium); text-align: right; }
 .ds .ds-report .pc-thead button:is([data-sort=price],[data-sort=median]) { text-align: right; }
 .ds .ds-position { justify-self: end; margin-left: var(--s2); }
@@ -185,7 +186,7 @@
 .ds .app-main-v2 .pg-title h1 { max-width: 42ch; margin-bottom: var(--s2); }
 .ds .app-main-v2 .pc-as-of { color: var(--secondary); margin: 0 0 var(--s4); font-size: var(--small); }
 .ds .app-main-v2 .pc-lapsed { color: var(--warning); }
-.ds .app-main-v2 :is(.pg-live,.ft-card,.pg-review) { max-width: var(--read); margin: var(--s4) auto; }
+.ds .app-main-v2 :is(.pg-live,.ft-card) { max-width: var(--read); margin: var(--s4) auto; }
 .ds .app-main-v2 .pg-live { background: var(--sidebar); border-radius: var(--radius); }
 .ds .app-main-v2 .pg-live h1 { color: var(--surface); }
 .ds .app-main-v2 .ft-hint { color: var(--secondary); }
@@ -199,8 +200,6 @@
 .ds .ds-report .pc-sheet-head > div:first-child { min-width: 0; }
 .ds .ds-report .pc-sheet .pg-peer, .ds .ds-report .pg-you { cursor: default; }
 .ds .pc-dish .pd-pos { background: var(--chart-soft); color: var(--chart); }
-.ds .pg-review button { min-height: var(--target); color: var(--ink); background: var(--brand); }
-.ds .pg-review summary { min-height: var(--target); }
 .ds .ds-key { position: relative; cursor: help; }
 .ds .ds-key [role=tooltip] {
   display: none;
