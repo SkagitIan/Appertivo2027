@@ -12,7 +12,6 @@ from django.conf import settings
 
 from apps.menu_analysis.models import DishIngredient, DishResolution, Ingredient
 from apps.menu_analysis.services.resolve import latest_venue_menu
-from apps.market_data.services.prices import comparison_price
 
 MIN_PRICED_EACH_SIDE = 3  # a premium needs at least this many priced dishes with and without the ingredient
 MIN_VENUES_FOR_MARKET_PREMIUM = 2
@@ -48,7 +47,7 @@ def _money(value):
 
 
 def _price(item):
-    return comparison_price(item)
+    return item.price_min if item.price_min is not None else item.price_max
 
 
 def _group(items_by_key, prices):

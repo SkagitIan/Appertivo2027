@@ -1,11 +1,10 @@
-<section class="ds-report" aria-label="Menu price comparison"{% if dynamic_detail %} data-dynamic-detail="1"{% endif %}>
+<section class="ds-report" aria-label="Menu price comparison">
   {% if not watchlist_only %}
   <div class="ds-tools">
-    <div class="ds-filters" role="tablist" aria-label="Filter dishes by comparison strength">
-      <button type="button" data-filter="review" aria-controls="pc-view-review" aria-selected="true"><span>Review first</span> <b>{{ strong_count|default:0 }}</b></button>
-      <button type="button" data-filter="within_range" aria-controls="pc-view-within" aria-selected="false"><span>Within range</span> <b>{{ within_range_count|default:0 }}</b></button>
-      <button type="button" data-filter="directional" aria-controls="pc-view-directional" aria-selected="false"><span>Directional</span> <b>{{ directional_count|default:0 }}</b></button>
-      <button type="button" data-filter="all" aria-controls="pc-view-all" aria-selected="false"><span>All dishes</span> <b>{{ dishes_compared|default:0 }}</b></button>
+    <div class="ds-filters" role="group" aria-label="Filter by market position">
+      <button type="button" data-filter="below" aria-pressed="false"><span>Below</span> <b>{{ below }}</b></button>
+      <button type="button" data-filter="inline" aria-pressed="false"><span>In line</span> <b>{{ inline }}</b></button>
+      <button type="button" data-filter="above" aria-pressed="false"><span>Above</span> <b>{{ above }}</b></button>
     </div>
     {% if has_venue %}
     <form class="ds-search" id="pc-quick" role="search" aria-label="Price a new menu item">
@@ -15,36 +14,60 @@
     </form>
     {% endif %}
   </div>
-  {% if no_usable_count %}<p class="pc-summary-note">{{ no_usable_count }} dish{{ no_usable_count|pluralize }} has no usable priced comparison and is included in All dishes.</p>{% endif %}
   {% endif %}
-
-  {% if watchlist_only %}
-  <div class="ds-data" data-view="all" id="pc-view-all">
-    <div class="ds-list-title"><h2 id="pg-title">Watched dishes <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2></div>
-    <div class="pc-groups">
-      {% for group in all_groups %}<section class="pc-group" aria-labelledby="pc-group-{{ forloop.counter }}"><h3 id="pc-group-{{ forloop.counter }}">{{ group.name }}</h3><div class="pc-list">{% for r in group.rows %}{% include "components/_comparison_row.html" %}{% endfor %}</div></section>{% empty %}<div class="ds-no-results" role="status" tabindex="-1"><h3>Nothing saved yet</h3><p>Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a> to see it here.</p></div>{% endfor %}
+  <div class="ds-data">
+    <div class="ds-list-title">
+      <h2 id="pg-title" aria-live="polite" data-base="All dishes">{% if watchlist_only %}Watched dishes{% else %}All dishes{% endif %} <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
+      <button id="pg-clear" type="button" hidden>Show all</button>
+      <label class="ds-sort">
+        <span class="material-symbols-rounded" aria-hidden="true">sort</span>
+        <select aria-label="Sort dishes">
+          <option value="" disabled selected>Sort by</option>
+          <option value="name">Dish name</option>
+          <option value="price">Your price</option>
+          <option value="median">Local median</option>
+          <option value="gap">Market position</option>
+        </select>
+      </label>
+      {% if has_venue and not watchlist_only %}<button type="button" class="pc-addbtn ds-action" data-open="pc-dish-modal">+ Add Dish</button>{% endif %}
     </div>
+    <span class="ds-sr" role="status" data-sort-status></span>
+    <div class="pc-list">
+      <div class="pc-thead">
+        <button type="button" data-sort="name">Dish</button>
+        <button type="button" data-sort="price">Your price</button>
+        <button type="button" data-sort="median">Local median</button>
+        <button type="button" data-sort="gap">Position</button>
+        <span class="ds-key" tabindex="0" aria-describedby="chart-key">Gap <span aria-hidden="true">ⓘ</span><span role="tooltip" id="chart-key">The dot marks your price. The line marks the local median.</span></span>
+      </div>
+      {% for r in rows %}
+      <article class="pc-item" data-group="{{ r.position|cut:'_' }}" data-name="{{ r.name|lower }}"
+        data-price="{{ r.price|floatformat:'2u' }}" data-median="{{ r.median|floatformat:'2u' }}"
+        data-gap="{% if r.position == 'below' %}-{% endif %}{{ r.gap_pct|floatformat:'4u' }}" data-sheet="pc-sheet-{{ forloop.counter }}">
+        <button type="button" class="ds-dish" aria-haspopup="dialog" aria-controls="pc-sheet-{{ forloop.counter }}">
+          <span class="ds-name"><strong>{{ r.name }}</strong>
+            <small>{% if r.few %}only {% endif %}{{ r.peer_count }} place{{ r.peer_count|pluralize }} nearby
+            {% if r.trend.dir == 'up' or r.trend.dir == 'down' %} · {% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}{% elif r.trend.dir == 'new' %} · New{% endif %}</small>
+          </span>
+          <span class="ds-money"><small>Your price</small>${{ r.price|floatformat:2 }}</span>
+          <span class="ds-money"><small>Local median</small>${{ r.median|floatformat:2 }}</span>
+          <span class="ds-position">{{ r.pill }}</span>
+          <span class="pc-mini" aria-hidden="true">
+            <i class="pc-mini-seg" style="left:{{ r.seg_left|floatformat:'1u' }}%;width:{{ r.seg_width|floatformat:'1u' }}%"></i>
+            <i class="pc-mini-tick" style="left:{{ r.median_pct|floatformat:'1u' }}%"></i>
+            <i class="pc-mini-dot" style="left:{{ r.you_pct|floatformat:'1u' }}%"></i>
+          </span>
+        </button>
+        {% include "components/watch.html" %}
+      </article>
+      {% endfor %}
+    </div>
+    {% if watchlist_only %}
+    <div class="ds-no-results" role="status" tabindex="-1">
+      <h3>Nothing saved yet</h3>
+      <p>Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a> to see it here.</p>
+    </div>
+    {% else %}<p class="ds-no-results" role="status">No dishes in this group.</p>{% endif %}
   </div>
-  {% else %}
-  {% if views_ready %}<div class="pc-views">
-    <div class="ds-data pc-view" data-view="review" id="pc-view-review">
-      <div class="ds-list-title"><h2 id="pg-title">Review first <small>{{ review_rows|length }} dish{{ review_rows|length|pluralize:"es" }}</small></h2></div>
-      <div class="pc-list">{% for r in review_rows %}{% include "components/_comparison_row.html" %}{% empty %}<div class="ds-no-results" role="status"><h3>No strong signals yet</h3><p>Open All dishes to review directional references and dishes without enough evidence.</p></div>{% endfor %}</div>
-    </div>
-    <div class="ds-data pc-view" data-view="within_range" id="pc-view-within" hidden>
-      <div class="ds-list-title"><h2>Within range <small>{{ within_rows|length }} dish{{ within_rows|length|pluralize:"es" }}</small></h2></div>
-      <div class="pc-list">{% for r in within_rows %}{% include "components/_comparison_row.html" %}{% empty %}<p class="ds-no-results" role="status">No dishes are within range yet.</p>{% endfor %}</div>
-    </div>
-    <div class="ds-data pc-view" data-view="directional" id="pc-view-directional" hidden>
-      <div class="ds-list-title"><h2>Directional <small>{{ directional_rows|length }} dish{{ directional_rows|length|pluralize:"es" }}</small></h2></div>
-      <div class="pc-list">{% for r in directional_rows %}{% include "components/_comparison_row.html" %}{% empty %}<p class="ds-no-results" role="status">No directional references yet.</p>{% endfor %}</div>
-    </div>
-    <div class="ds-data pc-view" data-view="all" id="pc-view-all" hidden>
-      <div class="ds-list-title"><h2>All dishes <small>{{ dishes_compared|default:0 }} dishes</small></h2></div>
-      <div class="pc-groups">{% for group in all_groups %}<section class="pc-group" aria-labelledby="pc-group-{{ forloop.counter }}"><h3 id="pc-group-{{ forloop.counter }}">{{ group.name }}</h3><div class="pc-list">{% for r in group.rows %}{% include "components/_comparison_row.html" %}{% endfor %}</div></section>{% empty %}<p class="ds-no-results" role="status">No dishes to show.</p>{% endfor %}</div>
-    </div>
-  </div>{% else %}<div class="ds-data pc-view" data-view="review" id="pc-view-review"><div class="ds-list-title"><h2 id="pg-title">All dishes <small>{{ rows|length }} dishes</small></h2></div><div class="pc-list">{% for r in rows %}{% include "components/_comparison_row.html" %}{% endfor %}</div></div>{% endif %}
-  {% endif %}
+  {% include "components/dish_sheets.html" %}
 </section>
-
-{% if not dynamic_detail %}{% include "components/dish_sheets.html" %}{% endif %}

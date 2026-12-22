@@ -296,26 +296,6 @@ class PipelineTestCase(TestCase):
 
 
 class FullRunTests(PipelineTestCase):
-    def test_price_menu_reuses_identical_input_even_on_force_refresh(self):
-        from apps.market_data.services import menus
-
-        venue = Venue.objects.create(google_place_id="reuse", name="Reuse Bistro", website="https://reuse.example/")
-        restaurant = Restaurant.objects.create(organization=self.organization, name="Reuse Bistro", venue=venue)
-        run = AcquisitionRun.objects.create(organization=self.organization, restaurant=restaurant, subject=venue,
-                                            kind=AcquisitionRun.Kind.PRICE, force_refresh=True)
-        snapshot = CrawlSnapshot.objects.create(venue=venue, start_url=venue.website, status="completed")
-        page = WebPage.objects.create(venue=venue, snapshot=snapshot, url="https://reuse.example/menu", url_hash="u", content_hash="content",
-                                      title="Menu", markdown="Dinner\nRibeye $40", kind="menu", fetched_at=timezone.now())
-        digest = menus.input_hash([{"url": page.url, "content_hash": page.content_hash}], [])
-        existing = ExtractedMenu.objects.create(venue=venue, input_hash=digest, status="complete")
-        MenuItem.objects.create(menu=existing, name="Ribeye", category="Entrees", price_min=Decimal("40"))
-        task = AcquisitionTask.objects.create(run=run, kind="menu", venue=venue)
-        with patch("apps.market_data.services.menus.AIGateway") as gateway:
-            outcome = menus.run_menu(task)
-        self.assertEqual(outcome.status, AcquisitionTask.Status.CACHED)
-        self.assertEqual(ExtractedMenu.objects.filter(venue=venue).count(), 1)
-        gateway.assert_not_called()
-
     def test_full_run_collects_shared_data_for_subject_and_competitors(self):
         with self.patches():
             run = self.run_pipeline()

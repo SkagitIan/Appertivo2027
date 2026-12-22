@@ -5,7 +5,7 @@ from .models import DoNotContact, Prospect, ProspectEvent
 
 @admin.register(Prospect)
 class ProspectAdmin(admin.ModelAdmin):
-    list_display = ("venue", "status", "quality_score", "fit_score", "email", "scheduled_for", "sent_at", "visits")
+    list_display = ("venue", "status", "email", "scheduled_for", "sent_at", "visits")
     list_filter = ("status",)
     search_fields = ("venue__name", "email")
     raw_id_fields = ("venue",)

@@ -17,25 +17,6 @@ IN_LINE = Decimal("0.10")  # within 10% of the peer median counts as in line
 PROTEIN_CATEGORIES = (Ingredient.Category.PROTEIN, Ingredient.Category.SEAFOOD)
 
 
-def match_confidence(peer_count, basis):
-    """Describe the strength of a price claim without implying certainty.
-
-    Three or more independent venues support a market comparison. One or two
-    venues are useful reference points but should not be written as a market
-    median. Exact cut matches receive a small boost only when the sample is
-    already broad enough.
-    """
-    if peer_count >= 5 and basis == "exact":
-        return "high", "Five or more venues with the same named cut."
-    if peer_count >= 3:
-        return "medium", "Three or more venues with a comparable dish."
-    if peer_count == 2:
-        return "low", "Only two venues had a comparable priced dish."
-    if peer_count == 1:
-        return "pairwise", "Only one venue had a comparable priced dish."
-    return "insufficient", "No comparable priced venue was found."
-
-
 FORMS = (("burger", ("burger",)), ("sandwich", ("dip", "sandwich", "melt", "po'boy", "wrap", "sub ", "reuben")),
          ("pasta", ("pasta", "mac ", "mac &", "spaghetti", "linguine", "fettuccine", "ravioli", "lasagna", "gnocchi")),
          ("fried", ("& chips", "and chips", "fried", "breaded", "tenders", "wings")), ("salad", ("salad", "bowl")),
@@ -148,10 +129,8 @@ def price_check(subject, peers, *, items_for):
             matches = [m for m in matches if m["strength"] == "exact"]
         else:
             peer_prices, basis = [median(prices) for prices in per_peer.values()], "similar"  # one price per peer, so a peer with many steaks doesn't dominate
-        confidence, confidence_reason = match_confidence(len(peer_prices), basis)
         row = {"name": dish["name"], "section": dish["section"], "description": dish["description"], "price": dish["price"], "proteins": sorted(dish["proteins"]),
-               "basis": basis, "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None,
-               "confidence": confidence, "confidence_reason": confidence_reason, "claimable": len(peer_prices) >= 3}
+               "basis": basis, "matches": matches[:12], "peers_with_match": len(peer_prices), "low": None, "median": None, "high": None, "position": None, "gap": None, "gap_abs": None}
         if dish["price"] is None:
             row["status"] = "no_price"
         elif len(peer_prices) < MIN_PEERS_FOR_POSITION:

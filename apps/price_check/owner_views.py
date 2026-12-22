@@ -1,6 +1,6 @@
 """Signed-in owner pages for the "Am I priced right?" tool (`/app/price-check/`). Org-scoped through the owner's own restaurant."""
 from django.contrib import messages
-from django.http import Http404, JsonResponse
+from django.http import JsonResponse
 from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +17,7 @@ from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
 from apps.prospects.flow import record_first_report
 
-from . import dish_find, owner, presentation, signals
+from . import dish_find, owner, signals
 from .models import DishQuery
 
 
@@ -36,7 +36,7 @@ def page(request):
     signals.prepare(request.user, restaurant, context)
     return render(request, "workspace/price_check/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "plans": subscription.plans(), "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
-        "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), "dynamic_detail": True, **context, **nav_context("pricecheck", request.user)})
+        "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
 
 
 @owner_app
@@ -46,26 +46,11 @@ def watchlist(request):
         return redirect("onboarding")
     context = owner.report(restaurant, request.user)
     context["rows"] = [row for row in context["rows"] if row["watched"]]
-    context.update(presentation.view_sets(context["rows"]))
     context["has_results"] = bool(context["rows"])
     context["watchlist_only"] = True
     return render(request, "workspace/price_check/watchlist.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None,
         "watchlist_only": True, **context, **nav_context("watchlist", request.user)})
-
-
-@owner_app
-@require_GET
-@never_cache
-def detail(request, item_key):
-    """Return one org-scoped detail drawer body for a stored owner comparison."""
-    restaurant = _restaurant(request)
-    context = owner.report(restaurant, request.user)
-    row = next((candidate for candidate in context["rows"] if candidate.get("key") == item_key), None)
-    if row is None:
-        raise Http404
-    signals.prepare(request.user, restaurant, context)
-    return render(request, "workspace/price_check/_detail.html", {"row": row, "restaurant_name": restaurant.name})
 
 
 @owner_app
@@ -89,21 +74,6 @@ def start(request):
         messages.success(request, "Checking your prices. This takes a few minutes; you can leave this page open.")
     except owner.Refused as refusal:
         messages.error(request, str(refusal))
-    return redirect("app-pricecheck")
-
-
-@owner_app
-@require_POST
-@rate_limit("price_check_share", 3, 3600)
-def share_preview(request):
-    restaurant = _restaurant(request)
-    try:
-        from apps.prospects.build import build_pricegap_preview
-
-        build_pricegap_preview(restaurant)
-        messages.success(request, "Your shareable preview is ready below. No email was sent.")
-    except ValueError as error:
-        messages.error(request, str(error))
     return redirect("app-pricecheck")
 
 

@@ -5,7 +5,6 @@ from collections import defaultdict
 from django.db import transaction
 
 from apps.menu_analysis.services.dish_compare import PRICE_CLASS, _cut, _ounces, _portion_ok
-from apps.market_data.services.prices import comparison_price
 from . import llm_match, services
 from .models import PriceMatch
 
@@ -31,12 +30,11 @@ def assess(match, rows):
                 skipped.append((item.name, tag, "Unknown rival row"))
                 continue
             venue, peer = index[tag]
-            item_price, peer_price = comparison_price(item), comparison_price(peer)
-            if not item_price or not peer_price:
+            if not item.price_min or not peer.price_min:
                 skipped.append((item.name, peer.name, "Missing price"))
                 continue
             low, high = PRICE_CLASS
-            if not low * item_price <= peer_price <= high * item_price:
+            if not low * item.price_min <= peer.price_min <= high * item.price_min:
                 skipped.append((item.name, peer.name, "Outside price range"))
                 continue
             if tag in kept:
@@ -49,8 +47,8 @@ def assess(match, rows):
                 skipped.append((item.name, peer.name, "Already using this restaurant"))
                 continue
             approved = tag in match.approved.get(key, [])
-            choices.append({"owner": key, "row": tag, "name": item.name, "price": item_price,
-                            "venue": venue.name, "dish": peer.name, "other": peer_price,
+            choices.append({"owner": key, "row": tag, "name": item.name, "price": item.price_min,
+                            "venue": venue.name, "dish": peer.name, "other": peer.price_min,
                             "description": peer.description, "approved": approved, "pass": source})
             if approved:
                 used.add(venue.pk)
@@ -124,18 +122,16 @@ def extend_fallback(restaurant, rows, result):
 
     by_name, by_price = defaultdict(dict), defaultdict(dict)
     for tag, venue, item in rows:
-        price = comparison_price(item)
-        if tag.startswith("V") and price:
+        if tag.startswith("V") and item.price_min:
             by_name[name(item)][tag] = item
-            by_price[venue.name, item.name, price][tag] = item
+            by_price[venue.name, item.name, item.price_min][tag] = item
     dishes = []
     for tag, _, item in rows:
         if not tag.startswith("S."):
             continue
         matches = []
         eligible = by_name[name(item)].copy()
-        owner_price = comparison_price(item)
-        for key in sorted(candidates[item.name, owner_price]):
+        for key in sorted(candidates[item.name, item.price_min]):
             eligible.update(by_price[key])
         for other, peer in eligible.items():
             exact = name(item) == name(peer)
@@ -145,5 +141,5 @@ def extend_fallback(restaurant, rows, result):
                 continue
             matches.append({"row": other, "match": "exact" if exact else "similar",
                             "reason": "Same dish name" if exact else "Similar dish and ingredients"})
-        dishes.append({"owner_row": tag, "matches": matches if owner_price else []})
+        dishes.append({"owner_row": tag, "matches": matches if item.price_min else []})
     return llm_match.as_result(restaurant, {"dishes": dishes}, result, rows)

@@ -166,32 +166,3 @@ class OutageTests(TestCase):
             done = crawl.run_crawl(self.task)
         self.assertEqual(done.status, "skipped")
         self.assertIn("Firecrawl is unavailable", done.detail)
-
-    def test_pricegap_abandons_a_site_after_two_site_specific_blocks(self):
-        from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorEntry, CompetitorSet
-        from apps.market_data.services import crawl
-        from apps.accounts.models import Organization
-        from apps.restaurants.models import Restaurant
-
-        org = Organization.objects.create(name="PriceGap Org")
-        subject = Venue.objects.create(google_place_id="subject", name="Subject", website="https://subject.example/")
-        rival = Venue.objects.create(google_place_id="rival", name="Rival", website="https://rival.example/")
-        restaurant = Restaurant.objects.create(organization=org, name="Subject", venue=subject)
-        error = ProviderError("firecrawl crawl start failed (403): site is not supported", provider="firecrawl", status_code=403, blocking=True)
-        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
-        with override_settings(MARKET_DATA={**settings_now, "FREE_CRAWL": False}), \
-                mock.patch.object(crawl, "require_provider_permission"), \
-                mock.patch.object(crawl.FirecrawlService, "start_crawl", side_effect=error):
-            for _ in range(2):
-                run = AcquisitionRun.objects.create(organization=org, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
-                task = AcquisitionTask.objects.create(run=run, kind="crawl", venue=rival)
-                set_ = CompetitorSet.objects.create(subject=subject, status="resolved")
-                run.competitor_set = set_
-                run.save(update_fields=["competitor_set"])
-                CompetitorEntry.objects.create(competitor_set=set_, rank=1, ai_name="Rival", match_status="matched", venue=rival)
-                with self.assertRaises(crawl.SiteBlockedError):
-                    crawl.run_crawl(task)
-        rival.refresh_from_db()
-        self.assertTrue(rival.pricegap_site_blocked)
-        self.assertEqual(rival.pricegap_site_failures, 2)
-        self.assertEqual(CompetitorEntry.objects.filter(venue=rival).values_list("match_status", flat=True).distinct().get(), "website_blocked")

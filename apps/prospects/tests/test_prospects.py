@@ -6,13 +6,10 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from apps.accounts.models import Organization, User
-from apps.market_data.models import CrawlSnapshot, ExtractedMenu, MenuItem, Venue, WebPage, WebsiteEmail
-from apps.market_data.services.crawl import store_pages
+from apps.accounts.models import User
+from apps.market_data.models import ExtractedMenu, Venue, WebPage
 from apps.prospects import build, send, sweep
 from apps.prospects.models import DoNotContact, Prospect
-from apps.prospects.scoring import score_venue
-from apps.restaurants.models import Restaurant
 
 ADDRESS = {**__import__("django.conf", fromlist=["settings"]).settings.PROSPECTS, "POSTAL_ADDRESS": "1 Main St, Mount Vernon, WA 98273"}
 
@@ -75,64 +72,10 @@ class BuildTests(TestCase):
             p.save()
             self.assertEqual(build.build(v).subject, "My edit")
 
-    @mock.patch("apps.price_check.owner.report")
-    def test_owner_can_create_a_live_share_preview_without_sending_email(self, report):
-        v = venue("mother", "Mother's Bistro & Bar")
-        current_menu = menu(v)
-        restaurant = Restaurant.objects.create(organization=Organization.objects.create(name="Mother's Bistro", slug="mothers-bistro"), name=v.name, venue=v)
-        report.return_value = {
-            "working": False, "searched": 6, "rows": [{
-                "name": "Ribeye", "price": Decimal("29"), "median": Decimal("42"), "low": Decimal("39"), "high": Decimal("45"),
-                "position": "below", "peers": [{"venue": "A", "price": Decimal("42"), "kind": "Direct", "miles": 1.0},
-                                                     {"venue": "B", "price": Decimal("42"), "kind": "Direct", "miles": 1.2},
-                                                     {"venue": "C", "price": Decimal("43"), "kind": "Direct", "miles": 1.4}],
-            }],
-        }
-
-        prospect = build.build_pricegap_preview(restaurant)
-
-        self.assertEqual(prospect.status, Prospect.Status.APPROVED)
-        self.assertEqual(prospect.menu_id, current_menu.pk)
-        self.assertIn(f"/p/{prospect.slug}/", build.public_url(prospect))
-        self.assertEqual(self.client.get(f"/p/{prospect.slug}/").status_code, 200)
-
     def test_the_email_address_comes_from_their_own_stored_pages(self):
         v = venue()
         WebPage.objects.create(venue=v, url="https://cask-room.com/contact", url_hash="a", content_hash="b", markdown="Write info@cask-room.com or noreply@sentry.io", fetched_at=timezone.now())
         self.assertEqual(build.find_email(v), ("info@cask-room.com", "https://cask-room.com/contact"))
-        self.assertEqual(set(WebsiteEmail.objects.filter(venue=v).values_list("address", flat=True)), {"info@cask-room.com", "noreply@sentry.io"})
-
-    def test_scrape_indexes_every_email_with_page_provenance(self):
-        v = venue()
-        snapshot = CrawlSnapshot.objects.create(venue=v, start_url=v.website)
-        store_pages(v, snapshot, [{
-            "markdown": "Contact hello@cask-room.com or events@cask-room.com",
-            "metadata": {"sourceURL": "https://cask-room.com/contact", "title": "Contact", "statusCode": 200},
-            "links": ["mailto:reservations@cask-room.com?subject=Table", "https://cask-room.com/menu"],
-        }])
-        rows = WebsiteEmail.objects.filter(venue=v)
-        self.assertEqual(set(rows.values_list("address", flat=True)), {"hello@cask-room.com", "events@cask-room.com", "reservations@cask-room.com"})
-        self.assertEqual(rows.get(source_kind="mailto").source_url, "https://cask-room.com/contact")
-
-    def test_score_records_menu_change_and_grounded_fit_signals(self):
-        v = venue(city="Mount Vernon", places_has_details=True, places_normalized={"rating": 4.7, "user_rating_count": 200})
-        WebPage.objects.create(
-            venue=v, url="https://cask-room.com/about", url_hash="a", content_hash="b",
-            markdown="Locally owned. We sponsor the neighborhood school fundraiser and host local artists.",
-            kind="about", fetched_at=timezone.now(),
-        )
-        older = menu(v)
-        MenuItem.objects.create(menu=older, name="Ribeye", price_min=30)
-        MenuItem.objects.create(menu=older, name="Salmon", price_min=24)
-        newer = ExtractedMenu.objects.create(venue=v, input_hash="new", status=ExtractedMenu.Status.COMPLETE)
-        MenuItem.objects.create(menu=newer, name="Ribeye", price_min=31)
-        MenuItem.objects.create(menu=newer, name="Pasta", price_min=22)
-        older.extracted_at = timezone.now() - timedelta(days=60)
-        older.save(update_fields=["extracted_at"])
-        evaluation = score_venue(v)
-        self.assertGreater(evaluation["fit"]["community"]["score"], 0)
-        self.assertGreater(evaluation["menu_change"]["average_changed_pct"], 0)
-        self.assertEqual(evaluation["version"], 1)
 
     def test_customers_and_fast_food_are_not_prospects(self):
         from apps.accounts.models import Organization
@@ -320,8 +263,10 @@ class PageTests(TestCase):
         self.assertEqual(self.client.get("/staff/prospects/").status_code, 404)
         staff = User.objects.create_user(username="staff@x.test", email="staff@x.test", password="pw-12345-abc", is_staff=True)
         self.client.force_login(staff)
-        # Review drafts are discoverable across sessions. The old session-only
-        # filter made the queue appear empty after returning to it later.
+        self.assertNotContains(self.client.get("/staff/prospects/"), "Cask Room")
+        session = self.client.session
+        session["prospect_review_ids"] = [self.p.pk]
+        session.save()
         self.assertContains(self.client.get("/staff/prospects/"), "Cask Room")
         self.assertContains(self.client.get(f"/staff/prospects/{self.p.pk}/"), "Open in Gmail" if self.p.email else "Dishes shown")
         self.assertEqual(self.client.get(f"/p/{self.p.slug}/").status_code, 200)  # staff can open drafts

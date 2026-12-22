@@ -1,5 +1,38 @@
 {% for r in rows %}
-<dialog class="pc-sheet pc-detail pc-{{ r.status_key|default:'' }}" id="pc-sheet-{{ forloop.counter }}" aria-labelledby="{{ r.detail_id|default:'pg-detail-title' }}">
-  {% include "workspace/price_check/_detail.html" with row=r %}
+<dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
+  <div class="pc-sheet-grip" aria-hidden="true"></div>
+  <header class="pc-sheet-head">
+    <div><h3>{{ r.name }}</h3><small>Compared with {{ r.peer_count }} nearby menu{{ r.peer_count|pluralize }}</small></div>
+    <div class="pc-sheet-actions">
+      {% include "components/watch.html" %}
+      <button type="button" class="pc-sheet-close" aria-label="Close">×</button>
+    </div>
+  </header>
+  <div class="pg-lab">
+    <div class="pc-stats" aria-live="polite">
+      <div class="pc-stat-you"><small>Your menu</small><b>${{ r.price|floatformat:2 }}</b></div>
+      <div class="pc-stat-median"><small>Nearby median</small><b>${{ r.median|floatformat:2 }}</b></div>
+      <div class="pc-stat-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
+    </div>
+    <div class="pg-peers">
+      {% for p in r.peers %}
+      {% if p.price %}<div class="pg-peer">
+        <span class="pg-peer-copy"><strong>{{ p.venue }}</strong><small>{{ p.dish }} · {{ p.kind }}{% if p.miles != None %} · {{ p.miles }} mi{% endif %}</small></span>
+        <b>${{ p.price|floatformat:2 }}</b>
+      </div>
+      {% if p.rating %}
+        <div class="pg-rating">Good match?
+          <span class="thumbs" role="group" aria-label="Rate {{ p.rating.subject }}" data-subject="{{ p.rating.subject }}" data-tool="pricecheck" data-ref="{{ p.rating.token }}">
+            <button type="button" data-verdict="up" class="thumb{% if p.rating.vote == 'up' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'up' %}true{% else %}false{% endif %}" aria-label="Good match">👍</button>
+            <button type="button" data-verdict="down" class="thumb{% if p.rating.vote == 'down' %} is-on{% endif %}" aria-pressed="{% if p.rating.vote == 'down' %}true{% else %}false{% endif %}" aria-label="Flag this match for review">👎</button>
+          </span>
+          <small role="status">{% if p.rating.vote == 'down' %}Flagged for review{% elif p.rating.vote %}Saved{% endif %}</small>
+        </div>
+      {% endif %}
+      {% endif %}
+      {% endfor %}
+      <div class="pg-you"><span>Your menu</span><b>${{ r.price|floatformat:2 }}</b></div>
+    </div>
+  </div>
 </dialog>
 {% endfor %}

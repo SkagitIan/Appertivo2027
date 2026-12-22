@@ -28,11 +28,6 @@ class Venue(models.Model):
     places_fetched_at = models.DateTimeField(null=True, blank=True)
     places_expires_at = models.DateTimeField(null=True, blank=True)
     reviews_fetched_at = models.DateTimeField(null=True, blank=True)
-    # PriceGap remembers a site-specific scrape block so it does not spend repeatedly on a venue
-    # that Firecrawl explicitly refuses. This is separate from provider-wide outages.
-    pricegap_site_failures = models.PositiveSmallIntegerField(default=0)
-    pricegap_site_blocked = models.BooleanField(default=False)
-    pricegap_site_block_reason = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -118,7 +113,6 @@ class CompetitorEntry(models.Model):
         TOO_FAR = "too_far", "Too far away"
         IS_SUBJECT = "is_subject", "Is the subject"
         DUPLICATE = "duplicate", "Duplicate"
-        WEBSITE_BLOCKED = "website_blocked", "Website blocked"
         NOT_NEEDED = "not_needed", "Not needed (limit reached)"
         ERROR = "error", "Lookup error"
 
@@ -209,36 +203,6 @@ class WebPage(models.Model):
         constraints = [models.UniqueConstraint(fields=["venue", "url_hash"], name="unique_venue_page")]
 
 
-class WebsiteEmail(models.Model):
-    """Every syntactically valid public email address found on a venue website.
-
-    We keep the page and discovery method so outreach can show provenance and so
-    a later scrape can add new addresses without replacing the earlier evidence.
-    ``usable`` is deliberately separate from existence: addresses such as
-    noreply@sentry.io are still referenced by the site, but should not become a
-    prospect's default contact address.
-    """
-
-    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="website_emails")
-    page = models.ForeignKey(WebPage, null=True, blank=True, on_delete=models.SET_NULL, related_name="email_addresses")
-    address = models.CharField(max_length=254)
-    source_url = models.URLField(max_length=1000)
-    source_kind = models.CharField(max_length=20, default="page_text")  # page_text or mailto
-    usable = models.BooleanField(default=True)
-    first_seen_at = models.DateTimeField(auto_now_add=True)
-    last_seen_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["venue", "address", "source_url"]
-        constraints = [models.UniqueConstraint(
-            fields=["venue", "address", "source_url", "source_kind"],
-            name="unique_venue_website_email_source",
-        )]
-
-    def __str__(self):
-        return f"{self.address} · {self.venue}"
-
-
 class MenuAsset(models.Model):
     """A menu image found on a crawled page. Bytes are not stored, only the hash."""
     class Status(models.TextChoices):
@@ -307,7 +271,6 @@ class MenuItem(models.Model):
     price_text = models.CharField(max_length=120, blank=True)
     price_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    price_options = models.JSONField(default=list, blank=True)  # explicitly labelled portions or variants from the displayed menu
     variants = models.JSONField(default=list, blank=True)
     included_items = models.JSONField(default=list, blank=True)
     ingredients_explicit = models.JSONField(default=list, blank=True)

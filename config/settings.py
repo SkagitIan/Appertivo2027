@@ -51,7 +51,6 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "apps.workspace.preview.StaffPreviewMiddleware",
     "apps.activity.sentry_user.SentryUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -246,7 +245,7 @@ SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
 MARKET_DATA = {
     "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
     "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "40")),  # menu reads are cached by hash; peers are chosen from these by menu
-    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "32187")),  # hard outer radius for sparse markets (20 mi by default)
+    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "80000")),  # outer radius for sparse markets
     # Google searches that find rivals the AI search missed (one text search each, no AI): what a guest would type for this kind of menu
     "PRICE_CHECK_SEARCHES": [q.strip() for q in os.getenv("MARKET_DATA_PRICE_CHECK_SEARCHES", "").split(",") if q.strip()],
     "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "45")),  # places the Google sweep queues menu reads for
@@ -260,10 +259,7 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_OWNER_PLACES": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_OWNER_PLACES", "10")),  # restaurants an owner can add by name
     "PRICE_CHECK_LOCAL_MILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_LOCAL_MILES", "5")),  # within this many miles a rival is flagged as local
     "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
-    # PriceGap discovers in bands: dense markets can finish at five miles; sparse markets expand gradually.
-    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "staged").strip().lower(),
-    "PRICE_CHECK_DISCOVERY_RADII_MILES": tuple(int(value) for value in os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_RADII_MILES", "5,10,20").split(",") if value.strip().isdigit() and int(value) > 0),
-    "PRICE_CHECK_DISCOVERY_LOCAL_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_LOCAL_TARGET", "12")),
+    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "legacy").strip().lower(),
     "PRICE_CHECK_DISCOVERY_MAX_QUERIES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_MAX_QUERIES", "4")),
     "PRICE_CHECK_DISCOVERY_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_TARGET", "20")),
     "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_FALLBACK_MIN", "12")),
@@ -274,7 +270,6 @@ MARKET_DATA = {
     "PRICE_CHECK_SWEEP_PAGES": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_PAGES", "3")),
     "PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE", "6")),
     "PRICE_CHECK_SWEEP_KEEP": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_KEEP", "60")),
-    "PRICE_CHECK_SITE_BLOCK_ATTEMPTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SITE_BLOCK_ATTEMPTS", "2")),
     "PRICE_CHECK_DISH_SEARCHES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCHES", "8")),
     "PRICE_CHECK_DISH_PER_SEARCH": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_PER_SEARCH", "12")),
     "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),
@@ -339,11 +334,6 @@ MARKET_DATA = {
     "OUTSCRAPER_MAX_WAIT_SECONDS": int(os.getenv("MARKET_DATA_OUTSCRAPER_MAX_WAIT_SECONDS", "2700")),
     # "queue" defers to the Procrastinate worker. Tests use "inline" or patch the dispatcher.
     "DISPATCH": os.getenv("MARKET_DATA_DISPATCH", "queue"),
-    # A Procrastinate worker can disappear while its job remains `doing`. The
-    # recovery sweep only touches jobs whose worker heartbeat (or last start
-    # event when the worker row is gone) is older than this window.
-    "STALE_JOB_TIMEOUT_SECONDS": int(os.getenv("MARKET_DATA_STALE_JOB_TIMEOUT_SECONDS", "120")),
-    "STALE_JOB_MAX_RECOVERIES": int(os.getenv("MARKET_DATA_STALE_JOB_MAX_RECOVERIES", "2")),
     "LIST_REMINDER_HOURS": int(os.getenv("MARKET_DATA_LIST_REMINDER_HOURS", "24")),
 }
 
@@ -465,9 +455,6 @@ BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
 BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
 
 # Outreach previews (apps/prospects): a personalised preview page and one drafted email per restaurant we already know. Staff review and send.
-PROSPECT_PREVIEW_USERNAMES = tuple(
-    name.strip().lower() for name in os.getenv("PROSPECT_PREVIEW_USERNAMES", "ian").split(",") if name.strip()
-)
 PROSPECTS = {
     "SWEEP_CRON": os.getenv("PROSPECTS_SWEEP_CRON", "7,37 * * * *"),  # finds new restaurants with a menu and drafts them
     "SEND_CRON": os.getenv("PROSPECTS_SEND_CRON", "*/10 * * * *"),  # sends approved emails that are due
@@ -487,8 +474,6 @@ PROSPECTS = {
     # AI copy is an optional, review-only assist. It never replaces the factual draft or sends by itself.
     "AI_COPY_MAX_PER_DAY": int(os.getenv("PROSPECTS_AI_COPY_MAX_PER_DAY", "20")),
     "AI_COPY_MAX_OUTPUT_TOKENS": int(os.getenv("PROSPECTS_AI_COPY_MAX_OUTPUT_TOKENS", "900")),
-    "MIN_FIT_SCORE": int(os.getenv("PROSPECTS_MIN_FIT_SCORE", "60")),
-    "MIN_QUALITY_SCORE": int(os.getenv("PROSPECTS_MIN_QUALITY_SCORE", "60")),
 }
 
 # Staff social content studio: one grounded copy pack plus one crop-safe image. Nothing is published automatically.

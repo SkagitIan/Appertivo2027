@@ -8,9 +8,8 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
 
-from apps.market_data.models import ExtractedMenu, Venue
+from apps.market_data.models import ExtractedMenu, Venue, WebPage
 from apps.market_data.services.competitors import distance_meters
-from apps.market_data.services.email_addresses import index_venue_emails
 from apps.menu_analysis import api as menu_api
 from apps.ai_engine.services.gateway import AIGateway
 from apps.ai_engine.services.guards import UNSUPPORTED_WORDS
@@ -22,7 +21,6 @@ from .events import record
 SKIP_TYPES = {"fast_food_restaurant", "cafe", "coffee_shop", "bakery", "ice_cream_shop", "night_club", "donut_shop", "juice_shop", "dessert_shop", "catering_service", "meal_takeaway"}
 CLOSED = {"CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"}
 MILE = 1609.34
-ANALYSIS_VERSION = "pricegap-comparison-v2"
 
 
 def _setting(name):
@@ -51,25 +49,31 @@ def nearby_venues(subject):
     return [v for _, v in found[: _setting("MAX_NEARBY")]]
 
 
+JUNK_DOMAINS = ("sentry", "wixpress", "squarespace", "godaddy", "wordpress", "yourdomain", "cloudflare")
+PLACEHOLDER_DOMAINS = {"example.com", "example.org", "domain.com", "email.com", "yourdomain.com", "mysite.com"}
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PREFERRED = ("owner", "manager", "info", "hello", "contact", "reservations", "events", "catering", "dine")
 
 
 def find_email(venue):
-    """The best usable address the restaurant published on its own website."""
-    from apps.market_data.models import WebsiteEmail
-
-    index_venue_emails(venue)
+    """An address the restaurant published on its own website (pages we already stored). Returns (email, page url) or ("", "")."""
     host = (urlparse(venue.website).hostname or "").lower().removeprefix("www.")
     best = None
-    for email in WebsiteEmail.objects.filter(venue=venue, usable=True).order_by("-last_seen_at"):
-        address = email.address
-        if DoNotContact.objects.filter(email=address).exists():
-            continue
-        domain = address.split("@", 1)[1]
-        local = address.split("@", 1)[0]
-        score = (domain.endswith(host) if host else False, -next((i for i, p in enumerate(PREFERRED) if local.startswith(p)), len(PREFERRED)))
-        if best is None or score > best[0]:
-            best = (score, address, email.source_url)
+    for page in WebPage.objects.filter(venue=venue).order_by("-fetched_at")[:30]:
+        found = set(EMAIL.findall(page.markdown or ""))
+        for link in page.links or []:
+            url = link if isinstance(link, str) else (link.get("url") or link.get("href") or "")
+            if url.lower().startswith("mailto:"):
+                found.update(EMAIL.findall(url[7:]))
+        for address in found:
+            address = address.lower().rstrip(".")
+            domain = address.split("@", 1)[1]
+            if domain in PLACEHOLDER_DOMAINS or any(j in domain for j in JUNK_DOMAINS) or address.endswith((".png", ".jpg", ".gif", ".webp")) or DoNotContact.objects.filter(email=address).exists():
+                continue
+            local = address.split("@", 1)[0]
+            score = (domain.endswith(host) if host else False, -next((i for i, p in enumerate(PREFERRED) if local.startswith(p)), len(PREFERRED)))
+            if best is None or score > best[0]:
+                best = (score, address, page.url)
     return (best[1], best[2]) if best else ("", "")
 
 
@@ -98,8 +102,7 @@ def _row(dish, subject, venues_by_name):
     gap = float(dish["price"] - dish["median"])
     return {"name": tidy(dish["name"]), "price": float(dish["price"]), "median": float(dish["median"]), "low": float(dish["low"]), "high": float(dish["high"]),
             "position": dish["position"], "gap": round(gap, 2), "gap_pct": round(abs(gap) / float(dish["median"]) * 100, 1) if dish["median"] else 0.0,
-            "peer_count": dish["peers_with_match"], "peers": peers[:6], "basis": dish.get("basis", "similar"),
-            "confidence": dish.get("confidence", "medium"), "confidence_reason": dish.get("confidence_reason", ""), "claimable": dish.get("claimable", False)}
+            "peer_count": dish["peers_with_match"], "peers": peers[:6], "basis": dish.get("basis", "similar")}
 
 
 def comparison(venue):
@@ -110,7 +113,7 @@ def comparison(venue):
     menu_api.ensure_matched([venue, *competitors])
     result = menu_api.dish_price_check(venue, competitors)
     by_name = {v.name: v for v in competitors}
-    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS") and d.get("claimable", d["peers_with_match"] >= _setting("MIN_PEERS"))]
+    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS")]
     return rows, len(competitors)
 
 
@@ -133,10 +136,6 @@ def build(venue, *, force=False):
     menu = ExtractedMenu.current_for(venue, usable_only=True)
     if menu is None:
         return None
-    # Keep the full website email index current before selecting the one address
-    # used by the draft. This preserves every referenced address, not just the
-    # preferred recipient.
-    index_venue_emails(venue)
     prospect = Prospect.objects.filter(venue=venue).first()
     if prospect and prospect.status not in (Prospect.Status.DRAFT, Prospect.Status.NO_HOOK) and not force:
         return prospect
@@ -144,15 +143,7 @@ def build(venue, *, force=False):
     if prospect is None:
         prospect = Prospect(venue=venue, slug=_unique_slug(venue))
     counts = {"below": sum(1 for r in rows if r["position"] == "below"), "in_line": sum(1 for r in rows if r["position"] == "in_line"), "above": sum(1 for r in rows if r["position"] == "above")}
-    prospect.findings = {"dishes": rows, "nearby": nearby, "counts": counts, "menu_read_at": menu.extracted_at.isoformat(), "analysis_version": ANALYSIS_VERSION}
-    from .scoring import score_venue
-
-    evaluation = score_venue(venue, index_emails=False)
-    prospect.quality_score = evaluation["quality_score"]
-    prospect.fit_score = evaluation["fit_score"]
-    prospect.score_breakdown = evaluation
-    prospect.findings["quality"] = evaluation["quality"]
-    prospect.findings["fit"] = evaluation["fit"]
+    prospect.findings = {"dishes": rows, "nearby": nearby, "counts": counts, "menu_read_at": menu.extracted_at.isoformat()}
     prospect.menu_id, prospect.built_at = menu.pk, timezone.now()
     if not prospect.email:
         prospect.email, prospect.email_source = find_email(venue)
@@ -168,78 +159,6 @@ def build(venue, *, force=False):
         ranked = hooks + [r for r in sorted(rows, key=lambda r: -abs(r["gap"])) if r not in hooks]
         prospect.selected = [r["name"] for r in ranked[: _setting("PREVIEW_DISHES")]]
         prospect.subject, prospect.body = compose(prospect)
-    prospect.save()
-    return prospect
-
-
-def build_pricegap_preview(restaurant):
-    """Create the public, no-signup preview from a completed owner PriceGap report.
-
-    This is intentionally separate from the outreach sweep: customer venues are
-    excluded from that sweep, but an owner may choose to share a read-only
-    preview of the results they just reviewed.
-    """
-    from apps.price_check import owner
-
-    if restaurant.venue is None:
-        raise ValueError("Connect the restaurant before creating a shareable preview.")
-    report = owner.report(restaurant)
-    if report["working"]:
-        raise ValueError("Wait until the comparison finishes before sharing it.")
-    if not report["rows"]:
-        raise ValueError("There are no verified comparisons to share yet.")
-
-    rows = []
-    for dish in report["rows"]:
-        peers = []
-        for peer in dish.get("peers", []):
-            if peer.get("price") is None:
-                continue
-            peers.append({
-                "name": peer.get("venue", ""), "price": float(peer["price"]),
-                "miles": peer.get("miles"), "similar": peer.get("kind") != "Direct",
-            })
-        if len(peers) < _setting("MIN_PEERS"):
-            continue
-        price, median = float(dish["price"]), float(dish["median"])
-        gap = round(price - median, 2)
-        rows.append({
-            "name": tidy(dish["name"]), "price": price, "median": median,
-            "low": float(dish["low"]), "high": float(dish["high"]),
-            "position": dish["position"], "gap": gap,
-            "gap_pct": round(abs(gap) / median * 100, 1) if median else 0.0,
-            "peer_count": len(peers), "peers": peers[:6],
-            "basis": "exact" if all(not peer["similar"] for peer in peers) else "similar",
-            "confidence": "medium", "confidence_reason": "Saved PriceGap comparison", "claimable": True,
-        })
-    if not rows:
-        raise ValueError("There are not enough verified nearby matches to share yet.")
-
-    venue = restaurant.venue
-    menu = ExtractedMenu.current_for(venue, usable_only=True)
-    prospect = Prospect.objects.filter(venue=venue).first()
-    if prospect is None:
-        prospect = Prospect(venue=venue, slug=_unique_slug(venue))
-    prospect.findings = {
-        "dishes": rows, "nearby": report["searched"],
-        "counts": {
-            "below": sum(1 for row in rows if row["position"] == "below"),
-            "in_line": sum(1 for row in rows if row["position"] == "in_line"),
-            "above": sum(1 for row in rows if row["position"] == "above"),
-        },
-        "menu_read_at": menu.extracted_at.isoformat() if menu else "",
-        "analysis_version": "pricegap-owner-share-v1",
-    }
-    prospect.menu_id = menu.pk if menu else None
-    prospect.built_at = timezone.now()
-    hooks = hook_rows(rows)
-    prospect.status = Prospect.Status.APPROVED
-    prospect.scheduled_for = None  # sharing never queues or sends marketing email
-    prospect.note = "Shared by the restaurant owner."
-    prospect.hook = hooks[0]["name"] if hooks else rows[0]["name"]
-    ranked = hooks + [row for row in sorted(rows, key=lambda row: -abs(row["gap"])) if row not in hooks]
-    prospect.selected = [row["name"] for row in ranked[: _setting("PREVIEW_DISHES")]]
-    prospect.subject, prospect.body = compose(prospect)
     prospect.save()
     return prospect
 

@@ -2,11 +2,9 @@
 
 Status: **built (steps 1–9), mocked tests passing; live acceptance run (step 10) not yet done.** Scope is **data acquisition only**. Analysis is out of scope here.
 
-PriceGap is a deliberately smaller acquisition lane. It collects only Places identity/location, the restaurant website pages needed to extract menus, and menu items/prices. It does **not** collect reviews, SERP results, social links, regional research, or trend tags.
-
 Code: `apps/market_data/`. Run: `python manage.py acquire_market_data --restaurant <id>` then `python manage.py procrastinate worker` (or add `--inline`).
 
-For price-check discovery cost comparisons, use `python manage.py benchmark_discovery --restaurant <id>` for a no-call plan. PriceGap discovery is staged by default: it searches 5 miles, stops when the local target is met, then expands to 10 and 20 miles only when the market is sparse. Configure the bands with `MARKET_DATA_PRICE_CHECK_DISCOVERY_RADII_MILES` and the five-mile stop with `MARKET_DATA_PRICE_CHECK_DISCOVERY_LOCAL_TARGET`.
+For price-check discovery cost comparisons, use `python manage.py benchmark_discovery --restaurant <id>` for a no-call plan. Add `--run` only with an explicit provider budget: it runs legacy and adaptive Google discovery side by side and reports candidate overlap, request counts, and estimated cost. Adaptive discovery is controlled by `MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY` and remains `legacy` by default until the benchmark quality gate passes.
 
 ## The line between acquisition and analysis
 
@@ -35,11 +33,14 @@ For price-check discovery cost comparisons, use `python manage.py benchmark_disc
 ## Pipeline shape
 
 ```
-PriceGap run starts (subject from onboarding: Place ID, website, location)
- ├─ staged Places discovery: 5 mi → 10 mi → 20 mi (stop early when enough local venues exist)
- │    └─ resolve/dedupe by Google Place ID
- └─ per accepted venue: minimal Place Details → website crawl → menu extraction
-      └─ no reviews, SERP, social, regional or trend lanes
+Run starts (subject from onboarding: Place ID, website, location)
+ ├─ Subject lanes start immediately ─┬─ reviews (Outscraper)
+ │                                   ├─ crawl (Firecrawl) ─► classify pages ─► menu extraction (text) + menu assets (PDF/image)
+ │                                   └─ SERP (business)
+ ├─ Region lane (per city, shared)  ── SERP (region)
+ └─ Competitor discovery (1 OpenAI web-search call, 15 candidates)
+      └─ resolve each, in rank order, via Places Text Search until 12 accepted
+           └─ per accepted competitor, as soon as it resolves: Place Details, then the same lanes as the subject
 ```
 
 No fixed stage order. Each task starts once its inputs exist. A failed lane is recorded as a gap and the others continue.
@@ -100,7 +101,6 @@ All provider calls keep logging through `IntegrationRequest` and `AIRequest`, so
 - A 429 is rescheduled after `Retry-After`.
 - Priority order: subject first, then competitors in rank order.
 - Cached per venue for 30 days. Pages are stored by URL and content hash.
-- PriceGap requests markdown only and does not store social-link data. A provider-confirmed site-specific block is recorded on the shared venue; after two blocks, future PriceGap runs skip that website and exclude it from comparisons. A provider-wide outage still remains a run-level partial condition.
 - With 2 slots, a first-time run for 13 venues means about 7 crawl waves. Smaller crawls and the shared cache are the main levers; a Firecrawl plan upgrade is the other.
 
 ### 5. Menu extraction (OpenAI)
@@ -108,7 +108,7 @@ All provider calls keep logging through `IntegrationRequest` and `AIRequest`, so
 - **Text call:** one per venue with all menu-page markdown, including PDF text from Firecrawl's parser.
 - **Image call:** separate from the text call. We download each candidate image ourselves, check the file signature (JPEG/PNG/WebP/GIF), enforce a size cap, and send it as base64. Bad images are skipped and logged; the rest still go through.
 - Items from both calls are merged and deduplicated by normalized name plus price.
-- Re-extraction happens only when `input_hash` changes (cached by inputs, model and prompt version), including force-refresh runs. Identical inputs never create a second `ExtractedMenu` or spend another extraction call.
+- Re-extraction happens only when `input_hash` changes (cached by inputs, model and prompt version).
 
 ### 6. SERP (business and region)
 - Subject: 2 queries (`"Name" City`, plus a news query). Each competitor: 1 query (`"Name" City`).

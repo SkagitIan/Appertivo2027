@@ -47,7 +47,7 @@ class FirecrawlService:
             raise IntegrationNotConfigured("Set FIRECRAWL_API_KEY to crawl restaurant websites.")
         return {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
 
-    def crawl_body(self, url, *, limit, depth, webhook_url=None, webhook_metadata=None, include_links=True):
+    def crawl_body(self, url, *, limit, depth, webhook_url=None, webhook_metadata=None):
         if not limit or limit < 1:
             raise ValueError("A positive crawl page limit is required.")
         include = list(INCLUDE_PATHS)
@@ -68,7 +68,7 @@ class FirecrawlService:
             "ignoreQueryParameters": False,
             "scrapeOptions": {
                 # "links" lists every link on the page, footer included, so social profiles survive onlyMainContent.
-                "formats": ["markdown", "links"] if include_links else ["markdown"],
+                "formats": ["markdown", "links"],
                 "onlyMainContent": True,
                 "parsers": ["pdf"],
                 "removeBase64Images": True,
@@ -79,9 +79,9 @@ class FirecrawlService:
             body["webhook"] = {"url": webhook_url, "metadata": webhook_metadata or {}, "events": ["completed"]}
         return body
 
-    def start_crawl(self, url, *, limit, depth, webhook_url=None, webhook_metadata=None, include_links=True):
+    def start_crawl(self, url, *, limit, depth, webhook_url=None, webhook_metadata=None):
         """Start a crawl and return (job_id, IntegrationRequest). Raises ProviderError on failure."""
-        body = self.crawl_body(url, limit=limit, depth=depth, webhook_url=webhook_url, webhook_metadata=webhook_metadata, include_links=include_links)
+        body = self.crawl_body(url, limit=limit, depth=depth, webhook_url=webhook_url, webhook_metadata=webhook_metadata)
         log = start_log(PROVIDER, "crawl_start", {"url": url, "limit": limit, "depth": depth, "webhook": bool(webhook_url)})
         try:
             response = self.http.post(f"{self.base_url}/crawl", headers=self._headers(), json=body, timeout=self.timeout)

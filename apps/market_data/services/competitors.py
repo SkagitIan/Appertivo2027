@@ -19,7 +19,7 @@ from apps.market_data.services.venues import apply_details, needs_details, upser
 
 PROMPT_VERSION = 1
 MENU_PROMPT_VERSION = 104  # price checks: rivals chosen by what is on the menu, not by occasion
-SWEEP_VERSION = 904  # staged 5/10/20-mile discovery; legacy rows are intentionally not reused
+SWEEP_VERSION = 902
 ADAPTIVE_SWEEP_VERSION = 903
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
@@ -51,36 +51,12 @@ def _setting(name):
 
 
 def sweep_strategy():
-    """Return the configured PriceGap discovery strategy, failing closed to staged."""
-    strategy = str(_setting("PRICE_CHECK_DISCOVERY_STRATEGY") or "staged").strip().lower()
-    return strategy if strategy in {"staged", "adaptive", "legacy"} else "staged"
+    """Return the configured price-check discovery strategy, failing closed to legacy."""
+    return "adaptive" if _setting("PRICE_CHECK_DISCOVERY_STRATEGY") == "adaptive" else "legacy"
 
 
 def sweep_version(strategy=None):
     return ADAPTIVE_SWEEP_VERSION if (strategy or sweep_strategy()) == "adaptive" else SWEEP_VERSION
-
-
-def discovery_radii_miles():
-    """Positive, increasing radius bands used by staged discovery."""
-    configured = _setting("PRICE_CHECK_DISCOVERY_RADII_MILES")
-    if isinstance(configured, str):
-        configured = [value.strip() for value in configured.split(",")]
-    values = []
-    for value in configured or (5, 10, 20):
-        try:
-            miles = int(value)
-        except (TypeError, ValueError):
-            continue
-        if miles > 0:
-            values.append(miles)
-    return tuple(sorted(set(values))) or (5, 10, 20)
-
-
-def pricegap_max_distance_meters():
-    """Cap PriceGap resolution at the final staged radius, even when an old env var is wider."""
-    configured = int(_setting("PRICE_CHECK_MAX_DISTANCE_METERS"))
-    staged = int(max(discovery_radii_miles()) * 1609.344)
-    return min(configured, staged)
 
 
 def normalized_name(value):
@@ -330,8 +306,6 @@ def best_match(entry, places):
 def _queue_competitor_lanes(run, venue, rank):
     from apps.market_data.services.runner import add_task
 
-    if run.kind == run.Kind.PRICE and venue.pricegap_site_blocked:
-        return  # Firecrawl refused this site twice; PriceGap does not spend on it again.
     if run.kind == run.Kind.PRICE and run.tasks.filter(kind=Kind.CRAWL, venue=venue).exists():
         return  # the Google sweep and the AI list can name the same place; read its menu once
     if needs_details(venue):
@@ -366,11 +340,11 @@ def review_candidates(run):
     seen, venues = {run.subject.google_place_id} | excluded, []
     if run.competitor_set_id:
         for entry in run.competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED).select_related("venue").order_by("rank"):
-            if entry.venue and not entry.venue.pricegap_site_blocked and entry.venue.google_place_id not in seen and len(venues) < _setting("MAX_COMPETITORS"):
+            if entry.venue and entry.venue.google_place_id not in seen and len(venues) < _setting("MAX_COMPETITORS"):
                 seen.add(entry.venue.google_place_id)
                 venues.append((entry.venue, entry))
     for venue in included:
-        if not venue.pricegap_site_blocked and venue.google_place_id not in seen:
+        if venue.google_place_id not in seen:
             seen.add(venue.google_place_id)
             venues.append((venue, None))
     return venues[:_setting("MAX_OWNER_COMPETITORS")]
@@ -439,57 +413,9 @@ def sweep_plan(subject):
 def _sweep_summary(subject, strategy=None):
     queries, _ = sweep_plan(subject)
     strategy = strategy or sweep_strategy()
-    if strategy == "staged":
-        return f"Google search (staged {','.join(map(str, discovery_radii_miles()))} mi): " + json.dumps(queries, ensure_ascii=False)
     if strategy == "legacy":
         return "Google search: " + json.dumps(queries, ensure_ascii=False)
     return "Google search (adaptive): " + json.dumps(queries, ensure_ascii=False)
-
-
-def _collect_staged_sweep(subject, queries, tally, requests_left, found):
-    """Search the smallest radius first and expand only when the local market is sparse.
-
-    Each radius has its own shared SearchCell namespace so a five-mile result is never
-    mistaken for a ten- or twenty-mile result. Google results are de-duplicated by Place
-    ID across every band.
-    """
-    query_limit = max(1, _setting("PRICE_CHECK_DISCOVERY_MAX_QUERIES"))
-    pass_queries = queries[:query_limit]
-    target = max(1, _setting("PRICE_CHECK_DISCOVERY_TARGET"))
-    local_target = max(1, _setting("PRICE_CHECK_DISCOVERY_LOCAL_TARGET"))
-    radii = discovery_radii_miles()
-    last_radius = radii[-1]
-    for radius_miles in radii:
-        if requests_left <= 0:
-            break
-        radius_meters = int(radius_miles * 1609.344)
-        for index, query in enumerate(pass_queries):
-            if requests_left <= 0:
-                break
-            allowance = max(1, requests_left - (len(pass_queries) - index - 1))
-            places, used = _search_cell(
-                query, None, subject, radius_meters, tally, allowance,
-                field_mask=settings.PLACES_TEXT_SEARCH_DISCOVERY_FIELDS,
-                pages=1,
-                cache_namespace=f"staged:{radius_miles}",
-            )
-            requests_left -= used
-            for place in places:
-                place_id = place.get("id")
-                if not place_id or place_id == subject.google_place_id or place.get("businessStatus") != "OPERATIONAL":
-                    continue
-                location = place.get("location") or {}
-                distance = distance_meters(subject.latitude, subject.longitude, location.get("latitude"), location.get("longitude"))
-                if distance is not None and distance > radius_meters:
-                    continue
-                if place_id not in found:
-                    found[place_id] = {"place": place, "queries": [], "distance": distance}
-                if query not in found[place_id]["queries"]:
-                    found[place_id]["queries"].append(query)
-        threshold = local_target if radius_miles == radii[0] else target
-        if len(found) >= threshold or radius_miles == last_radius:
-            break
-    return found, requests_left
 
 
 def _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, strategy, found):
@@ -538,8 +464,8 @@ def _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_l
 
 
 def _sweep_first(run, subject, task, *, queue=True, force_refresh=False):
-    """Search local food groups, starting at five miles and expanding only when sparse."""
-    limit, max_distance = _setting("PRICE_CHECK_SWEEP_MAX"), pricegap_max_distance_meters()
+    """Search local food groups, using adaptive discovery when enabled and legacy fallback when sparse."""
+    limit, max_distance = _setting("PRICE_CHECK_SWEEP_MAX"), _setting("PRICE_CHECK_MAX_DISTANCE_METERS")
     excluded, _ = _owner_choices(run)
     strategy = sweep_strategy()
     version = sweep_version(strategy)
@@ -554,10 +480,7 @@ def _sweep_first(run, subject, task, *, queue=True, force_refresh=False):
         strategy_used = strategy
         fallback_reason = ""
         try:
-            if strategy == "staged":
-                found, requests_left = _collect_staged_sweep(subject, queries, tally, requests_left, found)
-            else:
-                found, requests_left = _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, strategy, found)
+            found, requests_left = _collect_sweep_pass(subject, queries, tiles, max_distance, tally, requests_left, strategy, found)
             if strategy == "adaptive" and len(found) < _setting("PRICE_CHECK_DISCOVERY_FALLBACK_MIN"):
                 fallback_reason = f"adaptive found {len(found)} usable candidates"
                 found = {}
@@ -565,8 +488,7 @@ def _sweep_first(run, subject, task, *, queue=True, force_refresh=False):
                 strategy_used = "legacy_fallback"
         finally:
             tally.apply(task)
-            radius_note = f" across {','.join(map(str, discovery_radii_miles()))} mi" if strategy == "staged" else ""
-            task.detail = f"Discovery {strategy_used}{radius_note}: {(_setting('PRICE_CHECK_SWEEP_REQUESTS') - requests_left)} requests, {len(found)} candidates"
+            task.detail = f"Discovery {strategy_used}: {(_setting('PRICE_CHECK_SWEEP_REQUESTS') - requests_left)} requests, {len(found)} candidates"
             if fallback_reason:
                 task.detail += f"; fallback: {fallback_reason}"
             task.save(update_fields=["estimated_cost_usd", "cost_unknown", "detail"])
@@ -598,7 +520,7 @@ def run_resolve(task):
         return Done(Status.SKIPPED, "No competitor set to resolve.")
     subject = run.subject
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS" if run.kind == run.Kind.PRICE else "MAX_COMPETITORS")
-    max_distance = pricegap_max_distance_meters() if run.kind == run.Kind.PRICE else _setting("MAX_DISTANCE_METERS")
+    max_distance = _setting("PRICE_CHECK_MAX_DISTANCE_METERS" if run.kind == run.Kind.PRICE else "MAX_DISTANCE_METERS")
     tally = CostTally()
     excluded, included = _owner_choices(run)
     accepted_place_ids = set()

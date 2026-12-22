@@ -9,7 +9,6 @@ from django.views.decorators.http import require_POST
 
 from apps.market_data.models import ExtractedMenu
 from apps.staff_console.access import staff_only
-from apps.workspace.services import preview_restaurants
 
 from . import build, send, sweep
 from .events import record
@@ -25,6 +24,9 @@ def home(request):
     statuses = next((s for key, _, s in TABS if key == tab), TABS[0][2])
     query = request.GET.get("q", "").strip()
     base = Prospect.objects.filter(status__in=statuses)
+    if tab == "review":
+        visible_ids = request.session.get("prospect_review_ids", [])
+        base = base.filter(pk__in=visible_ids)
     if query:
         base = base.filter(Q(venue__name__icontains=query) | Q(venue__city__icontains=query) | Q(email__icontains=query))
     rows = base.select_related("venue").order_by("-built_at", "-id")[:300]
@@ -41,7 +43,6 @@ def home(request):
 
     return render(request, "staff/prospects.html", {
         "nav": "prospects", "tab": tab, "query": query, "tabs": [(k, label, counts[k]) for k, label, _ in TABS], "rows": rows,
-        "preview_accounts": list(preview_restaurants(request.user)),
         "waiting": len(sweep.connection_candidates(exclude_venue_ids=visible_venue_ids)),
         "address_set": bool(settings.PROSPECTS["POSTAL_ADDRESS"].strip()), "email_ready": not settings.EMAIL_BACKEND.endswith("console.EmailBackend"), "per_day": settings.PROSPECTS["MAX_PER_DAY"], "sent_today": send.sent_today(),
         "draft_count": counts["review"], "scheduled_count": counts["scheduled"], "sent_count": sent_count,

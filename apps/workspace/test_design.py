@@ -48,9 +48,8 @@ class DesignSystemTests(TestCase):
         self.assertIn('data-group="below"', markup)
         self.assertIn('aria-controls="pc-sheet-1"', markup)
         self.assertIn('id="pc-sheet-1"', markup)
-        self.assertIn('Review first', markup)
-        self.assertIn('All dishes', markup)
-        self.assertIn('No priced comparison', markup)
+        self.assertIn('aria-label="Sort dishes"', markup)
+        self.assertIn('only 1 place nearby', markup)
         self.assertIn('data-dish="Soup &amp; salad"', markup)
 
 

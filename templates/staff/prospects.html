@@ -14,21 +14,6 @@
   <form id="find-connections-form" method="post" action="{% url 'prospects-bulk' %}">{% csrf_token %}{% if waiting %}<button id="find-connections-button" class="button button-green" name="action" value="find_best" type="submit"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Find best connections</button><small>{{ waiting }} complete account{{ waiting|pluralize }} available</small>{% else %}<button class="button button-ghost" type="button" disabled>No new connections waiting</button><small>More will appear as complete account data is collected.</small>{% endif %}</form>
 </div>
 
-<section class="ft-card prospect-workspaces-card">
-  <div class="prospect-card-head"><div><p class="eyebrow">Account access</p><h2>Preview workspaces.</h2><p class="prospect-lede">Open a prospect or unclaimed restaurant's real owner experience from your Ian account. Previews are read-only and do not trigger provider calls.</p></div></div>
-  {% if preview_accounts %}
-  <div class="prospect-workspace-grid">
-    {% for account in preview_accounts %}
-    <form method="post" action="{% url 'app-preview-switch' %}" class="prospect-workspace-card">
-      {% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ account.pk }}">
-      <div><span class="material-symbols-rounded" aria-hidden="true">storefront</span><strong>{{ account.name }}</strong><small>{{ account.city|default:"Prospect workspace" }}</small></div>
-      <button class="button button-ghost" type="submit">Open workspace</button>
-    </form>
-    {% endfor %}
-  </div>
-  {% else %}<div class="ft-empty">No prospect workspaces are ready yet. They appear here after an account has stored restaurant data.</div>{% endif %}
-</section>
-
 {% if not address_set %}
 <div class="prospect-alert"><span class="material-symbols-rounded">warning</span><span>Add a postal address before sending. Preview and Gmail still work.</span></div>
 {% endif %}

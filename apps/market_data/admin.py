@@ -4,7 +4,7 @@ from django.utils.html import format_html
 
 from .models import (
     AcquisitionRun, AcquisitionTask, CompetitorChoice, CompetitorEntry, CompetitorSet, CrawlSnapshot, ExtractedMenu, MenuAsset,
-    MenuItem, PlatformListing, Region, RegionalFinding, RegionalProfile, SearchResult, SocialProfile, Venue, VenueReview, WebPage, WebsiteEmail,
+    MenuItem, PlatformListing, Region, RegionalFinding, RegionalProfile, SearchResult, SocialProfile, Venue, VenueReview, WebPage,
 )
 from .services.runner import known_spend
 
@@ -128,18 +128,10 @@ class WebPageAdmin(admin.ModelAdmin):
     search_fields = ("venue__name", "url", "title")
 
 
-@admin.register(WebsiteEmail)
-class WebsiteEmailAdmin(admin.ModelAdmin):
-    list_display = ("venue", "address", "usable", "source_kind", "source_url", "last_seen_at")
-    list_filter = ("usable", "source_kind")
-    search_fields = ("venue__name", "address", "source_url")
-    readonly_fields = ("venue", "page", "address", "source_url", "source_kind", "usable", "first_seen_at", "last_seen_at")
-
-
 class MenuItemInline(admin.TabularInline):
     model = MenuItem
     extra = 0
-    fields = ("category", "name", "price_text", "price_min", "price_max", "price_options", "source_kind", "source_url")
+    fields = ("category", "name", "price_text", "price_min", "price_max", "source_kind", "source_url")
     readonly_fields = fields
 
 

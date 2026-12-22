@@ -21,7 +21,7 @@ from apps.review_analysis.models import ReviewAnalysisRun
 from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
 
 from .report_chain import match_menus, menu_ai_plan, review_plan  # shared with the automatic report chain
-from .services import is_staff_preview, primary_restaurant, preview_restaurants
+from .services import primary_restaurant
 
 
 def staff_bar(request):
@@ -31,17 +31,7 @@ def staff_bar(request):
         return {}
     restaurant = primary_restaurant(user)
     preview = request.session.pop("staff_preview", None)  # shown once, in a modal, so it does not vanish like a toast
-    accounts = list(preview_restaurants(user))
-    bar = {
-        "preview": preview,
-        "preview_active": bool(getattr(user, "_staff_preview_restaurant", None)),
-        "accounts": accounts,
-        "restaurant": restaurant.name if restaurant else None,
-        "restaurant_id": restaurant.pk if restaurant else None,
-        "venue_id": None,
-        "competitors": 0,
-        "latest_run": None,
-    }
+    bar = {"preview": preview, "restaurant": restaurant.name if restaurant else None, "restaurant_id": restaurant.pk if restaurant else None, "venue_id": None, "competitors": 0, "latest_run": None}
     if restaurant and restaurant.venue_id:
         bar["venue_id"] = restaurant.venue_id
         bar["competitors"] = len(review_runner.competitors_for_restaurant(restaurant))
@@ -98,9 +88,6 @@ def staff_only(view):
     def wrapped(request, *args, **kwargs):
         if not request.user.is_staff:
             raise Http404
-        if request.method != "GET" and is_staff_preview(request):
-            messages.info(request, "Prospect previews are read-only. Exit preview mode to make changes.")
-            return redirect(request.META.get("HTTP_REFERER") or reverse("app-overview"))
         return view(request, *args, **kwargs)
 
     wrapped.__name__ = view.__name__

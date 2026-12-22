@@ -26,7 +26,7 @@ from apps.prospects.flow import confirm_session_prospect, forget_session_prospec
 from .forms import ManualRestaurantForm
 from .services import (
     RestaurantAlreadyClaimed, claim_google_place, link_google_place, create_owner_restaurant, foundation_status, google_identity,
-    is_staff_preview, load_foundation, places_attribution, primary_restaurant, save_tool_selections, tool_statuses,
+    load_foundation, places_attribution, primary_restaurant, save_tool_selections, tool_statuses,
 )
 from .tool_catalog import FREE_KEYS, FULL_TOOLKIT, PAID_KEYS, TOOLS, TOOLS_BY_KEY
 
@@ -88,8 +88,6 @@ def page(request):
 @require_GET
 @never_cache
 def autocomplete(request):
-    if is_staff_preview(request):
-        return JsonResponse({"error": "Prospect previews are read-only."}, status=403)
     query = request.GET.get("q", "").strip()
     attribution = places_attribution()
     if len(query) < 3:
@@ -129,8 +127,6 @@ def _json_body(request):
 @login_required
 @require_POST
 def confirm(request):
-    if is_staff_preview(request):
-        return JsonResponse({"ok": False, "error": "Prospect previews are read-only."}, status=403)
     existing = primary_restaurant(request.user)
     place_id = str(_json_body(request).get("place_id", ""))
     if existing and google_identity(existing) is not None:
@@ -176,8 +172,6 @@ def _queue_local_research(restaurant, user):
 @login_required
 @require_POST
 def foundation(request):
-    if is_staff_preview(request):
-        return JsonResponse({"ok": False, "error": "Prospect previews are read-only."}, status=403)
     restaurant = primary_restaurant(request.user)
     if restaurant is None:
         return JsonResponse({"ok": False, "error": "Confirm your restaurant first."}, status=400)
@@ -197,9 +191,6 @@ def foundation(request):
 @login_required
 @require_POST
 def manual(request):
-    if is_staff_preview(request):
-        messages.info(request, "Prospect previews are read-only. Exit preview mode to make changes.")
-        return redirect("app-overview")
     if primary_restaurant(request.user):
         return redirect("app-overview")
     form = ManualRestaurantForm(request.POST)
@@ -219,9 +210,6 @@ def manual(request):
 @login_required
 @require_POST
 def tools(request):
-    if is_staff_preview(request):
-        messages.info(request, "Prospect previews are read-only. Exit preview mode to make changes.")
-        return redirect("app-overview")
     restaurant = primary_restaurant(request.user)
     if restaurant is None:
         return redirect("onboarding")

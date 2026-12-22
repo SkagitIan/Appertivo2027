@@ -7,21 +7,9 @@ from .models import Prospect
 
 
 def candidates():
-    """New or stale draft venues that are worth drafting, newest first.
-
-    Approved, sent and signed-up prospects are never rewritten. Drafts and
-    no-hook records are refreshed when comparison rules improve so the queue
-    can pick up a safer pipeline without a manual database edit.
-    """
-    prospects = {p.venue_id: p for p in Prospect.objects.all()}
-    return [
-        venue for venue in Venue.objects.exclude(website="").order_by("-id")
-        if build.eligible(venue) and (
-            venue.pk not in prospects
-            or (prospects[venue.pk].status in {Prospect.Status.DRAFT, Prospect.Status.NO_HOOK}
-                and prospects[venue.pk].findings.get("analysis_version") != build.ANALYSIS_VERSION)
-        )
-    ]
+    """Venues with no prospect yet that are worth drafting, newest first."""
+    done = set(Prospect.objects.values_list("venue_id", flat=True))
+    return [v for v in Venue.objects.exclude(pk__in=done).exclude(website="").order_by("-id") if build.eligible(v)]
 
 
 def connection_candidates(*, exclude_venue_ids=None):

@@ -13,7 +13,6 @@ from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
-from django.db import transaction
 
 from apps.ai_engine.models import AIRequest
 from apps.ai_engine.services.gateway import AIGateway, AIProviderUnavailable
@@ -23,14 +22,13 @@ from apps.market_data.services.menu_documents import menu_documents
 from apps.market_data.services.menu_tags import needs_tags, tag_menu
 from apps.market_data.services.outcomes import CostTally, Done, StopTask
 from apps.market_data.services.pages import extract_menu_image_urls, pages_block, prepare_pages
-from apps.market_data.services.prices import normalized_price_options
 
-PROMPT_VERSION = 4  # 4: preserve labelled options and rebuild after non-null write hardening
+PROMPT_VERSION = 2  # 2: dropped inferred ingredients and evidence excerpts from the output
 Status = AcquisitionTask.Status
 
 ITEM_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["name", "category", "description", "price_text", "price_min", "price_max", "price_options", "variants", "included_items", "ingredients_explicit", "source_url"],
+    "required": ["name", "category", "description", "price_text", "price_min", "price_max", "variants", "included_items", "ingredients_explicit", "source_url"],
     "properties": {
         "name": {"type": "string"},
         "category": {"type": "string"},
@@ -38,9 +36,6 @@ ITEM_SCHEMA = {
         "price_text": {"type": ["string", "null"]},
         "price_min": {"type": ["number", "null"]},
         "price_max": {"type": ["number", "null"]},
-        "price_options": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["label", "price"], "properties": {
-            "label": {"type": "string"}, "price": {"type": ["number", "null"]},
-        }}},
         "variants": {"type": "array", "items": {"type": "string"}},
         "included_items": {"type": "array", "items": {"type": "string"}},
         "ingredients_explicit": {"type": "array", "items": {"type": "string"}},
@@ -57,7 +52,7 @@ MENU_SCHEMA = {
     },
 }
 
-RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Copy category, description, included sides, the displayed price exactly as written (price_text) and ingredients the menu lists; leave a field empty rather than guess. Fill price_min/price_max only from a displayed price. When a line shows multiple explicitly labelled prices, preserve each as price_options with a short label such as full, half, kids, side or add-on. Never turn an unlabeled amount into a portion label, and never use an add-on or smaller portion as the base price. Give the source URL for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
+RULES = """Extract every distinct food, drink, side, add-on, kids, catering and variant item. Copy category, description, included sides, the displayed price exactly as written (price_text) and ingredients the menu lists; leave a field empty rather than guess. Fill price_min/price_max only from a displayed price. Give the source URL for each item. Use status "complete" when the menu appears fully captured, "partial" when parts are missing or unreadable, "not_found" with zero items when there is no usable menu, and explain gaps in coverage_notes."""
 
 
 def _setting(name):
@@ -238,34 +233,21 @@ def build_menu(venue, digest, results, failures, notes, request_ids, pages_used,
         status = ExtractedMenu.Status.PARTIAL
     else:
         status = ExtractedMenu.Status.COMPLETE
-    # Serialize only the final write. Two workers can ask for the same shared menu at
-    # once; the second writer reuses the first result instead of creating another menu
-    # or another set of items. (The model call itself remains outside the transaction.)
-    with transaction.atomic():
-        type(venue).objects.select_for_update().get(pk=venue.pk)
-        existing = ExtractedMenu.objects.select_for_update().filter(
-            venue=venue, input_hash=digest, origin=origin,
-        ).exclude(status=ExtractedMenu.Status.FAILED).first()
-        if existing:
-            return existing, existing.status, list(existing.items.values("name"))
-        menu = ExtractedMenu.objects.create(
-            venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
-            pages_used=pages_used, images_used=images_used, origin=origin,
-            coverage_notes=notes[:50], ai_requests=request_ids,
-        )
-        MenuItem.objects.bulk_create([
-            MenuItem(
-                menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
-                description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
-                price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
-                # Keep the JSON column non-null even when a model returns null or
-                # omits the optional structured options field.
-                price_options=normalized_price_options(item.get("price_options")) or [],
-                variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
-                ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
-                source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
-            ) for source_kind, item in items
-        ])
+    menu = ExtractedMenu.objects.create(
+        venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
+        pages_used=pages_used, images_used=images_used, origin=origin,
+        coverage_notes=notes[:50], ai_requests=request_ids,
+    )
+    MenuItem.objects.bulk_create([
+        MenuItem(
+            menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
+            description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
+            price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
+            variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
+            ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
+            source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
+        ) for source_kind, item in items
+    ])
     return menu, status, items
 
 
@@ -288,14 +270,12 @@ def run_menu(task, *, http=requests):
     text_pages = [page for page in text_pages if page["markdown"]]
     used_pages = [{"url": page["url"], "content_hash": by_url[page["url"]].content_hash} for page in text_pages if page["url"] in by_url]
     digest = input_hash(used_pages, images)
-    # A force-refresh re-crawls the website, but identical page/image inputs must still
-    # reuse the existing extraction. Re-running the model for the same digest creates
-    # duplicate menus and spends money without adding information.
-    existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
-    if existing:
-        recover(existing, text_pages)
-        tagged = _tag(existing, task, run)
-        return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
+    if not run.force_refresh:
+        existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
+        if existing:
+            recover(existing, text_pages)
+            tagged = _tag(existing, task, run)
+            return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
     if not text_pages and not images:
         ExtractedMenu.objects.create(venue=venue, input_hash=digest, prompt_version=PROMPT_VERSION, status=ExtractedMenu.Status.NOT_FOUND, coverage_notes=["No menu pages or menu images were found on the crawled site."])
         return Done(Status.SUCCEEDED, "No menu found on the website.")

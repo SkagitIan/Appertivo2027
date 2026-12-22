@@ -1,21 +1,4 @@
 /* Shared product layouts. Intrinsic columns keep actions usable beside the sidebar. */
-.app-account-switcher { position: relative; }
-.app-account-switcher summary { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 5px 8px; border-radius: 8px; cursor: pointer; list-style: none; }
-.app-account-switcher summary::-webkit-details-marker { display: none; }
-.app-account-switcher summary:hover, .app-account-switcher[open] summary { background: var(--hover); }
-.app-account-switcher-label { color: var(--secondary); font-size: var(--caption); }
-.app-account-switcher summary strong { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-account-switcher summary .material-symbols-rounded { font-size: var(--section); color: var(--secondary); }
-.app-account-switcher-panel { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: min(320px, 80vw); padding: 8px; border: var(--rule); border-radius: var(--radius); background: var(--surface); box-shadow: var(--overlay); }
-.app-account-switcher-heading { margin: 5px 8px 6px; color: var(--secondary); font-size: var(--caption); font-weight: var(--medium); }
-.app-account-switcher-panel form { margin: 0; }
-.app-account-switcher-panel button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.app-account-switcher-panel button:hover, .app-account-switcher-panel button:focus-visible { background: var(--hover); }
-.app-account-switcher-panel button .material-symbols-rounded { color: var(--brand-ink); font-size: var(--section); }
-.app-account-switcher-panel button > span:last-child { display: grid; gap: 2px; min-width: 0; }
-.app-account-switcher-panel button strong, .app-account-switcher-panel button small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-account-switcher-panel button small { color: var(--secondary); font-size: var(--caption); }
-.app-account-switcher-panel .app-account-switcher-exit { margin-top: 5px; border-top: var(--rule); border-radius: 0; color: var(--negative); }
 .ds .app-main-v2 :is(.ft-head,.detail-heading,.pg-watch-header,.pg-title) {
   margin-block: 0 var(--s5);
   gap: var(--s4);
