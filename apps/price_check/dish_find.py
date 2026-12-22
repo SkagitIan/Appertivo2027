@@ -161,11 +161,14 @@ def result(restaurant, answer, candidate_price=None, exclude=()):
             dropped.append((match.get("row"), "row not found"))
             continue
         venue, item = found
-        if not item.price_min:
+        from apps.market_data.services.prices import comparison_price
+
+        price = comparison_price(item)
+        if not price:
             dropped.append((match["row"], "no stored price"))
             continue
         kind = match.get("match") if match.get("match") in ("exact", "similar") else "similar"
-        picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""),
+        picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": price, "match": kind, "reason": match.get("reason", ""),
                        "description": " ".join((item.description or "").split())[:140]})
     everything = [m["price"] for m in picked]
     middle = Decimal(str(median(everything))) if everything else None

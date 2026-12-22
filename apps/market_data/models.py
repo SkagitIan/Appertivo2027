@@ -271,6 +271,7 @@ class MenuItem(models.Model):
     price_text = models.CharField(max_length=120, blank=True)
     price_min = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     price_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_options = models.JSONField(default=list, blank=True)  # explicitly labelled portions or variants from the displayed menu
     variants = models.JSONField(default=list, blank=True)
     included_items = models.JSONField(default=list, blank=True)
     ingredients_explicit = models.JSONField(default=list, blank=True)

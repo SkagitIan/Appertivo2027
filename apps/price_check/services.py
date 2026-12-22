@@ -1,11 +1,11 @@
 """Menu price check (staff experiment): collect competitor menus, then compare dishes. Thin: collection is market_data, comparison is menu_analysis."""
 import re
-from decimal import Decimal
 
 from django.conf import settings
 
-from apps.market_data.services.competitors import ADAPTIVE_SWEEP_VERSION, MENU_PROMPT_VERSION, SWEEP_VERSION
+from apps.market_data.services.competitors import ADAPTIVE_SWEEP_VERSION, MENU_PROMPT_VERSION, SWEEP_VERSION, distance_meters
 from apps.market_data.services.dish_search import DISH_VERSION
+from apps.market_data.services.prices import comparison_price
 
 from apps.market_data.models import AcquisitionRun, CompetitorChoice, CompetitorEntry, CompetitorSet
 from apps.market_data.services import runner
@@ -38,7 +38,8 @@ def competitors_for(restaurant):
             if choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE and e.venue_id != subject.pk and e.venue_id not in seen_ids:
                 seen_ids.add(e.venue_id)
                 venues.append(e.venue)
-    venues = _one_per_chain(venues)[:limit]
+    venues = _one_per_chain(venues)
+    venues = [venue for index, venue in sorted(enumerate(venues), key=lambda pair: _relevance_key(subject, pair[1], pair[0]))][:limit]
     have = {v.pk for v in venues}
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue").order_by("pk"):
         if choice.venue_id not in have and choice.venue_id != subject.pk:
@@ -70,6 +71,24 @@ def _one_per_chain(venues):
         elif size > best[key][0]:
             best[key] = (size, venue)
     return [best[key][1] for key in order]
+
+
+def _relevance_key(subject, venue, original_order):
+    """Prefer competitors with usable priced menus, then the closest evidence."""
+    items = menu_api.menu_items(venue) or []
+    priced = sum(1 for item in items if item.get("main") and item.get("price"))
+    distance = distance_meters(subject.latitude, subject.longitude, venue.latitude, venue.longitude)
+    quality = 0 if priced >= 3 else 1 if items else 2
+    return quality, distance is None, distance if distance is not None else 10**12, -priced, original_order
+
+
+def competitor_relevance(subject, venue):
+    """Small, JSON-safe evidence summary used by staff and prospect previews."""
+    items = menu_api.menu_items(venue) or []
+    priced = sum(1 for item in items if item.get("main") and item.get("price"))
+    distance = distance_meters(subject.latitude, subject.longitude, venue.latitude, venue.longitude)
+    return {"has_menu": bool(items), "priced_main_dishes": priced, "distance_meters": distance,
+            "quality": "strong" if priced >= 3 else "thin" if items else "missing"}
 
 
 def comparison(restaurant):
@@ -106,8 +125,11 @@ def comparison(restaurant):
     for venue in competitors:
         tier = tiers.get(venue.pk, {})
         peer_row = by_name.get(venue.name)
+        relevance = competitor_relevance(subject, venue)
         roster.append({"name": venue.name, "tier": tier.get("tier", ""), "why": tier.get("why", ""), "website": venue.website,
-                       "has_menu": peer_row["has_menu"] if peer_row else None, "priced_main_dishes": peer_row["priced_main_dishes"] if peer_row else None})
+                       "has_menu": peer_row["has_menu"] if peer_row else relevance["has_menu"],
+                       "priced_main_dishes": peer_row["priced_main_dishes"] if peer_row else relevance["priced_main_dishes"],
+                       "distance_meters": relevance["distance_meters"], "menu_quality": relevance["quality"]})
     roster.sort(key=lambda r: (r["tier"] != "peer", r["name"]))
     return {"competitors": competitors, "tiers": tiers, "peers": peers, "roster": roster, "result": result, "matching": matching}
 
@@ -123,9 +145,8 @@ def excluded(item):
 
 
 def base_price(item):
-    """A separately labelled add-on can be cheaper than the actual plate."""
-    match = re.match(r"^\s*\$(\d{1,5}(?:\.\d{1,2})?)\s*;\s*add\b", item.price_text or "", re.I)
-    return Decimal(match[1]) if match else item.price_min
+    """Choose the displayed base/full price, never a smaller portion or add-on."""
+    return comparison_price(item)
 
 
 def menu_rows(restaurant, *, legacy=False):
@@ -148,9 +169,8 @@ def menu_rows(restaurant, *, legacy=False):
                     continue
             elif excluded(item):
                 continue
-            if priced_only and not (item.price_text or item.price_min):
+            if priced_only and base_price(item) is None:
                 continue
-            item.price_min = base_price(item)
             out.append((f"{tag}.{number}", venue, item))
         return out
 

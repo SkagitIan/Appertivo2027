@@ -78,6 +78,12 @@ class DishPriceCheckTests(TestCase):
         self.assertEqual(result["peers_with_prices"], 3)
         self.assertFalse(next(p for p in result["peers"] if p["venue"] == "EMPTY")["has_menu"])
 
+    def test_confidence_labels_thin_and_market_sized_samples(self):
+        result = self.check()
+        self.assertEqual(self.row(result, "Ribeye")["confidence"], "medium")
+        self.assertEqual(self.row(result, "Salmon")["confidence"], "low")
+        self.assertTrue(self.row(result, "Ribeye")["claimable"])
+
 
 class DishFormTests(TestCase):
     def test_a_dip_or_burger_is_not_compared_with_a_steak_plate(self):

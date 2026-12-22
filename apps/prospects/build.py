@@ -102,7 +102,8 @@ def _row(dish, subject, venues_by_name):
     gap = float(dish["price"] - dish["median"])
     return {"name": tidy(dish["name"]), "price": float(dish["price"]), "median": float(dish["median"]), "low": float(dish["low"]), "high": float(dish["high"]),
             "position": dish["position"], "gap": round(gap, 2), "gap_pct": round(abs(gap) / float(dish["median"]) * 100, 1) if dish["median"] else 0.0,
-            "peer_count": dish["peers_with_match"], "peers": peers[:6], "basis": dish.get("basis", "similar")}
+            "peer_count": dish["peers_with_match"], "peers": peers[:6], "basis": dish.get("basis", "similar"),
+            "confidence": dish.get("confidence", "medium"), "confidence_reason": dish.get("confidence_reason", ""), "claimable": dish.get("claimable", False)}
 
 
 def comparison(venue):
@@ -113,7 +114,7 @@ def comparison(venue):
     menu_api.ensure_matched([venue, *competitors])
     result = menu_api.dish_price_check(venue, competitors)
     by_name = {v.name: v for v in competitors}
-    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS")]
+    rows = [_row(d, venue, by_name) for d in result["dishes"] if d["status"] == "compared" and d["peers_with_match"] >= _setting("MIN_PEERS") and d.get("claimable", False)]
     return rows, len(competitors)
 
 
