@@ -45,4 +45,11 @@ Retired Yelp and Tripadvisor tasks are excluded from task-health scoring because
 
 ## Calibration from the Mother's Bistro run
 
-The first live calibration should use the new Mother's Bistro run after the extraction fixes are deployed. The scorecard should specifically verify that the previous `price_options = NULL`, `pricegap_site_block_reason = NULL`, synchronous menu-recovery timeout, and orphaned-job symptoms no longer appear. A successful run must still retain source URLs and usable menu rows; a green run status alone is not enough.
+Run 27 (`Mother's Bistro & Bar`, price run) is the first live calibration after the fixes. It finished `partial` with a score of `41/100`:
+
+- `85/87` non-retired tasks were healthy; no tasks remained active at finish.
+- `14/18` menu-task venues had usable menus, yielding `851` items.
+- `851/851` menu items retained source URLs, and `0` rows had NULL JSON-array fields.
+- The subject menu timed out and was safely marked failed; one competitor crawl was blocked by Firecrawl with HTTP 403.
+
+This is correctly a `fail`: the subject menu and a core crawl lane failed, so the result stays out of owner-facing analysis despite strong provenance and closure. Future runs should specifically verify that the previous `price_options = NULL`, `pricegap_site_block_reason = NULL`, synchronous menu-recovery timeout, and orphaned-job symptoms do not recur. A successful run must retain source URLs and usable menu rows; a green run status alone is not enough.
