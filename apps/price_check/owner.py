@@ -423,7 +423,7 @@ def report(restaurant, user=None):
 
     monitor = monitoring.page_state(restaurant)
     watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
-    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
+    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names, "short": max(r["median"] - r["price"], 0)} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None
     if not rows and restaurant.venue_id and not light["working"]:
@@ -433,7 +433,7 @@ def report(restaurant, user=None):
     can_rematch = bool(previous and previous.status in ("complete", "failed") and
                        (heavy["matching"].get("legacy") or heavy["matching"]["method"] == "code" or heavy.get("stale")))
     lines = wow_lines(rows, restaurant.name)
-    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "groups": menu_groups(rows), "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
+    return {"sales_key": restaurant.pk, "can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "groups": menu_groups(rows), "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
             "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}

@@ -67,6 +67,14 @@ class OwnerPageTests(TestCase):
         page = self.client.get("/app/price-check/")
         self.assertNotContains(page, "Secret Steak")
 
+    def test_money_left_is_only_counted_below_the_local_price(self):
+        menu_for(self.venue, [("Fish Tacos", 10), ("Ribeye", 80)])
+        rival = Venue.objects.create(google_place_id="n", name="Near")
+        menu_for(rival, [("Fish Tacos", 14), ("Ribeye", 60)])
+        CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
+        rows = {r["name"]: r["short"] for r in owner.report(self.restaurant)["rows"]}
+        self.assertEqual(rows, {"Fish Tacos": 4, "Ribeye": 0})
+
     def test_menu_groups_by_category_and_sort_furthest_below_first(self):
         def row(name, category, order, price):
             return {"name": name, "category": category, "menu_order": order, "price": price, "median": 10}

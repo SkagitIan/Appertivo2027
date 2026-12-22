@@ -92,6 +92,44 @@
   function openSheet(sheet) {
     if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
   }
+  // Money on the table = amount below the local price x sales per day. Kept in this browser only.
+  document.querySelectorAll('.ds-report').forEach(function (report) {
+    const key = report.dataset.salesKey;
+    const count = value => /^\d{1,3}$/.test(String(value).trim()) ? Number(value) : null;
+    let sales = 1;
+    try { sales = count(localStorage.getItem(key)) ?? 1; } catch (error) { /* storage blocked */ }
+    function paint() {
+      report.querySelectorAll('[data-sales-label]').forEach(label => label.textContent = sales + '/day');
+      report.querySelectorAll('[data-sales]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.sales) === sales)));
+      report.querySelectorAll('[data-sales-custom]').forEach(function (input) {
+        if (document.activeElement !== input) input.value = [1, 5, 10].includes(sales) ? '' : sales;
+      });
+      report.querySelectorAll('[data-short]').forEach(function (cell) {
+        const amount = Math.round(Number(cell.dataset.short) * 100) * sales / 100;
+        cell.textContent = amount.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+      });
+    }
+    function choose(value) {
+      sales = value;
+      try { localStorage.setItem(key, sales); } catch (error) { /* still works for this visit */ }
+      paint();
+    }
+    report.querySelectorAll('[data-sales]').forEach(button => button.onclick = function () {
+      button.closest('details').open = false;
+      choose(Number(button.dataset.sales));
+    });
+    report.querySelectorAll('[data-sales-custom]').forEach(input => input.oninput = function () {
+      if (count(input.value) !== null) choose(count(input.value));
+    });
+    report.querySelectorAll('.ds-sales').forEach(function (picker) {
+      document.addEventListener('click', event => { if (!picker.contains(event.target)) picker.open = false; });
+      picker.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') { picker.open = false; picker.querySelector('summary').focus(); }
+      });
+    });
+    paint();
+  });
+
   function openFromRow(row) { openSheet(document.getElementById(row.dataset.sheet)); }
   document.querySelectorAll('.pg-wow-card').forEach(function (card) {
     card.addEventListener('click', function () { openSheet(document.getElementById(card.dataset.sheet)); });
