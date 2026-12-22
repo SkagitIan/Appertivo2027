@@ -1,10 +1,4 @@
-"""Staff-only prospect workspace previews.
-
-The middleware validates the session selection against the narrow preview
-allowlist before attaching it to the request user. Existing owner pages can
-then keep using ``primary_restaurant`` while every write is blocked by the
-owner/staff access decorators during preview mode.
-"""
+"""Staff-only prospect workspace previews."""
 
 from .services import can_preview_prospects, preview_restaurant_for_user
 
@@ -18,9 +12,14 @@ class StaffPreviewMiddleware:
         if user is not None and can_preview_prospects(user):
             restaurant_id = request.session.get("staff_preview_restaurant_id")
             if restaurant_id:
-                restaurant = preview_restaurant_for_user(user, restaurant_id)
+                restaurant = preview_restaurant_for_user(
+                    user,
+                    restaurant_id,
+                    include_customer=bool(request.session.get("staff_preview_include_customer")),
+                )
                 if restaurant is None:
                     request.session.pop("staff_preview_restaurant_id", None)
+                    request.session.pop("staff_preview_include_customer", None)
                 else:
                     user._staff_preview_restaurant = restaurant
         return self.get_response(request)

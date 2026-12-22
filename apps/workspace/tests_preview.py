@@ -19,9 +19,7 @@ class ProspectPreviewTests(TestCase):
         OrganizationMembership.objects.create(organization=own_org, user=self.staff, role="owner")
         Restaurant.objects.create(organization=own_org, name="Ian's restaurant", created_by=self.staff)
 
-        inactive_owner = User.objects.create_user(
-            username="beta-mothers@example.invalid", password=None, is_active=False
-        )
+        inactive_owner = User.objects.create_user(username="beta-mothers@example.invalid", password=None, is_active=False)
         prospect_org = Organization.objects.create(name="Mother's Bistro & Bar", slug="mothers-bistro", created_by=inactive_owner)
         OrganizationMembership.objects.create(organization=prospect_org, user=inactive_owner, role="owner")
         self.prospect = Restaurant.objects.create(
@@ -52,7 +50,9 @@ class ProspectPreviewTests(TestCase):
     def test_allowlist_contains_an_orphan_workspace_without_a_user(self):
         orphan_org = Organization.objects.create(name="Unclaimed Bistro", slug="unclaimed-bistro")
         orphan = Restaurant.objects.create(
-            organization=orphan_org, name="Unclaimed Bistro", venue=Venue.objects.create(google_place_id="unclaimed", name="Unclaimed Bistro")
+            organization=orphan_org,
+            name="Unclaimed Bistro",
+            venue=Venue.objects.create(google_place_id="unclaimed", name="Unclaimed Bistro"),
         )
         self.assertIn(orphan.pk, preview_restaurants(self.staff).values_list("pk", flat=True))
 
@@ -79,14 +79,16 @@ class ProspectPreviewTests(TestCase):
         self.prospect.refresh_from_db()
         self.assertEqual(self.prospect.name, "Mother's Bistro & Bar")
 
-    def test_allowed_staff_can_open_a_known_customer_read_only(self):
+    def test_staff_console_can_open_a_known_customer_read_only(self):
         response = self.client.post(
             reverse("app-customer-preview-switch"),
             {"restaurant_id": self.customer.pk, "next": reverse("app-overview")},
             follow=True,
         )
         self.assertContains(response, "Prospect preview")
+        self.assertContains(response, "Customer restaurant")
         self.assertEqual(self.client.session["staff_preview_restaurant_id"], self.customer.pk)
+        self.assertTrue(self.client.session["staff_preview_include_customer"])
         self.assertTrue(ActivityEvent.objects.filter(event_type="staff_customer_preview_started", restaurant=self.customer).exists())
 
     def test_exit_preview_returns_to_staff_workspace(self):

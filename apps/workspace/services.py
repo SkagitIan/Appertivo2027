@@ -42,15 +42,7 @@ def can_preview_prospects(user):
 
 
 def preview_restaurants(user):
-    """Restaurant workspaces staff may inspect as prospects.
-
-    A preview is deliberately narrower than "every restaurant staff can see".
-    It includes workspaces created for an inactive owner, a venue that already
-    has an outreach Prospect, or an organization with no membership yet. The
-    last case keeps orphaned beta/prospect records recoverable without making
-    staff impersonate an owner. Customer workspaces with an active member stay
-    out of the switcher and continue to use the staff customer page.
-    """
+    """Return the prospect and unclaimed workspaces staff may inspect."""
     if not can_preview_prospects(user):
         return Restaurant.objects.none()
     return (
@@ -68,11 +60,7 @@ def preview_restaurants(user):
 
 
 def preview_restaurant_for_user(user, restaurant_id, *, include_customer=False):
-    """Return an allowlisted workspace for a staff user.
-
-    ``include_customer`` is only used by the explicit staff-console action.
-    The normal dropdown remains limited to prospects and unclaimed workspaces.
-    """
+    """Return an allowlisted workspace for a staff preview."""
     try:
         restaurant_id = int(restaurant_id)
     except (TypeError, ValueError):
@@ -93,8 +81,6 @@ def is_staff_preview(request):
 
 
 def primary_restaurant(user):
-    # Staff preview state is attached by StaffPreviewMiddleware for this
-    # request. It is never consulted for background work or ordinary owners.
     preview = getattr(user, "_staff_preview_restaurant", None)
     if getattr(user, "is_staff", False) and preview is not None:
         return preview

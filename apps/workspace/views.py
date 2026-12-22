@@ -1,12 +1,11 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import Http404, JsonResponse
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.accounts.ratelimit import rate_limit
 from .access import owner_app
@@ -55,6 +54,7 @@ def switch_preview(request):
         messages.error(request, "That prospect workspace is not available for preview.")
         return redirect(_safe_app_next(request))
     request.session["staff_preview_restaurant_id"] = restaurant.pk
+    request.session.pop("staff_preview_include_customer", None)
     request.session.modified = True
     from apps.activity.models import ActivityEvent
 
@@ -81,6 +81,7 @@ def switch_customer_preview(request):
         messages.error(request, "That workspace is not available for preview.")
         return redirect("staff-home")
     request.session["staff_preview_restaurant_id"] = restaurant.pk
+    request.session["staff_preview_include_customer"] = True
     request.session.modified = True
     from apps.activity.models import ActivityEvent
 
@@ -114,6 +115,7 @@ def exit_preview(request):
             object_id=str(restaurant.pk),
         )
     request.session.pop("staff_preview_restaurant_id", None)
+    request.session.pop("staff_preview_include_customer", None)
     request.session.modified = True
     messages.success(request, "Exited prospect preview.")
     return redirect(_safe_app_next(request))

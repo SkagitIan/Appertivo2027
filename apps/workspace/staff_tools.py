@@ -31,11 +31,10 @@ def staff_bar(request):
         return {}
     restaurant = primary_restaurant(user)
     preview = request.session.pop("staff_preview", None)  # shown once, in a modal, so it does not vanish like a toast
-    accounts = list(preview_restaurants(user))
     bar = {
         "preview": preview,
         "preview_active": bool(getattr(user, "_staff_preview_restaurant", None)),
-        "accounts": accounts,
+        "accounts": list(preview_restaurants(user)),
         "restaurant": restaurant.name if restaurant else None,
         "restaurant_id": restaurant.pk if restaurant else None,
         "venue_id": None,
