@@ -32,8 +32,8 @@ class ReviewTests(TestCase):
         self.assertContains(page, "Include this price")
         self.assertFalse(page.context["rows"])
         page = self.client.post(self.url, self.payload, follow=True)
-        self.assertEqual([(r["price"], r["median"]) for r in page.context["rows"]], [(8, 9)])
-        self.assertContains(page, "Comparable")
+        self.assertEqual([(r["price"], r["reference_price"], r["median"], r["status_key"]) for r in page.context["rows"]], [(8, 9, None, "directional")])
+        self.assertContains(page, "Observed reference")
         page = self.client.post(self.url, {**self.payload, "action": "undo"}, follow=True)
         self.assertFalse(page.context["rows"])
 

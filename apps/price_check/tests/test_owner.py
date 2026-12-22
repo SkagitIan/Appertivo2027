@@ -85,8 +85,10 @@ class OwnerPageTests(TestCase):
         page = self.client.get("/app/price-check/")
         self.assertContains(page, "Boneless Ribeye")
         self.assertNotContains(page, "Nearby matches")
-        self.assertContains(page, "Near Steaks")
-        self.assertContains(page, "local")
+        self.assertContains(page, "Directional")
+        detail = self.client.get("/app/price-check/detail/S.1/")
+        self.assertContains(detail, "Near Steaks")
+        self.assertContains(detail, "Direct match")
 
     def test_add_place_only_accepts_places_the_owner_was_shown(self):
         with mock.patch("apps.market_data.services.dispatch.enqueue"):
@@ -112,7 +114,8 @@ class OwnerPageTests(TestCase):
         data = owner.report(self.restaurant)
         self.assertEqual(len(data["rows"]), 1)
         self.assertTrue(data["rows"][0]["few"])
-        self.assertContains(self.client.get("/app/price-check/"), "only 1 place nearby")
+        self.assertContains(self.client.get("/app/price-check/"), "1 comparison")
+        self.assertContains(self.client.get("/app/price-check/"), "Directional")
 
     def test_failed_subject_refresh_does_not_present_an_older_comparison_as_current(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])

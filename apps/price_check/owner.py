@@ -16,7 +16,7 @@ from apps.market_data.models import AcquisitionRun, AcquisitionTask, CompetitorC
 from apps.market_data.services import menu_upload as uploads
 from apps.market_data.services.competitors import _queue_competitor_lanes, distance_meters
 from apps.market_data.services.runner import ensure_subject_venue
-from apps.price_check import llm_match, services
+from apps.price_check import llm_match, presentation, services
 from apps.price_check.models import WatchedDish
 
 METERS_PER_MILE = 1609.344
@@ -140,68 +140,7 @@ def save_place_menu(restaurant, user, venue_id, files, text):
     return len(saved)
 
 
-MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few places it rests on
-FEW_PEERS = 3  # below this the card says "only N nearby" instead of "typical peer"
-BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
-
-
-def _bars(dish, peers):
-    """Bars for one card: you plus the nearest peers, highest price first, each as a share of the longest."""
-    items = [{"label": "You", "price": dish["price"], "kind": "you", "sub": dish["name"]}]
-    for p in peers[:BAR_PEERS]:
-        if p["price"] is not None:
-            items.append({"label": p["venue"] + ("" if p["kind"] == "same dish" else " (similar)"), "price": p["price"], "kind": "local" if p["local"] else "far",
-                          "sub": p["dish"] + (f" · {p['miles']} mi" if p["miles"] is not None else "")})
-    items.sort(key=lambda i: -i["price"])
-    you = dish["price"]
-    near = Decimal("0.50")
-    below = [i for i in items if i["kind"] != "you" and i["price"] < you - near]
-    above = [i for i in items if i["kind"] != "you" and i["price"] > you + near]
-    next_cheaper = max(below, key=lambda i: i["price"]) if below else None  # the rivals either side of you: where your price sits among them
-    next_pricier = min(above, key=lambda i: i["price"]) if above else None
-    for i in items:
-        i["tag"] = ""
-        if i["kind"] == "you":
-            i["rel"] = "you"
-            continue
-        diff = i["price"] - you
-        i["rel"] = "same" if abs(diff) <= near else "cheaper" if diff < 0 else "pricier"
-        i["diff"] = "about the same" if i["rel"] == "same" else ("−" if diff < 0 else "+") + "$" + f"{abs(diff):.2f}".rstrip("0").rstrip(".") + (" cheaper" if diff < 0 else " pricier")
-        if i is next_cheaper:
-            i["tag"] = "Next cheaper"
-        elif i is next_pricier:
-            i["tag"] = "Next pricier"
-    top = max([i["price"] for i in items] + [dish["median"]]) * Decimal("1.05")
-    for i in items:
-        i["pct"] = float(i["price"] / top * 100)
-    return items, top
-
-
-def _row(dish, subject, venues_by_name):
-    median, low, high, price = dish["median"], dish["low"], dish["high"], dish["price"]
-    gap = price - median
-    lo, hi = min(price, low) * Decimal("0.94"), max(price, high) * Decimal("1.04")
-    span = (hi - lo) or Decimal(1)
-
-    def pos(value):
-        return float(max(Decimal(0), min(Decimal(100), (value - lo) / span * 100)))
-
-    peers = []
-    for match in dish["matches"]:
-        venue = venues_by_name.get(match["venue"])
-        miles = miles_between(subject, venue) if venue is not None else None
-        peers.append({"venue": match["venue"], "dish": match["name"], "price": match["price"], "kind": "Direct" if match["strength"] == "exact" else "Comparable",
-                      "miles": miles, "local": miles is not None and miles <= local_miles(), "why": " ".join(match.get("shared") or [])})
-    peers.sort(key=lambda p: (not p["local"], p["miles"] if p["miles"] is not None else 999, p["price"] or 0))
-    position = dish["position"]
-    bars, max_price = _bars(dish, peers)
-    cheaper = sum(1 for p in peers if p["price"] is not None and p["price"] < price)
-    rank = "cheapest" if cheaper == 0 else "priciest" if cheaper == len(peers) else f"#{len(peers) - cheaper + 1} priciest"
-    word = {"above": f"${abs(gap):.2f} above", "below": f"${abs(gap):.2f} below", "in_line": "In line"}[position]
-    return {"name": dish["name"], "price": price, "median": median, "low": low, "high": high, "position": position, "pill": word, "peers": peers,
-            "peer_count": len(peers), "few": len(peers) < FEW_PEERS, "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
-            "bars": bars, "gap_text": ("+" if gap > 0 else "−" if gap < 0 else "") + "$" + f"{abs(gap):.2f}", "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
-            "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
+MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few it rests on
 
 
 def setup_state(restaurant):
@@ -218,18 +157,22 @@ def setup_state(restaurant):
 
 
 def finding(rows):
-    """The one headline: the dish with the biggest dollar gap (dishes with 3+ matching places first), in plain words. None when no rows."""
-    if not rows:
+    """Build a safe fallback takeaway for callers that still use the report finding."""
+    usable = [row for row in rows if row.get("status_key") != "no_usable" and row.get("gap_amount") is not None]
+    if not usable:
         return None
-    pool = [r for r in rows if not r["few"]] or rows
-    top = max(pool, key=lambda r: abs(r["price"] - r["median"]))
-    gap = abs(top["price"] - top["median"])
+    pool = [row for row in usable if row.get("status_key") in ("strong", "within_range")] or usable
+    top = max(pool, key=lambda row: abs(row["gap_amount"]))
     index = rows.index(top) + 1
-    whom = f"the median at {top['peer_count']} nearby places" if not top["few"] else f"the {top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''} that "+("have" if top["peer_count"] != 1 else "has")+" it"
-    if top["position"] == "in_line":
+    if top["status_key"] == "within_range":
         return {"text": f"{top['name']} is in line with nearby prices.", "index": index, "tone": "in"}
-    word = "below" if top["position"] == "below" else "above"
-    return {"text": f"Your {top['name']} is ${gap:.2f} {word} {whom}.", "index": index, "tone": top["position"].replace("_", "")}
+    word = "below" if top["gap_amount"] < 0 else "above"
+    if top["status_key"] == "directional":
+        reference = "an observed reference" if top["valid_comparison_count"] == 1 else "a provisional reference"
+        text = f"Your {top['name']} is ${abs(top['gap_amount']):.2f} {word} {reference} from {top['valid_comparison_count']} comparison{'s' if top['valid_comparison_count'] != 1 else ''}."
+    else:
+        text = f"Your {top['name']} is ${abs(top['gap_amount']):.2f} {word} the median at {top['valid_comparison_count']} nearby places."
+    return {"text": text, "index": index, "tone": top["status_key"].replace("_", "")}
 
 
 def wow_lines(rows, restaurant_name):
@@ -242,8 +185,11 @@ def wow_lines(rows, restaurant_name):
     if not rows:
         return []
 
-    pool = [r for r in rows if not r["few"]] or rows
-    top = max(pool, key=lambda r: abs(r["price"] - r["median"]))
+    usable = [row for row in rows if row.get("status_key") != "no_usable" and row.get("gap_amount") is not None]
+    if not usable:
+        return []
+    pool = [row for row in usable if row.get("status_key") in ("strong", "within_range")] or usable
+    top = max(pool, key=lambda row: abs(row["gap_amount"]))
     lines = []
     seen = set()
 
@@ -251,38 +197,42 @@ def wow_lines(rows, restaurant_name):
         if text in seen:
             return
         seen.add(text)
-        lines.append({"text": text, "index": rows.index(row) + 1, "tone": row["position"].replace("_", "")})
+        lines.append({"text": text, "index": rows.index(row) + 1, "tone": row["status_key"].replace("_", "")})
 
-    gap = abs(top["price"] - top["median"])
-    if top["position"] == "in_line":
+    gap = abs(top["gap_amount"])
+    if top["status_key"] == "within_range":
         add(f"At {restaurant_name}, {top['name']} is in line with nearby prices.", top)
+    elif top["status_key"] == "directional":
+        reference = "an observed reference" if top["valid_comparison_count"] == 1 else "a provisional reference"
+        word = "below" if top["gap_amount"] < 0 else "above"
+        add(f"At {restaurant_name}, {top['name']} is ${gap:.2f} {word} {reference} from {top['valid_comparison_count']} comparison{'s' if top['valid_comparison_count'] != 1 else ''}.", top)
     else:
-        word = "below" if top["position"] == "below" else "above"
-        sample = f"the local median at {top['peer_count']} nearby places" if not top["few"] else f"{top['peer_count']} nearby place{'s' if top['peer_count'] != 1 else ''}"
+        word = "below" if top["gap_amount"] < 0 else "above"
+        sample = f"the local median at {top['valid_comparison_count']} nearby places"
         add(f"At {restaurant_name}, {top['name']} is ${gap:.2f} {word} {sample}.", top)
 
-    below = [r for r in rows if r["position"] == "below"]
-    inline = [r for r in rows if r["position"] == "in_line"]
-    above = [r for r in rows if r["position"] == "above"]
-    add(f"{restaurant_name} is below nearby prices on {len(below)} of {len(rows)} compared dishes.", below[0] if below else rows[0])
+    below = [row for row in usable if row["gap_amount"] < 0]
+    inline = [row for row in usable if row["status_key"] == "within_range"]
+    above = [row for row in usable if row["gap_amount"] > 0]
+    add(f"{restaurant_name} is below nearby references on {len(below)} of {len(usable)} compared dishes.", below[0] if below else usable[0])
     if inline:
-        add(f"{len(inline)} of {len(rows)} dishes at {restaurant_name} are already in line with nearby menus.", inline[0])
+        add(f"{len(inline)} of {len(usable)} dishes at {restaurant_name} are already in line with nearby menus.", inline[0])
     if above:
-        other = max(above, key=lambda r: abs(r["price"] - r["median"]))
-        add(f"{other['name']} is ${abs(other['price'] - other['median']):.2f} above the local median at {other['peer_count']} nearby place{'s' if other['peer_count'] != 1 else ''}.", other)
-    if len(lines) < 3 and not top["few"]:
-        add(f"The nearby median for {top['name']} is ${top['median']:.2f} across {top['peer_count']} places.", top)
+        other = max(above, key=lambda row: abs(row["gap_amount"]))
+        reference = "the local median" if other["status_key"] in ("strong", "within_range") else "a provisional reference"
+        add(f"{other['name']} is ${abs(other['gap_amount']):.2f} above {reference}.", other)
     if len(lines) < 5 and below and above:
         add(f"Your matched menu has {len(below)} lower-priced, {len(inline)} in-line and {len(above)} higher-priced dishes.", top)
-    for row in rows:
+    for row in usable:
         if len(lines) >= 5 or row is top:
             continue
-        gap = abs(row["price"] - row["median"])
-        if row["position"] == "in_line":
+        gap = abs(row["gap_amount"])
+        if row["status_key"] == "within_range":
             add(f"{row['name']} is another dish at {restaurant_name} that is in line with nearby prices.", row)
         else:
-            word = "below" if row["position"] == "below" else "above"
-            add(f"{row['name']} is ${gap:.2f} {word} its nearby median.", row)
+            word = "below" if row["gap_amount"] < 0 else "above"
+            reference = "its nearby median" if row["status_key"] in ("strong", "within_range") else "a provisional reference"
+            add(f"{row['name']} is ${gap:.2f} {word} {reference}.", row)
     return lines[:5]
 
 
@@ -382,30 +332,21 @@ def _cache_set(key, value, seconds):
 
 
 def _comparison_rows(restaurant, light):
-    """The slow part: compare every dish with every nearby menu. Saved for a while and rebuilt only when the fingerprint changes."""
+    """Compare every dish with every nearby menu, then build owner-safe presentation rows."""
     seconds = getattr(settings, "PRICE_CHECK_REPORT_CACHE_SECONDS", 0)
-    key = f"pricegap:rows:v4:{int(light['waiting_on_model'])}:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
+    key = f"pricegap:rows:v5:{int(light['waiting_on_model'])}:{restaurant.pk}:{_fingerprint(restaurant)}" if seconds else None
     if key and (saved := _cache_get(key)) is not None:
         return saved
     data = services.comparison(restaurant) if restaurant.venue is not None else None
-    rows, left_out = [], []
     matching = (data or {}).get("matching", {"method": "code", "state": "none"})
     waiting_on_model = (matching["method"] != "model" and matching["state"] in ("pending", "running")) or light["waiting_on_model"]
-    if data and not waiting_on_model:
-        venues_by_name = {v.name: v for v in data["competitors"]}
-        pending_pairs = {c["owner"] for c in matching.get("choices", []) if not c["approved"]}
-        for dish in data["result"]["dishes"]:
-            if dish["status"] == "compared" and len(dish["matches"]) >= MIN_PEERS:
-                rows.append(_row(dish, restaurant.venue, venues_by_name))
-            elif dish.get("tag") in pending_pairs:
-                left_out.append({"name": dish["name"], "reason": "possible match awaiting review"})
-            elif dish["status"] == "compared":
-                left_out.append({"name": dish["name"], "reason": f"only {len(dish['matches'])} matching dish{'es' if len(dish['matches']) != 1 else ''} nearby; we need {MIN_PEERS}"})
-            else:
-                left_out.append({"name": dish["name"], "reason": "we could not verify a price" if dish["status"] == "no_price" else "no matching dish found nearby"})
-        rows.sort(key=lambda r: -abs(r["price"] - r["median"]))
+    rows = presentation.rows_from_comparison(data, restaurant.venue, local_miles=local_miles()) if data and not waiting_on_model else []
+    left_out = []
+    for row in rows:
+        if row["status_key"] == "no_usable":
+            left_out.append({"name": row["name"], "reason": "we could not verify a priced comparison"})
     saved = {"rows": rows, "left_out": left_out, "matching": matching, "searched": len(data["competitors"]) if data else 0, "as_of": timezone.now().isoformat(), "stale": False}
-    last_key = f"pricegap:last:v4:{restaurant.pk}"
+    last_key = f"pricegap:last:v5:{restaurant.pk}"
     if matching["method"] == "model" and not waiting_on_model:
         _cache_set(last_key, saved, 86400 * 60)  # the newest model-matched list, kept long so the page never flips back to rougher code-only matches
     elif matching["method"] != "model" and (last := _cache_get(last_key)) is not None:
@@ -434,15 +375,18 @@ def report(restaurant, user=None):
     previous = light["match"]
     can_rematch = bool(previous and previous.status in ("complete", "failed") and
                        (heavy["matching"].get("legacy") or heavy["matching"]["method"] == "code" or heavy.get("stale")))
+    views = presentation.view_sets(rows)
     lines = wow_lines(rows, restaurant.name)
     from apps.prospects.build import public_url
     from apps.prospects.models import Prospect
 
     shared = Prospect.objects.filter(venue=restaurant.venue, status=Prospect.Status.APPROVED).first() if restaurant.venue_id else None
-    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
+    as_of_date = datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None
+    updated_label = "today" if as_of_date and as_of_date.date() == timezone.localdate() else (as_of_date.strftime("%b %-d") if as_of_date else "not yet")
+    return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, **views, "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
-            "running": light["running"], "working": light["working"], "subject_menu_ready": light["subject_menu"]["ready"], "subject_menu_problem": light["subject_menu"]["problem"] if subject_menu_problem else "", "share_url": public_url(shared) if shared else "", "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
-            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
+            "running": light["running"], "working": light["working"], "subject_menu_ready": light["subject_menu"]["ready"], "subject_menu_problem": light["subject_menu"]["problem"] if subject_menu_problem else "", "share_url": public_url(shared) if shared else "", "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": as_of_date, "updated_label": updated_label, "stale": heavy.get("stale", False), "local_miles": local_miles(),
+            "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "views_ready": True, "dishes_compared": len(rows), "strong_count": sum(row["status_key"] == "strong" for row in rows), "within_range_count": sum(row["status_key"] == "within_range" for row in rows), "directional_count": sum(row["status_key"] == "directional" for row in rows), "no_usable_count": sum(row["status_key"] == "no_usable" for row in rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
 
 
 def _progress(run):

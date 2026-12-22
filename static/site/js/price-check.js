@@ -1,4 +1,4 @@
-// PriceGap owner report: scan progress, report filters, takeaways, watch list and the add-restaurant sheet.
+// PriceGap owner report: scan progress, decision filters, responsive detail drawer and watch list.
 (function () {
   var root = document.querySelector('.pc');
   if (!root) return;
@@ -6,14 +6,17 @@
   const snapshot = document.getElementById('pg-snapshot');
   function paintScan(data) {
     if (!snapshot || !data?.center) return;
-    const places = data.places;
-    document.getElementById('pg-places').textContent = places.length;
-    document.getElementById('pg-menus').textContent = data.menus;
-    document.getElementById('pg-prices').textContent = data.prices.toLocaleString();
-    document.getElementById('pg-place').textContent = places.length
-      ? places.slice(-3).map(p => p.name).join(' • ') : 'Looking for restaurants nearby…';
-    document.getElementById('pg-dishes').textContent = data.dishes.length
-      ? 'On your menu · ' + data.dishes.join(' · ') : '';
+    const places = data.places || [];
+    const placesEl = document.getElementById('pg-places');
+    const menusEl = document.getElementById('pg-menus');
+    const pricesEl = document.getElementById('pg-prices');
+    if (placesEl) placesEl.textContent = places.length;
+    if (menusEl) menusEl.textContent = data.menus;
+    if (pricesEl) pricesEl.textContent = (data.prices || 0).toLocaleString();
+    const placeEl = document.getElementById('pg-place');
+    const dishesEl = document.getElementById('pg-dishes');
+    if (placeEl) placeEl.textContent = places.length ? places.slice(-3).map(p => p.name).join(' • ') : 'Looking for restaurants nearby…';
+    if (dishesEl) dishesEl.textContent = data.dishes?.length ? 'On your menu · ' + data.dishes.join(' · ') : '';
     const origin = data.center;
     if (origin.lat == null || origin.lng == null) return;
     const points = places.filter(p => p.lat != null && p.lng != null).map(p => ({
@@ -21,6 +24,7 @@
     }));
     const radius = Math.max(.005, ...points.map(p => Math.hypot(p.x, p.y)));
     const pins = document.getElementById('pg-pins');
+    if (!pins) return;
     const key = JSON.stringify(points);
     if (pins.dataset.key === key) return;
     pins.dataset.key = key;
@@ -31,143 +35,186 @@
       dot.classList.toggle('ready', p.ready);
       dot.style.left = (50 + 44 * p.x / radius) + '%';
       dot.style.top = (50 + 44 * p.y / radius) + '%';
-      dot.onclick = () => document.getElementById('pg-place').textContent =
-        p.name + (p.ready ? ' · Menu read' : ' · Located');
+      dot.onclick = () => { if (placeEl) placeEl.textContent = p.name + (p.ready ? ' · Menu read' : ' · Located'); };
       return dot;
     }));
   }
   if (snapshot) paintScan(JSON.parse(snapshot.textContent));
 
   const filters = [...root.querySelectorAll('[data-filter]')];
-  const rows = [...root.querySelectorAll('[data-group]')];
-  const clear = document.getElementById('pg-clear');
-  function filter(active) {
-    filters.forEach(button => button.setAttribute('aria-pressed', String(button === active)));
-    rows.forEach(row => row.hidden = Boolean(active && row.dataset.group !== active.dataset.filter));
-    if (clear) clear.hidden = !active;
-    const title = document.getElementById('pg-title');
-    if (title) { const n = rows.filter(row => !row.hidden).length; title.innerHTML = (active ? active.querySelector('span').textContent : (title.dataset.base || 'All dishes')) + ' <small>' + n + (n === 1 ? ' dish' : ' dishes') + '</small>'; }
-  }
-  filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
-  if (clear) clear.onclick = () => filter(null);
-
-  // The compact picker uses the same sort state as the column headings.
-  root.querySelectorAll('.ds-sort select').forEach(function (picker) {
-    picker.addEventListener('change', function () {
-      const head = root.querySelector('.pc-thead [data-sort="' + picker.value + '"]');
-      if (head) head.click();
-      picker.selectedIndex = 0;
+  const views = [...root.querySelectorAll('[data-view]')];
+  function selectView(active) {
+    filters.forEach(button => {
+      const selected = button.dataset.filter === active;
+      button.setAttribute('aria-selected', String(selected));
+      button.classList.toggle('is-selected', selected);
     });
-  });
-
-  // Desktop table: click a column heading to sort; click again to reverse.
-  document.querySelectorAll('.pc-thead [data-sort]').forEach(function (head) {
-    head.addEventListener('click', function () {
-      const list = head.closest('.pc-list');
-      const key = head.dataset.sort;
-      const dir = head.dataset.dir === 'asc' ? -1 : 1;
-      list.querySelectorAll('.pc-thead [data-sort]').forEach(function (other) { delete other.dataset.dir; });
-      head.dataset.dir = dir === 1 ? 'asc' : 'desc';
-      const picker = list.parentElement.querySelector('.ds-sort select');
-      if (picker) {
-        for (const option of picker.options) {
-          if (option.value) option.textContent = option.textContent.replace(/ [↑↓]$/, '');
-          if (option.value === key) option.textContent += dir === 1 ? ' ↑' : ' ↓';
-        }
-      }
-      const status = list.parentElement.querySelector('[data-sort-status]');
-      if (status) status.textContent = head.textContent.trim() + (dir === 1 ? ', ascending' : ', descending');
-      const value = function (row) { return key === 'name' ? row.dataset.name : parseFloat(row.dataset[key]) || 0; };
-      [...list.querySelectorAll('.pc-item')]
-        .sort(function (a, b) { const x = value(a), y = value(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; })
-        .forEach(function (row) { list.appendChild(row); });
-    });
-  });
-
-  function openSheet(sheet) {
-    if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
+    views.forEach(view => { view.hidden = view.dataset.view !== active; });
   }
-  function openFromRow(row) { openSheet(document.getElementById(row.dataset.sheet)); }
-  document.querySelectorAll('.pg-wow-card').forEach(function (card) {
-    card.addEventListener('click', function () { openSheet(document.getElementById(card.dataset.sheet)); });
-  });
-  document.querySelectorAll('.pc-item[data-sheet]').forEach(function (row) {
+  filters.forEach(button => button.addEventListener('click', () => selectView(button.dataset.filter)));
+
+  let opener = null;
+  const drawer = document.getElementById('pg-detail-drawer');
+  const drawerContent = document.getElementById('pg-detail-content');
+
+  function updateDishParam(key) {
+    if (!key) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('dish', key);
+    window.history.replaceState({}, '', url);
+  }
+  function clearDishParam() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('dish')) return;
+    url.searchParams.delete('dish');
+    window.history.replaceState({}, '', url);
+  }
+
+  function openStaticSheet(sheet, button) {
+    if (!sheet || !sheet.showModal) return;
+    opener = button || null;
+    sheet.showModal();
+  }
+
+  function bindDetailActions(container) {
+    if (!container) return;
+    const inspect = container.querySelector('[data-inspect-evidence]');
+    if (inspect) inspect.addEventListener('click', () => {
+      const evidence = container.querySelector('.pc-evidence');
+      if (evidence) { evidence.scrollIntoView({behavior: 'smooth', block: 'start'}); evidence.focus(); }
+    });
+    container.querySelectorAll('.pc-watch-action').forEach(button => button.addEventListener('click', () => toggleWatch(button)));
+  }
+
+  function bindDrawerContent() {
+    if (!drawerContent) return;
+    const heading = drawerContent.querySelector('h2[id]');
+    if (heading && drawer) drawer.setAttribute('aria-labelledby', heading.id);
+    const close = drawerContent.querySelector('[data-detail-close]');
+    if (close) {
+      close.addEventListener('click', () => drawer.close());
+      close.focus();
+    }
+    bindDetailActions(drawerContent);
+  }
+
+  function openRemoteDetail(button) {
+    if (!drawer || !drawerContent || !button.dataset.detailUrl || button.dataset.busy === '1') return;
+    opener = button;
+    button.dataset.busy = '1';
+    drawerContent.innerHTML = '<div class="pc-detail-loading" role="status">Loading comparison evidence…</div>';
+    drawer.showModal();
+    updateDishParam(button.dataset.dishKey);
+    fetch(button.dataset.detailUrl, {credentials: 'same-origin', headers: {'Accept': 'text/html'}})
+      .then(response => { if (!response.ok) throw new Error('detail'); return response.text(); })
+      .then(html => { drawerContent.innerHTML = html; bindDrawerContent(); })
+      .catch(() => { drawerContent.innerHTML = '<div class="ds-no-results" role="alert"><h3>Comparison unavailable</h3><p>Close this panel and try the dish again.</p></div>'; })
+      .finally(() => { button.dataset.busy = '0'; });
+  }
+
+  function closeDrawer(dialog) {
+    clearDishParam();
+    if (opener) { opener.focus(); opener = null; }
+    if (dialog === drawer && drawerContent) drawerContent.replaceChildren();
+  }
+
+  function openRow(row) {
+    const button = row.querySelector('.ds-dish');
+    if (!button) return;
+    if (button.dataset.detailUrl) openRemoteDetail(button);
+    else openStaticSheet(document.getElementById(button.dataset.sheet), button);
+  }
+
+  document.querySelectorAll('.pc-item[data-status]').forEach(function (row) {
     row.addEventListener('click', function (event) {
-      if (event.target.closest('.pc-watch-toggle')) return;
-      openFromRow(row);
+      if (event.target.closest('.pc-watch-toggle, .pc-watch-action')) return;
+      openRow(row);
     });
     row.addEventListener('keydown', function (event) {
-      if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('.pc-watch-toggle')) {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('.pc-watch-toggle, .pc-watch-action')) {
         event.preventDefault();
-        openFromRow(row);
+        openRow(row);
       }
     });
   });
-  document.querySelectorAll('.pc-sheet').forEach(function (sheet) {
-    sheet.addEventListener('click', function (e) {
-      var r = sheet.getBoundingClientRect();
-      var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      if (outside || e.target.closest('.pc-sheet-close')) sheet.close();
-    });
-  });
 
-  // Star a dish without navigating away. The same dish appears in the row and its detail sheet.
+  document.querySelectorAll('.pc-sheet:not(#pg-detail-drawer)').forEach(function (sheet) {
+    bindDetailActions(sheet);
+    sheet.addEventListener('click', function (event) {
+      const bounds = sheet.getBoundingClientRect();
+      const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
+      if (outside || event.target.closest('.pc-sheet-close')) sheet.close();
+    });
+    sheet.addEventListener('close', function () { closeDrawer(sheet); });
+  });
+  if (drawer) {
+    drawer.addEventListener('click', function (event) {
+      const bounds = drawer.getBoundingClientRect();
+      const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
+      if (outside) drawer.close();
+    });
+    drawer.addEventListener('close', function () { closeDrawer(drawer); });
+  }
+
   const watchUrl = root.dataset.watchUrl;
   const csrf = root.dataset.csrf;
-  document.querySelectorAll('.pc-watch-toggle').forEach(function (button) {
-    button.addEventListener('click', function (event) {
-      event.stopPropagation();
-      if (!watchUrl || button.dataset.busy === '1') return;
-      button.dataset.busy = '1';
-      fetch(watchUrl, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {'X-CSRFToken': csrf || '', 'Content-Type': 'application/x-www-form-urlencoded'},
-        body: 'dish=' + encodeURIComponent(button.dataset.dish || '')
-      }).then(function (response) { return response.json().then(data => ({ok: response.ok, data})); })
-        .then(function (result) {
-          if (!result.ok) throw new Error(result.data.error || 'Could not update watch list');
-          const watched = Boolean(result.data.watched);
-          document.querySelectorAll('.pc-watch-toggle').forEach(function (other) {
-            if (other.dataset.dish !== button.dataset.dish) return;
-            other.dataset.watched = watched ? '1' : '0';
-            other.classList.toggle('is-watched', watched);
-            other.setAttribute('aria-pressed', String(watched));
-            other.setAttribute('aria-label', watched ? 'Remove ' + other.dataset.dish + ' from watch list' : 'Add ' + other.dataset.dish + ' to watch list');
-            other.title = watched ? 'Remove from watch list' : 'Add to watch list';
-          });
-          if (root.dataset.watchlist === '1' && !watched) {
-            document.querySelectorAll('.pc-item').forEach(function (row) {
-              const star = row.querySelector('.pc-watch-toggle');
-              if (star && star.dataset.dish === button.dataset.dish) row.remove();
-            });
-            const sheet = button.closest('dialog');
-            if (sheet) sheet.close();
-            const left = document.querySelectorAll('.pc-list .pc-item').length;
-            const count = document.querySelector('#pg-title small');
-            if (count) count.textContent = left + (left === 1 ? ' dish' : ' dishes');
-            const target = root.querySelector(left ? '.pc-item .pc-watch-toggle' : '.ds-no-results');
-            if (target) target.focus();
-          }
-        })
-        .catch(function () {
-          window.Appertivo.toast('Could not update the watch list. Please try again.', {type: 'error'});
-        })
-        .finally(function () { button.dataset.busy = '0'; });
+  function syncWatch(dish, watched) {
+    document.querySelectorAll('.pc-watch-toggle, .pc-watch-action').forEach(function (other) {
+      if (other.dataset.dish !== dish) return;
+      other.dataset.watched = watched ? '1' : '0';
+      other.classList.toggle('is-watched', watched);
+      other.setAttribute('aria-pressed', String(watched));
+      if (other.classList.contains('pc-watch-action')) other.textContent = watched ? 'Watching this price' : 'Watch this price';
+      else {
+        other.setAttribute('aria-label', watched ? 'Remove ' + dish + ' from watch list' : 'Add ' + dish + ' to watch list');
+        other.title = watched ? 'Remove from watch list' : 'Add to watch list';
+      }
     });
+  }
+  function toggleWatch(button) {
+    if (!watchUrl || !button || button.dataset.busy === '1') return;
+    button.dataset.busy = '1';
+    fetch(watchUrl, {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf || '', 'Content-Type': 'application/x-www-form-urlencoded'},
+      body: 'dish=' + encodeURIComponent(button.dataset.dish || '')
+    }).then(response => response.json().then(data => ({ok: response.ok, data})))
+      .then(result => {
+        if (!result.ok) throw new Error(result.data.error || 'Could not update watch list');
+        syncWatch(button.dataset.dish, Boolean(result.data.watched));
+        if (root.dataset.watchlist === '1' && !result.data.watched) {
+          const row = button.closest('.pc-item');
+          if (row) row.remove();
+          const target = root.querySelector('.pc-item .pc-watch-toggle') || root.querySelector('.ds-no-results');
+          if (target) target.focus();
+        }
+      })
+      .catch(() => window.Appertivo.toast('Could not update the watch list. Please try again.', {type: 'error'}))
+      .finally(() => { button.dataset.busy = '0'; });
+  }
+  document.querySelectorAll('.pc-watch-toggle').forEach(button => button.addEventListener('click', event => { event.stopPropagation(); toggleWatch(button); }));
+
+  const initialDish = new URL(window.location.href).searchParams.get('dish');
+  if (initialDish) {
+    const button = root.querySelector('[data-dish-key="' + CSS.escape(initialDish) + '"]');
+    if (button) openRemoteDetail(button);
+  }
+  window.addEventListener('popstate', function () {
+    const key = new URL(window.location.href).searchParams.get('dish');
+    const button = key && root.querySelector('[data-dish-key="' + CSS.escape(key) + '"]');
+    if (button) openRemoteDetail(button);
+    else if (drawer?.open) drawer.close();
   });
 
   if (root.dataset.working === '1') {
     setInterval(function () {
       fetch(root.dataset.statusUrl, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) {
+        .then(response => response.ok ? response.json() : null)
+        .then(data => {
           if (!data) return;
           if (!data.working || data.signature !== root.dataset.signature) window.location.reload();
           else paintScan(data.progress);
-        })
-        .catch(function () {});
+        }).catch(() => {});
     }, 5000);
   }
-
 })();

@@ -54,6 +54,7 @@ urlpatterns = [
     path("price-check/rematch/", price_check_views.rematch, name="app-pricecheck-rematch"),
     path("price-check/start/", price_check_views.start, name="app-pricecheck-start"),
     path("price-check/share/", price_check_views.share_preview, name="app-pricecheck-share"),
+    path("price-check/detail/<str:item_key>/", price_check_views.detail, name="app-pricecheck-detail"),
     path("price-check/status/", price_check_views.status, name="app-pricecheck-status"),
     path("price-check/dish/", price_check_views.dish_start, name="app-pricecheck-dish"),
     path("price-check/dish/<int:query_id>/", price_check_views.dish_status, name="app-pricecheck-dish-status"),
