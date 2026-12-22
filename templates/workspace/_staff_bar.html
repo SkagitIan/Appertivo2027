@@ -1,7 +1,8 @@
-<div class="staff-bar" role="region" aria-label="Staff">
-  <strong>Staff</strong>
-  <span class="staff-bar-note">{{ staff_bar.restaurant|default:"no restaurant" }}{% if staff_bar.venue_id %} · {{ staff_bar.competitors }} competitor{{ staff_bar.competitors|pluralize }}{% else %} · no linked venue yet{% endif %}</span>
+<div class="staff-bar{% if staff_bar.preview_active %} staff-bar-preview{% endif %}" role="region" aria-label="Staff">
+  <strong>{% if staff_bar.preview_active %}Prospect preview{% else %}Staff{% endif %}</strong>
+  <span class="staff-bar-note">{{ staff_bar.restaurant|default:"no restaurant" }}{% if staff_bar.preview_active %} · read only{% elif staff_bar.venue_id %} · {{ staff_bar.competitors }} competitor{{ staff_bar.competitors|pluralize }}{% else %} · no linked venue yet{% endif %}</span>
   <span class="staff-bar-links">
+    {% if staff_bar.preview_active %}<form method="post" action="{% url 'app-preview-exit' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Exit preview</button></form>{% endif %}
     {% if staff_bar.restaurant_id %}<a href="{% url 'staff-customer' staff_bar.restaurant_id %}">This customer's tools</a>{% endif %}
     <a href="{% url 'staff-home' %}">Staff console</a>
     <a href="{% url 'lab-home' %}">Prompt lab</a>
