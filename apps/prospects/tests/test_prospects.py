@@ -263,10 +263,8 @@ class PageTests(TestCase):
         self.assertEqual(self.client.get("/staff/prospects/").status_code, 404)
         staff = User.objects.create_user(username="staff@x.test", email="staff@x.test", password="pw-12345-abc", is_staff=True)
         self.client.force_login(staff)
-        self.assertNotContains(self.client.get("/staff/prospects/"), "Cask Room")
-        session = self.client.session
-        session["prospect_review_ids"] = [self.p.pk]
-        session.save()
+        # Review drafts are discoverable across sessions. The old session-only
+        # filter made the queue appear empty after returning to it later.
         self.assertContains(self.client.get("/staff/prospects/"), "Cask Room")
         self.assertContains(self.client.get(f"/staff/prospects/{self.p.pk}/"), "Open in Gmail" if self.p.email else "Dishes shown")
         self.assertEqual(self.client.get(f"/p/{self.p.slug}/").status_code, 200)  # staff can open drafts

@@ -29,7 +29,52 @@ def user_restaurants(user):
     return Restaurant.objects.filter(organization__memberships__user=user).order_by("created_at", "pk")
 
 
+def preview_restaurants(user):
+    """Restaurant workspaces staff may inspect as prospects.
+
+    A preview is deliberately narrower than "every restaurant staff can see".
+    It only includes workspaces created for an inactive owner or a venue that
+    already has an outreach Prospect. Customer workspaces stay out of the
+    switcher and continue to use the staff customer page.
+    """
+    if not getattr(user, "is_authenticated", False) or not user.is_staff:
+        return Restaurant.objects.none()
+    return (
+        Restaurant.objects.filter(
+            Q(created_by__is_active=False) | Q(venue__prospect__isnull=False)
+        )
+        .exclude(organization__memberships__user__is_active=True)
+        .exclude(pk__in=user_restaurants(user).values("pk"))
+        .select_related("organization", "venue")
+        .distinct()
+        .order_by("name", "pk")
+    )
+
+
+def preview_restaurant_for_user(user, restaurant_id):
+    """Return an allowlisted prospect workspace for a staff user."""
+    try:
+        restaurant_id = int(restaurant_id)
+    except (TypeError, ValueError):
+        return None
+    return preview_restaurants(user).filter(pk=restaurant_id).first()
+
+
+def is_staff_preview(request):
+    return bool(
+        getattr(request, "user", None)
+        and request.user.is_authenticated
+        and request.user.is_staff
+        and getattr(request.user, "_staff_preview_restaurant", None) is not None
+    )
+
+
 def primary_restaurant(user):
+    # Staff preview state is attached by StaffPreviewMiddleware for this
+    # request. It is never consulted for background work or ordinary owners.
+    preview = getattr(user, "_staff_preview_restaurant", None)
+    if getattr(user, "is_staff", False) and preview is not None:
+        return preview
     return user_restaurants(user).first()
 
 
