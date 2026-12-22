@@ -61,7 +61,9 @@
   {% include "components/comparison.html" %}
   {% elif run %}
   <section class="ft-card pg-empty"><h1>No comparisons yet</h1>
-    {% if matching.state == "failed" %}{% include "components/notice.html" with tone="negative" title="Dish matching stopped before it finished." %}
+    {% if subject_menu_problem %}{% include "components/notice.html" with tone="negative" title=subject_menu_problem %}
+    <p>We are keeping the previous menu stored, but we will not present it as the result of this run.</p>
+    {% elif matching.state == "failed" %}{% include "components/notice.html" with tone="negative" title="Dish matching stopped before it finished." %}
     {% elif own_prices == 0 %}<p>We couldn't read prices from your menu. Upload a photo or PDF, or run again to check your website.</p>
     {% elif left_out %}<p>We checked {{ searched }} nearby restaurant{{ searched|pluralize }}.</p>
     <details><summary>See unmatched dishes</summary>{% for item in left_out %}<p>{{ item.name }} · {{ item.reason }}</p>{% endfor %}</details>

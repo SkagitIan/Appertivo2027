@@ -309,8 +309,29 @@ def _light(restaurant):
         waiting_on_model = timezone.now() - run.finished_at < timedelta(minutes=5)
     running = bool(run and run.status == AcquisitionRun.Status.RUNNING)
     working = running or waiting_on_model or any(p["state"] == "reading" for p in places)
+    subject_menu = subject_menu_state(run)
     signature = f"{run.pk if run else 0}|{run.status if run else ''}|{match.pk if match else 0}|{match.status if match else ''}|" + ",".join(f"{p['venue'].pk}:{p['state']}" for p in places)
-    return {"run": run, "match": match, "places": places, "waiting_on_model": waiting_on_model, "running": running, "working": working, "signature": signature}
+    return {"run": run, "match": match, "places": places, "waiting_on_model": waiting_on_model, "running": running, "working": working, "subject_menu": subject_menu, "signature": signature}
+
+
+def subject_menu_state(run):
+    """Whether the latest acquisition produced a fresh subject menu.
+
+    Older stored menus remain useful for diagnosis, but must not silently
+    become the result of a newer run whose subject extraction failed.
+    """
+    if run is None:
+        return {"ready": True, "problem": ""}
+    task = run.tasks.filter(kind=AcquisitionTask.Kind.MENU, venue_id=run.subject_id).order_by("-pk").first()
+    if task is None:
+        if run.status == AcquisitionRun.Status.RUNNING:
+            return {"ready": False, "problem": "Your menu is still being read."}
+        return {"ready": False, "problem": "We did not receive a fresh read of your menu."}
+    if task.status in (AcquisitionTask.Status.SUCCEEDED, AcquisitionTask.Status.CACHED):
+        return {"ready": True, "problem": ""}
+    if task.status in (AcquisitionTask.Status.QUEUED, AcquisitionTask.Status.RUNNING, AcquisitionTask.Status.WAITING):
+        return {"ready": False, "problem": "Your menu is still being read."}
+    return {"ready": False, "problem": "We could not refresh your menu, so we are not showing an older comparison as current."}
 
 
 def light_status(restaurant):
@@ -398,7 +419,8 @@ def _comparison_rows(restaurant, light):
 def report(restaurant, user=None):
     """Everything the page shows, from stored data only."""
     light = _light(restaurant)
-    heavy = _comparison_rows(restaurant, light)
+    subject_menu_problem = bool(light["run"] and not light["working"] and not light["subject_menu"]["ready"])
+    heavy = {"rows": [], "left_out": [], "matching": {"method": "code", "state": "subject_menu_failed"}, "searched": 0, "as_of": None, "stale": False} if subject_menu_problem else _comparison_rows(restaurant, light)
     from apps.monitoring import api as monitoring
 
     monitor = monitoring.page_state(restaurant)
@@ -415,7 +437,7 @@ def report(restaurant, user=None):
     lines = wow_lines(rows, restaurant.name)
     return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
-            "running": light["running"], "working": light["working"], "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
+            "running": light["running"], "working": light["working"], "subject_menu_ready": light["subject_menu"]["ready"], "subject_menu_problem": light["subject_menu"]["problem"] if subject_menu_problem else "", "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
 
 
