@@ -7,6 +7,7 @@ All commands run from the repo. The ops client reads `OPS_URL` and `OPS_TOKEN` f
 ```bash
 python scripts/ops.py runs                    # recent acquisition runs
 python scripts/ops.py run <run id>            # one run: tasks, stage, report_note
+python scripts/ops.py quality_score <run id>  # read-only data-quality scorecard
 python scripts/ops.py sql "select id, task_name, status from procrastinate_jobs where status='doing'"
 python scripts/ops.py api_calls               # recent provider calls
 python scripts/ops.py api_response <id>       # a stored provider response
@@ -14,6 +15,7 @@ python scripts/ops.py ai_response <id>
 python scripts/ops.py probe <url>             # free check: can we read this site without Firecrawl?
 python manage.py benchmark_discovery --restaurant <id>  # dry-run legacy/adaptive discovery comparison
 python manage.py benchmark_discovery --restaurant <id> --run  # explicit live comparison; spends Google calls
+python manage.py score_run --run <id>          # local/read-only scorecard; add --json for machine output
 ```
 
 ## Stuck run
