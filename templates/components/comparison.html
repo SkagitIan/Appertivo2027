@@ -15,6 +15,7 @@
     </form>
     {% endif %}
   </div>
+  {% if no_usable_count %}<p class="pc-summary-note">{{ no_usable_count }} dish{{ no_usable_count|pluralize }} has no usable priced comparison and is included in All dishes.</p>{% endif %}
   {% endif %}
 
   {% if watchlist_only %}
@@ -28,7 +29,6 @@
   {% if views_ready %}<div class="pc-views">
     <div class="ds-data pc-view" data-view="review" id="pc-view-review">
       <div class="ds-list-title"><h2 id="pg-title">Review first <small>{{ review_rows|length }} dish{{ review_rows|length|pluralize:"es" }}</small></h2></div>
-      <div class="pc-table-head" aria-hidden="true"><span>Dish</span><span>Your price</span><span>Typical nearby price</span><span>Price gap</span><span>Compared in</span><span></span></div>
       <div class="pc-list">{% for r in review_rows %}{% include "components/_comparison_row.html" %}{% empty %}<div class="ds-no-results" role="status"><h3>No strong signals yet</h3><p>Open All dishes to review directional references and dishes without enough evidence.</p></div>{% endfor %}</div>
     </div>
     <div class="ds-data pc-view" data-view="within_range" id="pc-view-within" hidden>
@@ -39,9 +39,8 @@
       <div class="ds-list-title"><h2>Directional <small>{{ directional_rows|length }} dish{{ directional_rows|length|pluralize:"es" }}</small></h2></div>
       <div class="pc-list">{% for r in directional_rows %}{% include "components/_comparison_row.html" %}{% empty %}<p class="ds-no-results" role="status">No directional references yet.</p>{% endfor %}</div>
     </div>
-    <div class="ds-data pc-view" data-view="all" id="pc-view-all">
+    <div class="ds-data pc-view" data-view="all" id="pc-view-all" hidden>
       <div class="ds-list-title"><h2>All dishes <small>{{ dishes_compared|default:0 }} dishes</small></h2></div>
-      <div class="pc-table-head" aria-hidden="true"><span>Dish</span><span>Your price</span><span>Typical nearby price</span><span>Price gap</span><span>Compared in</span><span></span></div>
       <div class="pc-groups">{% for group in all_groups %}<section class="pc-group" aria-labelledby="pc-group-{{ forloop.counter }}"><h3 id="pc-group-{{ forloop.counter }}">{{ group.name }}</h3><div class="pc-list">{% for r in group.rows %}{% include "components/_comparison_row.html" %}{% endfor %}</div></section>{% empty %}<p class="ds-no-results" role="status">No dishes to show.</p>{% endfor %}</div>
     </div>
   </div>{% else %}<div class="ds-data pc-view" data-view="review" id="pc-view-review"><div class="ds-list-title"><h2 id="pg-title">All dishes <small>{{ rows|length }} dishes</small></h2></div><div class="pc-list">{% for r in rows %}{% include "components/_comparison_row.html" %}{% endfor %}</div></div>{% endif %}

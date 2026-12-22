@@ -49,12 +49,7 @@
       button.setAttribute('aria-selected', String(selected));
       button.classList.toggle('is-selected', selected);
     });
-    views.forEach(view => {
-      const visible = active === 'review'
-        ? (view.dataset.view === 'review' || view.dataset.view === 'all')
-        : view.dataset.view === active;
-      view.hidden = !visible;
-    });
+    views.forEach(view => { view.hidden = view.dataset.view !== active; });
   }
   filters.forEach(button => button.addEventListener('click', () => selectView(button.dataset.filter)));
 
@@ -169,10 +164,7 @@
       other.dataset.watched = watched ? '1' : '0';
       other.classList.toggle('is-watched', watched);
       other.setAttribute('aria-pressed', String(watched));
-      if (other.classList.contains('pc-watch-action')) {
-        const label = other.querySelector('span:last-child');
-        if (label) label.textContent = watched ? 'Watching this price' : 'Watch this price';
-      }
+      if (other.classList.contains('pc-watch-action')) other.textContent = watched ? 'Watching this price' : 'Watch this price';
       else {
         other.setAttribute('aria-label', watched ? 'Remove ' + dish + ' from watch list' : 'Add ' + dish + ' to watch list');
         other.title = watched ? 'Remove from watch list' : 'Add to watch list';

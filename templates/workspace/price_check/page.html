@@ -46,10 +46,16 @@
   </section>
 
   {% else %}
+  {% include "workspace/price_check/review.html" %}
   {% if has_results %}
-  <header class="pg-title"><p class="ds-label">{{ restaurant_name }} · My Menu</p><h1>{{ restaurant_name }}'s menu compared with nearby restaurants</h1><p class="pg-sub">{{ dishes_compared }} dishes compared · {{ searched }} nearby menu{{ searched|pluralize }} · Updated {{ updated_label }}</p></header>
+  <header class="pg-title"><p class="ds-label">My Menu</p><h1>Your menu compared with nearby restaurants</h1><p class="pg-sub">{{ dishes_compared }} dishes compared · {{ searched }} nearby menu{{ searched|pluralize }} · Updated {{ updated_label }}</p></header>
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
+  <section class="ft-card pc-share" aria-label="Share your results">
+    <p class="ds-label">Share this readout</p>
+    {% if share_url %}<p>Your private preview is ready to send.</p><a class="button button-ghost" href="{{ share_url }}" target="_blank" rel="noopener">Open share preview</a> <button class="button button-ghost" type="button" data-copy="{{ share_url }}">Copy link</button>
+    {% else %}<p>Give someone a beautiful, no-signup preview of these verified comparisons.</p><form method="post" action="{% url 'app-pricecheck-share' %}">{% csrf_token %}<button class="button button-ghost" type="submit">Create share preview</button></form>{% endif %}
+  </section>
   {% if monitor.moves %}
   <section class="pc-changes" aria-label="What changed">
     <h2>What changed{% if monitor.when %} <small>since {{ monitor.when|date:"M j" }}</small>{% endif %}</h2>
@@ -99,4 +105,5 @@
 </main>
 <script src="{% static 'site/js/price-check.js' %}?v=8" defer></script>
 <script src="{% static 'site/js/price-dish.js' %}?v=2" defer></script>
+<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-copy]");if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.dataset.copy);var label=b.textContent;b.textContent="Copied";setTimeout(function(){b.textContent=label},1200)})</script>
 {% endblock %}
