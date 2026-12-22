@@ -29,6 +29,14 @@ def run(run_id, **_):
                        "detail": t.detail, "error": t.error} for t in tasks]}
 
 
+def quality_score(run_id, **_):
+    """Score a stored acquisition run without making provider calls or changing data."""
+    from apps.market_data.models import AcquisitionRun
+    from apps.market_data.services.quality import score_run as build_scorecard
+
+    return build_scorecard(AcquisitionRun.objects.select_related("subject").get(pk=run_id))
+
+
 def syntheses(limit=6, **_):
     return [{"id": str(s.pk), "venue": s.subject.name, "status": s.status, "model": s.model, "prompt": s.prompt_version,
              "tokens_in": s.estimated_input_tokens, "findings": len(s.findings), "dropped": len(s.dropped), "created": _time(s.created_at),
@@ -136,4 +144,4 @@ def trends_show(**_):
     return None if p is None else {"period": p.period, "created": p.created_at, "expires": p.expires_at, "model": p.model, "summary": p.summary, "trends": p.findings}
 
 
-PRESETS = {"specials_show": specials_show, "trends_show": trends_show, "delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
+PRESETS = {"specials_show": specials_show, "trends_show": trends_show, "delivery_show": delivery_show, "lab_list": lab_list, "lab_show": lab_show, "api_calls": api_calls, "api_response": api_response, "ai_response": ai_response, "runs": runs, "run": run, "quality_score": quality_score, "syntheses": syntheses, "synthesis": synthesis, "ai_calls": ai_calls, "venue": venue}
