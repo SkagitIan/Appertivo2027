@@ -310,6 +310,16 @@ def price_check(params):
             task.save(update_fields=["status", "error", "detail", "finished_at"])
             refresh_run(task.run)
         return {"task_id": task.pk, "status": task.status, "detail": task.detail, "error": task.error}
+    if params.get("quarantine_menu"):
+        from apps.market_data.models import ExtractedMenu
+
+        menu = ExtractedMenu.objects.get(pk=params["quarantine_menu"])
+        if menu.items.exists():
+            raise ValueError("Only an empty menu artifact can be quarantined")
+        menu.status = ExtractedMenu.Status.FAILED
+        menu.coverage_notes = list(menu.coverage_notes or []) + ["Quarantined by staff: extraction completed without any menu items."]
+        menu.save(update_fields=["status", "coverage_notes"])
+        return {"menu_id": menu.pk, "status": menu.status}
     if params.get("add"):
         venue = services.add_competitor(restaurant, params["add"])
         return {"added": venue.name, "place_id": venue.google_place_id, "address": venue.address}
