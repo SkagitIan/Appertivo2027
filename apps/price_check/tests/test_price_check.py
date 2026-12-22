@@ -45,6 +45,14 @@ class StartTests(TestCase):
             again = runner.start_price_check(self.restaurant)
         self.assertEqual(first.pk, again.pk)
 
+    def test_linked_venue_restores_a_missing_google_identity(self):
+        from apps.market_data.services.venues import ensure_subject_venue
+
+        ExternalBusinessIdentity.objects.filter(restaurant=self.restaurant).delete()
+        ensure_subject_venue(self.restaurant)
+        identity = ExternalBusinessIdentity.objects.get(restaurant=self.restaurant, provider="google_places")
+        self.assertEqual(identity.external_id, self.venue.google_place_id)
+
     def test_competitor_lanes_are_menus_only_for_a_price_check(self):
         from apps.market_data.services.competitors import _queue_competitor_lanes
 
