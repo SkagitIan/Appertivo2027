@@ -46,6 +46,7 @@ def watchlist(request):
         return redirect("onboarding")
     context = owner.report(restaurant, request.user)
     context["rows"] = [row for row in context["rows"] if row["watched"]]
+    context["groups"] = owner.menu_groups(context["rows"])
     context["has_results"] = bool(context["rows"])
     context["watchlist_only"] = True
     return render(request, "workspace/price_check/watchlist.html", {

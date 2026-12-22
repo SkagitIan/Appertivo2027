@@ -1,5 +1,5 @@
 {% for r in rows %}
-<dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ forloop.counter }}" aria-label="{{ r.name }}">
+<dialog class="pc-sheet pc-{{ r.position|cut:'_' }}" id="pc-sheet-{{ r.sheet_index }}" aria-label="{{ r.name }}">
   <div class="pc-sheet-grip" aria-hidden="true"></div>
   <header class="pc-sheet-head">
     <div><h3>{{ r.name }}</h3><small>Compared with {{ r.peer_count }} nearby menu{{ r.peer_count|pluralize }}</small></div>

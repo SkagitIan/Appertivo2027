@@ -67,6 +67,16 @@ class OwnerPageTests(TestCase):
         page = self.client.get("/app/price-check/")
         self.assertNotContains(page, "Secret Steak")
 
+    def test_menu_groups_keep_categories_in_menu_order(self):
+        rows = [
+            {"name": "Dinner item", "category": "Dinner", "menu_order": 2},
+            {"name": "Breakfast item", "category": "Breakfast", "menu_order": 0},
+            {"name": "Second dinner item", "category": "Dinner", "menu_order": 1},
+        ]
+        groups = owner.menu_groups(rows)
+        self.assertEqual([group["name"] for group in groups], ["Breakfast", "Dinner"])
+        self.assertEqual([row["name"] for row in groups[1]["rows"]], ["Second dinner item", "Dinner item"])
+
     def test_report_shows_peers_with_distance_and_flags_local_ones_and_colors_by_position(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])
         near = Venue.objects.create(google_place_id="n", name="Near Steaks", latitude=Decimal("48.43"), longitude=Decimal("-122.33"))
@@ -112,7 +122,9 @@ class OwnerPageTests(TestCase):
         data = owner.report(self.restaurant)
         self.assertEqual(len(data["rows"]), 1)
         self.assertTrue(data["rows"][0]["few"])
-        self.assertContains(self.client.get("/app/price-check/"), "only 1 place nearby")
+        page = self.client.get("/app/price-check/")
+        self.assertNotContains(page, "only 1 place nearby")
+        self.assertContains(page, "pc-nearby-count is-solo")
 
     def test_failed_subject_refresh_does_not_present_an_older_comparison_as_current(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])

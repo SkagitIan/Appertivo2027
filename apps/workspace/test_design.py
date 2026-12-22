@@ -41,15 +41,20 @@ class DesignSystemTests(TestCase):
     def test_gallery_and_owner_comparison_have_the_same_controls(self):
         from django.template.loader import render_to_string
 
+        row = {"name": "Soup & salad", "category": "Lunch", "menu_order": 0, "sheet_index": 1, "price": 12, "median": 14,
+               "gap_text": "-$2.00", "pill": "$2.00 below", "position": "below", "peer_count": 1, "few": True}
         markup = render_to_string("components/comparison.html", {
-            "rows": [{"name": "Soup & salad", "price": 12, "median": 14,
-                      "pill": "$2.00 below", "position": "below", "peer_count": 1, "few": True}],
+            "rows": [row], "groups": [{"name": "Lunch", "rows": [row]}],
         })
         self.assertIn('data-group="below"', markup)
         self.assertIn('aria-controls="pc-sheet-1"', markup)
         self.assertIn('id="pc-sheet-1"', markup)
         self.assertIn('aria-label="Sort dishes"', markup)
-        self.assertIn('only 1 place nearby', markup)
+        self.assertIn('>Nearby</button>', markup)
+        self.assertIn('pc-nearby-count is-solo', markup)
+        self.assertNotIn('only 1 place nearby', markup)
+        self.assertNotIn('>Gap', markup)
+        self.assertNotIn('+ Add Dish', markup)
         self.assertIn('data-dish="Soup &amp; salad"', markup)
 
 
