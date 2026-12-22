@@ -33,6 +33,24 @@ CORE_TASK_KINDS = {
 }
 
 
+def _ignored_site_block(task, run):
+    """A blocked competitor website is a data gap, not a failed run lane.
+
+    PriceGap already excludes venues marked ``pricegap_site_blocked`` from its
+    competitor roster. Keep the scorecard aligned with that behavior: the
+    subject's own crawl/menu failures still count, but an excluded rival's
+    failed crawl does not make the whole run fail.
+    """
+    return (
+        task.kind == AcquisitionTask.Kind.CRAWL
+        and task.venue_id
+        and task.venue_id != run.subject_id
+        and task.venue is not None
+        and task.venue.pricegap_site_blocked
+        and task.status in {AcquisitionTask.Status.FAILED, AcquisitionTask.Status.BLOCKED}
+    )
+
+
 def _grade(key, label, grade, weight, score, detail, evidence=None):
     return {
         "key": key,
@@ -81,7 +99,8 @@ def score_run(run):
     if not isinstance(run, AcquisitionRun):
         run = AcquisitionRun.objects.get(pk=run)
     tasks = list(run.tasks.select_related("venue", "region").order_by("created_at", "pk"))
-    considered = [task for task in tasks if task.kind not in RETIRED_TASK_KINDS]
+    ignored_site_blocks = [task for task in tasks if _ignored_site_block(task, run)]
+    considered = [task for task in tasks if task.kind not in RETIRED_TASK_KINDS and task not in ignored_site_blocks]
     healthy = [task for task in considered if task.status in HEALTHY_TASK_STATUSES]
     active = [task for task in considered if task.status in ACTIVE_TASK_STATUSES]
     unhealthy = [task for task in considered if task.status not in HEALTHY_TASK_STATUSES and task.status not in ACTIVE_TASK_STATUSES]
@@ -103,7 +122,9 @@ def score_run(run):
         "task_health", "Task health", task_grade, 20, task_score,
         f"{len(healthy)} of {len(considered)} non-retired tasks are succeeded, cached, or skipped.",
         {"healthy": len(healthy), "considered": len(considered), "failed_or_blocked": len(unhealthy), "active": len(active),
-         "retired_ignored": len(tasks) - len(considered)},
+         "retired_ignored": sum(task.kind in RETIRED_TASK_KINDS for task in tasks),
+         "site_blocked_competitor_ignored": len(ignored_site_blocks),
+         "site_blocked_competitors": [task.venue.name for task in ignored_site_blocks]},
     ))
 
     if not core:
@@ -214,5 +235,6 @@ def score_run(run):
             "healthy_tasks": len(healthy),
             "active_tasks": len(active),
             "failed_or_blocked_tasks": len(unhealthy),
+            "site_blocked_competitor_tasks_ignored": len(ignored_site_blocks),
         },
     }
