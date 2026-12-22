@@ -209,6 +209,36 @@ class WebPage(models.Model):
         constraints = [models.UniqueConstraint(fields=["venue", "url_hash"], name="unique_venue_page")]
 
 
+class WebsiteEmail(models.Model):
+    """Every syntactically valid public email address found on a venue website.
+
+    We keep the page and discovery method so outreach can show provenance and so
+    a later scrape can add new addresses without replacing the earlier evidence.
+    ``usable`` is deliberately separate from existence: addresses such as
+    noreply@sentry.io are still referenced by the site, but should not become a
+    prospect's default contact address.
+    """
+
+    venue = models.ForeignKey(Venue, on_delete=models.CASCADE, related_name="website_emails")
+    page = models.ForeignKey(WebPage, null=True, blank=True, on_delete=models.SET_NULL, related_name="email_addresses")
+    address = models.CharField(max_length=254)
+    source_url = models.URLField(max_length=1000)
+    source_kind = models.CharField(max_length=20, default="page_text")  # page_text or mailto
+    usable = models.BooleanField(default=True)
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["venue", "address", "source_url"]
+        constraints = [models.UniqueConstraint(
+            fields=["venue", "address", "source_url", "source_kind"],
+            name="unique_venue_website_email_source",
+        )]
+
+    def __str__(self):
+        return f"{self.address} · {self.venue}"
+
+
 class MenuAsset(models.Model):
     """A menu image found on a crawled page. Bytes are not stored, only the hash."""
     class Status(models.TextChoices):
