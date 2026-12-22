@@ -17,6 +17,7 @@ from apps.accounts.models import Organization, OrganizationMembership
 from apps.integrations.services.policies import DataPolicyBlocked
 from apps.integrations.models import ProviderDataPolicy
 from apps.integrations.services.places import GooglePlacesService, IntegrationNotConfigured
+from apps.prospects.models import Prospect
 from apps.restaurants.models import ExternalBusinessIdentity, Restaurant
 
 from .billing import start_checkout
@@ -69,6 +70,13 @@ def preview_restaurant_for_user(user, restaurant_id, *, include_customer=False):
     if include_customer and can_preview_prospects(user):
         allowed = Restaurant.objects.exclude(pk__in=user_restaurants(user).values("pk")).select_related("organization", "venue")
     return allowed.filter(pk=restaurant_id).first()
+
+
+def preview_prospects(user):
+    """Return prospect records staff can open from the workspace switcher."""
+    if not can_preview_prospects(user):
+        return Prospect.objects.none()
+    return Prospect.objects.select_related("venue").order_by("venue__name", "pk")
 
 
 def is_staff_preview(request):

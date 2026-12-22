@@ -21,7 +21,7 @@ from apps.review_analysis.models import ReviewAnalysisRun
 from apps.review_analysis.services import dispatch as review_dispatch, runner as review_runner
 
 from .report_chain import match_menus, menu_ai_plan, review_plan  # shared with the automatic report chain
-from .services import is_staff_preview, primary_restaurant, preview_restaurants
+from .services import is_staff_preview, primary_restaurant, preview_prospects, preview_restaurants
 
 
 def staff_bar(request):
@@ -35,6 +35,7 @@ def staff_bar(request):
         "preview": preview,
         "preview_active": bool(getattr(user, "_staff_preview_restaurant", None)),
         "accounts": list(preview_restaurants(user)),
+        "prospects": list(preview_prospects(user)),
         "restaurant": restaurant.name if restaurant else None,
         "restaurant_id": restaurant.pk if restaurant else None,
         "venue_id": None,
