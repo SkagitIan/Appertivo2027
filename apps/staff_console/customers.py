@@ -25,14 +25,26 @@ def owners(restaurant):
 def facts(restaurant):
     """The numbers behind the hints: {venue, competitors, menu_items, reviews_90d, run, synthesis, ...}."""
     venue = restaurant.venue
-    out = {"venue": venue, "competitors": 0, "menu_items": 0, "menu_origin": "", "reviews_90d": 0, "reviews_total": 0, "run": None, "synthesis": None}
+    out = {"venue": venue, "competitors": 0, "competitor_menus": 0, "competitor_priced_menus": 0,
+           "menu_items": 0, "menu_priced_items": 0, "menu_price_pct": 0, "menu_origin": "",
+           "reviews_90d": 0, "reviews_total": 0, "run": None, "synthesis": None}
     out["run"] = restaurant.acquisition_runs.filter(kind=AcquisitionRun.Kind.FULL).order_by("-id").first()
     if venue is None:
         return out
-    out["competitors"] = len(review_runner.competitors_for_restaurant(restaurant))
+    competitor_venues = review_runner.competitors_for_restaurant(restaurant, usable_only=False)
+    out["competitors"] = len(competitor_venues)
+    for competitor in competitor_venues:
+        competitor_menu = ExtractedMenu.current_for(competitor, usable_only=True)
+        if competitor_menu is None:
+            continue
+        out["competitor_menus"] += 1
+        if competitor_menu.items.filter(price_min__isnull=False).exists():
+            out["competitor_priced_menus"] += 1
     menu = ExtractedMenu.current_for(venue, usable_only=True)
     if menu:
         out["menu_items"], out["menu_origin"] = menu.items.count(), menu.origin or "website"
+        out["menu_priced_items"] = menu.items.filter(price_min__isnull=False).count()
+        out["menu_price_pct"] = round(out["menu_priced_items"] / out["menu_items"] * 100) if out["menu_items"] else 0
     since = timezone.now() - timedelta(days=90)
     reviews = VenueReview.objects.filter(venue=venue).exclude(text="")
     out["reviews_90d"], out["reviews_total"] = reviews.filter(published_at__gte=since).count(), reviews.count()
@@ -91,6 +103,10 @@ def row(restaurant):
     else:
         if f["menu_items"] < upload_limit("MIN_ITEMS"):
             flags.append("menu missing or thin")
+        if f["menu_items"] and f["menu_price_pct"] < 75:
+            flags.append("pricing incomplete")
+        if f["competitors"] and f["competitor_priced_menus"] < min(3, f["competitors"]):
+            flags.append("few priced competitor menus")
         if f["reviews_90d"] < CHAIN["MIN_SUBJECT_REVIEWS"]:
             flags.append("few recent reviews")
     run = f["run"]

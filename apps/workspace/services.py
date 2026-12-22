@@ -45,15 +45,19 @@ def preview_restaurants(user):
     """Restaurant workspaces staff may inspect as prospects.
 
     A preview is deliberately narrower than "every restaurant staff can see".
-    It only includes workspaces created for an inactive owner or a venue that
-    already has an outreach Prospect. Customer workspaces stay out of the
-    switcher and continue to use the staff customer page.
+    It includes workspaces created for an inactive owner, a venue that already
+    has an outreach Prospect, or an organization with no membership yet. The
+    last case keeps orphaned beta/prospect records recoverable without making
+    staff impersonate an owner. Customer workspaces with an active member stay
+    out of the switcher and continue to use the staff customer page.
     """
     if not can_preview_prospects(user):
         return Restaurant.objects.none()
     return (
         Restaurant.objects.filter(
-            Q(created_by__is_active=False) | Q(venue__prospect__isnull=False)
+            Q(created_by__is_active=False)
+            | Q(venue__prospect__isnull=False)
+            | Q(organization__memberships__isnull=True)
         )
         .exclude(organization__memberships__user__is_active=True)
         .exclude(pk__in=user_restaurants(user).values("pk"))

@@ -178,3 +178,4 @@ table.diff{width:100%;font-size:12px;font-family:ui-monospace,Menlo,monospace;bo
 .prospect-workspace-card strong, .prospect-workspace-card small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prospect-workspace-card small { grid-column: 2; color: var(--secondary); }
 @media (max-width: 600px) { .prospect-workspace-card { align-items: stretch; flex-direction: column; } .prospect-workspace-card .button { width: 100%; } }
+.staff-preview-inline{display:inline}

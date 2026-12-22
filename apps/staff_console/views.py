@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.accounts.forms import ResetRequestForm
 from apps.restaurants.models import Restaurant
 from apps.workspace import staff_tools
+from apps.workspace.services import preview_restaurant_for_user
 from . import customers, funnel
 from .access import staff_only
 
@@ -25,7 +26,7 @@ def customer(request, pk):
     return render(request, "staff/customer.html", {
         "restaurant": restaurant, "owners": customers.owners(restaurant), "f": f, "cards": customers.actions(restaurant, f),
         "feedback": customers.feedback_for(restaurant), "runs": restaurant.acquisition_runs.order_by("-id")[:6],
-        "preview": request.session.pop("staff_preview", None), "nav": "customers"})
+        "preview": request.session.pop("staff_preview", None), "preview_available": bool(preview_restaurant_for_user(request.user, restaurant.pk)), "nav": "customers"})
 
 
 @staff_only

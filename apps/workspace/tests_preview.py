@@ -49,6 +49,13 @@ class ProspectPreviewTests(TestCase):
         self.assertNotIn("Customer restaurant", names)
         self.assertNotIn("Ian's restaurant", names)
 
+    def test_allowlist_contains_an_orphan_workspace_without_a_user(self):
+        orphan_org = Organization.objects.create(name="Unclaimed Bistro", slug="unclaimed-bistro")
+        orphan = Restaurant.objects.create(
+            organization=orphan_org, name="Unclaimed Bistro", venue=Venue.objects.create(google_place_id="unclaimed", name="Unclaimed Bistro")
+        )
+        self.assertIn(orphan.pk, preview_restaurants(self.staff).values_list("pk", flat=True))
+
     def test_staff_can_switch_and_owner_pages_use_the_selected_workspace(self):
         response = self.client.post(
             reverse("app-preview-switch"),
