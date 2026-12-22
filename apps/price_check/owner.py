@@ -435,9 +435,13 @@ def report(restaurant, user=None):
     can_rematch = bool(previous and previous.status in ("complete", "failed") and
                        (heavy["matching"].get("legacy") or heavy["matching"]["method"] == "code" or heavy.get("stale")))
     lines = wow_lines(rows, restaurant.name)
+    from apps.prospects.build import public_url
+    from apps.prospects.models import Prospect
+
+    shared = Prospect.objects.filter(venue=restaurant.venue, status=Prospect.Status.APPROVED).first() if restaurant.venue_id else None
     return {"can_rematch": can_rematch, "own_prices": own_prices, "run": light["run"], "rows": rows, "left_out": heavy["left_out"], "below": count("below"), "inline": count("in_line"), "above": count("above"), "places": light["places"],
             "needs_menu": [p for p in light["places"] if p["state"] == "needs_menu"], "matching": heavy["matching"], "waiting_on_model": light["waiting_on_model"],
-            "running": light["running"], "working": light["working"], "subject_menu_ready": light["subject_menu"]["ready"], "subject_menu_problem": light["subject_menu"]["problem"] if subject_menu_problem else "", "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
+            "running": light["running"], "working": light["working"], "subject_menu_ready": light["subject_menu"]["ready"], "subject_menu_problem": light["subject_menu"]["problem"] if subject_menu_problem else "", "share_url": public_url(shared) if shared else "", "signature": light["signature"], "searched": heavy["searched"], "as_of": heavy.get("as_of"), "as_of_date": datetime.fromisoformat(heavy["as_of"]) if heavy.get("as_of") else None, "stale": heavy.get("stale", False), "local_miles": local_miles(),
             "monitor": monitor, "has_access": can_use(restaurant, user) if user is not None else True, "has_results": bool(rows), "finding": finding(rows), "wow_lines": lines, "wow_line": random.choice(lines) if lines else None, "watchlist_names": watched_names, "watchlist_count": len(watched_names), "runs_left": runs_left(restaurant), "progress": _progress(light["run"]) if light["run"] and light["working"] else None}
 
 
