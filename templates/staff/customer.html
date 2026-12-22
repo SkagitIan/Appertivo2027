@@ -6,7 +6,7 @@
   <p class="eyebrow">Staff · Customer</p>
   <h1>{{ restaurant.name }}</h1>
   <a href="{% url 'price-check-detail' restaurant.pk %}#menu-audit">Open menu audit</a>
-  {% if preview_available %}<form method="post" action="{% url 'app-preview-switch' %}" class="staff-preview-inline">{% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ restaurant.pk }}"><input type="hidden" name="next" value="{% url 'app-overview' %}"><button class="link-button" type="submit">Open as prospect preview</button></form>{% endif %}
+  {% if preview_available %}<form method="post" action="{% url 'app-preview-switch' %}" class="staff-preview-inline">{% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ restaurant.pk }}"><input type="hidden" name="next" value="{% url 'app-overview' %}"><button class="link-button" type="submit">Open as prospect preview</button></form>{% elif customer_preview_available %}<form method="post" action="{% url 'app-customer-preview-switch' %}" class="staff-preview-inline">{% csrf_token %}<input type="hidden" name="restaurant_id" value="{{ restaurant.pk }}"><input type="hidden" name="next" value="{% url 'app-overview' %}"><button class="link-button" type="submit">Open read-only workspace</button></form>{% endif %}
   <p>{% for u in owners %}{{ u.email }}{% if u.last_login %} (last sign-in {{ u.last_login|date:"M j" }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %} · joined {{ restaurant.created_at|date:"M j, Y" }}{% if restaurant.address %} · {{ restaurant.address }}{% endif %}</p>
 </div></div>
 

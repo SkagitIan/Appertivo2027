@@ -35,7 +35,7 @@ class ProspectPreviewTests(TestCase):
         active_owner = User.objects.create_user(username="customer@example.com", password="customer-pass")
         customer_org = Organization.objects.create(name="Customer", slug="customer", created_by=active_owner)
         OrganizationMembership.objects.create(organization=customer_org, user=active_owner, role="owner")
-        Restaurant.objects.create(
+        self.customer = Restaurant.objects.create(
             organization=customer_org,
             name="Customer restaurant",
             created_by=active_owner,
@@ -78,6 +78,16 @@ class ProspectPreviewTests(TestCase):
         self.assertContains(response, "read-only")
         self.prospect.refresh_from_db()
         self.assertEqual(self.prospect.name, "Mother's Bistro & Bar")
+
+    def test_allowed_staff_can_open_a_known_customer_read_only(self):
+        response = self.client.post(
+            reverse("app-customer-preview-switch"),
+            {"restaurant_id": self.customer.pk, "next": reverse("app-overview")},
+            follow=True,
+        )
+        self.assertContains(response, "Prospect preview")
+        self.assertEqual(self.client.session["staff_preview_restaurant_id"], self.customer.pk)
+        self.assertTrue(ActivityEvent.objects.filter(event_type="staff_customer_preview_started", restaurant=self.customer).exists())
 
     def test_exit_preview_returns_to_staff_workspace(self):
         self.client.post(reverse("app-preview-switch"), {"restaurant_id": self.prospect.pk})

@@ -67,13 +67,20 @@ def preview_restaurants(user):
     )
 
 
-def preview_restaurant_for_user(user, restaurant_id):
-    """Return an allowlisted prospect workspace for a staff user."""
+def preview_restaurant_for_user(user, restaurant_id, *, include_customer=False):
+    """Return an allowlisted workspace for a staff user.
+
+    ``include_customer`` is only used by the explicit staff-console action.
+    The normal dropdown remains limited to prospects and unclaimed workspaces.
+    """
     try:
         restaurant_id = int(restaurant_id)
     except (TypeError, ValueError):
         return None
-    return preview_restaurants(user).filter(pk=restaurant_id).first()
+    allowed = preview_restaurants(user)
+    if include_customer and can_preview_prospects(user):
+        allowed = Restaurant.objects.exclude(pk__in=user_restaurants(user).values("pk")).select_related("organization", "venue")
+    return allowed.filter(pk=restaurant_id).first()
 
 
 def is_staff_preview(request):

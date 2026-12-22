@@ -22,6 +22,7 @@ urlpatterns = [
     path("", views.overview, name="app-overview"),
     path("feedback/", views.feedback, name="app-feedback"),
     path("preview/switch/", views.switch_preview, name="app-preview-switch"),
+    path("preview/customer-switch/", views.switch_customer_preview, name="app-customer-preview-switch"),
     path("preview/exit/", views.exit_preview, name="app-preview-exit"),
     staff_path("competitive-analysis/", competitive.page, name="app-competitive"),
     staff_path("competitive-analysis/start/", competitive.start, name="app-competitive-start"),

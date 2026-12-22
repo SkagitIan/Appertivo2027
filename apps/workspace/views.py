@@ -72,6 +72,32 @@ def switch_preview(request):
 
 @login_required
 @require_POST
+def switch_customer_preview(request):
+    """Open one known customer workspace read-only from the staff console."""
+    if not can_preview_prospects(request.user):
+        raise Http404
+    restaurant = preview_restaurant_for_user(request.user, request.POST.get("restaurant_id"), include_customer=True)
+    if restaurant is None:
+        messages.error(request, "That workspace is not available for preview.")
+        return redirect("staff-home")
+    request.session["staff_preview_restaurant_id"] = restaurant.pk
+    request.session.modified = True
+    from apps.activity.models import ActivityEvent
+
+    ActivityEvent.objects.create(
+        event_type="staff_customer_preview_started",
+        user=request.user,
+        organization=restaurant.organization,
+        restaurant=restaurant,
+        object_type="Restaurant",
+        object_id=str(restaurant.pk),
+    )
+    messages.success(request, f"Now previewing {restaurant.name}. This workspace is read-only.")
+    return redirect(_safe_app_next(request))
+
+
+@login_required
+@require_POST
 def exit_preview(request):
     if not can_preview_prospects(request.user):
         raise Http404
