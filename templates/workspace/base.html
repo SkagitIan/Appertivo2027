@@ -8,7 +8,14 @@
 {% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}
 <div id="app-shell" class="app-shell">
   <header class="app-header-v2">
+    {% if active_nav == "pricecheck" or active_nav == "watchlist" %}
+    <a class="app-header-logo app-pricegap-header-logo" href="{% url 'app-pricecheck' %}">
+      <span class="material-symbols-rounded app-pricegap-header-mark" aria-hidden="true">restaurant_menu</span>
+      <span class="app-pricegap-header-brand">Appertivo</span><span class="app-pricegap-header-divider" aria-hidden="true"></span><span class="app-pricegap-header-product">PriceGap</span>
+    </a>
+    {% else %}
     <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
+    {% endif %}
     <div class="app-header-right">
       {% if staff_bar and staff_bar.accounts %}
       <details class="app-account-switcher">

@@ -1,9 +1,10 @@
 <article class="pc-item" data-status="{{ r.status_key|default:'strong' }}" data-group="{{ r.position|cut:'_' }}" data-name="{{ r.name|lower }}" data-menu-order="{{ r.menu_order|default:forloop.counter }}">
   <button type="button" class="ds-dish" aria-haspopup="dialog" aria-controls="{% if dynamic_detail %}pg-detail-drawer{% else %}pc-sheet-{{ forloop.counter }}{% endif %}"{% if dynamic_detail and r.key %} data-detail-url="{% url 'app-pricecheck-detail' r.key %}" data-dish-key="{{ r.key }}"{% else %} data-sheet="pc-sheet-{{ forloop.counter }}"{% endif %}>
-    <span class="ds-name"><strong>{{ r.name }}</strong><small>{{ r.category }} · {% if r.valid_comparison_count %}{{ r.valid_comparison_count }} comparison{{ r.valid_comparison_count|pluralize }}{% else %}No priced comparison{% endif %}{% if r.trend.dir == 'up' or r.trend.dir == 'down' %} · {% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}{% elif r.trend.dir == 'new' %} · New{% endif %}</small></span>
+    <span class="ds-name"><strong>{{ r.name }}</strong>{% if r.trend.dir == 'up' or r.trend.dir == 'down' %}<small class="pc-row-trend">{% if r.trend.dir == 'up' %}▲{% else %}▼{% endif %} {{ r.trend.text }}</small>{% elif r.trend.dir == 'new' %}<small class="pc-row-trend">New</small>{% endif %}</span>
     <span class="ds-money"><small>Your menu</small>{% if r.price is not None %}${{ r.price|floatformat:2 }}{% else %}Not priced{% endif %}</span>
-    <span class="ds-money"><small>{{ r.reference_label }}</small>{% if r.reference_price is not None %}{% if r.status_key == 'strong' or r.status_key == 'within_range' %}{{ r.reference_display }}{% else %}{{ r.observed_reference_display }}{% endif %}{% else %}—{% endif %}</span>
-    <span class="ds-signal"><b>{{ r.display_label }}</b><small>{{ r.gap_phrase }}</small></span>
+    <span class="ds-money"><small>{{ r.reference_label }}</small>{% if r.reference_price is not None %}{{ r.reference_display }}{% else %}—{% endif %}</span>
+    <span class="ds-signal"><b>{{ r.gap_display }}</b><small>{% if r.gap_amount is not None %}{% if r.gap_amount < 0 %}below{% elif r.gap_amount > 0 %}above{% else %}in line{% endif %}{% else %}No comparison{% endif %}</small></span>
+    <span class="pc-compared">{% if r.valid_comparison_count %}{{ r.valid_comparison_count }} menu{{ r.valid_comparison_count|pluralize }}{% else %}—{% endif %}</span>
     <span class="pc-chev" aria-hidden="true">›</span>
   </button>
   {% include "components/watch.html" %}

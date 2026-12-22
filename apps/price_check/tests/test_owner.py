@@ -173,6 +173,10 @@ class OwnerPageTests(TestCase):
         self.assertNotContains(page, "Unmatched dishes")
         self.assertContains(page, 'id="pc-quick"')
         self.assertNotContains(page, "Data check")
+        self.assertNotContains(page, "Review possible matches")
+        self.assertNotContains(page, "Share this readout")
+        self.assertContains(page, "Casa Uno · My Menu")
+        self.assertContains(page, "Casa Uno's menu compared with nearby restaurants")
 
     def test_owner_can_star_a_dish_and_open_the_watch_list(self):
         menu_for(self.venue, [("Boneless Ribeye", 50)])

@@ -1,7 +1,7 @@
 <div class="pc-detail-inner">
   <header class="pc-sheet-head">
-    <div><p class="pc-detail-kicker">{{ row.display_label }}</p><h2 id="{{ row.detail_id|default:'pg-detail-title' }}">{{ row.name }}</h2><small>{{ row.category }}</small></div>
-    <button type="button" class="pc-sheet-close" data-detail-close aria-label="Close {{ row.name }} details">×</button>
+    <div><h2 id="{{ row.detail_id|default:'pg-detail-title' }}">{{ row.name }}</h2><p class="pc-detail-kicker">{{ row.display_label }}</p></div>
+    <div class="pc-detail-head-actions"><button type="button" class="ds-action pc-watch-action{% if row.watched %} is-watched{% endif %}" data-dish="{{ row.name }}" data-watched="{% if row.watched %}1{% else %}0{% endif %}" aria-pressed="{% if row.watched %}true{% else %}false{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span><span>{% if row.watched %}Watching{% else %}Watch this price{% endif %}</span></button><button type="button" class="pc-sheet-close" data-detail-close aria-label="Close {{ row.name }} details">×</button></div>
   </header>
 
   <div class="pc-detail-stats" aria-live="polite">
@@ -11,14 +11,14 @@
   </div>
 
   {% if row.evidence_summary %}<p class="pc-evidence-summary">{{ row.evidence_summary }}</p>{% endif %}
-  {% if row.warning %}<div class="ds-notice" data-tone="warning" role="status"><strong>Limited comparison</strong><p>{{ row.warning }}</p></div>{% endif %}
+  {% if row.warning %}<div class="pc-detail-warning" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><p>{{ row.warning }}</p></div>{% endif %}
 
   {% if row.peers %}
   <section class="pc-evidence" aria-labelledby="pg-evidence-title" tabindex="-1">
     <h3 id="pg-evidence-title">Comparison evidence</h3>
     <div class="pc-evidence-list">
       {% for p in row.peers %}<article class="pc-evidence-row{% if p.match_type == 'similar' or p.distant %} is-subdued{% endif %}">
-        <div><strong>{{ p.venue }}</strong><small>{{ p.dish }} · {{ p.kind }}{% if p.miles is not None %} · {{ p.miles }} mi{% else %} · distance unavailable{% endif %}</small></div>
+        <div><strong>{{ p.venue }}</strong><small>{{ p.dish }} · <span class="pc-evidence-kind pc-kind-{{ p.match_type }}">{{ p.kind }}{% if p.distant %} · Distant{% endif %}</span>{% if p.miles is not None %} · {{ p.miles }} mi{% else %} · distance unavailable{% endif %}</small></div>
         <b>${{ p.price|floatformat:2 }}</b>
       </article>{% endfor %}
     </div>
@@ -28,6 +28,6 @@
   {% if row.calculation %}<p class="pc-calculation">{{ row.calculation }}</p>{% endif %}
   <div class="pc-detail-actions">
     <button type="button" class="ds-action secondary" data-inspect-evidence>Inspect menu match</button>
-    <button type="button" class="ds-action pc-watch-action{% if row.watched %} is-watched{% endif %}" data-dish="{{ row.name }}" data-watched="{% if row.watched %}1{% else %}0{% endif %}" aria-pressed="{% if row.watched %}true{% else %}false{% endif %}">{% if row.watched %}Watching this price{% else %}Watch this price{% endif %}</button>
+    <button type="button" class="ds-action pc-watch-action{% if row.watched %} is-watched{% endif %}" data-dish="{{ row.name }}" data-watched="{% if row.watched %}1{% else %}0{% endif %}" aria-pressed="{% if row.watched %}true{% else %}false{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span><span>{% if row.watched %}Watching this price{% else %}Watch this price{% endif %}</span></button>
   </div>
 </div>
