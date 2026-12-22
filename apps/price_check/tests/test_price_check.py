@@ -198,6 +198,25 @@ class SweepTests(TestCase):
         self.assertEqual(CompetitorSet.objects.get(prompt_version=competitors.ADAPTIVE_SWEEP_VERSION).entries.count(), 2)
         self.assertIn("Discovery adaptive: 1 requests", AcquisitionTask.objects.get(pk=task.pk).detail)
 
+    def test_staged_sweep_stops_in_the_five_mile_band_when_the_local_target_is_met(self):
+        from apps.market_data.services import competitors
+
+        subject = Venue.objects.create(google_place_id="subj", name="Subject", latitude=Decimal("48.42"), longitude=Decimal("-122.33"))
+        restaurant = make_restaurant(subject)
+        run = AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=subject, kind=AcquisitionRun.Kind.PRICE)
+        task = AcquisitionTask.objects.create(run=run, kind="discover")
+        found = [self.place("a", "Prime House"), self.place("b", "Burger Barn")]
+        settings_now = __import__("django.conf", fromlist=["settings"]).settings.MARKET_DATA
+        with override_settings(MARKET_DATA={**settings_now, "PRICE_CHECK_DISCOVERY_STRATEGY": "staged", "PRICE_CHECK_DISCOVERY_RADII_MILES": (5, 10, 20),
+                                             "PRICE_CHECK_DISCOVERY_LOCAL_TARGET": 2, "PRICE_CHECK_DISCOVERY_TARGET": 5,
+                                             "PRICE_CHECK_DISCOVERY_MAX_QUERIES": 1, "PRICE_CHECK_SEARCHES": ["steakhouse"],
+                                             "PRICE_CHECK_SWEEP_REQUESTS": 10}), \
+                mock.patch.object(competitors, "search_text_page", return_value=(found, "", mock.Mock(estimated_cost_usd=None))) as search:
+            competitors._sweep_first(run, subject, task)
+        self.assertEqual(search.call_count, 1)
+        self.assertEqual(CompetitorSet.objects.get(prompt_version=competitors.SWEEP_VERSION).entries.count(), 2)
+        self.assertIn("staged across 5,10,20 mi", AcquisitionTask.objects.get(pk=task.pk).detail)
+
     def test_sparse_adaptive_sweep_falls_back_to_legacy_fields(self):
         from apps.market_data.services import competitors
         from django.conf import settings

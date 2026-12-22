@@ -246,7 +246,7 @@ SERPAPI_COST_PER_SEARCH_USD = _env_decimal_text("SERPAPI_COST_PER_SEARCH_USD")
 MARKET_DATA = {
     "MAX_COMPETITORS": int(os.getenv("MARKET_DATA_MAX_COMPETITORS", "12")),
     "PRICE_CHECK_MAX_COMPETITORS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_COMPETITORS", "40")),  # menu reads are cached by hash; peers are chosen from these by menu
-    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "80000")),  # outer radius for sparse markets
+    "PRICE_CHECK_MAX_DISTANCE_METERS": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_DISTANCE_METERS", "32187")),  # hard outer radius for sparse markets (20 mi by default)
     # Google searches that find rivals the AI search missed (one text search each, no AI): what a guest would type for this kind of menu
     "PRICE_CHECK_SEARCHES": [q.strip() for q in os.getenv("MARKET_DATA_PRICE_CHECK_SEARCHES", "").split(",") if q.strip()],
     "PRICE_CHECK_SWEEP_MAX": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_MAX", "45")),  # places the Google sweep queues menu reads for
@@ -260,7 +260,10 @@ MARKET_DATA = {
     "PRICE_CHECK_MAX_OWNER_PLACES": int(os.getenv("MARKET_DATA_PRICE_CHECK_MAX_OWNER_PLACES", "10")),  # restaurants an owner can add by name
     "PRICE_CHECK_LOCAL_MILES": int(os.getenv("MARKET_DATA_PRICE_CHECK_LOCAL_MILES", "5")),  # within this many miles a rival is flagged as local
     "PRICE_CHECK_AI_SEARCH": os.getenv("MARKET_DATA_PRICE_CHECK_AI_SEARCH", "false").lower() == "true",
-    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "legacy").strip().lower(),
+    # PriceGap discovers in bands: dense markets can finish at five miles; sparse markets expand gradually.
+    "PRICE_CHECK_DISCOVERY_STRATEGY": os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_STRATEGY", "staged").strip().lower(),
+    "PRICE_CHECK_DISCOVERY_RADII_MILES": tuple(int(value) for value in os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_RADII_MILES", "5,10,20").split(",") if value.strip().isdigit() and int(value) > 0),
+    "PRICE_CHECK_DISCOVERY_LOCAL_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_LOCAL_TARGET", "12")),
     "PRICE_CHECK_DISCOVERY_MAX_QUERIES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_MAX_QUERIES", "4")),
     "PRICE_CHECK_DISCOVERY_TARGET": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_TARGET", "20")),
     "PRICE_CHECK_DISCOVERY_FALLBACK_MIN": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISCOVERY_FALLBACK_MIN", "12")),
@@ -271,6 +274,7 @@ MARKET_DATA = {
     "PRICE_CHECK_SWEEP_PAGES": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_PAGES", "3")),
     "PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_NEW_FOR_NEXT_PAGE", "6")),
     "PRICE_CHECK_SWEEP_KEEP": int(os.getenv("MARKET_DATA_PRICE_CHECK_SWEEP_KEEP", "60")),
+    "PRICE_CHECK_SITE_BLOCK_ATTEMPTS": int(os.getenv("MARKET_DATA_PRICE_CHECK_SITE_BLOCK_ATTEMPTS", "2")),
     "PRICE_CHECK_DISH_SEARCHES": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_SEARCHES", "8")),
     "PRICE_CHECK_DISH_PER_SEARCH": int(os.getenv("MARKET_DATA_PRICE_CHECK_DISH_PER_SEARCH", "12")),
     "DISCOVERY_CANDIDATES": int(os.getenv("MARKET_DATA_DISCOVERY_CANDIDATES", "15")),

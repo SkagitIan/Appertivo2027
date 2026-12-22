@@ -25,6 +25,45 @@ from apps.market_data.services.social import collect_social_links
 Kind = AcquisitionTask.Kind
 Status = AcquisitionTask.Status
 SLOT_LOCK_KEY = 7302
+SITE_BLOCK_MARKERS = ("do not support this site", "site is not supported", "unsupported site")
+
+
+class SiteBlockedError(ProviderError):
+    """A provider refused one website; this must not block Firecrawl for other venues."""
+
+
+def _site_specific_block(error):
+    text = str(error).lower()
+    return error.provider == "firecrawl" and error.status_code == 403 and any(marker in text for marker in SITE_BLOCK_MARKERS)
+
+
+def _record_site_block(venue, reason):
+    """Count only provider-confirmed site blocks, and stop after the configured threshold."""
+    with transaction.atomic():
+        current = type(venue).objects.select_for_update().get(pk=venue.pk)
+        current.pricegap_site_failures += 1
+        if current.pricegap_site_failures >= _setting("PRICE_CHECK_SITE_BLOCK_ATTEMPTS"):
+            current.pricegap_site_blocked = True
+        current.pricegap_site_block_reason = str(reason)[:300]
+        current.save(update_fields=["pricegap_site_failures", "pricegap_site_blocked", "pricegap_site_block_reason", "updated_at"])
+        return current.pricegap_site_failures, current.pricegap_site_blocked
+
+
+def _clear_site_block(venue):
+    if venue.pricegap_site_failures or venue.pricegap_site_block_reason:
+        type(venue).objects.filter(pk=venue.pk, pricegap_site_blocked=False).update(
+            pricegap_site_failures=0, pricegap_site_block_reason="", updated_at=timezone.now(),
+        )
+
+
+def _mark_pricegap_entry_blocked(task, venue):
+    if task.run.competitor_set_id:
+        from apps.market_data.models import CompetitorEntry
+
+        task.run.competitor_set.entries.filter(venue=venue, match_status=CompetitorEntry.MatchStatus.MATCHED).update(
+            match_status=CompetitorEntry.MatchStatus.WEBSITE_BLOCKED,
+            match_note="Website blocked twice; excluded from PriceGap.",
+        )
 
 
 def _setting(name):
@@ -73,6 +112,8 @@ def run_crawl(task):
         return Done(Status.SKIPPED, "No website listed for this business.")
     if task.remote_job_id:
         return _check_crawl(task)
+    if task.run.kind == task.run.Kind.PRICE and venue.pricegap_site_blocked:
+        return Done(Status.SKIPPED, "Website skipped after two provider blocks; PriceGap will not include this venue.")
     require_provider_permission("website", "allow_store_content")
     if not (task.run.force_refresh or task.run.recrawl):
         snapshot = _fresh_snapshot(venue, start_url)
@@ -82,7 +123,8 @@ def run_crawl(task):
             if not menu or not menu.items.filter(price_min__gt=0).exists():
                 snapshot = None
         if snapshot:
-            collect_social_links(venue)
+            if task.run.kind != task.run.Kind.PRICE:
+                collect_social_links(venue)
             _queue_menu(task)
             return Done(Status.CACHED, f"Reused crawl from {snapshot.started_at:%b %d} ({snapshot.page_count} pages).")
     other = AcquisitionTask.objects.filter(kind=Kind.CRAWL, venue=venue).exclude(pk=task.pk).exclude(remote_job_id="").exclude(status__in=list(AcquisitionTask.TERMINAL)).exists()
@@ -106,7 +148,24 @@ def run_crawl(task):
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [SLOT_LOCK_KEY])
         if active_crawl_count() >= settings.FIRECRAWL_MAX_ACTIVE_JOBS:
             return Wait(_setting("CRAWL_SLOT_RETRY_SECONDS"), f"Waiting for a free crawl slot ({settings.FIRECRAWL_MAX_ACTIVE_JOBS} at a time).")
-        job_id, log = service.start_crawl(start_url, limit=limit, depth=_setting("CRAWL_DEPTH"), webhook_url=webhook_url(), webhook_metadata={"task_id": task.pk})
+        try:
+            crawl_kwargs = {
+                "limit": limit, "depth": _setting("CRAWL_DEPTH"), "webhook_url": webhook_url(),
+                "webhook_metadata": {"task_id": task.pk},
+            }
+            if task.run.kind == task.run.Kind.PRICE:
+                crawl_kwargs["include_links"] = False
+            job_id, log = service.start_crawl(start_url, **crawl_kwargs)
+        except ProviderError as error:
+            if task.run.kind == task.run.Kind.PRICE and _site_specific_block(error):
+                failures, blocked = _record_site_block(venue, error)
+                if blocked:
+                    _mark_pricegap_entry_blocked(task, venue)
+                raise SiteBlockedError(
+                    f"PriceGap site block {failures}/{_setting('PRICE_CHECK_SITE_BLOCK_ATTEMPTS')}: {error}",
+                    provider="firecrawl", status_code=error.status_code,
+                ) from error
+            raise
         CrawlSnapshot.objects.create(venue=venue, start_url=start_url, remote_job_id=job_id, page_limit=limit, integration_request=log)
         task.remote_job_id, task.remote_started_at = job_id, timezone.now()
         task.status = Status.WAITING
@@ -132,9 +191,12 @@ def _try_free_crawl(task, venue, start_url):
     if not result["accepted"]:
         return None, f" (free fetch not enough: {result['reason']})"
     snapshot = CrawlSnapshot.objects.create(venue=venue, start_url=start_url, page_limit=_setting("FREE_CRAWL_PAGE_LIMIT"), integration_request=log)
-    stored = store_pages(venue, snapshot, result["pages"])
+    stored = store_pages(venue, snapshot, result["pages"], include_links=task.run.kind != task.run.Kind.PRICE)
     _close_snapshot(snapshot, CrawlSnapshot.Status.COMPLETED, page_count=len(stored))
-    collect_social_links(venue)
+    if task.run.kind != task.run.Kind.PRICE:
+        collect_social_links(venue)
+    if task.run.kind == task.run.Kind.PRICE:
+        _clear_site_block(venue)
     if not stored:
         return None, " (free fetch kept no pages)"
     _queue_menu(task)
@@ -160,7 +222,7 @@ def _check_crawl(task):
         return Wait(_setting("CRAWL_POLL_SECONDS"), f"Crawling: {done} pages so far.")
     pages = result["pages"]
     errors = service.get_errors(task.remote_job_id)
-    stored = store_pages(task.venue, snapshot, pages)
+    stored = store_pages(task.venue, snapshot, pages, include_links=task.run.kind != task.run.Kind.PRICE)
     page_count = len(stored)
     tally = CostTally()
     credits = result.get("credits_used")
@@ -176,7 +238,10 @@ def _check_crawl(task):
         _release(task)
         raise ProviderError(f"Firecrawl crawl ended {result['status']} with no pages.", provider="firecrawl", retryable=True)
     _close_snapshot(snapshot, CrawlSnapshot.Status.COMPLETED, page_count=page_count)
-    collect_social_links(task.venue)
+    if task.run.kind != task.run.Kind.PRICE:
+        collect_social_links(task.venue)
+    if task.run.kind == task.run.Kind.PRICE:
+        _clear_site_block(task.venue)
     if not stored:
         return Done(Status.SUCCEEDED, "Crawl finished but returned no pages.")
     _queue_menu(task)
@@ -201,7 +266,7 @@ def _close_snapshot(snapshot, status, *, page_count=None, error=""):
 PARKED_MARKERS = ("reconnect your domain", "this domain is parked", "buy this domain")
 
 
-def store_pages(venue, snapshot, pages):
+def store_pages(venue, snapshot, pages, *, include_links=True):
     """Save crawled pages immediately (Firecrawl keeps results for only 24 hours)."""
     stored = []
     now = timezone.now()
@@ -225,7 +290,7 @@ def store_pages(venue, snapshot, pages):
                 "snapshot": snapshot, "url": url, "content_hash": sha256(markdown), "title": title, "markdown": markdown,
                 "status_code": status_code if isinstance(status_code, int) and 0 < status_code < 1000 else None,
                 "kind": classify_page(url, title, markdown), "fetched_at": now,
-                "links": [str(link)[:1000] for link in (page.get("links") or []) if isinstance(link, str)],
+                "links": [str(link)[:1000] for link in (page.get("links") or []) if isinstance(link, str)] if include_links else [],
             },
         )
         stored.append(record)

@@ -112,7 +112,7 @@ def active_price_run(restaurant):
 def price_check_plan(restaurant):
     """What a menu price check would do and spend at most, with no calls. Used by the dry run."""
     from apps.market_data.services import dish_search
-    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set, sweep_plan, sweep_strategy, sweep_version
+    from apps.market_data.services.competitors import MENU_PROMPT_VERSION, _cached_set, discovery_radii_miles, sweep_plan, sweep_strategy, sweep_version
 
     venue = ensure_subject_venue(restaurant)
     limit = _setting("PRICE_CHECK_MAX_COMPETITORS")
@@ -126,12 +126,14 @@ def price_check_plan(restaurant):
         ai_calls = 0 if _cached_set(venue, dish_search.DISH_VERSION if groups else MENU_PROMPT_VERSION) else (len(groups) or 1)
     initial_queries = queries[:_setting("PRICE_CHECK_DISCOVERY_MAX_QUERIES")] if strategy == "adaptive" else queries
     pages = 1 if strategy == "adaptive" else _setting("PRICE_CHECK_SWEEP_PAGES")
-    initial_requests = min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), len(initial_queries) * max(len(tiles), 1) * pages)
+    request_shape = len(initial_queries) * (len(discovery_radii_miles()) if strategy == "staged" else max(len(tiles), 1)) * pages
+    initial_requests = min(_setting("PRICE_CHECK_SWEEP_REQUESTS"), request_shape)
     return {
         "subject": venue.name, "website": venue.website or None, "competitor_limit": limit,
         "discovery_calls": ai_calls, "ai_search": "on" if ai else "off (Google finds the rivals)",
         "google_sweep": {
             "strategy": strategy,
+            "radii_miles": list(discovery_radii_miles()) if strategy == "staged" else [],
             "queries": initial_queries,
             "tiles": len(tiles),
             "initial_requests_at_most": 0 if sweep_cached else initial_requests,
@@ -142,7 +144,7 @@ def price_check_plan(restaurant):
         "model_matching": __import__("apps.price_check.llm_match", fromlist=["plan"]).plan(restaurant),
         "place_lookups_at_most": limit + 1,
         "menu_reads_at_most": limit + 1, "menu_reads_note": "one AI read per venue whose menu pages changed; unchanged menus are reused",
-        "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu",
+        "crawl_note": "free plain fetch first; Firecrawl only for sites where it finds no menu; a site-specific block is abandoned after two attempts",
         "skipped": "reviews, search results, social, regional research, dish tagging, analysis calls",
     }
 

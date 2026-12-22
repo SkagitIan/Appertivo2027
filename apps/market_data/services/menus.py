@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
+from django.db import transaction
 
 from apps.ai_engine.models import AIRequest
 from apps.ai_engine.services.gateway import AIGateway, AIProviderUnavailable
@@ -237,22 +238,32 @@ def build_menu(venue, digest, results, failures, notes, request_ids, pages_used,
         status = ExtractedMenu.Status.PARTIAL
     else:
         status = ExtractedMenu.Status.COMPLETE
-    menu = ExtractedMenu.objects.create(
-        venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
-        pages_used=pages_used, images_used=images_used, origin=origin,
-        coverage_notes=notes[:50], ai_requests=request_ids,
-    )
-    MenuItem.objects.bulk_create([
-        MenuItem(
-            menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
-            description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
-            price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
-            price_options=normalized_price_options(item.get("price_options")),
-            variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
-            ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
-            source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
-        ) for source_kind, item in items
-    ])
+    # Serialize only the final write. Two workers can ask for the same shared menu at
+    # once; the second writer reuses the first result instead of creating another menu
+    # or another set of items. (The model call itself remains outside the transaction.)
+    with transaction.atomic():
+        type(venue).objects.select_for_update().get(pk=venue.pk)
+        existing = ExtractedMenu.objects.select_for_update().filter(
+            venue=venue, input_hash=digest, origin=origin,
+        ).exclude(status=ExtractedMenu.Status.FAILED).first()
+        if existing:
+            return existing, existing.status, list(existing.items.values("name"))
+        menu = ExtractedMenu.objects.create(
+            venue=venue, input_hash=digest, provider=provider, model=model, prompt_version=PROMPT_VERSION, status=status,
+            pages_used=pages_used, images_used=images_used, origin=origin,
+            coverage_notes=notes[:50], ai_requests=request_ids,
+        )
+        MenuItem.objects.bulk_create([
+            MenuItem(
+                menu=menu, name=str(item["name"])[:300], category=str(item.get("category") or "")[:200],
+                description=str(item.get("description") or ""), price_text=str(item.get("price_text") or "")[:120],
+                price_min=_price(item.get("price_min")), price_max=_price(item.get("price_max")),
+                price_options=normalized_price_options(item.get("price_options")),
+                variants=_strings(item.get("variants")), included_items=_strings(item.get("included_items")),
+                ingredients_explicit=_strings(item.get("ingredients_explicit")), ingredients_inferred=_strings(item.get("ingredients_inferred")),
+                source_kind=source_kind, source_url=str(item.get("source_url") or "")[:1000], evidence_excerpt=str(item.get("evidence_excerpt") or "")[:2000],
+            ) for source_kind, item in items
+        ])
     return menu, status, items
 
 
@@ -275,12 +286,14 @@ def run_menu(task, *, http=requests):
     text_pages = [page for page in text_pages if page["markdown"]]
     used_pages = [{"url": page["url"], "content_hash": by_url[page["url"]].content_hash} for page in text_pages if page["url"] in by_url]
     digest = input_hash(used_pages, images)
-    if not run.force_refresh:
-        existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
-        if existing:
-            recover(existing, text_pages)
-            tagged = _tag(existing, task, run)
-            return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
+    # A force-refresh re-crawls the website, but identical page/image inputs must still
+    # reuse the existing extraction. Re-running the model for the same digest creates
+    # duplicate menus and spends money without adding information.
+    existing = venue.menus.filter(input_hash=digest).exclude(status=ExtractedMenu.Status.FAILED).first()
+    if existing:
+        recover(existing, text_pages)
+        tagged = _tag(existing, task, run)
+        return Done(Status.CACHED, f"Menu unchanged since {existing.extracted_at:%b %d} ({existing.items.count()} items).{tagged}")
     if not text_pages and not images:
         ExtractedMenu.objects.create(venue=venue, input_hash=digest, prompt_version=PROMPT_VERSION, status=ExtractedMenu.Status.NOT_FOUND, coverage_notes=["No menu pages or menu images were found on the crawled site."])
         return Done(Status.SUCCEEDED, "No menu found on the website.")

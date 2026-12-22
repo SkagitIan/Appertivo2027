@@ -28,6 +28,11 @@ class Venue(models.Model):
     places_fetched_at = models.DateTimeField(null=True, blank=True)
     places_expires_at = models.DateTimeField(null=True, blank=True)
     reviews_fetched_at = models.DateTimeField(null=True, blank=True)
+    # PriceGap remembers a site-specific scrape block so it does not spend repeatedly on a venue
+    # that Firecrawl explicitly refuses. This is separate from provider-wide outages.
+    pricegap_site_failures = models.PositiveSmallIntegerField(default=0)
+    pricegap_site_blocked = models.BooleanField(default=False)
+    pricegap_site_block_reason = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -113,6 +118,7 @@ class CompetitorEntry(models.Model):
         TOO_FAR = "too_far", "Too far away"
         IS_SUBJECT = "is_subject", "Is the subject"
         DUPLICATE = "duplicate", "Duplicate"
+        WEBSITE_BLOCKED = "website_blocked", "Website blocked"
         NOT_NEEDED = "not_needed", "Not needed (limit reached)"
         ERROR = "error", "Lookup error"
 

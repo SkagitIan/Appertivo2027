@@ -35,14 +35,15 @@ def competitors_for(restaurant):
     for competitor_set in filter(None, sets):
         entries = competitor_set.entries.filter(match_status=CompetitorEntry.MatchStatus.MATCHED, venue__isnull=False).select_related("venue").order_by("rank")
         for e in entries:
-            if choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE and e.venue_id != subject.pk and e.venue_id not in seen_ids:
+            if (not e.venue.pricegap_site_blocked and choices.get(e.venue_id) != CompetitorChoice.Choice.EXCLUDE
+                    and e.venue_id != subject.pk and e.venue_id not in seen_ids):
                 seen_ids.add(e.venue_id)
                 venues.append(e.venue)
     venues = _one_per_chain(venues)
     venues = [venue for index, venue in sorted(enumerate(venues), key=lambda pair: _relevance_key(subject, pair[1], pair[0]))][:limit]
     have = {v.pk for v in venues}
     for choice in CompetitorChoice.objects.filter(restaurant=restaurant, choice=CompetitorChoice.Choice.INCLUDE).select_related("venue").order_by("pk"):
-        if choice.venue_id not in have and choice.venue_id != subject.pk:
+        if not choice.venue.pricegap_site_blocked and choice.venue_id not in have and choice.venue_id != subject.pk:
             venues.append(choice.venue)
     return venues
 
