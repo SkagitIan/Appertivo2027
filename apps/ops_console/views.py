@@ -282,7 +282,7 @@ def price_check(params):
     plan = services.plan(restaurant)
     if not params.get("run"):
         return {"queued": False, "plan": plan}
-    run = services.start(restaurant, user=None)
+    run = services.start(restaurant, user=None, force_refresh=bool(params.get("force_refresh")))
     return {"queued": True, "run_id": run.pk, "status": run.status, "plan": plan}
 
 

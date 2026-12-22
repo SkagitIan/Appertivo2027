@@ -50,8 +50,8 @@ def main(argv):
         body = {"action": "lab_run", "params": json.load(open(argv[1]))}
     elif argv[0] == "delivery_build":  # delivery_build <restaurant id> [--run]
         body = {"action": "delivery_build", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:]}}
-    elif argv[0] == "price_check":  # price_check <restaurant id> [--run | --show | --stop]
-        body = {"action": "price_check", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:], "show": "--show" in argv[2:], "add": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--add=")), ""), "stop": "--stop" in argv[2:], "menus_text": "--menus" in argv[2:], "match": "--match" in argv[2:], "llm_lab_id": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--llm=")), "")}}
+    elif argv[0] == "price_check":  # price_check <restaurant id> [--run | --show | --stop | --force-refresh]
+        body = {"action": "price_check", "params": {"restaurant_id": int(argv[1]), "run": "--run" in argv[2:], "force_refresh": "--force-refresh" in argv[2:], "show": "--show" in argv[2:], "add": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--add=")), ""), "stop": "--stop" in argv[2:], "menus_text": "--menus" in argv[2:], "match": "--match" in argv[2:], "llm_lab_id": next((a.split("=", 1)[1] for a in argv[2:] if a.startswith("--llm=")), "")}}
     elif argv[0] == "price_dish":  # price_dish <restaurant id> "fish sandwich" [--notes="..."] [--price=14] [--run]  |  price_dish <restaurant id> --show=<query id> [--price=14]
         opt = lambda name: next((a.split("=", 1)[1] for a in argv[2:] if a.startswith(name + "=")), "")
         words = [a for a in argv[2:] if not a.startswith("--")]
