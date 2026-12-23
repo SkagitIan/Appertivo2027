@@ -25,7 +25,7 @@ Extend `components/shell.html` for a standard page or `components/report_shell.h
 
 Use the live examples for markup and computed token values. The system uses CSS container queries for comparisons. At 800px of available content width the labeled mobile rows switch to aligned columns. Below 660px search moves above the filters. Compact sorting and desktop sorting share state. A gap chart shows the interval from the menu price to the median. It does not represent the entire competitor distribution.
 
-The site export, compatibility files and older tool styles remain loaded for shared dependencies. Keep new rules scoped under ds. Existing watch list and My Menu share the star and detail sheets. Both use comparison.html. Search belongs to My Menu. No icon package, browser framework, database migration or production setting is required.
+The site export, compatibility files and older tool styles remain loaded for shared dependencies. Keep new rules scoped under ds. Existing watch list and My Menu share the star and detail sheets. Both use comparison.html. My Menu has a Price a new dish button (not a search box) that opens its own page, which the phone tab bar also links to. No icon package, browser framework, database migration or production setting is required.
 
 ## Surface conventions
 

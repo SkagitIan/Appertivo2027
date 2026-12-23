@@ -46,12 +46,13 @@ def nav_context(active, user=None):
     by_key = {item["key"]: item for item in main + account}
     tabs = [
         {**by_key["pricecheck"], "label": "My Menu", "icon": "restaurant_menu"},
+        {**by_key["newdish"], "label": "New dish"},
         by_key["watchlist"],
         {"key": "explore", "label": "Explore", "icon": "travel_explore",
          "url": reverse("app-neighborhood"), "opens": "app-explore",
-         "selected": active in {"neighborhood", "opportunities", "newdish"}},
+         "selected": active in {"neighborhood", "opportunities"}},
     ]
     tab_keys = {t["key"] for t in tabs}
-    more = [item for item in main + account if item["key"] not in tab_keys and item["key"] != "newdish"]  # it is in Explore
+    more = [item for item in main + account if item["key"] not in tab_keys]
     return {"nav_main": main, "nav_account": account, "active_nav": active, "nav_tabs": tabs, "nav_more": more,
-            "more_selected": active not in tab_keys and active not in {"neighborhood", "opportunities", "newdish"}}
+            "more_selected": active not in tab_keys and active not in {"neighborhood", "opportunities"}}

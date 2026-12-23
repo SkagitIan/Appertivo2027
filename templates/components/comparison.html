@@ -1,12 +1,7 @@
 <section class="ds-report" aria-label="Menu price comparison" data-sales-key="pg-dish-sales-{{ sales_key|default:'demo' }}">
   {% if has_venue %}
   <div class="ds-tools">
-    <form class="ds-search" id="pc-quick" role="search" aria-label="Price a new menu item" method="get" action="{% url 'app-pricecheck-newdish' %}">
-      <input type="hidden" name="go" value="1">
-      <span class="material-symbols-rounded" aria-hidden="true">search</span>
-      <input type="text" name="q" required maxlength="120" placeholder="Price a new dish" autocomplete="off" aria-label="Menu item">
-      <button type="submit" aria-label="Search nearby prices"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
-    </form>
+    <a class="ds-action ds-newdish" id="pc-quick" href="{% url 'app-pricecheck-newdish' %}"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Price a new dish</a>
   </div>
   {% endif %}
   <div class="ds-data">

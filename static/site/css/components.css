@@ -144,7 +144,7 @@ body.ds, .ds .app-shell {
 .ds .app-header-right button, .ds .app-more-list :is(a,button) { min-height: var(--target); }
 .ds .app-more header strong { overflow-wrap: anywhere; min-width: 0; }
 .ds .app-tabbar { padding-bottom: env(safe-area-inset-bottom); }
-.ds .app-tabbar .app-tab { min-width: 0; min-height: var(--target); }
+.ds .app-tabbar .app-tab { min-width: 0; min-height: var(--target); padding-inline: 0; font-size: var(--compact); white-space: nowrap; }
 .ds .app-main-v2 .ft-hint, .ds .app-main-v2 .pg-sub { color: var(--secondary); }
 .ds :is(input,textarea,select) { max-width: 100%; }
 .ds .ds-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; }

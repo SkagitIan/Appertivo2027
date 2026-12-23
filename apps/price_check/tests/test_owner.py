@@ -157,7 +157,7 @@ class OwnerPageTests(TestCase):
         self.assertIn('href="/app/price-check/watchlist/"', bar)
         self.assertNotIn("Delivery", bar)
         self.assertNotIn("Specials", bar)
-        self.assertContains(page, 'href="/app/price-check/new-dish/"')
+        self.assertIn('href="/app/price-check/new-dish/"', bar)
         self.assertNotContains(page, "+ Add restaurant")
         self.assertNotContains(page, "How this was worked out")
 
@@ -178,7 +178,7 @@ class OwnerPageTests(TestCase):
         self.assertContains(page, 'class="pg-title"')
         self.assertNotContains(page, "pg-wow-card")
         self.assertNotContains(page, "Unmatched dishes")
-        self.assertContains(page, 'id="pc-quick"')
+        self.assertContains(page, 'id="pc-quick" href="/app/price-check/new-dish/"')
         self.assertNotContains(page, "Data check")
 
     def test_owner_can_star_a_dish_and_open_the_watch_list(self):
