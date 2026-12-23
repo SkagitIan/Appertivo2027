@@ -4,7 +4,7 @@ Everything here reads stored data or queues capped background jobs; nothing call
 The comparison itself comes from `services.comparison` (the model picks matching dishes, code prices them).
 """
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import random
 
 from django.conf import settings
@@ -142,7 +142,7 @@ def save_place_menu(restaurant, user, venue_id, files, text):
 
 MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few places it rests on
 FEW_PEERS = 3  # below this the nearby count is treated as a small sample
-UPSIDE_DAYS = 30  # period of the Upside column (price-check.js uses the same)
+UPSIDE_DAYS = 30  # period of the upside line in the dish detail (price-check.js uses the same)
 BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
 
 
@@ -204,6 +204,14 @@ def _row(dish, subject, venues_by_name, menu_order=0):
             "peer_count": len(peers), "few": len(peers) < FEW_PEERS, "local_count": sum(1 for p in peers if p["local"]), "gap_pct": abs(float(gap / median)) if median else 0.0,
             "bars": bars, "gap_text": ("+" if gap > 0 else "-" if gap < 0 else "") + "$" + f"{abs(gap):.2f}", "bar_median_pct": float(median / max_price * 100) if max_price else 0.0, "rank": rank, "total": len(peers) + 1,
             "farther": max(0, len(peers) - BAR_PEERS), "seg_left": min(pos(price), pos(median)), "seg_width": abs(pos(price) - pos(median)), "low_pct": pos(low), "band_pct": max(1.0, pos(high) - pos(low)), "median_pct": pos(median), "you_pct": pos(price)}
+
+
+def _to_cents(row):
+    """Round the median to cents once, so the shown difference and upside add up to the shown prices."""
+    median = row["median"].quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    gap = row["price"] - median
+    short = max(-gap, Decimal(0))
+    return {**row, "median": median, "gap_text": ("+" if gap > 0 else "-" if gap < 0 else "") + f"${abs(gap):.2f}", "short": short, "upside": short * UPSIDE_DAYS}
 
 
 def menu_groups(rows):
@@ -424,7 +432,7 @@ def report(restaurant, user=None):
 
     monitor = monitoring.page_state(restaurant)
     watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
-    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names, "short": max(r["median"] - r["price"], 0), "upside": max(r["median"] - r["price"], 0) * UPSIDE_DAYS} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
+    rows = [{**_to_cents(r), "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None
     if not rows and restaurant.venue_id and not light["working"]:

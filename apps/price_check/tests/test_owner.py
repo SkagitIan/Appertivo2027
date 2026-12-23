@@ -75,6 +75,11 @@ class OwnerPageTests(TestCase):
         rows = {r["name"]: (r["short"], r["upside"]) for r in owner.report(self.restaurant)["rows"]}
         self.assertEqual(rows, {"Fish Tacos": (4, 120), "Ribeye": (0, 0)})
 
+    def test_half_cent_median_is_rounded_once_so_the_figures_add_up(self):
+        row = owner._to_cents({"price": Decimal("11.50"), "median": Decimal("18.985")})
+        self.assertEqual((row["median"], row["gap_text"], row["short"], row["upside"]),
+                         (Decimal("18.99"), "-$7.49", Decimal("7.49"), Decimal("224.70")))
+
     def test_menu_groups_by_category_and_sort_furthest_below_first(self):
         def row(name, category, order, price):
             return {"name": name, "category": category, "menu_order": order, "price": price, "median": 10}

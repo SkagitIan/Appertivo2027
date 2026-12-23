@@ -1,4 +1,4 @@
-<section class="ds-report" aria-label="Menu price comparison" data-sales-key="pg-sales-{{ sales_key|default:'demo' }}">
+<section class="ds-report" aria-label="Menu price comparison" data-sales-key="pg-dish-sales-{{ sales_key|default:'demo' }}">
   {% if has_venue and not watchlist_only %}
   <div class="ds-tools">
     <form class="ds-search" id="pc-quick" role="search" aria-label="Price a new menu item">
@@ -11,7 +11,6 @@
   <div class="ds-data">
     <div class="ds-list-title">
       <h2 id="pg-title" aria-live="polite" data-base="{% if watchlist_only %}Watched dishes{% else %}All dishes{% endif %}">{% if watchlist_only %}Watched dishes{% else %}All dishes{% endif %} <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
-      <div class="ds-sales-compact">{% include "components/sales_picker.html" %}</div>
       <label class="ds-sort">
         <span class="material-symbols-rounded" aria-hidden="true">sort</span>
         <select aria-label="Sort dishes">
@@ -29,8 +28,7 @@
       <button type="button" data-sort="price">Your price</button>
       <button type="button" data-sort="nearby">Nearby</button>
       <button type="button" data-sort="median">Local</button>
-      <span aria-hidden="true"></span>
-      <div class="ds-left-head"><span>Upside</span>{% include "components/sales_picker.html" %}</div>
+      <span class="ds-gap-head">Difference</span>
     </div>
     <div class="pc-groups">
       {% for group in groups %}
@@ -47,10 +45,6 @@
               <span class="ds-money pc-local"><small>Local</small>${{ r.median|floatformat:2 }}</span>
               <span class="ds-position pc-position position-{{ r.position }}">{{ r.gap_text }}</span>
             </button>
-            <div class="ds-left">
-              {% if r.short %}<output data-short="{{ r.short|floatformat:'2u' }}">${{ r.upside|floatformat:'0g' }}</output>
-              {% else %}<span class="ds-left-none" aria-hidden="true">—</span><span class="ds-sr">Not priced below nearby</span>{% endif %}
-            </div>
             {% include "components/watch.html" %}
           </article>
           {% endfor %}
@@ -66,7 +60,6 @@
       <p>Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a> to see it here.</p>
     </div>
     {% else %}<p class="ds-no-results" role="status">No dishes in this group.</p>{% endif %}
-    {% if rows %}<p class="ds-left-note">Upside is a 30-day estimate: the amount you are below the local price × sales per day × 30. It assumes you would sell the same number at that price.</p>{% endif %}
   </div>
   {% include "components/dish_sheets.html" %}
 </section>

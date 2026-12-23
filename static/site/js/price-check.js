@@ -77,42 +77,26 @@
   function openSheet(sheet) {
     if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
   }
-  // Upside = amount below the local price x sales per day x 30 days. The sales number is kept in this browser only.
+  // Upside = amount below the local price x this dish's sales per day x 30 days. The sales number is kept in this browser only.
   document.querySelectorAll('.ds-report').forEach(function (report) {
     const key = report.dataset.salesKey;
     const count = value => /^\d{1,3}$/.test(String(value).trim()) ? Number(value) : null;
-    let sales = 1;
-    try { sales = count(localStorage.getItem(key)) ?? 1; } catch (error) { /* storage blocked */ }
-    function paint() {
-      report.querySelectorAll('[data-sales-label]').forEach(label => label.textContent = sales + '/day');
-      report.querySelectorAll('[data-sales]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.sales) === sales)));
-      report.querySelectorAll('[data-sales-custom]').forEach(function (input) {
-        if (document.activeElement !== input) input.value = [1, 5, 10].includes(sales) ? '' : sales;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (error) { /* storage blocked or bad value */ }
+    report.querySelectorAll('[data-dish-sales]').forEach(function (input) {
+      const output = input.closest('.ds-upside').querySelector('output');
+      function paint() {
+        const cents = Math.round(Number(output.dataset.short) * 100) * (count(input.value) ?? 0) * 30;
+        output.textContent = (cents / 100).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+      }
+      input.value = count(saved[input.dataset.dishSales]) ?? 1;
+      input.addEventListener('input', function () {
+        if (count(input.value) !== null) saved[input.dataset.dishSales] = count(input.value);
+        try { localStorage.setItem(key, JSON.stringify(saved)); } catch (error) { /* still works for this visit */ }
+        paint();
       });
-      report.querySelectorAll('[data-short]').forEach(function (cell) {
-        const amount = Math.round(Number(cell.dataset.short) * 100) * sales * 30 / 100;
-        cell.textContent = amount.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0});
-      });
-    }
-    function choose(value) {
-      sales = value;
-      try { localStorage.setItem(key, sales); } catch (error) { /* still works for this visit */ }
       paint();
-    }
-    report.querySelectorAll('[data-sales]').forEach(button => button.onclick = function () {
-      button.closest('details').open = false;
-      choose(Number(button.dataset.sales));
     });
-    report.querySelectorAll('[data-sales-custom]').forEach(input => input.oninput = function () {
-      if (count(input.value) !== null) choose(count(input.value));
-    });
-    report.querySelectorAll('.ds-sales').forEach(function (picker) {
-      document.addEventListener('click', event => { if (!picker.contains(event.target)) picker.open = false; });
-      picker.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') { picker.open = false; picker.querySelector('summary').focus(); }
-      });
-    });
-    paint();
   });
 
   function openFromRow(row) { openSheet(document.getElementById(row.dataset.sheet)); }

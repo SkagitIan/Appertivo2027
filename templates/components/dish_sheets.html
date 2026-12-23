@@ -14,6 +14,11 @@
       <div class="pc-stat-median"><small>Nearby median</small><b>${{ r.median|floatformat:2 }}</b></div>
       <div class="pc-stat-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
     </div>
+    {% if r.short %}
+    <p class="ds-upside">Upside ${{ r.short|floatformat:2 }} ×
+      <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" data-dish-sales="{{ r.name }}" aria-label="Sales per day of {{ r.name }}">
+      /day × 30 days = <output data-short="{{ r.short|floatformat:'2u' }}">${{ r.upside|floatformat:'2g' }}</output></p>
+    {% else %}<p class="ds-upside">No upside: not priced below the nearby median.</p>{% endif %}
     <div class="pg-peers">
       {% for p in r.peers %}
       {% if p.price %}<div class="pg-peer">

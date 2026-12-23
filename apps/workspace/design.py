@@ -19,7 +19,7 @@ def design_system(request):
         raise Http404
     rows = [
         dict(name="Smoked brisket sandwich", category="Dinner", menu_order=0, sheet_index=1, price=16, median=19, position="below",
-             gap_pct=.1579, gap_text="-$3.00", pill="$3.00 below", you_pct=20),
+             gap_pct=.1579, gap_text="-$3.00", short=3, upside=90, pill="$3.00 below", you_pct=20),
         dict(name="Wild salmon", category="Dinner", menu_order=1, sheet_index=2, price=29, median=26, position="above",
              gap_pct=.1154, gap_text="+$3.00", pill="$3.00 above", you_pct=80),
         dict(name="House burger", category="Lunch", menu_order=2, sheet_index=3, price=18, median=18, position="in_line",
