@@ -117,16 +117,14 @@ class DishEndpointTests(TestCase):
         data = self.start()
         self.assertEqual(data["status"], "complete")
         self.assertIn("$16", data["html"])
-        self.assertIn("pd-remove", data["html"])
+        self.assertIn("data-remove", data["html"])
         self.assertIn("not a price recommendation", data["html"])
 
-    def test_owner_can_remove_a_suggestion_and_place_a_price(self):
+    def test_owner_can_remove_a_suggestion(self):
         data = self.start()
         record = DishQuery.objects.get()
         removed = self.client.post(f"/app/price-check/dish/{record.pk}/remove/", {"row": "V3.1"}).json()
         self.assertNotIn("Rival 2", removed["html"])
-        again = self.client.get(f"/app/price-check/dish/{record.pk}/?price=30").json()
-        self.assertIn("above", again["html"])
 
     def test_another_restaurant_cannot_read_a_search(self):
         self.start()

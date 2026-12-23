@@ -74,25 +74,6 @@
   {% endif %}
 
   {% endif %}
-{% if has_venue %}
-  <dialog class="pc-sheet pc-dish" id="pc-dish-modal" aria-label="Price a new menu item" data-start-url="{% url 'app-pricecheck-dish' %}">
-    <div class="pc-sheet-grip" aria-hidden="true"></div>
-    <header><h3>Price a new menu item</h3><button type="button" class="pc-sheet-close" aria-label="Close">×</button></header>
-    <form id="pd-form" class="pd-form">{% csrf_token %}
-      <label class="ft-field"><span>What is the dish?</span><input name="query" type="text" maxlength="120" required placeholder="e.g. tuna sandwich" autocomplete="off"></label>
-      <label class="ft-field"><span>Anything that helps? (optional)</span><input name="notes" type="text" maxlength="300" placeholder="e.g. battered cod on a brioche bun"></label>
-      <button class="button button-green" type="submit">Find nearby prices</button>
-    </form>
-    <div id="pd-live" class="pd-live" hidden aria-live="polite">
-      <p class="pd-live-q"><i class="material-symbols-rounded">search</i><span id="pd-live-text"></span><b class="pd-caret"></b></p>
-      <div class="pd-bar"><i></i></div>
-      <p id="pd-live-step" class="pd-live-step"></p>
-    </div>
-    <p role="status" id="pd-msg" class="ft-hint" hidden></p>
-    <div id="pd-out" class="pd-out" hidden><div aria-live="polite" id="pd-result"></div></div>
-  </dialog>
-{% endif %}
 </main>
 <script src="{% static 'site/js/price-check.js' %}?v=13" defer></script>
-<script src="{% static 'site/js/price-dish.js' %}?v=3" defer></script>
 {% endblock %}

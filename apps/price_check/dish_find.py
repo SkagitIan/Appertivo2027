@@ -9,7 +9,7 @@ except through AIGateway in `execute`.
 import hashlib
 import json
 import re
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from statistics import median
 
 from django.conf import settings
@@ -22,6 +22,10 @@ from apps.price_check.models import DishQuery
 
 MAX_QUERY_CHARS = 120
 MAX_NOTE_CHARS = 300
+
+
+KINDS = ("exact", "similar", "related")
+CLOSE_ENOUGH = 3  # with fewer same or similar dishes than this, related ones count toward the typical price too
 
 
 def _limit(name, default):
@@ -164,28 +168,34 @@ def result(restaurant, answer, candidate_price=None, exclude=()):
         if not item.price_min:
             dropped.append((match["row"], "no stored price"))
             continue
-        kind = match.get("match") if match.get("match") in ("exact", "similar") else "similar"
+        kind = match.get("match") if match.get("match") in KINDS else "related"
         picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""),
                        "description": " ".join((item.description or "").split())[:140]})
     everything = [m["price"] for m in picked]
     middle = Decimal(str(median(everything))) if everything else None
     by_venue = {}
-    for m in picked:  # one price per rival: exact first, then the price closest to the middle of all picked prices
+    for m in picked:  # one price per rival: the closest kind of dish first, then the price closest to the middle of all picked prices
         key = m["venue"].pk
-        rank = (m["match"] != "exact", abs(m["price"] - middle))
+        rank = (KINDS.index(m["match"]), abs(m["price"] - middle))
         if key not in by_venue or rank < by_venue[key][0]:
             by_venue[key] = (rank, m)
     places = [m for _, m in by_venue.values()]
-    mid = Decimal(str(median([m["price"] for m in places]))) if places else None
+    close = [m for m in places if m["match"] != "related"]
+    with_related = len(close) < CLOSE_ENOUGH and len(close) < len(places)
+    basis = places if with_related else close
+    mid = Decimal(str(median([m["price"] for m in basis]))) if basis else None
     for m in places:
-        m["outlier"] = bool(len(places) >= 3 and mid and not (mid / 2 <= m["price"] <= mid * 2))
+        m["counted"] = with_related or m["match"] != "related"
+        m["outlier"] = bool(m["counted"] and len(basis) >= 3 and mid and not (mid / 2 <= m["price"] <= mid * 2))
         m["miles"] = owner.miles_between(restaurant.venue, m["venue"])
         m["venue_name"] = m["venue"].name
-    places.sort(key=lambda m: (m["match"] != "exact", m["price"]))
-    usable = [m["price"] for m in places if not m["outlier"]]
-    typical = Decimal(str(median(usable))) if usable else None
+    places.sort(key=lambda m: (KINDS.index(m["match"]), m["price"]))
+    used = [m for m in places if m["counted"] and not m["outlier"]]
+    usable = [m["price"] for m in used]
+    typical = Decimal(str(median(usable))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if usable else None
     out = {"places": [{k: v for k, v in m.items() if k != "venue"} for m in places], "peers": len(usable), "low": min(usable) if usable else None,
-           "high": max(usable) if usable else None, "median": typical, "basis": "exact" if any(m["match"] == "exact" and not m["outlier"] for m in places) else "similar",
+           "high": max(usable) if usable else None, "median": typical, "basis": next((k for k in KINDS if any(m["match"] == k for m in used)), "similar"),
+           "includes_related": with_related, "close": len(close),
            "dropped": dropped, "note": (answer or {}).get("note", ""), "candidate": None, "position": None}
     if candidate_price is not None and typical:
         price = Decimal(str(candidate_price))

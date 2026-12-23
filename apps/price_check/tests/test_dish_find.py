@@ -5,6 +5,7 @@ from unittest import mock
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
+from apps.accounts.models import OrganizationMembership, User
 from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue
 from apps.price_check import dish_find
 from apps.price_check.models import DishQuery
@@ -69,6 +70,30 @@ class DishFindTests(TestCase):
         self.assertEqual((data["peers"], data["low"], data["high"], data["median"]), (3, Decimal("14.00"), Decimal("16.00"), Decimal("15.00")))
         self.assertEqual({reason for _, reason in data["dropped"]}, {"row not found"})  # V9.9 and the owner's own S.1
         self.assertEqual(data["basis"], "exact")
+
+    def test_related_dishes_count_only_when_close_matches_are_few(self):
+        def answer(*rows):
+            return {"matches": [{"row": r, "match": k, "reason": "x"} for r, k in rows], "note": ""}
+
+        few = dish_find.result(self.restaurant, answer(("V1.1", "exact"), ("V2.1", "related")))
+        self.assertEqual((few["includes_related"], few["peers"], few["median"]), (True, 2, Decimal("15.00")))
+        enough = dish_find.result(self.restaurant, answer(("V1.1", "exact"), ("V2.1", "exact"), ("V3.1", "similar"), ("V4.1", "related")))
+        self.assertEqual((enough["includes_related"], enough["peers"], [p["counted"] for p in enough["places"]]), (False, 3, [True, True, True, False]))
+
+    def test_new_dish_page_shows_a_saved_search_to_its_owner_only(self):
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
+            record, _ = dish_find.start(self.restaurant, "fish sandwich")
+        user = User.objects.create_user(username="nd", email="nd@example.com", password="pw-123456789")
+        OrganizationMembership.objects.create(user=user, organization=self.restaurant.organization, role="owner")
+        self.client.force_login(user)
+        page = self.client.get(f"/app/price-check/new-dish/?show={record.pk}")
+        self.assertContains(page, "Nearby matches")
+        self.assertContains(page, "Rival a")
+        from apps.price_check.tests.test_owner import owner_with_venue
+
+        other, _, _ = owner_with_venue("x@example.com", "Elsewhere", place_id="elsewhere")
+        self.client.force_login(other)
+        self.assertNotContains(self.client.get(f"/app/price-check/new-dish/?show={record.pk}"), "Rival a")
 
     def test_a_price_being_considered_is_only_placed(self):
         self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "22")["position"], "above")

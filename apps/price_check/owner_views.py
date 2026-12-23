@@ -1,10 +1,10 @@
 """Signed-in owner pages for the "Am I priced right?" tool (`/app/price-check/`). Org-scoped through the owner's own restaurant."""
 from django.contrib import messages
 from django.http import JsonResponse
-from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.utils.safestring import mark_safe
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -106,19 +106,38 @@ def menu(request, venue_id):
     return redirect(reverse("app-pricecheck") + "#add")
 
 
+def _dish_html(request, record):
+    data = dish_find.result(record.restaurant, record.answer, exclude=record.removed)
+    return render_to_string("workspace/price_check/_dish_result.html", {"data": data, "record": record, "max_miles": dish_find.max_miles()}, request=request)
+
+
 def _dish_payload(request, record):
-    """JSON for the new-menu-item dialog: its status and, when finished, the rendered answer. Prices and the median come from stored menus."""
+    """JSON for the new-dish page: the search's status and, when finished, the rendered answer. Prices and the median come from stored menus."""
     if record.status == "failed":
         return {"id": record.pk, "status": "failed", "html": "", "error": "We couldn't finish that search. Try again in a few minutes."}
     if record.status != "complete":
         return {"id": record.pk, "status": record.status, "html": ""}
-    try:
-        price = Decimal(request.GET.get("price", "").replace("$", "").strip() or "x")
-        price = price if 0 < price < 10000 else None
-    except InvalidOperation:
-        price = None
-    data = dish_find.result(record.restaurant, record.answer, price, exclude=record.removed)
-    return {"id": record.pk, "status": "complete", "html": render_to_string("workspace/price_check/_dish_result.html", {"data": data, "query": record.text, "record": record, "max_miles": dish_find.max_miles()}, request=request)}
+    return {"id": record.pk, "status": "complete", "html": _dish_html(request, record)}
+
+
+@owner_app
+def new_dish(request):
+    """Price a new dish. Reads stored searches only; a new search is started by the page's POST."""
+    restaurant = _restaurant(request)
+    if restaurant is None:
+        return redirect("onboarding")
+    shown = request.GET.get("show", "")
+    record = DishQuery.objects.filter(restaurant=restaurant, pk=shown, status="complete").first() if shown.isdigit() else None
+    recent, seen = [], set()
+    for past in DishQuery.objects.filter(restaurant=restaurant, status="complete")[:40]:
+        if past.text.lower() not in seen:
+            seen.add(past.text.lower())
+            recent.append(past)
+    return render(request, "workspace/price_check/new_dish.html", {
+        "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "record": record, "recent": recent[:8],
+        "query": record.text if record else request.GET.get("q", "").replace("*", "").strip()[:120], "notes": record.notes if record else "",
+        "autostart": bool(not record and request.GET.get("go") and request.GET.get("q")), "max_miles": dish_find.max_miles(),
+        "result_html": mark_safe(_dish_html(request, record)) if record else "", **nav_context("newdish", request.user)})
 
 
 @owner_app

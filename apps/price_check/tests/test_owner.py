@@ -157,8 +157,7 @@ class OwnerPageTests(TestCase):
         self.assertIn('href="/app/price-check/watchlist/"', bar)
         self.assertNotIn("Delivery", bar)
         self.assertNotIn("Specials", bar)
-        self.assertContains(page, 'id="pc-dish-modal"')
-        self.assertContains(page, "Price a new menu item")
+        self.assertContains(page, 'href="/app/price-check/new-dish/"')
         self.assertNotContains(page, "+ Add restaurant")
         self.assertNotContains(page, "How this was worked out")
 

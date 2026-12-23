@@ -23,7 +23,7 @@
       {% if i.row %}<button type="button" class="ds-action" data-open-sheet="pc-sheet-{{ i.row.sheet_index }}">Full comparison</button>{% endif %}
       {% if i.dish.status == "active" %}
       <form method="post" action="{% url 'app-watch-item' i.dish.pk 'refresh' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">refresh</span>Refresh</button></form>
-      <a href="{% url 'app-pricecheck' %}?find={{ i.dish.dish_name|urlencode }}"><span class="material-symbols-rounded" aria-hidden="true">search</span>Search saved menus</a>
+      <a href="{% url 'app-pricecheck-newdish' %}?q={{ i.dish.dish_name|urlencode }}"><span class="material-symbols-rounded" aria-hidden="true">search</span>Find similar dishes</a>
       <form method="post" action="{% url 'app-watch-item' i.dish.pk 'pause' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">pause</span>Pause</button></form>
       {% elif i.dish.status == "paused" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'resume' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>Resume</button></form>{% endif %}
       {% if i.dish.status == "archived" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'restore' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">unarchive</span>Restore</button></form>

@@ -1,0 +1,28 @@
+{% extends "components/report_shell.html" %}
+{% load static %}
+{% block title %}Price a new dish | PriceGap{% endblock %}
+{% block body_class %}owner-pricegap-page{% endblock %}
+{% block app_content %}
+<main class="app-main-v2 ft-main pc pg ds-page" id="nd" data-start-url="{% url 'app-pricecheck-dish' %}">
+  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="ds-watch-head"><p>Price a new dish</p><h1>What are you putting on the menu?</h1></header>
+  {% if not has_venue %}
+  <p>Connect your restaurant on <a href="{% url 'app-pricecheck' %}">My Menu</a> first.</p>
+  {% else %}
+  <form id="nd-form" class="ds-nd-search" role="search"{% if autostart %} data-autostart{% endif %}>{% csrf_token %}
+    <input name="query" type="text" maxlength="120" required value="{{ query }}" placeholder="Dish name, e.g. hot honey chicken sandwich" aria-label="Dish name" autocomplete="off">
+    <input name="notes" type="text" maxlength="300" value="{{ notes }}" placeholder="Style or ingredients (optional)" aria-label="Style or ingredients">
+    <button type="submit" class="ds-action"><span class="material-symbols-rounded" aria-hidden="true">search</span>Find prices</button>
+  </form>
+  {% if recent %}<nav class="ds-nd-recent" aria-label="Recent searches">Recent {% for r in recent %}<a href="?show={{ r.pk }}">{{ r.text }}</a>{% endfor %}</nav>{% endif %}
+  <div id="nd-live" class="pd-live" hidden aria-live="polite">
+    <p class="pd-live-q"><i class="material-symbols-rounded" aria-hidden="true">search</i><span id="nd-live-text"></span></p>
+    <div class="pd-bar"><i></i></div>
+    <p class="pd-live-step">Comparing menus within {{ max_miles }} miles…</p>
+  </div>
+  <p role="status" id="nd-msg" class="ds-watch-alert" hidden></p>
+  <div id="nd-result"{% if record %} data-id="{{ record.pk }}"{% endif %}>{{ result_html }}</div>
+  {% endif %}
+</main>
+<script src="{% static 'site/js/new-dish.js' %}?v=2" defer></script>
+{% endblock %}

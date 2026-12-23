@@ -174,7 +174,6 @@
 .ds .ds-report .pc-sheet .pg-peer > b { max-width: 42%; }
 .ds .ds-report .pc-sheet-head > div:first-child { min-width: 0; }
 .ds .ds-report .pc-sheet .pg-peer { cursor: default; }
-.ds .pc-dish .pd-pos { background: var(--chart-soft); color: var(--chart); }
 .ds .ds-key { position: relative; cursor: help; }
 .ds .ds-key [role=tooltip] {
   display: none;
@@ -227,7 +226,7 @@
   .ds .ds-sort:focus-within { outline: 3px solid var(--focus); }
 }
 /* Dish detail: your price is the baseline on top, then the upside calculator, then nearby prices. */
-.ds .ds-report .pc-sheet .ds-base {
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-base {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -238,10 +237,10 @@
   color: var(--surface);
   border-radius: var(--radius);
 }
-.ds .ds-report .pc-sheet .ds-base span { font-size: var(--body); font-weight: var(--bold); }
-.ds .ds-report .pc-sheet .ds-base b { margin-right: auto; font-size: var(--section); font-variant-numeric: tabular-nums; }
-.ds .ds-report .pc-sheet .ds-base small { font-size: var(--small); color: var(--surface); }
-.ds .ds-report .pc-sheet .ds-calc {
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-base span { font-size: var(--body); font-weight: var(--bold); }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-base b { margin-right: auto; font-size: var(--section); font-variant-numeric: tabular-nums; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-base small { font-size: var(--small); color: var(--surface); }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -253,10 +252,10 @@
   border-radius: var(--radius);
   font-size: var(--body);
 }
-.ds .ds-report .pc-sheet .ds-calc p { margin: 0; }
-.ds .ds-report .pc-sheet .ds-calc output { font-weight: var(--bold); font-variant-numeric: tabular-nums; }
-.ds .ds-report .pc-sheet .ds-calc-sales { display: flex; align-items: center; gap: var(--s1); }
-.ds .ds-report .pc-sheet .ds-calc :is(button,input) {
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc p { margin: 0; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc output { font-weight: var(--bold); font-variant-numeric: tabular-nums; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc-sales { display: flex; align-items: center; gap: var(--s1); }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc :is(button,input) {
   width: var(--target);
   min-height: var(--target);
   padding: 0;
@@ -267,10 +266,10 @@
   font: inherit;
   text-align: center;
 }
-.ds .ds-report .pc-sheet .ds-calc button { justify-content: center; cursor: pointer; }
-.ds .ds-report .pc-sheet .ds-calc button[aria-pressed=true] { background: var(--sidebar); border-color: var(--sidebar); color: var(--surface); }
-.ds .ds-report .pc-sheet .ds-calc input { width: 56px; border-color: var(--control-border); appearance: textfield; }
-.ds .ds-report .pc-sheet .ds-calc input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc button { justify-content: center; cursor: pointer; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc button[aria-pressed=true] { background: var(--sidebar); border-color: var(--sidebar); color: var(--surface); }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc input { width: 56px; border-color: var(--control-border); appearance: textfield; }
+.ds :is(.ds-report .pc-sheet, .ds-nd) .ds-calc input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .ds .ds-report .pc-sheet .ds-calc-none { color: var(--secondary); font-size: var(--small); }
 .ds .ds-report .pc-sheet .pg-peer > b { text-align: right; }
 .ds .ds-report .pc-sheet .pg-peer > b small { display: block; font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
@@ -346,4 +345,38 @@
   .ds .ds-watch-figure small { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
   .ds .ds-watch-none { text-align: left; }
   .ds .ds-watch-chevron { display: none; }
+}
+/* Price a new dish: search, a price to try, then matches in the same card and columns as My Menu. */
+.ds .ds-nd-search { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.ds .ds-nd-search input { flex: 1 1 240px; min-width: 0; min-height: var(--target); padding: 0 var(--s3); border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.ds .ds-nd-recent { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s4); color: var(--secondary); font-size: var(--small); }
+.ds .ds-nd-recent a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--s3); border: var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); text-decoration: none; }
+.ds .ds-nd { display: grid; gap: var(--s4); }
+.ds .ds-nd-card { padding: var(--s4); background: var(--surface); border: var(--rule); border-radius: var(--radius); font-size: var(--small); }
+.ds .ds-nd-card h2 { margin: 0 0 var(--s3); font-size: var(--section); }
+.ds .ds-nd-card p { margin: 0; color: var(--secondary); }
+.ds .ds-nd .ds-base, .ds .ds-nd .ds-calc { margin: 0; border-radius: var(--radius); }
+.ds .ds-nd .ds-calc.ds-calc { padding: var(--s3) var(--s4); background: var(--surface); border: var(--rule); }
+.ds .ds-nd-kind { white-space: nowrap; }
+.ds .ds-nd .ds-calc label { display: flex; align-items: center; gap: var(--s1); }
+.ds .ds-nd .ds-calc label input { width: 88px; }
+.ds .ds-nd-cols, .ds .ds-nd-row { display: grid; grid-template-columns: minmax(0,1fr) 96px 64px 80px 88px var(--target); align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); }
+.ds .ds-nd-cols { padding-block: var(--s3); background: var(--canvas); border-top: var(--rule); color: var(--secondary); font-size: var(--caption); font-weight: var(--medium); text-align: center; }
+.ds .ds-nd-row { min-height: 72px; padding-block: var(--s2); border-top: var(--rule); font-size: var(--small); font-weight: var(--medium); font-variant-numeric: tabular-nums; text-align: center; }
+.ds .ds-nd-row.is-out { opacity: .6; }
+.ds .ds-nd-name { text-align: left; overflow-wrap: anywhere; }
+.ds .ds-nd-name strong { display: block; font-size: var(--body); font-weight: var(--medium); }
+.ds .ds-nd-name small { display: block; color: var(--secondary); font-weight: var(--regular); }
+.ds .ds-nd-row small.ds-nd-label { display: none; }
+.ds .ds-nd-kind { padding: 0 var(--s2); border-radius: var(--radius-sm); background: var(--canvas); color: var(--secondary); font-size: var(--caption); }
+.ds .ds-nd-kind.is-exact { background: var(--brand-soft); color: var(--brand-ink); }
+.ds .ds-nd-row .position-below { color: var(--negative); }
+.ds .ds-nd-row .position-above { color: var(--positive); }
+.ds .ds-nd-row button { width: var(--target); height: var(--target); border: 0; background: none; color: var(--secondary); }
+.ds .ds-nd-foot { color: var(--secondary); font-size: var(--small); margin: 0; }
+@media (max-width: 760px) {
+  .ds .ds-nd-cols { display: none; }
+  .ds .ds-nd-row { grid-template-columns: repeat(4, minmax(0,1fr)) var(--target); gap: var(--s2); }
+  .ds .ds-nd-name { grid-column: 1 / -1; }
+  .ds .ds-nd-row small.ds-nd-label { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
 }

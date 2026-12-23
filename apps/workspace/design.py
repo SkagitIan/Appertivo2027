@@ -36,7 +36,11 @@ def design_system(request):
                 changes=["Harbor Grill raised its price from $14.00 to $15.00."], get_status_display="Below")
     watched = dict(dish=dict(pk=0, dish_name="Smoked brisket sandwich", status="active", note=""), latest=seen, changed=seen, baseline=seen,
                    history=[seen], unseen=True, review=[], confidence="Good")
+    dishes = [("Example Diner", 22, "similar"), ("Example Pizzeria", 24, "exact"), ("Example Trattoria", 26, "exact"), ("Example Kitchen", 28, "related")]
+    new_dish = dict(places=[dict(dish="Chicken Parmesan", venue_name=v, price=p, match=m, miles=2, row=v, counted=True, reason="Breaded chicken, marinara") for v, p, m in dishes],
+                    median=25, low=22, high=28, peers=4, includes_related=False)
     return render(request, "components/gallery.html", {
+        "new_dish": new_dish, "new_record": {"text": "Chicken Parmesan"},
         "watch_example": watched,
         **nav_context("design", request.user),
         "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",

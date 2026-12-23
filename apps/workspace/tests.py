@@ -75,7 +75,7 @@ class OverviewTests(TestCase):
         from .tool_catalog import TOOLS
         for tool in TOOLS:
             self.assertIn(f'data-route="{tool["key"]}"', nav)
-        self.assertEqual(nav.count('class="app-nav-item'), len(TOOLS) + 3)  # Overview, Watch list and Explore
+        self.assertEqual(nav.count('class="app-nav-item'), len(TOOLS) + 4)  # Overview, Price a new dish, Watch list and Explore
 
     def test_cards_say_what_data_is_missing(self):
         response = self.client.get("/app/")
