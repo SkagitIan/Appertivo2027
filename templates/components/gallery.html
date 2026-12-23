@@ -67,7 +67,7 @@
   </section>
   <section class="ds-stack" aria-labelledby="new-dish-example">
     <h2 class="ds-section" id="new-dish-example">New dish matches</h2>
-    <div inert>{% include "workspace/price_check/_dish_result.html" with data=new_dish record=new_record %}</div>
+    <div inert>{% include "workspace/price_check/_dish_result.html" with data=new_dish extra=new_extra record=new_record max_miles=20 %}{% include "workspace/price_check/_dish_history.html" with history=new_history %}</div>
   </section>
   <section id="feedback" class="ds-panel ds-stack">
     <h2>Feedback and mobile layout</h2>

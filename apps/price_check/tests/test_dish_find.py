@@ -6,8 +6,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from apps.accounts.models import OrganizationMembership, User
-from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue
-from apps.price_check import dish_find
+from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue, VenueReview
+from apps.price_check import dish_find, dish_insights
 from apps.price_check.models import DishQuery
 from apps.price_check.tests.test_price_check import make_restaurant
 
@@ -94,6 +94,16 @@ class DishFindTests(TestCase):
         other, _, _ = owner_with_venue("x@example.com", "Elsewhere", place_id="elsewhere")
         self.client.force_login(other)
         self.assertNotContains(self.client.get(f"/app/price-check/new-dish/?show={record.pk}"), "Rival a")
+
+    def test_the_page_shows_how_rare_the_dish_is_what_guests_said_and_the_history(self):
+        VenueReview.objects.create(venue=Venue.objects.get(google_place_id="a"), external_id="r", rating=5, text="Loved it. The cod sandwich was huge.")
+        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
+            record, _ = dish_find.start(self.restaurant, "cod sandwich")
+        page = dish_insights.page(self.restaurant, record)
+        self.assertEqual((page["extra"]["menus_read"], len(page["data"]["places"])), (4, 4))
+        self.assertEqual(page["extra"]["line"]["mains"], [{"name": "Burger", "price": 18.0}])
+        self.assertEqual([(q["venue"], q["text"]) for q in page["extra"]["quotes"]], [("Rival a", "The cod sandwich was huge.")])
+        self.assertEqual([(h["record"].pk, h["found"]) for h in dish_insights.history(self.restaurant)], [(record.pk, 4)])
 
     def test_a_price_being_considered_is_only_placed(self):
         self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "22")["position"], "above")

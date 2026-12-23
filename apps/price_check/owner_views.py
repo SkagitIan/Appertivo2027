@@ -17,7 +17,7 @@ from apps.workspace import subscription
 from apps.workspace.services import primary_restaurant
 from apps.prospects.flow import record_first_report
 
-from . import dish_find, owner, signals
+from . import dish_find, dish_insights, owner, signals
 from . import watch as watch_lists
 from .models import DishQuery
 
@@ -107,17 +107,20 @@ def menu(request, venue_id):
 
 
 def _dish_html(request, record):
-    data = dish_find.result(record.restaurant, record.answer, exclude=record.removed)
-    return render_to_string("workspace/price_check/_dish_result.html", {"data": data, "record": record, "max_miles": dish_find.max_miles()}, request=request)
+    return render_to_string("workspace/price_check/_dish_result.html", dish_insights.page(record.restaurant, record), request=request)
+
+
+def _history_html(request, restaurant, shown=None):
+    return render_to_string("workspace/price_check/_dish_history.html", {"history": dish_insights.history(restaurant), "shown": shown}, request=request)
 
 
 def _dish_payload(request, record):
-    """JSON for the new-dish page: the search's status and, when finished, the rendered answer. Prices and the median come from stored menus."""
+    """JSON for the new-dish page: the search's status and, when finished, the rendered answer and history. Prices come from stored menus."""
     if record.status == "failed":
         return {"id": record.pk, "status": "failed", "html": "", "error": "We couldn't finish that search. Try again in a few minutes."}
     if record.status != "complete":
         return {"id": record.pk, "status": record.status, "html": ""}
-    return {"id": record.pk, "status": "complete", "html": _dish_html(request, record)}
+    return {"id": record.pk, "status": "complete", "html": _dish_html(request, record), "history": _history_html(request, record.restaurant, record.pk)}
 
 
 @owner_app
@@ -128,16 +131,13 @@ def new_dish(request):
         return redirect("onboarding")
     shown = request.GET.get("show", "")
     record = DishQuery.objects.filter(restaurant=restaurant, pk=shown, status="complete").first() if shown.isdigit() else None
-    recent, seen = [], set()
-    for past in DishQuery.objects.filter(restaurant=restaurant, status="complete")[:40]:
-        if past.text.lower() not in seen:
-            seen.add(past.text.lower())
-            recent.append(past)
     return render(request, "workspace/price_check/new_dish.html", {
-        "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "record": record, "recent": recent[:8],
+        "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None, "record": record,
         "query": record.text if record else request.GET.get("q", "").replace("*", "").strip()[:120], "notes": record.notes if record else "",
         "autostart": bool(not record and request.GET.get("go") and request.GET.get("q")), "max_miles": dish_find.max_miles(),
-        "result_html": mark_safe(_dish_html(request, record)) if record else "", **nav_context("newdish", request.user)})
+        "result_html": mark_safe(_dish_html(request, record)) if record else "",
+        "history_html": mark_safe(_history_html(request, restaurant, record.pk if record else None)) if restaurant.venue else "",
+        **nav_context("newdish", request.user)})
 
 
 @owner_app

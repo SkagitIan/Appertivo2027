@@ -1,40 +1,90 @@
-{% if data.places %}
 <div class="ds-nd" data-query="{{ record.text }}">
-  {% if data.median and data.peers > 1 %}
-  <div class="ds-base"><span>Nearby median</span><b>${{ data.median|floatformat:2 }}</b><small>${{ data.low|floatformat:2 }} to ${{ data.high|floatformat:2 }} · {{ data.peers }} places</small></div>
-  {% elif data.median %}
-  <div class="ds-base"><span>One price found</span><b>${{ data.median|floatformat:2 }}</b><small>Not enough to show a typical price</small></div>
-  {% endif %}
-  {% if data.includes_related %}<p class="ds-nd-foot">Only {{ data.close }} close match{{ data.close|pluralize:"es" }} nearby, so related-style dishes count too.</p>{% endif %}
-  <section class="ds-calc" aria-label="Upside calculator">
-    <p>Upside <output data-upside aria-live="polite">$0.00</output> <span data-basis>in sales in 30 days</span></p>
-    <div class="ds-calc-sales">
-      <label>Price $<input type="number" min="0" step="0.25" inputmode="decimal" value="{{ data.median|floatformat:2 }}" data-price></label>
-      <label>Food cost $<input type="number" min="0" step="0.25" inputmode="decimal" data-cost></label>
+  <section class="ds-nd-hero" aria-labelledby="nd-answer">
+    <div class="ds-nd-answer">
+      <h2 id="nd-answer">{{ record.text }}</h2>
+      {% if data.median %}
+      <p class="ds-nd-big">${{ data.median|floatformat:2 }}</p>
+      <p>{% if data.peers > 1 %}Typical nearby. Menus run from ${{ data.low|floatformat:2 }} to ${{ data.high|floatformat:2 }}.{% else %}The one price we found nearby.{% endif %}</p>
+      {% else %}<p class="ds-nd-big">No price yet</p><p>We found no same, similar or related dish within {{ max_miles }} miles.</p>{% endif %}
+      {% if extra.listed %}<p>Your menu already lists {{ extra.listed.name }}{% if extra.listed.price %} at ${{ extra.listed.price }}{% endif %}.</p>{% endif %}
     </div>
-    <div class="ds-calc-sales" role="group" aria-label="Sales per day">
-      <button type="button" data-preset="1">1</button><button type="button" data-preset="5">5</button><button type="button" data-preset="10">10</button>
-      <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" aria-label="Sales per day" data-sales>
-      <span>a day</span>
+    <div class="ds-nd-rarity">
+      <p><b>{{ data.places|length }} of {{ extra.menus_read }}</b> nearby menus we read {% if data.places|length == 1 %}has{% else %}have{% endif %} it or something like it</p>
+      <div class="ds-nd-field" aria-hidden="true">{% for hit in extra.dots %}<i{% if hit %} class="is-hit"{% endif %}></i>{% endfor %}</div>
     </div>
+    {% if extra.line.start %}
+    <div class="ds-nd-line" data-line>
+      <label class="ds-nd-try">Try your price <span>$<input type="number" min="0" step="0.25" inputmode="decimal" value="{{ extra.line.start|floatformat:'2u' }}" data-price></span></label>
+      <div class="ds-nd-track">
+        <div class="ds-nd-marks" data-marks aria-hidden="true"></div>
+        <input type="range" step="0.25" value="{{ extra.line.start|floatformat:'2u' }}" aria-label="Your price" data-slide>
+      </div>
+      <p class="ds-nd-scale" aria-hidden="true"><span data-low></span><span data-high></span></p>
+      <p class="ds-nd-key" aria-hidden="true">{% if data.places %}<span><i class="is-rival"></i>Nearby restaurants</span>{% endif %}{% if extra.line.mains %}<span><i class="is-main"></i>Your main dishes</span>{% endif %}<span><i class="is-you"></i>This dish</span></p>
+      <div aria-live="polite">
+        <p data-verdict></p>
+        <p data-menu></p>
+      </div>
+      {{ extra.line|json_script:"nd-line" }}
+    </div>
+    {% endif %}
   </section>
-  <section class="ds-watch" aria-label="Nearby matches">
-    <div class="ds-watch-title"><h2>Nearby matches <small>{{ data.places|length }}</small></h2></div>
-    <div class="ds-nd-cols" aria-hidden="true"><span></span><span>Match</span><span>Miles</span><span>Price</span><span>Difference</span><span></span></div>
-    {% for p in data.places %}
-    <div class="ds-nd-row{% if p.outlier or not p.counted %} is-out{% endif %}">
-      <span class="ds-nd-name"><strong>{{ p.dish }}</strong><small>{{ p.venue_name }}{% if p.reason %} · {{ p.reason }}{% endif %}</small>{% if p.description %}<small>{{ p.description }}</small>{% endif %}{% if p.outlier %}<small>Far from the rest, left out of the median.</small>{% elif not p.counted %}<small>Shown for reference, not in the median.</small>{% endif %}</span>
-      <span><span class="ds-nd-kind is-{{ p.match }}">{% if p.match == "exact" %}Same dish{% elif p.match == "similar" %}Similar{% else %}Related style{% endif %}</span></span>
-      <span><small class="ds-nd-label">Miles</small>{% if p.miles is not None %}{{ p.miles }}{% else %}—{% endif %}</span>
-      <span><small class="ds-nd-label">Price</small>${{ p.price|floatformat:2 }}</span>
-      <span><small class="ds-nd-label">Yours vs.</small><span data-diff="{{ p.price }}">—</span></span>
-      <button type="button" data-remove="{{ p.row }}" aria-label="Remove {{ p.dish }} at {{ p.venue_name }}" title="Not a fair match? Remove">×</button>
+  {% if extra.line.start %}
+  <section class="ds-calc" aria-label="What a plate makes">
+    <div class="ds-calc-sales">
+      <label>Food cost $<input type="number" min="0" step="0.25" inputmode="decimal" data-cost></label>
+      <div class="ds-calc-sales" role="group" aria-label="Sales per day">
+        <button type="button" data-preset="1">1</button><button type="button" data-preset="5">5</button><button type="button" data-preset="10">10</button>
+        <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" aria-label="Sales per day" data-sales>
+        <span>a day</span>
+      </div>
+    </div>
+    <dl class="ds-nd-money" aria-live="polite">
+      <div><dt data-basis>Sales in 30 days</dt><dd data-upside>—</dd></div>
+      <div><dt>Margin per plate</dt><dd data-margin>—</dd></div>
+      <div><dt>Food cost share</dt><dd data-share>—</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+  {% if extra.plate %}
+  <section class="ds-nd-card">
+    <h2>What else is on their plate</h2>
+    <ul class="ds-nd-plate">{% for i in extra.plate %}<li>{{ i.name|capfirst }} <b>{{ i.count }} of {{ data.places|length }}</b></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if extra.quotes %}
+  <section class="ds-nd-card">
+    <h2>What guests say about it</h2>
+    {% for q in extra.quotes %}<blockquote><p>“{{ q.text }}”</p><footer>{{ q.venue }}{% if q.rating %}, {{ q.rating|floatformat:0 }} star review{% endif %}{% if q.date %}, {{ q.date|date:"M Y" }}{% endif %}</footer></blockquote>{% endfor %}
+  </section>
+  {% endif %}
+  {% if data.places %}
+  <section class="ds-watch" aria-labelledby="nd-matches">
+    <div class="ds-watch-title"><h2 id="nd-matches">Nearby matches <small>{{ data.places|length }}</small></h2></div>
+    <div class="ds-nd-cols" aria-hidden="true"><span></span><span>Miles</span><span>Rating</span><span>Price</span><span></span></div>
+    {% for group in extra.groups %}
+    <div class="pc-menu-group">
+      <h3>{{ group.name }}</h3>
+      {% for p in group.rows %}
+      <details class="ds-nd-match{% if p.outlier or not p.counted %} is-out{% endif %}">
+        <summary class="ds-nd-row">
+          <span class="ds-nd-name"><strong>{{ p.venue_name }}</strong><small>{{ p.dish }}</small></span>
+          <span><small class="ds-nd-label">Miles</small>{% if p.miles is not None %}{{ p.miles }}{% else %}—{% endif %}</span>
+          <span><small class="ds-nd-label">Rating</small>{% if p.rating %}{{ p.rating }}{% else %}—{% endif %}</span>
+          <span><small class="ds-nd-label">Price</small>${{ p.price|floatformat:2 }}</span>
+          <span class="material-symbols-rounded ds-nd-go" aria-hidden="true">expand_more</span>
+        </summary>
+        <div class="ds-nd-more">
+          {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+          {% if p.reason %}<p class="ds-nd-foot">Why it matched: {{ p.reason }}</p>{% endif %}
+          {% if p.outlier %}<p class="ds-nd-foot">Far from the rest, left out of the typical price.</p>{% elif not p.counted %}<p class="ds-nd-foot">Shown for reference, not in the typical price.</p>{% endif %}
+          <button type="button" class="ds-action secondary" data-remove="{{ p.row }}" aria-label="Remove {{ p.dish }} at {{ p.venue_name }}">Not a fair match, remove it</button>
+        </div>
+      </details>
+      {% endfor %}
     </div>
     {% endfor %}
   </section>
-  <p class="ds-nd-foot">Picked by AI from the menus we hold, so remove any that aren't a fair match. Prices may be out of date. This shows what others charge; it is not a price recommendation.</p>
+  {% endif %}
+  {% if data.places %}<p class="ds-nd-foot">Matches are picked by AI from the menus we hold, so remove any that aren't fair. Prices may be out of date. This shows what others charge; it is not a price recommendation.</p>{% endif %}
 </div>
-{% else %}
-<section class="ds-nd-card"><h2>Nothing comparable yet</h2>
-  <p>No same, similar or related dish on the menus we hold within {{ max_miles }} miles for “{{ record.text }}”. Add style or ingredients above and try again.</p></section>
-{% endif %}

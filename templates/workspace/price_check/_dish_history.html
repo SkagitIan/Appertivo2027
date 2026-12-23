@@ -1,0 +1,18 @@
+<section class="ds-watch ds-nd-history" aria-labelledby="nd-history-title">
+  <div class="ds-watch-title"><h2 id="nd-history-title">Your searches <small>{{ history|length }} dish{{ history|length|pluralize:"es" }}</small></h2></div>
+  {% if history %}
+  <div class="ds-nd-cols" aria-hidden="true"><span></span><span>Searched</span><span>Nearby</span><span>Range</span><span>Local</span><span></span></div>
+  <ul>
+    {% for h in history %}
+    <li><a class="ds-nd-row" href="?show={{ h.record.pk }}"{% if h.record.pk == shown %} aria-current="true"{% endif %}>
+      <span class="ds-nd-name"><strong>{{ h.record.text }}</strong>{% if h.record.notes %}<small>{{ h.record.notes }}</small>{% endif %}</span>
+      <span><small class="ds-nd-label">Searched</small>{{ h.record.created_at|date:"M j" }}</span>
+      <span><small class="ds-nd-label">Nearby</small><b class="pc-nearby-count{% if h.found == 1 %} is-solo{% elif h.found %} is-many{% endif %}">{{ h.found }}</b></span>
+      <span><small class="ds-nd-label">Range</small>{% if h.data.peers > 1 %}${{ h.data.low|floatformat:2 }} to ${{ h.data.high|floatformat:2 }}{% else %}—{% endif %}</span>
+      <span><small class="ds-nd-label">Local</small>{% if h.data.median %}${{ h.data.median|floatformat:2 }}{% else %}—{% endif %}</span>
+      <span class="material-symbols-rounded ds-nd-go" aria-hidden="true">chevron_right</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="ds-watch-empty">Dishes you price are kept here, so you can come back to them.</p>{% endif %}
+</section>

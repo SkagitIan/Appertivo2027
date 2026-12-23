@@ -14,7 +14,6 @@
     <input name="notes" type="text" maxlength="300" value="{{ notes }}" placeholder="Style or ingredients (optional)" aria-label="Style or ingredients">
     <button type="submit" class="ds-action"><span class="material-symbols-rounded" aria-hidden="true">search</span>Find prices</button>
   </form>
-  {% if recent %}<nav class="ds-nd-recent" aria-label="Recent searches">Recent {% for r in recent %}<a href="?show={{ r.pk }}">{{ r.text }}</a>{% endfor %}</nav>{% endif %}
   <div id="nd-live" class="pd-live" hidden aria-live="polite">
     <p class="pd-live-q"><i class="material-symbols-rounded" aria-hidden="true">search</i><span id="nd-live-text"></span></p>
     <div class="pd-bar"><i></i></div>
@@ -22,7 +21,8 @@
   </div>
   <p role="status" id="nd-msg" class="ds-watch-alert" hidden></p>
   <div id="nd-result"{% if record %} data-id="{{ record.pk }}"{% endif %}>{{ result_html }}</div>
+  <div id="nd-history">{{ history_html }}</div>
   {% endif %}
 </main>
-<script src="{% static 'site/js/new-dish.js' %}?v=2" defer></script>
+<script src="{% static 'site/js/new-dish.js' %}?v=3" defer></script>
 {% endblock %}

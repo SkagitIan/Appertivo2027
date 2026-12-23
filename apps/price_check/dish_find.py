@@ -40,12 +40,12 @@ def max_miles():
     return _limit("MAX_MILES", 20)
 
 
-def _near_groups(restaurant):
+def near_groups(restaurant, rows=None):
     """Rival groups ("V3") whose restaurant is within `max_miles` of this one. Unknown distance counts as too far."""
     from apps.price_check import owner
 
     near = {}
-    for tag, venue, _ in services.menu_rows(restaurant):
+    for tag, venue, _ in (services.menu_rows(restaurant) if rows is None else rows):
         group = tag.split(".")[0]
         if group.startswith("V") and group not in near:
             miles = owner.miles_between(restaurant.venue, venue)
@@ -59,7 +59,7 @@ def rivals_text(restaurant):
     at = text.find("RIVAL ")
     if at < 0:
         return ""
-    near = _near_groups(restaurant)
+    near = near_groups(restaurant)
     blocks = [b for b in text[at:].split("\n\n") if b.startswith("RIVAL ") and b.split(":")[0].split()[1] in near]
     return "\n\n".join(blocks)
 
@@ -149,14 +149,15 @@ def execute(query_id, *, gateway=None):
     return record
 
 
-def result(restaurant, answer, candidate_price=None, exclude=()):
+def result(restaurant, answer, candidate_price=None, exclude=(), rows=None):
     """The model's picks priced by code: one entry per rival (exact first, then the price closest to the median), the median and range of the
     prices that are not outliers, and where an optional price the owner is considering would sit. Prices come from the stored menu rows.
     Only restaurants within `max_miles` count, and `exclude` is a list of row ids the owner removed from the suggestions."""
     from apps.price_check import owner
 
-    near = _near_groups(restaurant)
-    rows = {tag: (venue, item) for tag, venue, item in services.menu_rows(restaurant)
+    stored = services.menu_rows(restaurant) if rows is None else rows
+    near = near_groups(restaurant, stored)
+    rows = {tag: (venue, item) for tag, venue, item in stored
             if not tag.startswith("S.") and tag.split(".")[0] in near and tag not in set(exclude)}
     picked, dropped = [], []
     for match in (answer or {}).get("matches") or []:
@@ -188,7 +189,7 @@ def result(restaurant, answer, candidate_price=None, exclude=()):
         m["counted"] = with_related or m["match"] != "related"
         m["outlier"] = bool(m["counted"] and len(basis) >= 3 and mid and not (mid / 2 <= m["price"] <= mid * 2))
         m["miles"] = owner.miles_between(restaurant.venue, m["venue"])
-        m["venue_name"] = m["venue"].name
+        m["venue_name"], m["venue_id"] = m["venue"].name, m["venue"].pk
     places.sort(key=lambda m: (KINDS.index(m["match"]), m["price"]))
     used = [m for m in places if m["counted"] and not m["outlier"]]
     usable = [m["price"] for m in used]
