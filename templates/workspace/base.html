@@ -8,7 +8,7 @@
 {% if staff_bar %}{% include "workspace/_staff_bar.html" %}{% endif %}
 <div id="app-shell" class="app-shell">
   <header class="app-header-v2">
-    <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">PriceGap<span>✦</span></span></a>
+    <a class="app-header-logo" href="{% url 'app-overview' %}"><span class="app-logo-wordmark">appertivo<span>✦</span></span></a>
     <div class="app-header-right">
       {% if staff_bar and staff_bar.accounts or staff_bar and staff_bar.prospects %}
       <details class="app-account-switcher">
@@ -36,7 +36,7 @@
   </header>
   <div class="app-layout-v2">
     <aside class="app-sidebar-v2">
-      <nav aria-label="PriceGap">
+      <nav aria-label="Appertivo">
         {% for item in nav_main %}<a class="app-nav-item {% if item.selected %}selected{% endif %}" data-route="{{ item.key }}" href="{{ item.url }}"{% if item.selected %} aria-current="page"{% endif %}><span class="material-symbols-rounded">{{ item.icon }}</span><span>{{ item.label }}</span>{% if item.soon %}<em>Soon</em>{% endif %}</a>{% endfor %}
         <a class="app-nav-item" href="{% url 'app-neighborhood' %}"><span class="material-symbols-rounded">travel_explore</span><span>Explore</span></a>
       </nav>

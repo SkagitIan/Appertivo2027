@@ -4,9 +4,9 @@ Use [the design system](design/design-system.md) for all UI work. The historical
 
 Read this before you add or change any page. The goal: every tool looks like the same product. If something here is out of date, fix the guide in the same change.
 
-## PriceGap owner flow
+## Appertivo owner flow
 
-In single-product mode the owner opens My Menu directly. Watch list is a dedicated destination for starred dishes; the main `Price a new dish` search opens its own compact progress modal. Account holds settings and other links. Staff retain the overview. PriceGap and restaurant search use `static/site/css/pricegap.css` for forest surfaces and coral accents. Keep the report takeaway bold and static for the page load; live scan counts and relative positions come from acquisition tasks and stored menus. Detail sheets show observed comparisons only; they do not simulate a target price or let owners toggle matches in and out.
+In single-product mode the owner opens My Menu directly. Watch list is a dedicated destination for starred dishes; the main `Price a new dish` search opens its own compact progress modal. Account holds settings and other links. Staff retain the overview. Appertivo and restaurant search use `static/site/css/pricegap.css` for forest surfaces and coral accents. Keep the report takeaway bold and static for the page load; live scan counts and relative positions come from acquisition tasks and stored menus. Detail sheets show observed comparisons only; they do not simulate a target price or let owners toggle matches in and out.
 
 ## Where things live
 

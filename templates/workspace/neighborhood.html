@@ -1,11 +1,11 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
-{% block title %}Your neighborhood | PriceGap{% endblock %}
+{% block title %}Your neighborhood | Appertivo{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ds-page ft-main pc pg pg-neighborhood">
-  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-brand"><b>appertivo<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="pg-title nb-page-header">
     <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
     <p class="pg-label">Your neighborhood · paid</p>
@@ -15,7 +15,7 @@
   {% if not has_access %}
   <section class="ft-card ft-empty pg-insight-paywall">
     <span class="material-symbols-rounded" aria-hidden="true">lock</span>
-    <h2>Explore your neighborhood with PriceGap</h2>
+    <h2>Explore your neighborhood</h2>
     <p>Choose the 30-day pass or Monitoring to open your local pricing view.</p>
     <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
   </section>
@@ -60,7 +60,7 @@
       </div>
       {% endfor %}
     </div>
-    <p class="ft-note"><span class="material-symbols-rounded">info</span>Rankings use the same dishes PriceGap could compare. They show observed menu positions, not food cost, portions or what you should charge.</p>
+    <p class="ft-note"><span class="material-symbols-rounded">info</span>Rankings use the same dishes Appertivo could compare. They show observed menu positions, not food cost, portions or what you should charge.</p>
   </section>
 
   {% if snapshot.closest %}

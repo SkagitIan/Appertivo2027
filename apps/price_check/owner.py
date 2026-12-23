@@ -42,7 +42,7 @@ def runs_left(restaurant):
     return max(0, _setting("PRICE_CHECK_OWNER_RUNS_PER_30_DAYS", 3) - used)
 
 
-NO_ACCESS = "PriceGap needs a plan. Pick the 30-day pass or monitoring on the Subscription page."
+NO_ACCESS = "Checking prices needs a plan. Pick the 30-day pass or monitoring on the Subscription page."
 
 
 def can_use(restaurant, user):
@@ -322,7 +322,7 @@ def wow_lines(rows, restaurant_name):
 
 
 def toggle_watch(restaurant, dish_name):
-    """Add or remove one dish from the restaurant's watch list."""
+    """Add or remove one dish from the restaurant's watchlist."""
     from . import watch
 
     try:

@@ -13,7 +13,7 @@ from apps.workspace.models import Feedback
 from .funnel import snapshot
 
 
-class PriceGapTests(TestCase):
+class AppertivoTests(TestCase):
     def setUp(self):
         self.owner, self.restaurant, self.venue = owner_with_venue()
         self.client.force_login(self.owner)

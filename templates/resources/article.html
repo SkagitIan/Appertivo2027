@@ -1,5 +1,5 @@
 {% extends "site/base.html" %}
-{% block title %}{{ meta.title }} | PriceGap{% endblock %}
+{% block title %}{{ meta.title }} | Appertivo{% endblock %}
 {% block description %}{{ meta.description }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ meta.title }}{% endblock %}
@@ -17,7 +17,7 @@
   </div>
   <aside class="ft-card">
     <h2>How does your price compare?</h2>
-    <a class="button button-green" href="{% url 'product-demo' %}">Compare a dish free with PriceGap</a>
+    <a class="button button-green" href="{% url 'product-demo' %}">Compare a dish free</a>
   </aside>
   {% if related %}
   <h2>Keep reading</h2>

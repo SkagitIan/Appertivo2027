@@ -22,7 +22,7 @@ def pass_active(organization):
 
 
 def has_access(organization, user=None):
-    """May this organization use PriceGap? Always yes while `BILLING_ENFORCED` is off (nothing is on sale), and for staff."""
+    """May this organization use Appertivo? Always yes while `BILLING_ENFORCED` is off (nothing is on sale), and for staff."""
     if not settings.BILLING_ENFORCED or (user is not None and user.is_staff):
         return True
     return pass_active(organization) or monitoring_active(organization)

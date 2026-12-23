@@ -39,7 +39,7 @@
 
 {% if tab == 'review' %}
 <section class="ft-card prospect-watch-card">
-  <div class="prospect-card-head"><div><p class="eyebrow">After send</p><h2>Watch list <span class="prospect-status">{{ watch_total }}</span></h2><p class="prospect-lede">Sent prospects leave the review queue and stay here while visits, CTA clicks, and signups come in.</p></div><a class="button button-ghost" href="?tab=sent">Open watch list</a></div>
+  <div class="prospect-card-head"><div><p class="eyebrow">After send</p><h2>Watchlist <span class="prospect-status">{{ watch_total }}</span></h2><p class="prospect-lede">Sent prospects leave the review queue and stay here while visits, CTA clicks, and signups come in.</p></div><a class="button button-ghost" href="?tab=sent">Open watchlist</a></div>
   <div class="prospect-table-wrap"><div class="ds-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table class="ft-table prospect-table"><thead><tr><th>Restaurant</th><th>Sent</th><th>Preview visits</th><th>CTA</th><th>Outcome</th></tr></thead><tbody>
     {% for p in watch_rows|slice:":5" %}<tr><td><a href="{% url 'prospects-detail' p.pk %}"><strong>{{ p.venue.name }}</strong></a><small>{{ p.email }}</small></td><td>{{ p.sent_at|date:"M j, g:i a" }}</td><td>{{ p.visits }}</td><td>{% if p.clicked_at %}<span class="prospect-signal good">Clicked</span>{% else %}<span class="prospect-signal muted">Waiting</span>{% endif %}</td><td>{% if p.signed_up_at %}<span class="prospect-signal good">Signed up</span>{% else %}<span class="prospect-signal muted">Watching</span>{% endif %}</td></tr>
     {% empty %}<tr><td colspan="5"><div class="ft-empty">Sent prospects will appear here with their follow-up activity.</div></td></tr>{% endfor %}

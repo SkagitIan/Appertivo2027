@@ -20,7 +20,7 @@ SALT = "lifecycle-unsubscribe"
 # kind -> (earliest age, latest age, subject)
 KINDS = {
     "first_tool": (timedelta(hours=24), timedelta(days=4), "Check your menu prices"),
-    "week_one": (timedelta(days=7), timedelta(days=11), "How is PriceGap going?"),
+    "week_one": (timedelta(days=7), timedelta(days=11), "How is Appertivo going?"),
 }
 
 

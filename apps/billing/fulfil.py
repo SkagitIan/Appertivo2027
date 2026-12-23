@@ -107,7 +107,7 @@ def send_claim_email(purchase):
     from apps.accounts.emails import send_templated_email
 
     url = f"{settings.SITE_URL.rstrip('/')}/billing/claim/{claim_token(purchase)}/"
-    if send_templated_email(purchase.email, "Your PriceGap payment: finish setting up", "claim_purchase", {"claim_url": url, "plan": purchase.get_plan_display()}):
+    if send_templated_email(purchase.email, "Your Appertivo payment: finish setting up", "claim_purchase", {"claim_url": url, "plan": purchase.get_plan_display()}):
         purchase.claim_emailed = True
         purchase.save(update_fields=["claim_emailed"])
 

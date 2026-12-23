@@ -32,7 +32,7 @@ def article(request, slug):
          "publisher": {"@type": "Organization", "name": "Appertivo", "logo": {"@type": "ImageObject", "url": f"{site}/static/site/icons/icon-512.png"}},
          "image": share_image},
         {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "PriceGap", "item": f"{site}/"},
+            {"@type": "ListItem", "position": 1, "name": "Appertivo", "item": f"{site}/"},
             {"@type": "ListItem", "position": 2, "name": "Resources", "item": f"{site}/resources/"},
             {"@type": "ListItem", "position": 3, "name": meta["title"], "item": url},
         ]},

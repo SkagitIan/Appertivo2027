@@ -6,7 +6,7 @@
 {% endfor %}{% if more %}...and {{ more }} more in the app.
 {% endif %}{% else %}We looked at nearby menus again and found no price changes of note since the last check near {{ restaurant_name }}.
 {% endif %}
-Open PriceGap: {{ app_url }}
+Open my menu: {{ app_url }}
 
 Prices come from the menus restaurants post on their own sites. We show what others charge; we never tell you what to charge.
 Manage your plan: {{ subscription_url }}

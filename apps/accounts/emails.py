@@ -30,6 +30,6 @@ def send_welcome_email(user):
         return False
     name = (user.display_name or "").split(" ")[0]
     return send_templated_email(
-        user.email, "Welcome to PriceGap", "welcome",
+        user.email, "Welcome to Appertivo", "welcome",
         {"first_name": name, "app_url": f"{settings.SITE_URL}/app/"},
     )

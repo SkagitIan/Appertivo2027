@@ -1,6 +1,6 @@
-"""Small, code-calculated insights built from the saved PriceGap menus.
+"""Small, code-calculated insights built from the saved Appertivo menus.
 
-These helpers deliberately read the same stored comparison data as the PriceGap
+These helpers deliberately read the same stored comparison data as the Appertivo
 page. They do not start a crawl, ask an AI model a new question, or make a
 recommendation about what an owner should charge.
 """
@@ -26,7 +26,7 @@ def _ordinal(value):
 
 
 def neighborhood_snapshot(restaurant):
-    """Return a compact neighborhood report from the existing PriceGap rows."""
+    """Return a compact neighborhood report from the existing Appertivo rows."""
     from apps.price_check import owner as owner_report
 
     report = owner_report.report(restaurant)

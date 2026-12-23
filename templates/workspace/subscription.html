@@ -1,11 +1,11 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% endblock %}
-{% block title %}Subscription | PriceGap{% endblock %}
+{% block title %}Subscription | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ds-page simple-page">
   <p class="eyebrow">Subscription</p>
-  <h1>Your PriceGap plan</h1>
+  <h1>Your plan</h1>
   {% if billing and billing.pass_until or billing and billing.monitoring %}
   <section class="simple-page-card">
     <span class="material-symbols-rounded">verified</span>

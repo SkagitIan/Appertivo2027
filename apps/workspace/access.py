@@ -30,7 +30,7 @@ def owner_app(view):
 
 
 def staff_tool(view):
-    """A built tool that only staff can use while PriceGap is the one owner product (`STAFF_ONLY_TOOLS`). 404 for owners, like the staff pages."""
+    """A built tool that only staff can use while Appertivo is the one owner product (`STAFF_ONLY_TOOLS`). 404 for owners, like the staff pages."""
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):

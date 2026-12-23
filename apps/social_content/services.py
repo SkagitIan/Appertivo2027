@@ -56,11 +56,10 @@ def _schema():
 
 def _prompt(record):
     destination = record.destination_url or settings.SITE_URL
-    return f"""Create a social media post pack for Appertivo / PriceGap.
+    return f"""Create a social media post pack for Appertivo.
 
 PRODUCT FACTS YOU MAY USE:
-- PriceGap helps independent restaurant owners compare menu prices with nearby restaurants and notice changes over time.
-- Appertivo is the company behind PriceGap.
+- Appertivo is restaurant menu intelligence: independent owners compare menu prices with nearby restaurants, find menu opportunities and track changes over time.
 - Product link: {destination}
 
 STAFF BRIEF:
@@ -68,7 +67,7 @@ STAFF BRIEF:
 
 AUDIENCE: {record.audience or 'independent restaurant owners'}
 TONE: {record.tone}
-CALL TO ACTION: {record.call_to_action or 'See how PriceGap works.'}
+CALL TO ACTION: {record.call_to_action or 'See how Appertivo works.'}
 
 Write three distinct but consistent posts:
 - Facebook: conversational and useful, up to 5,000 characters.

@@ -14,7 +14,7 @@ from . import build, send, sweep
 from .events import record
 from .models import DoNotContact, Prospect
 
-TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Scheduled", [Prospect.Status.APPROVED]), ("sent", "Watch list", [Prospect.Status.SENT, Prospect.Status.SIGNED_UP]),
+TABS = [("review", "To review", [Prospect.Status.DRAFT]), ("scheduled", "Scheduled", [Prospect.Status.APPROVED]), ("sent", "Watchlist", [Prospect.Status.SENT, Prospect.Status.SIGNED_UP]),
         ("other", "Skipped and blocked", [Prospect.Status.SKIPPED, Prospect.Status.NO_HOOK, Prospect.Status.DNC])]
 
 

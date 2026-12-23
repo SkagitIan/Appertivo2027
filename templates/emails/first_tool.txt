@@ -1,11 +1,11 @@
 {% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
 
-Your PriceGap account is ready.
+Your Appertivo account is ready.
 {% if has_restaurant %}
-PriceGap lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit:
+Appertivo lines up your main dishes against the same dishes at nearby restaurants, so you can see where your prices sit:
 {{ app_url }}
 {% else %}
-First, find your restaurant so PriceGap can start from your real menu and location: {{ onboarding_url }}
+First, find your restaurant so Appertivo can start from your real menu and location: {{ onboarding_url }}
 {% endif %}
 - Appertivo
 

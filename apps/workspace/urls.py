@@ -11,7 +11,7 @@ from apps.price_check import insights_views as price_insights_views
 from apps.specials import views as specials_views
 
 def path(route, view, name=None):
-    """Tools other than PriceGap are staff-only (see `staff_tool`)."""
+    """Tools other than Appertivo are staff-only (see `staff_tool`)."""
     return _path(route, view, name=name)
 
 

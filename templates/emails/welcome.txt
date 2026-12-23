@@ -1,11 +1,11 @@
 {% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
 
-Welcome to PriceGap. Your account is ready.
+Welcome to Appertivo. Your account is ready.
 
-Next step: find your restaurant so PriceGap can find your menu.
+Next step: find your restaurant so Appertivo can find your menu.
 {{ app_url }}
 
-PriceGap compares your menu prices with nearby restaurants serving the same dishes.
+Appertivo compares your menu prices with nearby restaurants serving the same dishes.
 
 - Appertivo
 {% endautoescape %}

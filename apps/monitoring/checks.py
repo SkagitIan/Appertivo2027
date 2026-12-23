@@ -128,14 +128,14 @@ def finish(check_id):
 
 
 def record_watched(restaurant):
-    """Fresh menus are in: save the watch list's history and send its alerts. Never fails the check."""
+    """Fresh menus are in: save the watchlist's history and send its alerts. Never fails the check."""
     from apps.price_check import watch
 
     try:
         watch.record(restaurant, "scan")
         watch.email_alerts(restaurant)
     except Exception as error:
-        logger.error("Watch list update failed for restaurant %s: %s: %s", restaurant.pk, type(error).__name__, str(error)[:200])
+        logger.error("Watchlist update failed for restaurant %s: %s: %s", restaurant.pk, type(error).__name__, str(error)[:200])
 
 
 def _fail(check, note):
@@ -159,7 +159,7 @@ def notify(check):
 
     moves = check.delta["moves"]
     restaurant = check.restaurant
-    subject = f"PriceGap: {len(moves)} change{'s' if len(moves) != 1 else ''} near {restaurant.name}" if moves else f"PriceGap: no price changes near {restaurant.name}"
+    subject = f"Appertivo: {len(moves)} change{'s' if len(moves) != 1 else ''} near {restaurant.name}" if moves else f"Appertivo: no price changes near {restaurant.name}"
     sent = False
     for email in recipients(restaurant):
         sent = send_templated_email(email, subject, "price_changes", {

@@ -42,7 +42,7 @@ class OneProductTests(TestCase):
     def test_account_pages_stay_focused_on_pricegap(self):
         for path in ("restaurant", "settings", "menu", "subscription", "price-check"):
             page = self.client.get(f"/app/{path}/")
-            self.assertContains(page, "PriceGap")
+            self.assertContains(page, "Appertivo")
             for retired in ("every tool", "special drafts", "delivery plans", "/app/specials/", "/app/links/", "/app/delivery/"):
                 self.assertNotContains(page, retired)
 
@@ -72,7 +72,7 @@ class OneProductTests(TestCase):
 class LandingTests(TestCase):
     def test_home_page_is_the_pricegap_page_and_honest_about_price_and_monitoring(self):
         page = self.client.get("/")
-        self.assertContains(page, "PriceGap")
+        self.assertContains(page, "Appertivo")
         self.assertContains(page, "$39")
         self.assertContains(page, "$29")
         self.assertContains(page, "a month")
@@ -215,7 +215,7 @@ class GetStartedTests(TestCase):
         from apps.market_data.models import AcquisitionRun
 
         AcquisitionRun.objects.create(organization=restaurant.organization, restaurant=restaurant, subject=venue, kind="price", status="complete")
-        self.assertIn("Open PriceGap", self.client.get("/app/").content.decode())
+        self.assertIn("Open my menu", self.client.get("/app/").content.decode())
 
     def test_two_prices_and_what_happens_next(self):
         user, restaurant, _ = owner_with_venue("pay@example.com", "Pay Cafe", place_id="pay1")

@@ -123,7 +123,7 @@ def exit_preview(request):
 
 @owner_app
 def overview(request):
-    """PriceGap is the one product owners see: one full-color card. Staff also see the other built tools below it."""
+    """Appertivo is the one product owners see: one full-color card. Staff also see the other built tools below it."""
     if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
         return redirect("app-pricecheck")
     first_name = (request.user.display_name.split() or [""])[0]
@@ -142,7 +142,7 @@ def overview(request):
 
     run = price_services.latest_run(restaurant) if restaurant else None
     started = bool(run and run.status in ("complete", "partial"))
-    pg_label, pg_line = ("Open PriceGap", "See where your prices sit.") if started else ("Get started", "Find your restaurant, we read the menus, and you see your price gaps.")
+    pg_label, pg_line = ("Open my menu", "See where your prices sit.") if started else ("Get started", "Find your restaurant, we read the menus, and you see your price gaps.")
     return render(request, "workspace/overview.html", _context(
         request, "overview", greeting=_greeting(), first_name=first_name, tools=tools, activity=recent_activity(restaurant), pg_label=pg_label, pg_line=pg_line))
 
@@ -233,7 +233,7 @@ def my_restaurant(request):
             return redirect("app-restaurant")
     items = data_check.checks(restaurant) if restaurant else {}
     if items and settings.STAFF_ONLY_TOOLS and not request.user.is_staff:
-        # PriceGap reads only the listing, website and menu; the other rows point at tools owners cannot open.
+        # Appertivo reads only the listing, website and menu; the other rows point at tools owners cannot open.
         items = {k: v for k, v in items.items() if k in data_check.TOOL_NEEDS["pricecheck"]}
     return render(request, "workspace/restaurant.html", _context(
         request, "restaurant", form=form, foundation=foundation_status(restaurant) if restaurant else None,

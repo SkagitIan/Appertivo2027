@@ -1,11 +1,11 @@
 {% extends "site/base.html" %}
-{% block title %}About us | PriceGap{% endblock %}
-{% block description %}Appertivo makes PriceGap, which shows independent restaurant owners what nearby places charge for the same dishes.{% endblock %}
+{% block title %}About us | Appertivo{% endblock %}
+{% block description %}Appertivo is restaurant menu intelligence for independent owners: see what nearby places charge, price new dishes and track changes in your market.{% endblock %}
 {% block content %}
 <main class="legal-page">
   <p class="eyebrow">About us</p>
   <h1>Know your prices before your guests do.</h1>
-  <p>Appertivo makes PriceGap. It lines up each dish on your menu against the same dish at restaurants near you, so you can see where you're below, in line or above.</p>
+  <p>Appertivo is restaurant menu intelligence for independent owners. It lines up each dish on your menu against the same dish at restaurants near you, shows you opportunities on nearby menus and tells you when the neighborhood changes.</p>
 
   <h2>Why we exist</h2>
   <p>Big restaurant groups have analysts who watch what everyone else charges. Independent owners have a busy kitchen and a few spare minutes, and usually price from gut feel. We want you to have the same view without a spreadsheet or a consultant.</p>
@@ -13,12 +13,12 @@
   <h2>How we work</h2>
   <ul>
     <li><strong>We show our sources.</strong> Prices come from the menus restaurants post on their own websites. An AI model reads those menus and picks matching dishes; code does the math. <a href="{% url 'home' %}#how-it-works">Here's how.</a></li>
-    <li><strong>We don't set your prices.</strong> PriceGap shows what others charge. It never tells you what to charge.</li>
+    <li><strong>You set your prices.</strong> Appertivo shows what others charge, so you decide knowing where you stand.</li>
     <li><strong>Your information stays yours.</strong> We never ask for sales or costs. See our <a href="{% url 'privacy' %}">privacy policy</a>.</li>
   </ul>
 
   <h2>Who's behind it</h2>
-  <p>Appertivo is a small company. Our product, PriceGap, helps independent restaurants check their menu prices. Questions or ideas? <a href="{% url 'contact' %}">Write to us</a>. A person reads every note.</p>
-  <p><a class="button button-green" href="{% url 'signup' %}">Try PriceGap</a></p>
+  <p>Appertivo is a small company helping independent restaurants make better menu decisions. Questions or ideas? <a href="{% url 'contact' %}">Write to us</a>. A person reads every note.</p>
+  <p><a class="button button-green" href="{% url 'signup' %}">Check my menu</a></p>
 </main>
 {% endblock %}

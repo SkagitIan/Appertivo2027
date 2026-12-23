@@ -207,7 +207,7 @@ def resume_report_chain(run_id):
 
 
 def watch_test(params):
-    """Simulate a watch list change for one dish to test the in-app alert and email. Dry run unless "run"; "undo" removes test entries."""
+    """Simulate a watchlist change for one dish to test the in-app alert and email. Dry run unless "run"; "undo" removes test entries."""
     from apps.price_check import watch
     from apps.price_check.models import WatchSettings
     from apps.restaurants.models import Restaurant

@@ -54,7 +54,7 @@ def forget_session_prospect(request):
 
 
 def record_first_report(request):
-    """Record the first PriceGap page opened after a prospect is confirmed."""
+    """Record the first Appertivo page opened after a prospect is confirmed."""
     pk = request.session.pop(CONFIRMED_SESSION_KEY, None)
     if not pk:
         return None

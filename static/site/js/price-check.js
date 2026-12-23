@@ -1,4 +1,4 @@
-// PriceGap owner report: scan progress, takeaways, watch list and the add-restaurant sheet.
+// Appertivo owner report: scan progress, takeaways, watchlist and the add-restaurant sheet.
 (function () {
   var root = document.querySelector('.pc');
   if (!root) return;
@@ -129,7 +129,7 @@
     });
   });
 
-  // Watch list page: open the same detail drawer, apply filters as they change, confirm a removal.
+  // Watchlist page: open the same detail drawer, apply filters as they change, confirm a removal.
   document.querySelectorAll('[data-open-sheet]').forEach(button => button.onclick = () => openSheet(document.getElementById(button.dataset.openSheet)));
   document.querySelectorAll('form[data-autosubmit]').forEach(form => form.addEventListener('change', () => form.submit()));
   document.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', function (event) {
@@ -151,20 +151,20 @@
         body: 'dish=' + encodeURIComponent(button.dataset.dish || '')
       }).then(function (response) { return response.json().then(data => ({ok: response.ok, data})); })
         .then(function (result) {
-          if (!result.ok) throw new Error(result.data.error || 'Could not update watch list');
+          if (!result.ok) throw new Error(result.data.error || 'Could not update watchlist');
           const watched = Boolean(result.data.watched);
           document.querySelectorAll('.pc-watch-toggle').forEach(function (other) {
             if (other.dataset.dish !== button.dataset.dish) return;
             other.dataset.watched = watched ? '1' : '0';
             other.classList.toggle('is-watched', watched);
             other.setAttribute('aria-pressed', String(watched));
-            other.setAttribute('aria-label', watched ? 'Remove ' + other.dataset.dish + ' from watch list' : 'Add ' + other.dataset.dish + ' to watch list');
-            other.title = watched ? 'Remove from watch list' : 'Add to watch list';
+            other.setAttribute('aria-label', watched ? 'Remove ' + other.dataset.dish + ' from watchlist' : 'Add ' + other.dataset.dish + ' to watchlist');
+            other.title = watched ? 'Remove from watchlist' : 'Add to watchlist';
           });
           if (root.dataset.watchReload === '1') location.reload();
         })
         .catch(function () {
-          window.Appertivo.toast('Could not update the watch list. Please try again.', {type: 'error'});
+          window.Appertivo.toast('Could not update the watchlist. Please try again.', {type: 'error'});
         })
         .finally(function () { button.dataset.busy = '0'; });
     });

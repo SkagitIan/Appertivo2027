@@ -3,7 +3,7 @@ from django.db import models
 
 
 class SocialContent(models.Model):
-    """One reviewed social post pack for Appertivo / PriceGap."""
+    """One reviewed social post pack for Appertivo."""
 
     class Status(models.TextChoices):
         PENDING = "pending", "Waiting"

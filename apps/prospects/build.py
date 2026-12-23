@@ -187,7 +187,7 @@ def compose(prospect):
     subject = f"Your {hook['name']} is {_phrase(hook)} the median of {hook['peer_count']} nearby places"
     bullets = "\n".join(f"- {r['name']}: you charge {money(r['price'])}. The median of {r['peer_count']} nearby places is {money(r['median'])} ({_phrase(r)})." for r in lead[:3])
     sender = _setting("SENDER_NAME")
-    body = (f"Hi,\n\nI'm {sender}. I built PriceGap, which lines up each dish on a menu against the same dish at nearby restaurants.\n\n"
+    body = (f"Hi,\n\nI'm {sender}. I built Appertivo, which lines up each dish on a menu against the same dish at nearby restaurants.\n\n"
             f"I ran it on {prospect.venue.name} using the menu on your website. A few things stood out:\n\n{bullets}\n\n"
             f"I put your top {len(rows)} on a page, no signup needed:\n{public_url(prospect, source='email')}\n\n"
             f"The full list is $39 for 30 days, or $29 a month if you want it watched every week. No contract.\n\n{sender}\nAppertivo")
@@ -208,7 +208,7 @@ This is a reviewable draft for a small restaurant software company. It should fe
 FACTS YOU MAY USE (and no others):
 - Restaurant: {prospect.venue.name}
 - City: {prospect.venue.city or 'unknown'}
-- Sender: {_setting('SENDER_NAME')}, from Appertivo / PriceGap
+- Sender: {_setting('SENDER_NAME')}, from Appertivo
 - Preview URL: {public_url(prospect, source='email')}
 - Nearby menus considered: {prospect.findings.get('nearby', 0)}
 {facts}

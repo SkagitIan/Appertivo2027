@@ -1,6 +1,6 @@
 {% extends "emails/_base.html" %}
 {% block preheader %}A quick check-in after your first week.{% endblock %}
-{% block heading %}How is PriceGap going?{% endblock %}
+{% block heading %}How is Appertivo going?{% endblock %}
 {% block body %}
 <p style="margin:0 0 14px;">Hi{% if first_name %} {{ first_name }}{% endif %}, it has been a week since you joined.</p>
 {% if activity %}
@@ -9,6 +9,6 @@
 {% else %}
 <p style="margin:0 0 14px;">You have not run a price check yet. It takes a few minutes, and you can leave the page while it works.</p>
 {% endif %}
-<p style="margin:0 0 14px;"><strong>What would make PriceGap more useful to you?</strong> Just reply to this email. A real person reads every answer.</p>
-{% include "emails/_button.html" with url=app_url label="Open PriceGap" %}
+<p style="margin:0 0 14px;"><strong>What would make Appertivo more useful to you?</strong> Just reply to this email. A real person reads every answer.</p>
+{% include "emails/_button.html" with url=app_url label="Open my menu" %}
 {% endblock %}

@@ -14,7 +14,7 @@
     });
 
     // Standard OpenStreetMap tiles are free and require no API key. The
-    // custom PriceGap markers and restrained container styling keep it from
+    // custom Appertivo markers and restrained container styling keep it from
     // reading like a default Google map.
     var osm = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,

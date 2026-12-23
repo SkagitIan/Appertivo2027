@@ -12,8 +12,8 @@ ACCOUNT_NAV = [
 
 def _main_rows(user=None):
     """Overview, then every tool in the same format. Tools are never grouped or styled by price.
-    While PriceGap is the one owner product, the other tools are listed for staff only."""
-    watch = ("watchlist", "star", "Watch list", "app-pricecheck-watchlist", None, False)
+    While Appertivo is the one owner product, the other tools are listed for staff only."""
+    watch = ("watchlist", "star", "Watchlist", "app-pricecheck-watchlist", None, False)
     new_dish = ("newdish", "add_circle", "Price a new dish", "app-pricecheck-newdish", None, False)
     rows = [("overview", "space_dashboard", "Overview", "app-overview", None, False)]
     show_all = bool(user is not None and user.is_staff) or not settings.STAFF_ONLY_TOOLS

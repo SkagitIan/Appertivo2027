@@ -1,9 +1,9 @@
 {% extends "site/base.html" %}
 {% load static %}
-{% block title %}Compare Your Menu Prices to Nearby Restaurants | PriceGap{% endblock %}
-{% block description %}Adding a dish? See what nearby restaurants charge for it, and compare every price on your menu. PriceGap, by Appertivo.{% endblock %}
-{% block og_title %}PriceGap: see what nearby places charge{% endblock %}
-{% block og_description %}Price a new dish and compare your menu with nearby restaurants. By Appertivo.{% endblock %}
+{% block title %}Restaurant Menu Intelligence | Appertivo{% endblock %}
+{% block description %}Know if your menu prices are right. See what nearby restaurants charge, discover opportunities and track changes in your market.{% endblock %}
+{% block og_title %}Appertivo: know if your menu prices are right{% endblock %}
+{% block og_description %}See what nearby restaurants charge, discover opportunities and track changes in your market.{% endblock %}
 {% block jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
 {% block page_assets %}
 <link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">
@@ -17,8 +17,8 @@
   <div class="hg-wrap hg-split">
     <div>
       <h1>Know if your menu prices are right.</h1>
-      <p class="hg-lede">See your price next to what the places around you charge, dish by dish. Find the money you're leaving on the table.</p>
-      <div class="hg-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a><a class="hg-link" href="#how-it-works">How it works</a></div>
+      <p class="hg-lede">See what nearby restaurants charge, discover opportunities and track changes in your market.</p>
+      <div class="hg-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Check my menu</a><a class="hg-link" href="#how-it-works">How it works</a></div>
     </div>
     {% include "site/_pricegap_mock.html" %}
   </div>
@@ -136,7 +136,7 @@
 </section>
 
 <section class="hg-cta">
-  <div class="hg-wrap"><h2>See where your prices sit.</h2><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
+  <div class="hg-wrap"><h2>Updating your menu? Check it first.</h2><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Check my menu</a></div>
 </section>
 </main>
 {% endblock %}

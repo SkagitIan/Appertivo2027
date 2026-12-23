@@ -5,7 +5,7 @@ from apps.billing import stripe_client as stripe
 
 
 class Command(BaseCommand):
-    help = "Check both PriceGap prices with Stripe without initiating checkout."
+    help = "Check both Appertivo prices with Stripe without initiating checkout."
 
     def handle(self, **options):
         missing = []

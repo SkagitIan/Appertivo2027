@@ -1,10 +1,10 @@
 {% extends "components/report_shell.html" %}
 {% load static %}
-{% block title %}Price a new dish | PriceGap{% endblock %}
+{% block title %}Price a new dish | Appertivo{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg ds-page ds-nd-page" id="nd" data-start-url="{% url 'app-pricecheck-dish' %}">
-  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-brand"><b>appertivo<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="ds-watch-head"><h1>What are you putting on the menu?</h1></header>
   {% if not has_venue %}
   <p>Connect your restaurant on <a href="{% url 'app-pricecheck' %}">My Menu</a> first.</p>

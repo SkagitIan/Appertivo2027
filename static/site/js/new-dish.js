@@ -1,4 +1,4 @@
-// PriceGap: "Price a new dish". One list: a new search shows as a row at the top, then opens with its prices.
+// Appertivo: "Price a new dish". One list: a new search shows as a row at the top, then opens with its prices.
 (function () {
   var root = document.getElementById('nd'), form = document.getElementById('nd-form');
   if (!root || !form) return;

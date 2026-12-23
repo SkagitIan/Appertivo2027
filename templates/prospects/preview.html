@@ -1,9 +1,9 @@
 {% extends "site/base.html" %}
 {% load static %}
 {% block title %}{{ venue.name }}: your menu in context{% endblock %}
-{% block description %}A private PriceGap preview for {{ venue.name }}.{% endblock %}
+{% block description %}A private Appertivo preview for {{ venue.name }}.{% endblock %}
 {% block og_title %}{{ venue.name }}: your menu in context{% endblock %}
-{% block og_description %}A private PriceGap preview built from {{ venue.name }}'s published menu.{% endblock %}
+{% block og_description %}A private Appertivo preview built from {{ venue.name }}'s published menu.{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body_class %}prospect-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/prospects.css' %}">{% endblock %}
@@ -11,8 +11,7 @@
 <main class="pv">
   {% if draft %}<p class="pv-draft">Staff preview · not live yet</p>{% endif %}
   <header class="pv-topbar">
-    <a class="pv-brand" href="{% url 'home' %}">PriceGap</a>
-    <span class="pv-byline">by Appertivo</span>
+    <a class="pv-brand" href="{% url 'home' %}">appertivo<span aria-hidden="true">✦</span></a>
   </header>
 
   <section class="pv-hero pv-{{ hero.position }}">
@@ -47,7 +46,7 @@
         <div class="pv-row-name"><strong>{{ r.name }}</strong><small>{{ r.peer_count }} nearby match{{ r.peer_count|pluralize }}</small></div>
         <div><small>Your menu</small><b>{{ r.price_text }}</b></div>
         <div><small>Nearby median</small><b>{{ r.median_text }}</b></div>
-        <div class="pv-row-gap"><small>Difference</small><b>{{ r.gap_text }}</b></div>
+        <div class="pv-row-gap"><small>Price gap</small><b>{{ r.gap_text }}</b></div>
       </article>
       {% endfor %}
     </div>
@@ -67,6 +66,6 @@
   {% endif %}
 
   <p class="pv-not-you">Not your restaurant? <a href="{% url 'contact' %}?topic=question">Let us know</a>.</p>
-  <footer class="pv-foot">PriceGap by Appertivo · Based on public menus · PriceGap shows what nearby restaurants charge; it never tells you what to charge.</footer>
+  <footer class="pv-foot">Appertivo shows what nearby restaurants charge, based on their public menus. You set your prices.</footer>
 </main>
 {% endblock %}

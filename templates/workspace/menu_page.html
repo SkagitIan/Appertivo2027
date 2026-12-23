@@ -1,13 +1,13 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">{% if reading %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
-{% block title %}Your menu | PriceGap{% endblock %}
+{% block title %}Your menu | Appertivo{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ds-page ft-main">
   {% include "components/breadcrumb.html" with current="Your menu" %}
   <div class="ft-head"><div>
     <p class="eyebrow">Your menu</p>
-    <h1>Add your menu once.{% if not request.user.is_staff %} PriceGap compares it.{% else %} Every tool uses it.{% endif %}</h1>
+    <h1>Add your menu once.{% if not request.user.is_staff %} We compare it.{% else %} Every tool uses it.{% endif %}</h1>
     <p>Upload photos, a PDF or a text file, or paste it. We read the dishes and prices into a structured menu you can check below. Your newest upload replaces the one we read from your website.</p>
   </div></div>
 

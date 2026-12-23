@@ -12,7 +12,7 @@
     <div class="ds-base">
       <span>Your price</span>
       <b>${{ r.price|floatformat:2 }}</b>
-      <small>Nearby median ${{ r.median|floatformat:2 }} · Difference {{ r.gap_text }}</small>
+      <small>Nearby median ${{ r.median|floatformat:2 }} · Price gap {{ r.gap_text }}</small>
     </div>
     {% if r.short %}
     <section class="ds-calc" aria-label="Upside calculator for {{ r.name }}" data-calc="{{ r.name }}" data-short="{{ r.short|floatformat:'2u' }}">

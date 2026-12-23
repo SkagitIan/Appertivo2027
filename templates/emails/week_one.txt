@@ -1,13 +1,13 @@
 {% autoescape off %}Hi{% if first_name %} {{ first_name }}{% endif %},
 
-It has been a week since you joined PriceGap.
+It has been a week since you joined Appertivo.
 {% if activity %}
 So far you have:{% for line in activity %}
 - {{ line }}{% endfor %}
 {% else %}
 You have not run a price check yet. It takes a few minutes, and you can leave the page while it works.
 {% endif %}
-What would make PriceGap more useful to you? Just reply to this email. A real person reads every answer.
+What would make Appertivo more useful to you? Just reply to this email. A real person reads every answer.
 
 {{ app_url }}
 

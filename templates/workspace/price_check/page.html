@@ -1,17 +1,17 @@
 {% extends "components/report_shell.html" %}
 {% load static %}
-{% block title %}PriceGap | Appertivo{% endblock %}
+{% block title %}My Menu | Appertivo{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg ds-page" data-status-url="{% url 'app-pricecheck-status' %}" data-watch-url="{% url 'app-pricecheck-watch' %}" data-signature="{{ signature }}" data-working="{{ working|yesno:'1,0' }}" data-csrf="{{ csrf_token }}">
-  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-brand"><b>appertivo<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   {% if not has_venue %}
   <section class="ft-card"><h1>Connect your restaurant</h1>
     <p>Choose your Google listing so we can find nearby menus.</p>
     <a class="button button-green" href="{{ setup.url }}">Find my restaurant</a></section>
   {% elif running or waiting_on_model %}
   <section class="pg-live">
-    <p class="pg-label">PriceGap · Live scan</p>
+    <p class="pg-label">Live scan</p>
     <h1>{% if running %}Reading local menus{% else %}Matching your dishes{% endif %}</h1>
     <div class="pg-map" aria-label="Nearby restaurants relative to your location"><div id="pg-pins"></div><b>You</b></div>
     <div class="pg-counts" aria-live="polite"><div><b id="pg-places">—</b>Nearby</div><div><b id="pg-menus">—</b>Menus read</div><div><b id="pg-prices">—</b>Prices found</div></div>
@@ -22,7 +22,7 @@
   {% elif not has_results and not run and not has_access %}
   <section class="ft-card pc-start pc-paywall">
     <h1>Choose a plan to check your prices</h1>
-    <p>Pay once and get 30 days of PriceGap, or keep it watched every week with monitoring. Then we search around you, read nearby menus and match your dishes to theirs.</p>
+    <p>Pay once and get 30 days of access, or keep it watched every week with monitoring. Then we search around you, read nearby menus and match your dishes to theirs.</p>
     <div class="pc-plans">
       {% for plan in plans %}
       <div class="pc-plan"><strong>{{ plan.title }}</strong><span>{{ plan.price }} {{ plan.unit }}</span>
@@ -48,7 +48,7 @@
   {% else %}
   {% if has_results %}
   <header class="pg-title ds-watch-head"><h1>My Menu</h1></header>
-  {% if watch_changed %}<p class="ds-watch-alert" role="status">{{ watch_changed }} watched dish{{ watch_changed|pluralize:"es" }} changed. <a href="{% url 'app-pricecheck-watchlist' %}">View watch list</a></p>{% endif %}
+  {% if watch_changed %}<p class="ds-watch-alert" role="status">{{ watch_changed }} watched dish{{ watch_changed|pluralize:"es" }} changed. <a href="{% url 'app-pricecheck-watchlist' %}">View watchlist</a></p>{% endif %}
   {% include "components/comparison.html" %}
   {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if monitor.moves %}

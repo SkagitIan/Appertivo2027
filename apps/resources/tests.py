@@ -19,7 +19,7 @@ class ResourceCenterTests(SimpleTestCase):
             response = self.client.get(f"/resources/{article['slug']}/")
             self.assertEqual(response.status_code, 200, article["slug"])
             html = response.content.decode()
-            self.assertIn(f"<title>{article['title']} | PriceGap</title>", html.replace("&amp;", "&"))
+            self.assertIn(f"<title>{article['title']} | Appertivo</title>", html.replace("&amp;", "&"))
             self.assertEqual(html.count("<h1>"), 1, article["slug"])
             block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
             graph = json.loads(block)
@@ -61,7 +61,7 @@ class TagTests(TestCase):
     def test_new_specials_articles_render_and_link_to_the_tool(self):
         for slug in ("why-daily-specials-matter", "turn-surplus-into-specials", "name-and-describe-a-special", "run-and-review-specials"):
             r = self.client.get(f"/resources/{slug}/")
-            self.assertNotContains(r, "/tools/generate-specials/")  # that tool is hidden while PriceGap is the one product
+            self.assertNotContains(r, "/tools/generate-specials/")  # that tool is hidden while Appertivo is the one product
             self.assertContains(r, "?tag=specials")
         self.assertContains(self.client.get("/sitemap.xml"), "/resources/why-daily-specials-matter/")
 

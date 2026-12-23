@@ -1,4 +1,4 @@
-"""What other apps (the PriceGap page) read from monitoring. Database reads only."""
+"""What other apps (the Appertivo page) read from monitoring. Database reads only."""
 from . import checks
 from .delta import _key
 from .models import MonitorCheck
@@ -15,7 +15,7 @@ def trend_for(trends, dish_name):
 
 
 def page_state(restaurant):
-    """{active, working, trends, moves, when, on_demand_left} for the PriceGap page. `active` = the owner may use monitoring."""
+    """{active, working, trends, moves, when, on_demand_left} for the Appertivo page. `active` = the owner may use monitoring."""
     from apps.billing import access
 
     check = latest_change_check(restaurant)

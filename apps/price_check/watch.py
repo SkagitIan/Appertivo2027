@@ -1,4 +1,4 @@
-"""The watch list: saved history, changes and alerts for starred dishes. Code only, stored data only: no provider calls here.
+"""The watchlist: saved history, changes and alerts for starred dishes. Code only, stored data only: no provider calls here.
 
 Fresh menu reading is the monitoring check (apps/monitoring), which records an entry here when it finishes."""
 import logging
@@ -184,7 +184,7 @@ def email_alerts(restaurant):
     moves = [{"text": f"{e.watched.dish_name}: {' '.join(e.changes)}"} for e in entries]
     sent = False
     for address in recipients(restaurant):
-        sent = send_templated_email(address, f"PriceGap watch list: {len(moves)} change{'s' if len(moves) != 1 else ''}", "watch_alerts", {
+        sent = send_templated_email(address, f"Appertivo watchlist: {len(moves)} change{'s' if len(moves) != 1 else ''}", "watch_alerts", {
             "restaurant_name": restaurant.name, "moves": moves, "app_url": f"{settings.SITE_URL}/app/price-check/watchlist/"}) or sent
     if sent:
         WatchEntry.objects.filter(pk__in=[e.pk for e in entries]).update(emailed_at=timezone.now())
@@ -215,7 +215,7 @@ def simulate(restaurant, name, *, run=False, amount=Decimal("4")):
     checks ignore it. Returns what was (or would be) done."""
     dish = current(restaurant).filter(dish_name__iexact=name).first()
     if dish is None:
-        raise Refused(f"{name} is not on this watch list. Star it on My Menu first.")
+        raise Refused(f"{name} is not on this watchlist. Star it on My Menu first.")
     last = dish.entries.exclude(source=WatchEntry.Source.TEST).exclude(status="unavailable").first()
     if last is None or not last.peers:
         raise Refused(f"{dish.dish_name} has no saved comparison to change yet.")

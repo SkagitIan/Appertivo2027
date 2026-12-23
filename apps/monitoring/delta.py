@@ -9,7 +9,7 @@ MIN_CHANGE = Decimal("0.25")
 
 
 def snapshot_from_rows(rows, places):
-    """Build a snapshot from the PriceGap page rows (`price_check.owner.report`)."""
+    """Build a snapshot from the Appertivo page rows (`price_check.owner.report`)."""
     dishes = []
     for row in rows:
         dishes.append({

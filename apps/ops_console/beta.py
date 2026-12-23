@@ -1,4 +1,4 @@
-"""Operator-only preparation and a read-only, revocable PriceGap snapshot."""
+"""Operator-only preparation and a read-only, revocable Appertivo snapshot."""
 import json
 from datetime import timedelta
 from decimal import Decimal
@@ -38,7 +38,7 @@ def prepare(params):
     if step == "plan":
         return {"search_calls": 1, "collection_budget_usd": str(budget()),
                 "competitors": settings.MARKET_DATA["PRICE_CHECK_MAX_COMPETITORS"],
-                "matching": "Up to two separate capped PriceGap matching calls. Unknown unit costs may not count toward budget."}
+                "matching": "Up to two separate capped Appertivo matching calls. Unknown unit costs may not count toward budget."}
     if step == "find":
         name, address = (params[k].strip() for k in ("name", "address"))
         if not name or not address or len(name) > 200 or len(address) > 300:

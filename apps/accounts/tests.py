@@ -14,7 +14,7 @@ class HomePageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Know if your menu prices are right.")
         self.assertContains(response, "Adding a dish?")
-        self.assertContains(response, "PriceGap")
+        self.assertContains(response, "Appertivo")
         self.assertContains(response, "Coming soon")  # monitoring is not built
         self.assertContains(response, "site/css/appertivo.css")
 
@@ -35,7 +35,7 @@ class HomePageTests(SimpleTestCase):
     def test_homepage_uses_the_current_pricegap_plan_copy(self):
         response = self.client.get("/")
         self.assertContains(response, "Price a new menu item before you print it")
-        self.assertContains(response, "Save dishes to your watch list")
+        self.assertContains(response, "Watchlist for the dishes that matter")
 
     def test_homepage_links_installable_app_manifest(self):
         response = self.client.get("/")
@@ -246,3 +246,30 @@ class ContactFormTests(TestCase):
         for _ in range(5):
             self.post()
         self.assertEqual(self.post().status_code, 429)
+
+
+class BrandTests(TestCase):
+    """Appertivo is the only name people see; "PriceGap" is retired."""
+
+    def test_public_pages_do_not_use_the_old_name(self):
+        for path in ("/", "/about/", "/privacy/", "/terms/", "/contact/", "/login/", "/signup/", "/resources/",
+                     "/tools/restaurant-competitive-analysis/", "/manifest.webmanifest", "/offline/"):
+            response = self.client.get(path, follow=True)
+            if response.status_code == 200:
+                self.assertNotIn("PriceGap", response.content.decode(), path)
+
+    def test_unsent_outreach_drafts_are_renamed(self):
+        from importlib import import_module
+        from django.apps import apps
+        from apps.market_data.models import Venue
+        from apps.prospects.models import Prospect
+
+        def draft(n, status):
+            venue = Venue.objects.create(google_place_id=f"brand{n}", name=f"Cafe {n}")
+            return Prospect.objects.create(venue=venue, slug=f"brand{n}", status=status, body="I built PriceGap.")
+
+        unsent, sent = draft(1, "draft"), draft(2, "sent")
+        import_module("apps.prospects.migrations.0003_rename_brand_in_drafts").rename(apps, None)
+        unsent.refresh_from_db()
+        sent.refresh_from_db()
+        self.assertEqual((unsent.body, sent.body), ("I built Appertivo.", "I built PriceGap."))

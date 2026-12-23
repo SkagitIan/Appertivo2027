@@ -453,7 +453,7 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "")
 STRIPE_PRICE_ONE_TIME = os.getenv("STRIPE_PRICE_ONE_TIME", "")  # the $39, 30-day pass (a one-time Price)
 STRIPE_PRICE_MONTHLY = os.getenv("STRIPE_PRICE_MONTHLY", "")  # the $29 a month monitoring plan (a recurring Price)
 BILLING_PASS_DAYS = int(os.getenv("BILLING_PASS_DAYS", "30"))
-BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: PriceGap needs a pass or monitoring.
+BILLING_ENFORCED = os.getenv("BILLING_ENFORCED", "false").lower() == "true"  # false: every owner keeps free access (nothing is on sale). true: Appertivo needs a pass or monitoring.
 
 # Outreach previews (apps/prospects): a personalised preview page and one drafted email per restaurant we already know. Staff review and send.
 PROSPECT_PREVIEW_USERNAMES = tuple(
@@ -503,9 +503,9 @@ MONITORING = {
     "MIN_CHANGE": os.getenv("MONITORING_MIN_CHANGE", "0.25"),  # price moves smaller than this many dollars are not reported
 }
 
-WATCH_CRON = os.getenv("PRICE_CHECK_WATCH_CRON", "30 15 * * *")  # daily; records only the watch lists that are due (free, stored data)
+WATCH_CRON = os.getenv("PRICE_CHECK_WATCH_CRON", "30 15 * * *")  # daily; records only the watchlists that are due (free, stored data)
 
-PRICE_CHECK_REPORT_CACHE_SECONDS = 0 if "test" in sys.argv else int(os.getenv("PRICE_CHECK_REPORT_CACHE_SECONDS", "21600"))  # the PriceGap page keeps its comparison this long unless menus or matches change
+PRICE_CHECK_REPORT_CACHE_SECONDS = 0 if "test" in sys.argv else int(os.getenv("PRICE_CHECK_REPORT_CACHE_SECONDS", "21600"))  # the Appertivo page keeps its comparison this long unless menus or matches change
 
 PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call that picks the matching rival dishes
     "MAX_INPUT_TOKENS": int(os.getenv("PRICE_CHECK_DISH_QUERY_MAX_INPUT_TOKENS", "120000")),

@@ -184,7 +184,7 @@ class DataCheckTests(TestCase):
 
     def test_overview_and_tool_pages_show_the_check(self):
         overview = self.client.get("/app/")
-        self.assertNotContains(overview, "Data check")  # PriceGap's card only; the check lives on My restaurant and the tool pages
+        self.assertNotContains(overview, "Data check")  # Appertivo's card only; the check lives on My restaurant and the tool pages
         self.assertContains(self.client.get("/app/restaurant/"), "Data check")
         for path in ("/app/delivery/", "/app/specials/", "/app/competitive-analysis/"):
             self.assertContains(self.client.get(path), "Data check", msg_prefix=path)

@@ -14,8 +14,8 @@ from .models import ContactMessage
 
 
 def home(request):
-    """The public home page is the PriceGap page (Appertivo is a single-product business)."""
-    from apps.free_tools.views import PRICEGAP_FAQ
+    """The public home page. Appertivo is the company and the one product."""
+    from apps.free_tools.views import HOME_FAQ
     from apps.workspace.subscription import plans
 
     site = settings.SITE_URL
@@ -25,10 +25,11 @@ def home(request):
                     ("Chicken Marsala", "$27.00", 3, "$31.00", "below", "-$4.00", False), ("Cheeseburger", "$17.00", 6, "$17.00", "in_line", "$0.00", False)]
     on_sale = any(plan["available"] for plan in offers)
     faq = [(q, a if on_sale or q != "What does it cost?" else
-            "PriceGap is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
-           for q, a in PRICEGAP_FAQ]
-    software = {"@type": "SoftwareApplication", "name": "PriceGap", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
-                "description": "Price smarter, see where your menu sits in the neighborhood, and find menu ideas worth considering next.",
+            "Appertivo is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
+           for q, a in HOME_FAQ]
+    software = {"@type": "SoftwareApplication", "name": "Appertivo", "url": site + "/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web",
+                "applicationSubCategory": "Restaurant Menu Intelligence",
+                "description": "See what nearby restaurants charge, discover menu opportunities and track changes in your market.",
                 "publisher": {"@id": f"{site}/#org"}}
     if on_sale:
         software["offers"] = [{"@type": "Offer", "name": plan["title"], "price": plan["price"].replace("$", ""), "priceCurrency": "USD", "url": f"{site}/#pricing"}
@@ -36,7 +37,7 @@ def home(request):
     graph = [
         {"@type": "Organization", "@id": f"{site}/#org", "name": "Appertivo", "url": site + "/",
          "logo": f"{site}/static/site/icons/icon-512.png"},
-        {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "PriceGap", "publisher": {"@id": f"{site}/#org"}},
+        {"@type": "WebSite", "@id": f"{site}/#website", "url": site + "/", "name": "Appertivo", "publisher": {"@id": f"{site}/#org"}},
         software,
         {"@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},

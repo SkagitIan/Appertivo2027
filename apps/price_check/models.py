@@ -62,7 +62,7 @@ class DishQuery(models.Model):
 
 
 class WatchedDish(models.Model):
-    """A dish the owner wants to keep close at hand in the PriceGap watch list. Unstarring archives it, so its history stays."""
+    """A dish the owner wants to keep close at hand in the Appertivo watchlist. Unstarring archives it, so its history stays."""
 
     class Status(models.TextChoices):
         ACTIVE = "active", "Watching"

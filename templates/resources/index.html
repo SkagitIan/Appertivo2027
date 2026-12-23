@@ -1,14 +1,14 @@
 {% extends "site/base.html" %}
-{% block title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | PriceGap{% endblock %}
+{% block title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | Appertivo{% endblock %}
 {% block description %}Practical guides for independent restaurant owners on food cost, menu pricing, delivery fees, vendor invoices, and competitor research.{% endblock %}
-{% block og_title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | PriceGap{% endblock %}
+{% block og_title %}Restaurant pricing guides{% if active_tag_name %}: {{ active_tag_name }}{% endif %} | Appertivo{% endblock %}
 {% block og_description %}Practical guides for independent restaurant owners: food cost, menu pricing, delivery fees, vendors, and competitors.{% endblock %}
 {% block content %}
 <main class="guide-index">
-  <p class="eyebrow">PriceGap guides</p>
+  <p class="eyebrow">Guides</p>
   <h1>Menu pricing for independent restaurants.</h1>
   <p>Start with your costs, then compare similar dishes on nearby menus. Examples use illustrative prices.</p>
-  <a href="{% url 'product-demo' %}">Compare a dish free with PriceGap →</a>
+  <a href="{% url 'product-demo' %}">Compare a dish free →</a>
   <nav aria-label="Topics">
     <a class="pill{% if not active_tag %} green-pill{% endif %}" href="{% url 'resources-index' %}">All</a>
     {% for key, name, count in tags %}<a class="pill{% if key == active_tag %} green-pill{% endif %}" href="?tag={{ key }}">{{ name }} ({{ count }})</a>{% endfor %}
@@ -23,6 +23,6 @@
     </article>
     {% endfor %}
   </div>
-  <p><a class="button button-green" href="{% url 'home' %}">See PriceGap →</a></p>
+  <p><a class="button button-green" href="{% url 'home' %}">See how Appertivo works →</a></p>
 </main>
 {% endblock %}

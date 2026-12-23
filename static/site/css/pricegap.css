@@ -1,4 +1,4 @@
-/* PriceGap owner flow */
+/* Appertivo owner flow */
 .pg, .pg-entry {
   --forest: #0f3d33;
   --coral: var(--brand);
@@ -220,7 +220,7 @@
   .opp-intro .ft-stats { margin-top: 20px; }
 }
 
-/* Insight pages stay in the PriceGap scan-first language: one list, short rows, optional detail. */
+/* Insight pages stay in the Appertivo scan-first language: one list, short rows, optional detail. */
 .pg-opportunities .opp-page-header { align-items: end; }
 .pg-opportunities .opp-page-header h1 { margin-top: 8px; }
 .pg-opportunities .opp-page-header p:last-child { max-width: 560px; }
@@ -261,7 +261,7 @@
 .opp-saved-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #e9ecec; }
 .opp-saved-row span { color: var(--muted); font-size: 12px; text-transform: capitalize; }
 
-/* Leaflet's keyless OpenStreetMap basemap supplies the map; PriceGap styling
+/* Leaflet's keyless OpenStreetMap basemap supplies the map; Appertivo styling
    keeps the neighborhood view quiet and distinct from a Google clone. */
 .nb-map { height: 340px; min-height: 340px; background: #e6efe8; }
 .nb-map-fallback { position: absolute; inset: 0; }
@@ -289,7 +289,7 @@
   .nb-map { height: 280px; min-height: 280px; }
 }
 
-/* ---- PriceGap page layout --------------------------------------------------------------------
+/* ---- Appertivo page layout --------------------------------------------------------------------
    Phone: one column (title, summary, search, card list).
    761-1279px: same, with the cards in two columns.
    1280px and up: the list becomes one sortable table in a single white card; the Below / In line / Above
@@ -456,7 +456,7 @@
 }
 
 /* The neighborhood list is intentionally a four-column scan row. These
-   higher-specificity rules keep the shared PriceGap table/card breakpoints
+   higher-specificity rules keep the shared Appertivo table/card breakpoints
    from stretching the rows into an empty multi-column grid. */
 .pg-neighborhood .nb-ranking-row {
   display: grid !important;
@@ -520,7 +520,7 @@
   .nb-rank-pct { font-size: 12px; }
 }
 
-/* Keep the opportunity rows compact at every PriceGap breakpoint. The shared
+/* Keep the opportunity rows compact at every Appertivo breakpoint. The shared
    dish-list rules above intentionally change .pc-item into a table on wide
    screens and a six-column card on phones; this page is its own two-column
    scan row with an optional detail line. */

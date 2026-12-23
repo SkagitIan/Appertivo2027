@@ -9,7 +9,7 @@ from .services import clean_channels, execute
 PACK = {
     "facebook": {"text": "A useful menu idea for owners.", "hashtags": ["restaurantowners", "pricegap"]},
     "instagram": {"text": "A sharper way to look at your menu.", "hashtags": ["#restaurantowners", "#pricegap"]},
-    "twitter": {"text": "A clearer menu starts with a clearer view of your market.", "hashtags": ["#PriceGap"]},
+    "twitter": {"text": "A clearer menu starts with a clearer view of your market.", "hashtags": ["#Appertivo"]},
     "image_prompt": "A warm editorial restaurant table with a printed menu, no text, crop-safe composition.",
 }
 
@@ -18,7 +18,7 @@ class SocialCopyTests(SimpleTestCase):
     def test_clean_channels_normalizes_hashtags_and_keeps_platform_copy(self):
         cleaned = clean_channels(PACK)
         self.assertEqual(cleaned["facebook"]["hashtags"], ["#restaurantowners", "#pricegap"])
-        self.assertIn("#PriceGap", cleaned["twitter"]["copy"])
+        self.assertIn("#Appertivo", cleaned["twitter"]["copy"])
         self.assertLessEqual(cleaned["twitter"]["length"], 280)
 
     def test_twitter_overflow_is_refused(self):

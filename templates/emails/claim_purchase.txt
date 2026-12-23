@@ -1,6 +1,6 @@
 {% autoescape off %}Thanks for your payment ({{ plan }}).
 
-One more step: create your account (or log in), find your restaurant, and PriceGap starts checking your prices. Use this link so your payment attaches to the right account, even from another browser or device:
+One more step: create your account (or log in), find your restaurant, and Appertivo starts checking your prices. Use this link so your payment attaches to the right account, even from another browser or device:
 
 {{ claim_url }}
 

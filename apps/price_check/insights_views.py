@@ -1,4 +1,4 @@
-"""Owner pages for the stored PriceGap insight views."""
+"""Owner pages for the stored Appertivo insight views."""
 
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -56,7 +56,7 @@ def opportunities(request):
     result = {**result, "opportunities": opportunities}
     data = {**result, "available": bool(complete), "opportunities": opportunities,
             "reason": ("That read could not finish. Nothing was charged; try again in a moment." if latest and latest.status == MenuOpportunityRun.Status.FAILED else
-                       "Ask PriceGap to read your menu against the regional profile and nearby menus.")}
+                       "Ask Appertivo to read your menu against the regional profile and nearby menus.")}
     return render(request, "workspace/opportunities.html", _base(
         request, "opportunities", data=data, has_access=has_access, latest_run=latest, complete_run=complete,
         saved=saved, working=bool(latest and latest.status in (MenuOpportunityRun.Status.PENDING, MenuOpportunityRun.Status.RUNNING)),

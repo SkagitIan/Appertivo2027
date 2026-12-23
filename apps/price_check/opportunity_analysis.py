@@ -69,7 +69,7 @@ def _previous_names(restaurant):
 
 def _compact_evidence(subject, competitors, subject_items, *, review_days=90):
     """Build only the evidence this decision needs, as compressed markdown."""
-    lines = ["# PRICEGAP OPPORTUNITY EVIDENCE", "", "## REGIONAL PROFILE"]
+    lines = ["# APPERTIVO OPPORTUNITY EVIDENCE", "", "## REGIONAL PROFILE"]
     index = {}
     regional = services.menu_api.local_term_groups(subject) or []
     if regional:

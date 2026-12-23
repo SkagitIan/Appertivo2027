@@ -1,10 +1,10 @@
 {% extends "emails/_base.html" %}
-{% block preheader %}Changes on your watch list for {{ restaurant_name }}.{% endblock %}
+{% block preheader %}Changes on your watchlist for {{ restaurant_name }}.{% endblock %}
 {% block heading %}Your watched dishes changed{% endblock %}
 {% block body %}
 <ul style="margin:0 0 14px;padding-left:20px;line-height:1.5;">
 {% for move in moves %}<li style="margin-bottom:6px;">{{ move.text }}</li>{% endfor %}
 </ul>
-{% include "emails/_button.html" with url=app_url label="Open watch list" %}
-<p style="margin:0;font-size:13px;color:#515e63;">Prices come from the menus restaurants post on their own sites. We never tell you what to charge. To stop these emails, turn off "Email me alerts" on the watch list.</p>
+{% include "emails/_button.html" with url=app_url label="Open watchlist" %}
+<p style="margin:0;font-size:13px;color:#515e63;">Prices come from the menus restaurants post on their own sites. We never tell you what to charge. To stop these emails, turn off "Email me alerts" on the watchlist.</p>
 {% endblock %}

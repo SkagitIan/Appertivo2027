@@ -277,7 +277,7 @@ class NotConfiguredTests(TestCase):
 
     def test_home_says_not_on_sale(self):
         page = self.client.get("/").content.decode()
-        self.assertIn("PriceGap is free during early access", page)
+        self.assertIn("Appertivo is free during early access", page)
         self.assertNotIn("Buy 30-day pass", page)
 
     def test_webhook_is_off_without_a_secret(self):

@@ -1,4 +1,4 @@
-"""The watch list page. Everything here reads and writes stored data; nothing calls a provider."""
+"""The watchlist page. Everything here reads and writes stored data; nothing calls a provider."""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render

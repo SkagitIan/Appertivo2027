@@ -1,16 +1,16 @@
 {% extends "site/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
-{% block title %}Set up your restaurant | PriceGap{% endblock %}
+{% block title %}Set up your restaurant | Appertivo{% endblock %}
 {% block shell %}
 <main class="onboarding pg-entry" {% if single_product %}data-direct="{% url 'app-pricecheck' %}"{% endif %} data-step="{{ step }}" data-autoload="{% if autoload_foundation %}1{% endif %}"
   data-autocomplete-url="{% url 'onboarding-autocomplete' %}" data-confirm-url="{% url 'onboarding-confirm' %}" data-foundation-url="{% url 'onboarding-foundation' %}"
   {% if prospect %}data-prefill-place-id="{{ prospect.venue.google_place_id }}"{% endif %}>
   {% csrf_token %}
-  <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">PriceGap<span>✦</span></a>
+  <a class="app-logo-wordmark onb-logo" href="{% url 'app-overview' %}">appertivo<span>✦</span></a>
 
   <section id="onb-find" class="onb-card"{% if step == "tools" %} hidden{% endif %}>
-    <p class="eyebrow">{% if prospect %}Your private preview{% elif single_product %}PriceGap{% else %}Step 1 of 2{% endif %}</p>
+    <p class="eyebrow">{% if prospect %}Your private preview{% elif single_product %}Your restaurant{% else %}Step 1 of 2{% endif %}</p>
     <h1>{% if prospect %}Open your comparison.{% else %}Find your restaurant.{% endif %}</h1>
     <p class="onb-sub">{% if prospect %}We found {{ prospect.venue.name }} from the preview you were sent. Confirm it to continue.{% else %}Compare your main dishes with menus nearby.{% endif %}</p>
 
@@ -49,9 +49,9 @@
       {% csrf_token %}
       <p class="eyebrow">Step 2 of 2</p>
       <h2 id="picker-title">You're set up, <span id="picker-restaurant">{{ restaurant.name|default:"your restaurant" }}</span>.</h2>
-      <p class="onb-sub">PriceGap compares your menu prices with the same dishes at nearby restaurants. We are still loading your restaurant details in the background.</p>
+      <p class="onb-sub">Appertivo compares your menu prices with the same dishes at nearby restaurants. We are still loading your restaurant details in the background.</p>
       
-      <div class="onb-actions"><button class="button button-green" type="submit" name="skip" value="1">Open PriceGap</button></div>
+      <div class="onb-actions"><button class="button button-green" type="submit" name="skip" value="1">Open my menu</button></div>
     </form>
     {% else %}
     <form class="onb-card onb-picker" method="post" action="{% url 'onboarding-tools' %}">

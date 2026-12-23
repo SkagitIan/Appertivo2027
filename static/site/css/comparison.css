@@ -260,7 +260,7 @@
 .ds .ds-report .pc-sheet .ds-calc-none { color: var(--secondary); font-size: var(--small); }
 .ds .ds-report .pc-sheet .pg-peer > b { text-align: right; }
 .ds .ds-report .pc-sheet .pg-peer > b small { display: block; font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
-/* Watch list: the same card, columns and figures as My Menu; detail opens under the row. */
+/* Watchlist: the same card, columns and figures as My Menu; detail opens under the row. */
 .ds .ds-watch-head { margin-block: var(--s4); max-width: 480px; }
 .ds .ds-watch-head p { margin: 0; color: var(--secondary); font-size: var(--small); font-weight: var(--medium); }
 .ds .ds-watch-head h1 { margin: var(--s1) 0 0; font-size: var(--title); line-height: 1.15; }

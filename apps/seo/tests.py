@@ -11,7 +11,7 @@ class SeoTests(SimpleTestCase):
     def test_home_has_canonical_og_and_jsonld(self):
         html = self.client.get("/").content.decode()
         self.assertIn('<link rel="canonical" href="https://appertivo.example/">', html)
-        self.assertIn("<title>Compare Your Menu Prices to Nearby Restaurants | PriceGap</title>", html)
+        self.assertIn("<title>Restaurant Menu Intelligence | Appertivo</title>", html)
         self.assertIn('property="og:title"', html)
         self.assertIn('name="twitter:card"', html)
         block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)

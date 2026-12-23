@@ -181,7 +181,7 @@ def foundation(request):
         from apps.price_check.owner import can_use
 
         can_scan = can_use(restaurant, request.user)
-        # A direct PriceGap scan already collects the subject menu.
+        # A direct Appertivo scan already collects the subject menu.
         if not (can_scan and request.content_type == "application/json" and _json_body(request).get("direct_scan") and settings.STAFF_ONLY_TOOLS and not request.user.is_staff):
             _queue_local_research(restaurant, request.user)
         return JsonResponse({"ok": True, "message": message, "can_scan": can_scan})
@@ -217,7 +217,7 @@ def tools(request):
     requested = [] if skipped else request.POST.getlist("tools") + (["full_toolkit"] if request.POST.get("bundle") else [])
     result = save_tool_selections(restaurant.organization, requested,
                                   prefilled_key=request.session.pop("interest_tool", None))
-    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:  # PriceGap is the one owner product: no tool picking
+    if settings.STAFF_ONLY_TOOLS and not request.user.is_staff:  # Appertivo is the one owner product: no tool picking
         return redirect("app-pricecheck")
     messages.success(request, result.message)
     if "competitive" in result.tool_keys:  # bought it: go straight to the page and watch it start

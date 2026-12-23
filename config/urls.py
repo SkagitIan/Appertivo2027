@@ -18,7 +18,7 @@ from django.shortcuts import redirect
 urlpatterns = [
     path("design-system/", design_system, name="design-system"),
     path("market-data/", include("apps.market_data.urls")),
-    path("pricegap/", lambda request: redirect("home", permanent=True), name="pricegap"),  # the home page is the PriceGap page
+    path("pricegap/", lambda request: redirect("home", permanent=True), name="pricegap"),  # the home page is the Appertivo page
     path("tools/delivery-menu-autopilot/", staff_tool(free_tools_views.delivery_autopilot), name="product-delivery"),
     path("tools/generate-specials/", staff_tool(free_tools_views.specials_product), name="product-specials"),
     path("tools/generate-specials/photo/<int:request_id>.jpg", staff_tool(free_tools_views.specials_public_photo), name="product-specials-photo"),

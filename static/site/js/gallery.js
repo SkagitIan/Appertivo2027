@@ -30,7 +30,7 @@
         if (button.dataset.dish !== other.dataset.dish) return;
         other.classList.toggle('is-watched', watched);
         other.setAttribute('aria-pressed', String(watched));
-        other.title = watched ? 'Remove from watch list' : 'Add to watch list';
+        other.title = watched ? 'Remove from watchlist' : 'Add to watchlist';
         other.setAttribute('aria-label', other.title + ' — ' + other.dataset.dish);
       });
     };

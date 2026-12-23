@@ -1,4 +1,4 @@
-"""Free PriceGap comparison and staff previews of retired products."""
+"""Free Appertivo comparison and staff previews of retired products."""
 from decimal import Decimal
 
 from django import forms
@@ -112,9 +112,11 @@ def specials_public_photo(request, request_id):
     return response
 
 
-PRICEGAP_FAQ = [
+HOME_FAQ = [
+    ("What does Appertivo do?",
+     "It compares your prices with nearby restaurants, shows you the neighborhood, points out menu opportunities and keeps a watchlist that tells you when prices move."),
     ("Will it tell me what to charge?",
-     "You set the price. PriceGap shows what nearby places charge for the same dish, so you set it knowing where you stand."),
+     "You set the price. Appertivo shows what nearby places charge for the same dish, so you set it knowing where you stand."),
     ("What do I need to get started?",
      "Your restaurant's name. We find it on Google and read the menu from your website. No sales numbers, invoices or logins. No menu online? Upload a photo or PDF."),
     ("Where do the prices come from?",

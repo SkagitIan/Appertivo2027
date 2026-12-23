@@ -1,11 +1,11 @@
 {% extends "workspace/base.html" %}
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}"><link rel="stylesheet" href="{% static 'site/css/pricegap.css' %}">{% endblock %}
-{% block title %}Menu opportunities | PriceGap{% endblock %}
+{% block title %}Menu opportunities | Appertivo{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
 <main class="app-main-v2 ds-page ft-main pc pg pg-opportunities">
-  <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
+  <header class="pg-brand"><b>appertivo<span>✦</span></b><span>{{ restaurant_name }}</span></header>
   <header class="pg-watch-header opp-page-header">
     <div>
       <a class="pg-back-link" href="{% url 'app-pricecheck' %}"><span class="material-symbols-rounded">arrow_back</span>My Menu</a>
@@ -23,13 +23,13 @@
   {% if not has_access %}
   <section class="ft-card ft-empty pg-insight-paywall">
     <span class="material-symbols-rounded" aria-hidden="true">lock</span>
-    <h2>Menu opportunities are part of PriceGap</h2>
+    <h2>Menu opportunities come with your plan</h2>
     <p>Choose the 30-day pass or Monitoring to read your menu against the local market.</p>
     <a class="button button-green" href="{% url 'app-subscription' %}">See plans</a>
   </section>
   {% elif working and not data.available %}
   <section class="opp-live" aria-live="polite">
-    <p class="pg-label">PriceGap · Reading saved menus</p>
+    <p class="pg-label">Reading saved menus</p>
     <h2>Finding a few ideas that fit.</h2>
     <p class="opp-live-status"><span class="opp-spinner" aria-hidden="true"></span><span>Comparing your menu with the local profile and nearby menus.</span></p>
     <div class="opp-progress" role="progressbar" aria-label="Opportunity read in progress"><span></span></div>
@@ -39,7 +39,7 @@
   <section class="ft-card pc-start opp-start">
     <p class="pg-label">Nearby menus</p>
     <h2>Find what could fit next.</h2>
-    <p>PriceGap sends your regional profile and all saved menus to one capped analysis. It merges close variants, skips what you already serve, and returns a short list with the evidence behind each idea.</p>
+    <p>Appertivo sends your regional profile and all saved menus to one capped analysis. It merges close variants, skips what you already serve, and returns a short list with the evidence behind each idea.</p>
     {% if data.reason and latest_run and latest_run.status == 'failed' %}<p class="ft-note"><span class="material-symbols-rounded">info</span>{{ data.reason }}</p>{% endif %}
     <form method="post" action="{% url 'app-opportunities-start' %}">{% csrf_token %}<button class="button button-green" type="submit"{% if not opportunities_left %} disabled{% endif %}><span class="material-symbols-rounded">auto_awesome</span>Find opportunities</button></form>
     <p class="ft-hint">{{ opportunities_left }} analysis read{{ opportunities_left|pluralize }} left today · one capped AI read over the saved menus · no recommendation is a promise.</p>

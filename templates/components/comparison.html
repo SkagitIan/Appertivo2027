@@ -24,7 +24,7 @@
       <button type="button" data-sort="price">Your price</button>
       <button type="button" data-sort="nearby">Nearby</button>
       <button type="button" data-sort="median">Local</button>
-      <span class="ds-gap-head">Difference</span>
+      <span class="ds-gap-head">Price gap</span>
     </div>
     <div class="pc-groups">
       {% for group in groups %}
@@ -39,7 +39,7 @@
               <span class="ds-money pc-price"><small>Your price</small>${{ r.price|floatformat:2 }}</span>
               <span class="pc-nearby"><span class="pc-nearby-label">Nearby</span><span class="pc-nearby-count{% if r.peer_count == 1 %} is-solo{% else %} is-many{% endif %}" aria-hidden="true">{{ r.peer_count }}</span><span class="ds-sr">{{ r.peer_count }} nearby menu{{ r.peer_count|pluralize }}</span></span>
               <span class="ds-money pc-local"><small>Local</small>${{ r.median|floatformat:2 }}</span>
-              <span class="ds-position pc-position position-{{ r.position }}"><small class="ds-gap-label">Difference</small>{{ r.gap_text }}</span>
+              <span class="ds-position pc-position position-{{ r.position }}"><small class="ds-gap-label">Price gap</small>{{ r.gap_text }}</span>
             </button>
             {% include "components/watch.html" %}
           </article>
