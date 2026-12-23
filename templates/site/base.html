@@ -68,7 +68,7 @@
           <a href="{% url 'about' %}">About us</a><a href="{% url 'contact' %}">Contact</a>{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}<a href="{% url 'privacy' %}">Privacy policy</a><a href="{% url 'terms' %}">Terms &amp; conditions</a>
         </nav>
       </div>
-      <p class="footer-fine">&copy; {% now "Y" %} Appertivo. PriceGap shows what nearby restaurants charge. It never tells you what to charge.</p>
+      <p class="footer-fine">&copy; {% now "Y" %} Appertivo.</p>
     </footer>
   </div>
   {% endblock %}

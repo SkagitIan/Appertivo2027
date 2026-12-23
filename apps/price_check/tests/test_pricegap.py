@@ -77,7 +77,7 @@ class LandingTests(TestCase):
         self.assertContains(page, "$29")
         self.assertContains(page, "a month")
         self.assertContains(page, "Coming soon")
-        self.assertContains(page, "made-up")
+        self.assertContains(page, "Sample Bistro")
         self.assertContains(page, "Adding a dish?")
         self.assertRedirects(self.client.get("/pricegap/"), "/", status_code=301, fetch_redirect_response=False)
 

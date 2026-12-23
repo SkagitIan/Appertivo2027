@@ -20,7 +20,7 @@ def home(request):
 
     site = settings.SITE_URL
     offers = plans()
-    # Made-up dishes for the example table: name, your price, places, local price, position, difference, starred.
+    # Made-up dishes for the sample phone screen: name, your price, places, local price, position, difference, starred.
     example_menu = [("Ribeye", "$38.00", 5, "$44.00", "below", "-$6.00", True), ("Fish & Chips", "$19.00", 4, "$16.00", "above", "+$3.00", False),
                     ("Chicken Marsala", "$27.00", 3, "$31.00", "below", "-$4.00", False), ("Cheeseburger", "$17.00", 6, "$17.00", "in_line", "$0.00", False)]
     on_sale = any(plan["available"] for plan in offers)

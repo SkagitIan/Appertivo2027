@@ -1,0 +1,44 @@
+{# The hero: today's My Menu in a phone, with the app's dish detail pulled out beside it. Sample restaurant; safe to include on any public page. #}
+<div class="hg-art" inert>
+  <div class="hg-phone">
+    <div class="hg-screen">
+      <p class="hg-brand"><b>PriceGap<span>✦</span></b><span>Sample Bistro</span></p>
+      <p class="hg-title">My Menu</p>
+      <p class="hg-newdish"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Price a new dish</p>
+      <div class="ds-report">
+        <div class="ds-data">
+          <div class="ds-list-title"><h2>All dishes <small>12 dishes</small></h2></div>
+          <div class="pc-list">
+            {% for dish, price, places, local, position, gap, starred in example_menu %}
+            <article class="pc-item">
+              <div class="ds-dish">
+                <span class="ds-name"><strong>{{ dish }}</strong></span>
+                <span class="ds-money pc-price"><small>Your price</small>{{ price }}</span>
+                <span class="pc-nearby"><span class="pc-nearby-label">Nearby</span><span class="pc-nearby-count is-many">{{ places }}</span></span>
+                <span class="ds-money pc-local"><small>Local</small>{{ local }}</span>
+                <span class="ds-position pc-position position-{{ position }}"><small class="ds-gap-label">Difference</small>{{ gap }}</span>
+              </div>
+              <span class="pc-watch-toggle{% if starred %} is-watched{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span></span>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hg-tabs" aria-hidden="true">
+      <span class="on"><i class="material-symbols-rounded">price_check</i>My Menu</span><span><i class="material-symbols-rounded">add_circle</i>New dish</span><span><i class="material-symbols-rounded">star</i>Watch list</span><span><i class="material-symbols-rounded">travel_explore</i>Explore</span><span><i class="material-symbols-rounded">account_circle</i>Account</span>
+    </div>
+  </div>
+  <div class="hg-detail">
+    <p class="hg-detail-name">Ribeye<small>Compared with 5 nearby menus</small></p>
+    <p class="hg-base"><span>Your price<b>$38</b></span><span>Nearby<b>$44</b></span><span class="hg-gap">-$6</span></p>
+    <ul>
+      <li class="you"><span>You</span><meter min="30" max="50" value="38">$38</meter><b>$38</b></li>
+      <li><span>Harbor Grill</span><meter min="30" max="50" value="42">$42</meter><b>$42</b></li>
+      <li><span>The Dockside</span><meter min="30" max="50" value="43">$43</meter><b>$43</b></li>
+      <li><span>Oak &amp; Anchor</span><meter min="30" max="50" value="44">$44</meter><b>$44</b></li>
+      <li><span>Tidewater Pub</span><meter min="30" max="50" value="46">$46</meter><b>$46</b></li>
+      <li><span>The Mill</span><meter min="30" max="50" value="48">$48</meter><b>$48</b></li>
+    </ul>
+  </div>
+</div>

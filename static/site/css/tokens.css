@@ -27,8 +27,8 @@
   --body: 1rem;
   --section: 1.25rem;
   --title: 1.75rem;
-  --headline: 2rem;
-  --display: 3rem;
+  --headline: clamp(1.75rem, 3.6vw, 2.75rem);
+  --hero: clamp(2.5rem, 5.4vw, 4.25rem);
   --regular: 400;
   --medium: 600;
   --bold: 700;
@@ -54,5 +54,5 @@
   --speed: 150ms;
 }
 @media (max-width: 1000px) {
-  :is(.ds, html[data-theme]) { --gutter: var(--s4); --title: 1.5rem; --headline: 1.625rem; --display: 2.25rem; }
+  :is(.ds, html[data-theme]) { --gutter: var(--s4); --title: 1.5rem; }
 }

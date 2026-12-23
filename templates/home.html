@@ -8,81 +8,103 @@
 {% block page_assets %}
 <link rel="stylesheet" href="{% static 'site/css/free-tools-app.css' %}">
 <link rel="stylesheet" href="{% static 'site/css/comparison.css' %}?v=14">
-<link rel="stylesheet" href="{% static 'site/css/home-pricegap.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'site/css/home-pricegap.css' %}?v=3">
 {% endblock %}
 {% block content %}
 <main id="top" class="hg">
 
-<section class="hg-hero" id="new-dish">
+<section class="hg-hero">
   <div class="hg-wrap hg-split">
-    <div class="hg-copy">
-      <h1>Adding a dish? See what nearby places charge.</h1>
-      <p class="hg-lede">Type it in. PriceGap finds it on menus around you, so you know where your price lands before you print it.</p>
-      <div class="hg-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Price a new dish</a><a class="hg-link" href="#how-it-works">How it works</a></div>
-      {% if not on_sale %}<p class="hg-fine">Free during early access. No card required.</p>{% endif %}
+    <div>
+      <h1>Know if your menu prices are right.</h1>
+      <p class="hg-lede">See your price next to what the places around you charge, dish by dish. Find the money you're leaving on the table.</p>
+      <div class="hg-actions"><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a><a class="hg-link" href="#how-it-works">How it works</a></div>
     </div>
-    <figure class="hg-demo" data-demo="fish sandwich">
-      <div class="hg-screen" inert>
-        <p class="hg-screen-title">What are you putting on the menu?</p>
-        <div class="ds-nd-search"><p class="hg-input"><span class="hg-typed">fish sandwich</span></p><span class="ds-action"><span class="material-symbols-rounded" aria-hidden="true">search</span>Find prices</span></div>
-        <div class="ds-watch">
-          <div class="ds-nd-live" hidden><strong>fish sandwich</strong><span>Looking through menus nearby…</span><div class="pd-bar" aria-hidden="true"><i></i></div></div>
-          <div>
-            <details class="ds-nd-dish hg-found" open>
-              <summary><span class="ds-nd-name"><strong>Fish sandwich</strong><small>Typical of 4 places</small></span><b>$16.00</b><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></summary>
-              <div class="ds-nd-body"><ul>
-                <li><div><strong>Harbor Grill</strong><small>Cod Sandwich, 3.1 mi</small></div><b>$13.00</b></li>
-                <li><div><strong>The Dockside</strong><small>Fish Po'Boy, 6.4 mi</small></div><b>$15.00</b></li>
-                <li><div><strong>Oak &amp; Anchor</strong><small>Halibut Sandwich, 8.0 mi</small></div><b>$17.00</b></li>
-                <li><div><strong>Tidewater Pub</strong><small>Fish Burger, 11.2 mi</small></div><b>$19.00</b></li>
-              </ul></div>
-            </details>
-            <details class="ds-nd-dish"><summary><span class="ds-nd-name"><strong>Hot honey chicken sandwich</strong><small>Typical of 3 places</small></span><b>$17.00</b><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></summary></details>
-          </div>
-        </div>
-      </div>
-      <figcaption>Example with made-up dishes and prices.</figcaption>
-    </figure>
+    {% include "site/_pricegap_mock.html" %}
   </div>
 </section>
 
-<section class="hg-section" id="my-menu">
-  <div class="hg-wrap">
-    <h2>Find the dishes you're underpricing.</h2>
-    <p class="hg-sub">Your whole menu next to what nearby places charge. Star a dish to keep an eye on it.</p>
-    <figure class="hg-figure">
-      <div class="ds-report" inert>
-        <div class="ds-data">
-          <div class="ds-list-title"><h3>All dishes <small>4 dishes</small></h3></div>
-          <div class="pc-thead"><span></span><span>Your price</span><span>Nearby</span><span>Local</span><span class="ds-gap-head">Difference</span></div>
-          <div class="pc-list">
-            {% for dish, price, places, local, position, gap, starred in example_menu %}
-            <article class="pc-item">
-              <div class="ds-dish">
-                <span class="ds-name"><strong>{{ dish }}</strong></span>
-                <span class="ds-money pc-price"><small>Your price</small>{{ price }}</span>
-                <span class="pc-nearby"><span class="pc-nearby-label">Nearby</span><span class="pc-nearby-count is-many">{{ places }}</span></span>
-                <span class="ds-money pc-local"><small>Local</small>{{ local }}</span>
-                <span class="ds-position pc-position position-{{ position }}"><small class="ds-gap-label">Difference</small>{{ gap }}</span>
-              </div>
-              <span class="pc-watch-toggle{% if starred %} is-watched{% endif %}"><span class="material-symbols-rounded" aria-hidden="true">star</span></span>
-            </article>
-            {% endfor %}
-          </div>
+<section class="hg-dish" id="new-dish">
+  <div class="hg-wrap hg-split">
+    <div>
+      <h2>Adding a dish? Price it right the first time.</h2>
+      <p class="hg-lede">Guess low and you give money away all season. Guess high and it sits. Type the dish and see what every place around you charges, before it hits your menu.</p>
+      <a class="button" href="{% url 'signup' %}" data-track="cta_click">Price a new dish</a>
+    </div>
+    <div class="hg-demo" data-demo="fish sandwich" inert>
+      <p class="hg-title">What are you putting on the menu?</p>
+      <div class="ds-nd-search"><p class="hg-input"><span class="hg-typed">fish sandwich</span></p><span class="ds-action"><span class="material-symbols-rounded" aria-hidden="true">search</span>Find prices</span></div>
+      <div class="ds-watch">
+        <div class="ds-nd-live" hidden><strong>fish sandwich</strong><span>Looking through menus nearby…</span><div class="pd-bar" aria-hidden="true"><i></i></div></div>
+        <div>
+          <details class="ds-nd-dish hg-found" open>
+            <summary><span class="ds-nd-name"><strong>Fish sandwich</strong><small>Typical of 4 places</small></span><b>$16.00</b><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></summary>
+            <div class="ds-nd-body"><ul>
+              <li><div><strong>Harbor Grill</strong><small>Cod Sandwich, 3.1 mi</small></div><b>$13.00</b></li>
+              <li><div><strong>The Dockside</strong><small>Fish Po'Boy, 6.4 mi</small></div><b>$15.00</b></li>
+              <li><div><strong>Oak &amp; Anchor</strong><small>Halibut Sandwich, 8.0 mi</small></div><b>$17.00</b></li>
+              <li><div><strong>Tidewater Pub</strong><small>Fish Burger, 11.2 mi</small></div><b>$19.00</b></li>
+            </ul></div>
+          </details>
+          <details class="ds-nd-dish"><summary><span class="ds-nd-name"><strong>Hot honey chicken sandwich</strong><small>Typical of 3 places</small></span><b>$17.00</b><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></summary></details>
         </div>
       </div>
-      <figcaption>Example with made-up dishes and prices.</figcaption>
-    </figure>
+    </div>
+  </div>
+</section>
+
+<section class="hg-money" id="opportunity">
+  <div class="hg-wrap hg-split">
+    <div>
+      <h2>A few dollars a plate is real money.</h2>
+      <p class="hg-lede">Move one price and watch what it adds up to over a year.</p>
+    </div>
+    <div class="hg-calc">
+      <p class="hg-calc-dish"><b>Ribeye</b><span>You $38, nearby $44</span></p>
+      <div class="hg-calc-try"><span>New price</span><button type="button" data-revenue-step="-1" aria-label="Lower the price">−</button><output id="hg-revenue-price">$40</output><button type="button" data-revenue-step="1" aria-label="Raise the price">+</button></div>
+      <p class="hg-calc-total"><b id="hg-revenue-total" aria-live="polite">+$2,080</b><span>a year, at 20 ribeyes a week</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="hg-section" id="map">
+  <div class="hg-wrap hg-split">
+    <div>
+      <h2>See who you're up against, and what they charge.</h2>
+      <p class="hg-lede">Every nearby price for your dish, laid out around you. Know a rival we should watch? Add them.</p>
+      <a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">See my neighborhood</a>
+    </div>
+    <div>{% include "site/_pricegap_map.html" %}</div>
   </div>
 </section>
 
 <section class="hg-how" id="how-it-works">
   <div class="hg-wrap">
-    <h2>How it works</h2>
+    <h2>Three steps to prices you can stand behind.</h2>
     <ol class="hg-steps">
-      <li><h3>Pick your restaurant</h3><p>Find it by name. We bring in your menu.</p></li>
-      <li><h3>We check the neighborhood</h3><p>We read nearby menus and line their dishes up with yours.</p></li>
-      <li><h3>Price with confidence</h3><p>See at a glance which prices are low, high or right on.</p></li>
+      <li>
+        <div class="hg-shot" aria-hidden="true">
+          <p class="hg-input"><span class="material-symbols-rounded">search</span>Sample Bistro</p>
+          <p class="hg-row on"><span class="material-symbols-rounded">storefront</span><span><b>Sample Bistro</b><small>Menu found, 42 dishes</small></span><span class="material-symbols-rounded">check_circle</span></p>
+        </div>
+        <h3>Name your restaurant</h3><p>Type it once. We pull in your menu for you.</p>
+      </li>
+      <li>
+        <div class="hg-shot" aria-hidden="true">
+          <p class="hg-row"><span class="material-symbols-rounded">menu_book</span><span><b>Harbor Grill</b><small>0.8 mi</small></span><em>$42</em></p>
+          <p class="hg-row"><span class="material-symbols-rounded">menu_book</span><span><b>The Dockside</b><small>1.4 mi</small></span><em>$43</em></p>
+          <p class="hg-row"><span class="material-symbols-rounded">menu_book</span><span><b>Oak &amp; Anchor</b><small>2.1 mi</small></span><em>$44</em></p>
+        </div>
+        <h3>We scout the neighborhood</h3><p>Nearby menus, read and matched dish for dish. No driving around collecting them.</p>
+      </li>
+      <li>
+        <div class="hg-shot" aria-hidden="true">
+          <p class="hg-row"><span><b>Ribeye</b><small>Below nearby</small></span><em class="low">-$6</em></p>
+          <p class="hg-row"><span><b>Fish &amp; Chips</b><small>Above nearby</small></span><em class="high">+$3</em></p>
+          <p class="hg-row"><span><b>Cheeseburger</b><small>Right in line</small></span><em>$0</em></p>
+        </div>
+        <h3>Fix the gaps</h3><p>See what you're leaving on the table and where you stand out, then price with confidence.</p>
+      </li>
     </ol>
   </div>
 </section>
@@ -92,7 +114,7 @@
     <h2>{% if on_sale %}Pay once, or keep it watched.{% else %}Free during early access.{% endif %}</h2>
     <div class="hg-plans">
       {% for plan in plans %}
-      <article class="hg-plan">
+      <article class="hg-plan{% if forloop.last %} featured{% endif %}">
         <h3>{{ plan.title }}</h3>
         <p class="hg-price"><b>{{ plan.price }}</b> {{ plan.unit }}</p>
         <ul>{% for point in plan.points %}<li>{{ point }}</li>{% endfor %}</ul>
@@ -114,8 +136,8 @@
 </section>
 
 <section class="hg-cta">
-  <div class="hg-wrap"><h2>Something new going on the menu?</h2><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Price a new dish</a></div>
+  <div class="hg-wrap"><h2>See where your prices sit.</h2><a class="button button-green" href="{% url 'signup' %}" data-track="cta_click">Try PriceGap</a></div>
 </section>
 </main>
 {% endblock %}
-{% block extra_scripts %}{% load static %}<script src="{% static 'site/js/home-demo.js' %}?v=2" defer></script>{% endblock %}
+{% block extra_scripts %}{% load static %}<script src="{% static 'site/js/home-demo.js' %}?v=3" defer></script><script src="{% static 'site/js/home-revenue.js' %}?v=2" defer></script>{% endblock %}

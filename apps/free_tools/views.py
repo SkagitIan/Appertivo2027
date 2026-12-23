@@ -119,6 +119,10 @@ PRICEGAP_FAQ = [
      "Your restaurant's name. We find it on Google and read the menu from your website. No sales numbers, invoices or logins. No menu online? Upload a photo or PDF."),
     ("Where do the prices come from?",
      "From the menus restaurants post on their own websites."),
+    ("A place I compete with is not on the list.",
+     "Add it by name and we'll read its menu. Or upload the menu yourself."),
+    ("How long does it take?",
+     "Setting up takes about a minute. We read the menus while you work and email you when your list is ready."),
     ("What does it cost?",
      "Pay $39 once for 30 days, or $29 a month and we check nearby menus every week and email you what moved. Cancel any time."),
 ]

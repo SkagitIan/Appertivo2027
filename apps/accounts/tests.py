@@ -12,7 +12,8 @@ class HomePageTests(SimpleTestCase):
     def test_homepage_renders_new_design(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Adding a dish? See what nearby places charge.")
+        self.assertContains(response, "Know if your menu prices are right.")
+        self.assertContains(response, "Adding a dish?")
         self.assertContains(response, "PriceGap")
         self.assertContains(response, "Coming soon")  # monitoring is not built
         self.assertContains(response, "site/css/appertivo.css")
@@ -27,9 +28,9 @@ class HomePageTests(SimpleTestCase):
         response = self.client.get("/")
         self.assertContains(response, 'data-track="cta_click"')
 
-    def test_homepage_marks_illustrative_numbers_as_examples(self):
+    def test_homepage_names_its_sample_restaurant(self):
         response = self.client.get("/")
-        self.assertContains(response, "made-up dishes and prices")
+        self.assertContains(response, "Sample Bistro")
 
     def test_homepage_uses_the_current_pricegap_plan_copy(self):
         response = self.client.get("/")

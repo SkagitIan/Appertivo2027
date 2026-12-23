@@ -1,4 +1,5 @@
 {
+  "templates/site/_pricegap_map.html colors": 37,
   "templates/admin/menu_analysis/overview.html inline": 3,
   "templates/billing/done.html colors": 1,
   "templates/billing/done.html inline": 1,
