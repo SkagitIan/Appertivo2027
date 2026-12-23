@@ -37,15 +37,12 @@ def design_system(request):
     watched = dict(dish=dict(pk=0, dish_name="Smoked brisket sandwich", status="active", note=""), latest=seen, changed=seen, baseline=seen,
                    history=[seen], unseen=True, review=[], confidence="Good")
     dishes = [("Example Diner", 22, "similar"), ("Example Pizzeria", 24, "exact"), ("Example Trattoria", 26, "exact"), ("Example Kitchen", 28, "related")]
-    places = [dict(dish="Chicken Parmesan", venue_name=v, price=p, match=m, miles=2, rating=4.5, row=v, counted=True, description="Breaded chicken, marinara",
+    places = [dict(dish="Chicken Parmesan", venue_name=v, price=p, match=m, miles=2, rating=4.5, row=v, counted=True, read_at=date(2026, 1, 12), description="Breaded chicken, marinara",
                    reason="Breaded chicken, marinara") for v, p, m in dishes]
     new_dish = dict(places=places, median=25, low=22, high=28, peers=4)
-    new_extra = dict(menus_read=12, course="mains", plate=["mozzarella"], groups=[dict(name=name, rows=[p for p in places if p["match"] == kind])
-                                                           for kind, name in [("exact", "Same dish"), ("similar", "Similar"), ("related", "Related style")]],
-                     ladder=[dict(name="Wild salmon", price=29), dict(name="Chicken Parmesan", price=25, new=True), dict(name="House burger", price=18)])
-    new_history = [dict(record=dict(pk=0, text="Chicken Parmesan", created_at=date(2026, 1, 12)), found=4, data=new_dish)]
+    new_searches = [dict(record=dict(pk=0, text="Chicken Parmesan"), data=new_dish)]
     return render(request, "components/gallery.html", {
-        "new_dish": new_dish, "new_extra": new_extra, "new_history": new_history, "new_record": {"text": "Chicken Parmesan"},
+        "new_searches": new_searches,
         "watch_example": watched,
         **nav_context("design", request.user),
         "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",

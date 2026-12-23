@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from apps.accounts.models import OrganizationMembership, User
-from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue, VenueReview
+from apps.market_data.models import CompetitorChoice, ExtractedMenu, MenuItem, Venue
 from apps.price_check import dish_find, dish_insights
 from apps.price_check.models import DishQuery
 from apps.price_check.tests.test_price_check import make_restaurant
@@ -87,7 +87,7 @@ class DishFindTests(TestCase):
         OrganizationMembership.objects.create(user=user, organization=self.restaurant.organization, role="owner")
         self.client.force_login(user)
         page = self.client.get(f"/app/price-check/new-dish/?show={record.pk}")
-        self.assertContains(page, "How nearby menus put it")
+        self.assertContains(page, "Typical of 3 places")
         self.assertContains(page, "Rival a")
         from apps.price_check.tests.test_owner import owner_with_venue
 
@@ -95,24 +95,20 @@ class DishFindTests(TestCase):
         self.client.force_login(other)
         self.assertNotContains(self.client.get(f"/app/price-check/new-dish/?show={record.pk}"), "Rival a")
 
-    def test_the_page_shows_the_owners_menu_around_it_what_guests_said_and_the_history(self):
-        VenueReview.objects.create(venue=Venue.objects.get(google_place_id="a"), external_id="r", rating=5, text="Loved it. The cod sandwich was huge.")
-        with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
-            record, _ = dish_find.start(self.restaurant, "cod sandwich")
-        page = dish_insights.page(self.restaurant, record)
-        self.assertEqual((page["extra"]["menus_read"], len(page["data"]["places"])), (4, 4))
-        self.assertEqual([(r["name"], r.get("new", False)) for r in page["extra"]["ladder"]], [("Burger", False), ("cod sandwich", True)])
-        self.assertEqual([(p["venue_name"], p["quote"]["text"]) for p in page["data"]["places"] if p["quote"]], [("Rival a", "The cod sandwich was huge.")])
-        self.assertEqual([(h["record"].pk, h["found"]) for h in dish_insights.history(self.restaurant)], [(record.pk, 4)])
+    def test_the_list_has_one_entry_per_dish_and_always_includes_the_one_opened(self):
+        def saved(text, n):
+            return DishQuery.objects.create(restaurant=self.restaurant, text=text, input_hash=str(n), status="complete",
+                                            answer={"matches": [{"row": "V1.1", "match": "exact", "reason": "x"}]})
 
-    def test_a_dessert_is_set_among_desserts_never_entrees(self):
-        MenuItem.objects.create(menu=ExtractedMenu.objects.get(venue=self.subject), name="Pie", category="Desserts", price_min=Decimal("8"), price_text="$8")
-        MenuItem.objects.filter(menu__venue__google_place_id="a", name="Cod Sandwich").update(category="Desserts")
-        record = DishQuery.objects.create(restaurant=self.restaurant, text="Sundae", input_hash="x", status="complete",
-                                          answer={"matches": [{"row": "V1.1", "match": "exact", "reason": "x"}]})
-        extra = dish_insights.page(self.restaurant, record)["extra"]
-        names = [r["name"] for r in extra["ladder"]]
-        self.assertEqual((extra["course"], sorted(names)), ("desserts", ["Pie", "Sundae"]))
+        old = saved("Cod", 0)
+        newer = [saved(f"Dish {i}", i) for i in range(1, dish_insights.HISTORY_LIMIT + 1)]
+        saved("dish 1", 99)
+        listed = dish_insights.searches(self.restaurant)
+        self.assertEqual(len(listed), dish_insights.HISTORY_LIMIT)
+        self.assertNotIn(old.pk, [s["record"].pk for s in listed])
+        self.assertNotIn(newer[0].pk, [s["record"].pk for s in listed])  # the later "dish 1" replaces it
+        opened = dish_insights.searches(self.restaurant, old)
+        self.assertEqual((opened[0]["record"].pk, opened[0]["data"]["median"], len(opened)), (old.pk, Decimal("14.00"), dish_insights.HISTORY_LIMIT))
 
     def test_a_price_being_considered_is_only_placed(self):
         self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "22")["position"], "above")

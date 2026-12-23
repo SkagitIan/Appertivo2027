@@ -1,0 +1,29 @@
+{% for s in searches %}{% with data=s.data %}
+<details class="ds-nd-dish"{% if s.record.pk == shown %} open{% endif %}>
+  <summary>
+    <span class="ds-nd-name"><strong>{{ s.record.text }}</strong><small>{% if data.peers > 1 %}Typical of {{ data.peers }} places{% elif data.places|length == 1 %}1 place{% else %}No match nearby{% endif %}</small></span>
+    {% if data.median %}<b>${{ data.median|floatformat:2 }}</b>{% endif %}
+    <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
+  </summary>
+  <div class="ds-nd-body">
+    {% if data.places %}
+    <ul>
+      {% for p in data.places %}
+      <li>
+        <div>
+          <strong>{{ p.venue_name }}</strong>
+          <small>{{ p.dish }}{% if p.miles is not None %}, {{ p.miles }} mi{% endif %}</small>
+          {% if p.description %}<small>{{ p.description }}</small>{% endif %}
+          {% if p.price_note %}<small>Listed as {{ p.price_note }}</small>{% endif %}
+          <small>{% if p.source and not p.uploaded %}<a href="{{ p.source }}" target="_blank" rel="noopener noreferrer">See their menu</a>, read{% elif p.uploaded %}From an uploaded menu, read{% else %}Menu read{% endif %} {{ p.read_at|date:"M j, Y" }}</small>
+          {% if p.outlier or not p.counted %}<small>Not in the typical price.</small>{% endif %}
+        </div>
+        {% if data.places|length > 1 %}<b>${{ p.price|floatformat:2 }}</b>{% endif %}
+        <button type="button" data-query="{{ s.record.pk }}" data-remove="{{ p.row }}" aria-label="Remove {{ p.dish }} at {{ p.venue_name }}" title="Not a match? Remove"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>No menu we hold within {{ max_miles }} miles has it or something close. Try another name.</p>{% endif %}
+  </div>
+</details>
+{% endwith %}{% empty %}<p class="ds-watch-empty">Search a dish to see what nearby menus charge for it.</p>{% endfor %}

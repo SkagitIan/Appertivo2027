@@ -349,59 +349,28 @@
 /* Price a new dish: search, a price to try, then matches in the same card and columns as My Menu. */
 .ds .ds-nd-search { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
 .ds .ds-nd-search input { flex: 1 1 240px; min-width: 0; min-height: var(--target); padding: 0 var(--s3); border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
-.ds .ds-nd { display: grid; gap: var(--s4); }
-.ds .ds-nd-card { padding: var(--s4); background: var(--surface); border: var(--rule); border-radius: var(--radius); font-size: var(--small); }
-.ds .ds-nd-card h2 { margin: 0 0 var(--s3); font-size: var(--section); }
-.ds .ds-nd-card p { margin: 0; color: var(--secondary); }
-.ds .ds-nd { margin-bottom: var(--s5); }
-.ds .ds-nd > * { min-width: 0; }
-.ds .ds-nd h2 { margin: 0; font-size: var(--section); overflow-wrap: anywhere; }
-.ds .ds-nd .ds-nd-summary h2 { max-width: 30ch; font-size: var(--title); line-height: var(--tight); text-wrap: balance; }
-.ds .ds-nd-summary { display: grid; gap: var(--s2); padding: var(--s5); background: var(--surface); border: var(--rule); border-radius: var(--radius); }
-.ds .ds-nd-summary p { margin: 0; color: var(--secondary); font-size: var(--small); }
-.ds .ds-nd-columns { display: flex; flex-wrap: wrap; align-items: start; gap: var(--s4); }
-.ds .ds-nd-columns > * { flex: 1 1 400px; min-width: 0; }
-.ds .ds-nd-columns > * + * { flex: 1 1 260px; }
-.ds .ds-nd .ds-nd-card { padding: var(--s5); }
-.ds .ds-nd-card h3 { margin: var(--s5) 0 0; color: var(--secondary); font-size: var(--small); font-weight: var(--medium); }
-/* A rival's dish set the way a menu prints it: name, leader, price, description. */
-.ds .ds-nd-entry { padding: var(--s3) 0; border-bottom: var(--rule); }
-.ds .ds-nd-entry:last-child { border-bottom: 0; padding-bottom: 0; }
-.ds .ds-nd-entry p { margin: 0 0 var(--s1); line-height: var(--reading); }
-.ds .ds-nd-entry .ds-nd-title { display: flex; align-items: baseline; gap: var(--s2); color: var(--ink); font-size: var(--body); }
-.ds .ds-nd-title strong { min-width: 0; overflow-wrap: anywhere; }
-.ds .ds-nd-title i { flex: 1; min-width: var(--s5); border-bottom: 2px dotted var(--control-border); }
-.ds .ds-nd-title b { font-variant-numeric: tabular-nums; }
-.ds .ds-nd-entry blockquote { margin: var(--s2) 0; padding: var(--s2) var(--s3); background: var(--canvas); border-radius: var(--radius-sm); color: var(--ink); }
-.ds .ds-nd-entry blockquote footer { color: var(--secondary); font-size: var(--caption); }
-.ds .ds-nd-source { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); color: var(--secondary); }
-.ds .ds-nd-source button { min-height: var(--target); padding: 0; border: 0; background: none; color: var(--secondary); font: inherit; text-decoration: underline; cursor: pointer; }
-.ds .ds-nd-ladder { margin: var(--s3) 0 0; padding: 0; list-style: none; }
-.ds .ds-nd-ladder li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s2); border-bottom: var(--rule); }
-.ds .ds-nd-ladder li:last-child { border-bottom: 0; }
-.ds .ds-nd-ladder span { min-width: 0; overflow-wrap: anywhere; }
-.ds .ds-nd-ladder b { font-weight: var(--medium); font-variant-numeric: tabular-nums; }
-.ds .ds-nd-ladder .is-new { background: var(--brand-soft); border-radius: var(--radius-sm); font-weight: var(--bold); }
-.ds .ds-nd-ladder small { color: var(--brand-ink); font-size: var(--caption); }
-/* Match and history rows: the same card, columns and figures as My Menu. */
-.ds .ds-nd-cols, .ds .ds-nd-row { display: grid; grid-template-columns: minmax(0,1fr) 72px 72px 88px var(--target); align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); }
-.ds .ds-nd-history :is(.ds-nd-cols, .ds-nd-row) { grid-template-columns: minmax(0,1fr) 72px 72px 136px 80px var(--target); }
-.ds .ds-nd-history ul { margin: 0; padding: 0; list-style: none; }
-.ds .ds-nd-cols { padding-block: var(--s3); background: var(--canvas); border-top: var(--rule); color: var(--secondary); font-size: var(--caption); font-weight: var(--medium); text-align: center; }
-.ds .ds-nd-row { min-height: 72px; padding-block: var(--s2); border-top: var(--rule); color: var(--ink); font-size: var(--small); font-weight: var(--medium); font-variant-numeric: tabular-nums; text-align: center; text-decoration: none; list-style: none; cursor: pointer; }
-.ds .ds-nd-row::-webkit-details-marker { display: none; }
-.ds .ds-nd-name { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+/* One list: each dish is a row with its price; opening it shows who charges what. */
+.ds .ds-nd-page { max-width: calc(var(--read) + 2 * var(--gutter)); margin-inline: auto; }
+.ds .ds-nd-page .ds-watch-head { max-width: none; }
+.ds .ds-nd-search input { flex-basis: 200px; }
+.ds .ds-nd-dish + .ds-nd-dish, .ds .ds-nd-live:not([hidden]) + div > .ds-nd-dish:first-child { border-top: var(--rule); }
+.ds .ds-nd-dish summary { display: flex; align-items: center; gap: var(--s3); min-height: 72px; padding: var(--s3) var(--s4); list-style: none; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ds .ds-nd-dish summary::-webkit-details-marker { display: none; }
+.ds .ds-nd-dish summary:hover, .ds .ds-nd-dish[open] summary { background: var(--canvas); }
+.ds .ds-nd-dish summary > b { font-size: var(--section); }
+.ds .ds-nd-dish summary > .material-symbols-rounded { color: var(--secondary); }
+.ds .ds-nd-dish[open] summary > .material-symbols-rounded { rotate: 180deg; }
+.ds .ds-nd-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ds .ds-nd-name strong { display: block; font-size: var(--body); font-weight: var(--medium); }
-.ds .ds-nd-name small { display: block; color: var(--secondary); font-weight: var(--regular); }
-.ds .ds-nd-row small.ds-nd-label { display: none; }
-.ds .ds-nd-row .pc-nearby-count { font-weight: var(--medium); }
-.ds .ds-nd-go { color: var(--secondary); }
-.ds .ds-nd-foot { color: var(--secondary); font-size: var(--small); margin: 0; }
-@media (max-width: 760px) {
-  .ds .ds-nd-cols { display: none; }
-  .ds .ds-nd-row, .ds .ds-nd-history .ds-nd-row { grid-template-columns: repeat(3, minmax(0,1fr)) var(--target); gap: var(--s2); }
-  .ds .ds-nd-history .ds-nd-row { grid-template-columns: repeat(4, minmax(0,1fr)); }
-  .ds .ds-nd-name { grid-column: 1 / -1; }
-  .ds .ds-nd-row small.ds-nd-label { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
-  .ds .ds-nd-history .ds-nd-go { display: none; }
-}
+.ds .ds-nd-name small, .ds .ds-nd-body small { display: block; color: var(--secondary); font-size: var(--small); }
+.ds .ds-nd-body { padding: 0 var(--s4); font-size: var(--small); }
+.ds .ds-nd-body p { margin: 0; padding: var(--s3) 0; color: var(--secondary); }
+.ds .ds-nd-body ul { margin: 0; padding: 0; list-style: none; }
+.ds .ds-nd-body li { display: flex; align-items: start; gap: var(--s3); padding: var(--s3) 0; border-top: var(--rule); }
+.ds .ds-nd-body li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: var(--reading); }
+.ds .ds-nd-body li > b { font-size: var(--body); font-variant-numeric: tabular-nums; }
+.ds .ds-nd-body a { color: var(--brand-ink); text-decoration: underline; }
+.ds .ds-nd-body button { display: grid; place-items: center; width: var(--target); height: var(--target); margin-block: calc(-1 * var(--s2)); border: 0; background: none; color: var(--secondary); cursor: pointer; }
+.ds .ds-nd-live:not([hidden]) { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); background: var(--brand-soft); }
+.ds .ds-nd-live span { color: var(--secondary); font-size: var(--small); }
+.ds .ds-nd-foot { margin-top: var(--s3); color: var(--secondary); font-size: var(--small); }

@@ -118,7 +118,8 @@ class DishEndpointTests(TestCase):
         self.assertEqual(data["status"], "complete")
         self.assertIn("$16", data["html"])
         self.assertIn("data-remove", data["html"])
-        self.assertIn("not a price recommendation", data["html"])
+        self.assertIn("Menu read", data["html"])
+        self.assertContains(self.client.get("/app/price-check/new-dish/"), "not a price recommendation")
 
     def test_owner_can_remove_a_suggestion(self):
         data = self.start()
