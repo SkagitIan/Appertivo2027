@@ -126,16 +126,16 @@
 .ds .pc-row-trend { margin-left: var(--s1); color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); white-space: nowrap; }
 .ds .ds-no-results { padding: var(--s4); color: var(--secondary); }
 .ds .pc-groups:has(.pc-item:not([hidden])) + .ds-no-results { display: none; }
+.ds .ds-dish .ds-gap-label { display: none; }
 @container comparison (width < 800px) {
   .ds .ds-report .pc-thead { display: none; }
-  .ds .ds-dish { grid-template-columns: minmax(0,1fr) auto auto; gap: var(--s2); }
+  /* One row of four equal columns, each a label over its value, so every dish lines up. */
+  .ds .ds-dish { grid-template-columns: minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.05fr) minmax(0,1.1fr); grid-template-rows: auto auto; align-items: start; column-gap: var(--s1); row-gap: var(--s2); }
   .ds .ds-name { grid-column: 1 / -1; }
-  .ds .ds-money { text-align: left; }
-  .ds .pc-price { grid-column: 1; }
-  .ds .pc-nearby { display: flex; align-items: center; gap: var(--s1); grid-column: 2; justify-self: end; }
-  .ds .pc-nearby-label { display: inline; color: var(--secondary); font-size: var(--caption); }
-  .ds .pc-local { grid-column: 3; }
-  .ds .ds-position { grid-column: 1 / -1; margin: 0; justify-self: start; text-align: left; }
+  .ds .ds-dish :is(.ds-money, .pc-nearby, .ds-position) { white-space: nowrap; display: grid; grid-template-rows: auto 28px; align-items: center; justify-items: start; justify-self: start; margin: 0; text-align: left; }
+  .ds .pc-nearby-label { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
+  .ds .ds-dish .ds-gap-label { display: block; }
+  .ds .ds-dish :is(small, .pc-nearby-label) { font-size: var(--compact); white-space: nowrap; }
   .ds .ds-report .pc-list .pc-item { gap: var(--s1); padding-inline: var(--s3) var(--s1); }
 }
 @container comparison (width < 660px) {
@@ -195,7 +195,7 @@
 }
 .ds .pc-menu-group .pc-list .pc-item:first-child { border-top: 0; }
 @container comparison (width < 800px) {
-  .ds .ds-money small { position: static; width: auto; height: auto; clip-path: none; }
+  .ds .ds-dish .ds-money small { position: static; width: auto; height: auto; clip-path: none; }
 }
 .ds .ds-sort { display: none; }
 @container comparison (width < 800px) {

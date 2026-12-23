@@ -47,10 +47,10 @@
 
   {% else %}
   {% if has_results %}
-  <header class="pg-title"><p class="ds-label">My Menu</p><h1>{% if wow_line %}{{ wow_line.text }}{% else %}{{ restaurant_name }}{% endif %}</h1></header>
-  {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
-  {% if as_of %}<p class="pc-as-of">Prices as of {{ as_of_date|date:"M j" }}.{% if stale %} Updating with the latest menus. This list stays put until the new matches are ready.{% endif %}</p>{% endif %}
+  <header class="pg-title ds-watch-head"><h1>My Menu</h1></header>
   {% if watch_changed %}<p class="ds-watch-alert" role="status">{{ watch_changed }} watched dish{{ watch_changed|pluralize:"es" }} changed. <a href="{% url 'app-pricecheck-watchlist' %}">View watch list</a></p>{% endif %}
+  {% include "components/comparison.html" %}
+  {% if not has_access %}<p class="pc-as-of pc-lapsed">Your access has ended, so this list is frozen. <a href="{% url 'app-subscription' %}">Choose a plan</a> to check again.</p>{% endif %}
   {% if monitor.moves %}
   <section class="pc-changes" aria-label="What changed">
     <h2>What changed{% if monitor.when %} <small>since {{ monitor.when|date:"M j" }}</small>{% endif %}</h2>
@@ -58,7 +58,6 @@
     {% if monitor.moves|length > 6 %}<p class="ft-hint">And {{ monitor.moves|length|add:"-6" }} more. Arrows on the list show each dish's typical price moving.</p>{% endif %}
   </section>
   {% endif %}
-  {% include "components/comparison.html" %}
   {% elif run %}
   <section class="ft-card pg-empty"><h1>No comparisons yet</h1>
     {% if matching.state == "failed" %}{% include "components/notice.html" with tone="negative" title="Dish matching stopped before it finished." %}
