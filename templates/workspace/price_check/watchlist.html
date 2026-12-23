@@ -5,42 +5,57 @@
 {% block app_content %}
 <main class="app-main-v2 ft-main pc pg ds-page" data-watch-url="{% url 'app-pricecheck-watch' %}" data-watch-reload="1" data-csrf="{{ csrf_token }}">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
-  <header class="pg-title"><h1>Your watch list</h1></header>
-  {% if changed_count %}<p class="ds-watch-alert" role="status">{{ changed_count }} dish{{ changed_count|pluralize:"es" }} changed since your last visit.</p>{% endif %}
-  {% if waiting %}<p class="ds-watch-alert" role="status">Menus are being compared again. New results will be saved when that finishes.</p>{% endif %}
+  <header class="ds-watch-head"><p>Watch list</p><h1>{{ headline }}</h1></header>
 
-  <div class="ds-watch-bar">
-    {% if addable %}
-    <form method="post" action="{% url 'app-watch-add' %}">{% csrf_token %}
-      <select name="dish" required aria-label="Menu item to watch"><option value="">Add a menu item…</option>{% for name in addable %}<option>{{ name }}</option>{% endfor %}</select>
-      <button type="submit">Add</button>
+  {% if addable %}
+  <div class="ds-watch-tools">
+    <form method="post" action="{% url 'app-watch-add' %}" class="ds-watch-add">{% csrf_token %}
+      <span class="material-symbols-rounded" aria-hidden="true">add</span>
+      <select name="dish" required aria-label="Menu item to watch"><option value="">Watch another dish</option>{% for name in addable %}<option>{{ name }}</option>{% endfor %}</select>
+      <button type="submit" aria-label="Add to watch list"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
     </form>
-    {% endif %}
-    {% if watched_total %}<form method="post" action="{% url 'app-watch-refresh' %}">{% csrf_token %}<button type="submit" title="Compare again with the saved menus">Refresh all</button></form>{% endif %}
-    {% if watched_total and can_scan %}<form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<input type="hidden" name="next" value="watch"><button type="submit" {% if monitor.working %}disabled{% endif %} title="Read nearby websites again and look for new places. {{ monitor.on_demand_left }} left this week.">{% if monitor.working %}Scanning…{% else %}Scan nearby menus{% endif %}</button></form>{% endif %}
   </div>
-
-  {% if watched_total %}
-  <form method="get" class="ds-watch-bar" data-autosubmit>
-    <label>Show <select name="status">{% for key, label in filters %}<option value="{{ key }}"{% if key == chosen %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>Sort <select name="sort">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <noscript><button type="submit">Apply</button></noscript>
-  </form>
   {% endif %}
 
   <section class="ds-watch" aria-label="Watched dishes">
+    <div class="ds-watch-title">
+      <h2>Watched dishes <small>{{ items|length }}</small></h2>
+      <div class="ds-watch-controls">
+      {% if watched_total %}
+      <form method="get" data-autosubmit>
+        <input type="hidden" name="status" value="{{ chosen }}">
+        <label class="ds-watch-sort"><span class="material-symbols-rounded" aria-hidden="true">sort</span>
+          <select name="sort" aria-label="Sort watched dishes">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <noscript><button type="submit">Sort</button></noscript>
+      </form>
+      {% endif %}
+    {% if watched_total %}<form method="post" action="{% url 'app-watch-refresh' %}">{% csrf_token %}<button type="submit" class="ds-action secondary" title="Compare again with the saved menus"><span class="material-symbols-rounded" aria-hidden="true">refresh</span>Refresh</button></form>{% endif %}
+    {% if watched_total and can_scan %}<form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<input type="hidden" name="next" value="watch"><button type="submit" class="ds-action" {% if monitor.working %}disabled aria-busy="true"{% endif %} title="Read nearby websites again and look for new places. {{ monitor.on_demand_left }} left this week."><span class="material-symbols-rounded" aria-hidden="true">travel_explore</span>{% if monitor.working %}Scanning…{% else %}Scan nearby menus{% endif %}</button></form>{% endif %}
+      </div>
+    </div>
+    {% if chips|length > 1 %}
+    <nav class="ds-watch-chips" aria-label="Filter watched dishes">
+      {% for c in chips %}<a href="?status={{ c.key }}&amp;sort={{ sort }}"{% if c.key == chosen %} aria-current="true"{% endif %}>{{ c.label }} <small>{{ c.count }}</small></a>{% endfor %}
+    </nav>
+    {% endif %}
+    {% if waiting %}<p class="ds-watch-busy" role="status"><span class="material-symbols-rounded" aria-hidden="true">sync</span>Menus are being compared again.{% if as_of_date %} Showing prices from {{ as_of_date|date:"M j" }} until that finishes.{% endif %}</p>
+    {% elif stale and as_of_date %}<p class="ds-watch-busy">Showing prices from {{ as_of_date|date:"M j" }}.</p>{% endif %}
+    {% if items %}<div class="ds-watch-cols" aria-hidden="true"><span></span><span>Your price</span><span>Places</span><span>Local</span><span>Difference</span><span></span></div>{% endif %}
     {% for i in items %}
     {% include "components/watch_item.html" %}
     {% empty %}
-    <p class="ds-watch-empty">{% if watched_total %}No dishes match this filter.{% else %}Nothing saved yet. Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a> to watch it.{% endif %}</p>
+    <div class="ds-watch-empty">
+      <span class="material-symbols-rounded" aria-hidden="true">star</span>
+      <p>{% if watched_total %}No dishes match this filter.{% else %}Nothing watched yet. Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a>.{% endif %}</p>
+    </div>
     {% endfor %}
+    <details class="ds-watch-settings">
+      <summary><span class="material-symbols-rounded" aria-hidden="true">notifications</span>Alerts
+        <small>Every {{ settings_form.instance.interval_days }} days · ${{ settings_form.instance.min_dollars|floatformat:2 }} or {{ settings_form.instance.min_percent|floatformat:"-1" }}% · {% if settings_form.instance.email %}Email on{% else %}In app only{% endif %}</small></summary>
+      <form method="post" action="{% url 'app-watch-settings' %}">{% csrf_token %}{{ settings_form.as_div }}<button type="submit" class="ds-action">Save</button></form>
+      <p>Watched dishes are compared with the saved menus on this schedule.{% if monitor.active %} Your monitoring plan reads nearby websites again every week, and a scan also searches for new places.{% else %} Nearby websites are read again weekly with the <a href="{% url 'app-subscription' %}">monitoring plan</a>.{% endif %}</p>
+    </details>
   </section>
-
-  <details class="ds-watch-settings">
-    <summary>Alerts</summary>
-    <form method="post" action="{% url 'app-watch-settings' %}">{% csrf_token %}{{ settings_form.as_div }}<button type="submit">Save</button></form>
-    <p>Watched dishes are compared with the saved menus on the schedule above. A scan also searches for new places that serve them.{% if monitor.active %} Your monitoring plan reads nearby websites again every week.{% else %} Nearby websites are read again weekly with the <a href="{% url 'app-subscription' %}">monitoring plan</a>.{% endif %}</p>
-  </details>
 
   <div class="ds-report" data-sales-key="pg-dish-sales-{{ sales_key }}">{% include "components/dish_sheets.html" %}</div>
 </main>

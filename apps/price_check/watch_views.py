@@ -68,17 +68,32 @@ def page(request):
     for item in items:
         item["row"] = rows.get(item["dish"].dish_name)
     known = {i["dish"].dish_name for i in everything}
+    chips = [{"key": key, "label": label, "count": sum(1 for i in everything if _matches(i, key))} for key, label in FILTERS]
+    active = [i for i in everything if i["dish"].status != WatchedDish.Status.ARCHIVED]
     prefs = watch.preferences(restaurant)
     response = render(request, "workspace/price_check/watchlist.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "items": items, "watched_total": len(everything),
         "rows": [i["row"] for i in items if i["row"]], "sales_key": restaurant.pk, "addable": sorted(n for n in rows if n not in known),
-        "filters": FILTERS, "sorts": SORTS, "chosen": chosen, "sort": sort, "settings_form": SettingsForm(instance=prefs),
-        "changed_count": sum(1 for i in everything if i["unseen"] and i["dish"].status != WatchedDish.Status.ARCHIVED),
+        "chips": [c for c in chips if c["count"] or c["key"] in ("all", chosen)], "sorts": SORTS, "headline": _headline(active), "chosen": chosen, "sort": sort, "settings_form": SettingsForm(instance=prefs),
         "monitor": report["monitor"], "can_scan": report["monitor"]["active"] or request.user.is_staff,
-        "waiting": report["waiting_on_model"] or report["running"] or report["stale"], **nav_context("watchlist", request.user)})
+        "waiting": report["waiting_on_model"] or report["running"], "stale": report["stale"], "as_of_date": report["as_of_date"], **nav_context("watchlist", request.user)})
     if not is_staff_preview(request):
         watch.mark_seen(restaurant)
     return response
+
+
+def _headline(active):
+    """One plain sentence about the list, like the finding on My Menu."""
+    total = len(active)
+    if not total:
+        return "Star a dish to start tracking its local price."
+    changed = sum(1 for i in active if i["unseen"])
+    if changed:
+        return f"{changed} of {total} watched dish{'es' if total != 1 else ''} changed since your last visit."
+    review = sum(1 for i in active if i["review"])
+    if review:
+        return f"{review} of {total} watched dish{'es' if total != 1 else ''} need{'s' if review == 1 else ''} a closer look."
+    return f"No changes across your {total} watched dish{'es' if total != 1 else ''}."
 
 
 def _back(request):

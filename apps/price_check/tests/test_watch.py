@@ -56,6 +56,10 @@ class WatchHistoryTests(TestCase):
         self.assertFalse(self.check(left_out=[("Burger", "no comparable dish")]).alert)
         self.assertIsNone(watch.record(self.restaurant, "scheduled", report=report(row(), waiting_on_model=True)))
 
+    def test_adding_while_menus_are_rebuilding_still_saves_the_prices_on_screen(self):
+        self.assertEqual(watch.record(self.restaurant, "added", report=report(row(), stale=True)), 1)
+        self.assertEqual(self.dish.entries.get().reference_price, Decimal("15"))
+
     def test_daily_job_only_checks_lists_that_are_due_and_emails_when_asked(self):
         WatchSettings.objects.create(restaurant=self.restaurant, email=True)
         self.check(row())

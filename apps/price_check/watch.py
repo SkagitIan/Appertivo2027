@@ -121,17 +121,20 @@ def _changes(watched, seen, prefs):
 
 
 def record(restaurant, source, *, only=None, report=None):
-    """Save one entry per active watched dish (or `only` these). Does nothing while a comparison is being rebuilt, so half-finished data
-    never looks like a change. Returns the number of dishes checked, or None when it had to wait."""
+    """Save one entry per active watched dish (or `only` these). While a comparison is being rebuilt, scheduled checks wait, so half-finished
+    data never looks like a change; an owner's add or refresh saves the prices already on screen. Returns the number of dishes checked, or
+    None when it had to wait."""
     from .owner import report as build
 
     watched = only if only is not None else list(current(restaurant).filter(status=WatchedDish.Status.ACTIVE))
     if not watched:
         return 0
     report = report or build(restaurant)
-    if report["waiting_on_model"] or report["running"] or report["stale"]:
-        return None
     rows = {r["name"]: r for r in report["rows"]}
+    if report["waiting_on_model"] or report["running"] or report["stale"]:
+        watched = [d for d in watched if d.dish_name in rows] if source in (WatchEntry.Source.ADDED, WatchEntry.Source.MANUAL) else []
+        if not watched:
+            return None
     left_out = {r["name"]: r["reason"] for r in report["left_out"]}
     prefs, now = preferences(restaurant), timezone.now()
     for dish in watched:

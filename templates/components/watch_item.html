@@ -7,40 +7,41 @@
       {% if i.dish.status != "active" %}<em>{{ i.dish.get_status_display }}</em>{% endif %}
     </span>
     {% if e and e.status != "unavailable" %}
-    <span><small>You</small> ${{ e.own_price|floatformat:2 }}</span>
-    <span><small>Local</small> ${{ e.reference_price|floatformat:2 }}</span>
-    <span class="position-{{ e.status }}"><small>{{ e.get_status_display }}</small> {% if e.gap > 0 %}+{% elif e.gap < 0 %}−{% endif %}${{ e.gap|floatformat:2|cut:"-" }} · {{ e.gap_percent|floatformat:0|cut:"-" }}%</span>
-    {% else %}<span class="ds-watch-none">{% if e %}Unavailable{% else %}Not checked yet{% endif %}</span>{% endif %}
+    <span class="ds-watch-figure"><small>Your price</small>${{ e.own_price|floatformat:2 }}</span>
+    <span class="ds-watch-figure"><small>Places</small><b{% if e.match_count == 1 %} class="is-solo"{% endif %}>{{ e.match_count }}</b></span>
+    <span class="ds-watch-figure"><small>Local</small>${{ e.reference_price|floatformat:2 }}</span>
+    <span class="ds-watch-figure position-{{ e.status }}"><small>{{ e.get_status_display }}</small>{% if e.gap > 0 %}+{% elif e.gap < 0 %}−{% endif %}${{ e.gap|floatformat:2|cut:"-" }}</span>
+    {% else %}<span class="ds-watch-none">{% if e %}No comparison right now{% else %}Waiting for first check{% endif %}</span>{% endif %}
+    <span class="material-symbols-rounded ds-watch-chevron" aria-hidden="true">expand_more</span>
   </summary>
   <div class="ds-watch-body">
-    <p>{% if e %}{{ e.match_count }} match{{ e.match_count|pluralize:"es" }} · {{ i.confidence }} confidence · Checked {{ e.checked_at|date:"M j" }}{% else %}Waiting for the first comparison.{% endif %}</p>
-    {% if i.review %}<p class="is-review">{{ i.review|join:" · " }}</p>{% endif %}
+    {% if e %}<p class="ds-watch-meta">{% if e.status != "unavailable" %}{{ e.get_status_display }} local prices by {{ e.gap_percent|floatformat:0|cut:"-" }}% · {{ i.confidence }} confidence · {% endif %}Checked {{ e.checked_at|date:"M j" }}</p>{% endif %}
+    {% if i.review %}<p class="ds-watch-flag"><span class="material-symbols-rounded" aria-hidden="true">flag</span>{{ i.review|join:" · " }}</p>{% endif %}
     {% if e.status == "unavailable" %}<p>{{ e.reason }}</p>{% endif %}
-    {% if i.changed %}<p><b>What changed {{ i.changed.checked_at|date:"M j" }}:</b> {{ i.changed.changes|join:" " }}</p>{% elif e %}<p>No changes since you added it.</p>{% endif %}
-    {% if i.baseline %}<p>Baseline {{ i.baseline.checked_at|date:"M j" }}: you ${{ i.baseline.own_price|floatformat:2 }}, local ${{ i.baseline.reference_price|floatformat:2 }}.</p>{% endif %}
+    {% if i.changed %}<p><b>What changed {{ i.changed.checked_at|date:"M j" }}:</b> {{ i.changed.changes|join:" " }}</p>{% endif %}
     <div class="ds-watch-actions">
-      {% if i.row %}<button type="button" data-open-sheet="pc-sheet-{{ i.row.sheet_index }}">Full comparison</button>{% endif %}
+      {% if i.row %}<button type="button" class="ds-action" data-open-sheet="pc-sheet-{{ i.row.sheet_index }}">Full comparison</button>{% endif %}
       {% if i.dish.status == "active" %}
-      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'refresh' %}">{% csrf_token %}<button>Refresh</button></form>
-      <a href="{% url 'app-pricecheck' %}?find={{ i.dish.dish_name|urlencode }}">Search saved menus</a>
-      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'pause' %}">{% csrf_token %}<button>Pause</button></form>
-      {% elif i.dish.status == "paused" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'resume' %}">{% csrf_token %}<button>Resume</button></form>{% endif %}
-      {% if i.dish.status == "archived" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'restore' %}">{% csrf_token %}<button>Restore</button></form>
-      {% else %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'archive' %}">{% csrf_token %}<button>Archive</button></form>{% endif %}
-      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'delete' %}" data-confirm="Remove {{ i.dish.dish_name }} and its history?">{% csrf_token %}<button>Remove</button></form>
+      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'refresh' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">refresh</span>Refresh</button></form>
+      <a href="{% url 'app-pricecheck' %}?find={{ i.dish.dish_name|urlencode }}"><span class="material-symbols-rounded" aria-hidden="true">search</span>Search saved menus</a>
+      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'pause' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">pause</span>Pause</button></form>
+      {% elif i.dish.status == "paused" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'resume' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>Resume</button></form>{% endif %}
+      {% if i.dish.status == "archived" %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'restore' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">unarchive</span>Restore</button></form>
+      {% else %}<form method="post" action="{% url 'app-watch-item' i.dish.pk 'archive' %}">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">archive</span>Archive</button></form>{% endif %}
+      <form method="post" action="{% url 'app-watch-item' i.dish.pk 'delete' %}" data-confirm="Remove {{ i.dish.dish_name }} and its history?">{% csrf_token %}<button><span class="material-symbols-rounded" aria-hidden="true">delete</span>Remove</button></form>
     </div>
-    <form method="post" action="{% url 'app-watch-item' i.dish.pk 'note' %}" class="ds-watch-note">{% csrf_token %}
-      <label>Note <textarea name="note" rows="2" maxlength="1000">{{ i.dish.note }}</textarea></label><button>Save note</button>
-    </form>
     {% if i.history %}
     <div class="ds-watch-history" role="region" aria-label="History of {{ i.dish.dish_name }}" tabindex="0">
-      <table><caption>History</caption>
+      <table><caption>History{% if i.baseline %} · baseline {{ i.baseline.checked_at|date:"M j" }}{% endif %}</caption>
         <thead><tr><th>Date</th><th>You</th><th>Local</th><th>Gap</th><th>Places</th></tr></thead>
         <tbody>{% for h in i.history %}<tr><td>{{ h.checked_at|date:"M j" }}</td>
           {% if h.status == "unavailable" %}<td colspan="4">Unavailable</td>{% else %}<td>${{ h.own_price|floatformat:2 }}</td><td>${{ h.reference_price|floatformat:2 }}</td><td>{{ h.gap_percent|floatformat:0 }}%</td><td>{{ h.match_count }}</td>{% endif %}</tr>{% endfor %}</tbody>
       </table>
     </div>
     {% endif %}
+    <form method="post" action="{% url 'app-watch-item' i.dish.pk 'note' %}" class="ds-watch-note">{% csrf_token %}
+      <input name="note" maxlength="1000" value="{{ i.dish.note }}" placeholder="Add a note" aria-label="Note about {{ i.dish.dish_name }}"><button>Save</button>
+    </form>
   </div>
 </details>
 {% endwith %}
