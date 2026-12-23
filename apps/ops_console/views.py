@@ -206,6 +206,25 @@ def resume_report_chain(run_id):
     return {"queued": True, "run": run.pk, "stage": run.report_stage}
 
 
+def watch_test(params):
+    """Simulate a watch list change for one dish to test the in-app alert and email. Dry run unless "run"; "undo" removes test entries."""
+    from apps.price_check import watch
+    from apps.price_check.models import WatchSettings
+    from apps.restaurants.models import Restaurant
+
+    restaurant = Restaurant.objects.filter(pk=params.get("restaurant_id")).first()
+    if restaurant is None:
+        return {"error": "No such restaurant."}
+    if params.get("undo"):
+        return {"removed": watch.clear_simulations(restaurant)}
+    if params.get("email_on") and params.get("run"):
+        WatchSettings.objects.update_or_create(restaurant=restaurant, defaults={"email": True})
+    try:
+        return watch.simulate(restaurant, str(params.get("dish") or ""), run=bool(params.get("run")))
+    except watch.Refused as refusal:
+        return {"error": str(refusal)}
+
+
 def price_dish(params):
     """Preview (default), queue (`run`) or read (`show` = query id) a "what do rivals charge for X?" search. Same caps as the owner tool."""
     from apps.price_check import dish_find
@@ -325,6 +344,8 @@ def query(request):
             return JsonResponse({"result": lab_run(body.get("params") or {})})
         if body.get("action") == "price_dish":
             return JsonResponse({"result": price_dish(body.get("params") or {})}, json_dumps_params={"default": str})
+        if body.get("action") == "watch_test":
+            return JsonResponse({"result": watch_test(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "price_check":
             return JsonResponse({"result": price_check(body.get("params") or {})}, json_dumps_params={"default": str})
         if body.get("action") == "synthesize":

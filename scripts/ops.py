@@ -7,7 +7,7 @@
   python scripts/ops.py synthesis <id>
   python scripts/ops.py sql "select status, count(*) from market_data_acquisitiontask group by 1"
 
-Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), retry_crawls <run id> (re-queue blocked website crawls, free fetch first), probe <url> (free website fetch verdict), outscraper <request id> (re-read a finished Outscraper response, free). lab_run <params.json> (start a prompt-lab experiment), lab_show <id>, lab_list. delivery_build <restaurant id> [--run] (preview, or queue one capped delivery menu build), delivery_show <build id>, price_check <restaurant id> [--run|--show|--add="Place name"] (menu price check: preview, queue, read, or add a rival by name), price_dish <restaurant id> "fish sandwich" [--notes=..] [--price=N] [--run] | --show=<query id> (what rivals charge for a new dish: preview, queue, read), trends_refresh [--run] [--force] (national food trends brief), trends_show, specials_run <restaurant id> "ingredients" [--run], specials_show <request id>. Credentials are read from the environment
+Presets: api_calls (provider requests; pass via sql for filters), api_response <id>, ai_response <id>, runs, run <id>, syntheses, synthesis <id>, ai_calls, venue <place id>, resume <run id> (re-queues an interrupted report chain), synthesize <run id> (one capped AI call), retry_crawls <run id> (re-queue blocked website crawls, free fetch first), probe <url> (free website fetch verdict), outscraper <request id> (re-read a finished Outscraper response, free). lab_run <params.json> (start a prompt-lab experiment), lab_show <id>, lab_list. delivery_build <restaurant id> [--run] (preview, or queue one capped delivery menu build), delivery_show <build id>, price_check <restaurant id> [--run|--show|--add="Place name"] (menu price check: preview, queue, read, or add a rival by name), price_dish <restaurant id> "fish sandwich" [--notes=..] [--price=N] [--run] | --show=<query id> (what rivals charge for a new dish: preview, queue, read), trends_refresh [--run] [--force] (national food trends brief), trends_show, watch_test <restaurant id> "dish" [--run] [--email-on] | --undo (simulate a watch list alert), specials_run <restaurant id> "ingredients" [--run], specials_show <request id>. Credentials are read from the environment
 (or ~/.ops_env as KEY=VALUE lines) and never printed."""
 import json
 import os
@@ -56,6 +56,9 @@ def main(argv):
         opt = lambda name: next((a.split("=", 1)[1] for a in argv[2:] if a.startswith(name + "=")), "")
         words = [a for a in argv[2:] if not a.startswith("--")]
         body = {"action": "price_dish", "params": {"restaurant_id": int(argv[1]), "query": words[0] if words else "", "notes": opt("--notes"), "price": opt("--price"), "show": opt("--show"), "run": "--run" in argv[2:]}}
+    elif argv[0] == "watch_test":  # watch_test <restaurant id> "Filet Mignon" [--run] [--email-on] | watch_test <restaurant id> --undo
+        words = [a for a in argv[2:] if not a.startswith("--")]
+        body = {"action": "watch_test", "params": {"restaurant_id": int(argv[1]), "dish": words[0] if words else "", "run": "--run" in argv[2:], "email_on": "--email-on" in argv[2:], "undo": "--undo" in argv[2:]}}
     elif argv[0] == "trends_refresh":  # trends_refresh [--run] [--force]
         body = {"action": "trends_refresh", "params": {"run": "--run" in argv[1:], "force": "--force" in argv[1:]}}
     elif argv[0] == "specials_run":  # specials_run <restaurant id> "ingredients" [--run]

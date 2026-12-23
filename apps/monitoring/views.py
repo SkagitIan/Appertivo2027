@@ -23,4 +23,4 @@ def recheck(request):
         messages.success(request, "Checking nearby menus again. You'll get an email when it's done, and changes will show on your list.")
     except checks.Refused as refusal:
         messages.error(request, str(refusal))
-    return redirect("app-pricecheck-watchlist" if request.POST.get("next") == "watch" else "app-pricecheck")
+    return redirect("app-pricecheck")

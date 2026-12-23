@@ -78,26 +78,39 @@ class WatchHistoryTests(TestCase):
         with mock.patch("apps.price_check.owner.report", return_value=report(row())):
             self.assertEqual(watch.toggle(self.restaurant, "Burger"), (True, 1))
 
-    def test_page_filters_actions_and_stays_in_the_owners_account(self):
-        self.check(row(peers=(("Pub A", "15"),)))
+    def test_page_shows_the_simple_detail_and_stays_in_the_owners_account(self):
+        self.check(row())
         self.client.force_login(self.user)
         url = "/app/price-check/watchlist/"
         page = self.client.get(url)
-        self.assertContains(page, "Needs review")
-        self.assertContains(page, "Only one matching place")
-        self.assertNotContains(self.client.get(url + "?status=above"), "Only one matching place")
-        self.client.post(f"{url}{self.dish.pk}/note/", {"note": "Ask the chef"})
-        self.client.post(f"{url}{self.dish.pk}/pause/")
-        self.dish.refresh_from_db()
-        self.assertEqual((self.dish.note, self.dish.status), ("Ask the chef", "paused"))
-        self.client.post(f"{url}settings/", {"interval_days": "30", "min_dollars": "1", "min_percent": "10", "email": "on"})
-        self.assertEqual(self.restaurant.watch_settings.interval_days, 30)
+        for part in ("Last checked", "Baseline", "Email me alerts", "No change"):
+            self.assertContains(page, part)
+        for gone in ("Needs review", "Scan nearby", "Refresh", "Watch another dish", "Add a note", "confidence"):
+            self.assertNotContains(page, gone)
+        self.client.post(f"{url}settings/", {"email": "on"})
+        self.assertTrue(self.restaurant.watch_settings.email)
+        self.client.post(f"{url}settings/", {})
+        self.restaurant.watch_settings.refresh_from_db()
+        self.assertFalse(self.restaurant.watch_settings.email)
         other, _, _ = owner_with_venue("b@example.com", "Other", place_id="other")
         self.client.force_login(other)
-        self.assertEqual(self.client.post(f"{url}{self.dish.pk}/delete/").status_code, 404)
+        self.assertEqual(self.client.post(f"{url}{self.dish.pk}/remove/").status_code, 404)
         self.client.force_login(self.user)
-        self.client.post(f"{url}{self.dish.pk}/delete/")
+        self.client.post(f"{url}{self.dish.pk}/remove/")
         self.assertFalse(WatchedDish.objects.exists())
+
+    def test_simulated_change_alerts_emails_and_is_ignored_by_real_checks(self):
+        self.check(row())
+        WatchSettings.objects.create(restaurant=self.restaurant, email=True)
+        preview = watch.simulate(self.restaurant, "burger")
+        self.assertEqual((preview["ran"], len(mail.outbox), self.dish.entries.count()), (False, 0, 1))
+        done = watch.simulate(self.restaurant, "Burger", run=True)
+        self.assertTrue(done["emailed"])
+        self.assertIn("Test alert", mail.outbox[0].body)
+        self.assertEqual(watch.unseen_count(self.restaurant), 1)
+        real = self.check(row())
+        self.assertEqual((real.alert, real.changes), (False, []))
+        self.assertEqual(watch.clear_simulations(self.restaurant), 1)
 
     def test_watched_dishes_join_the_competitor_search(self):
         self.assertEqual(watch.search_terms(self.venue), ["restaurants serving Burger"])

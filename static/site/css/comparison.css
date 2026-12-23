@@ -264,20 +264,13 @@
 .ds .ds-watch-head { margin-block: var(--s4); max-width: 480px; }
 .ds .ds-watch-head p { margin: 0; color: var(--secondary); font-size: var(--small); font-weight: var(--medium); }
 .ds .ds-watch-head h1 { margin: var(--s1) 0 0; font-size: var(--title); line-height: 1.15; }
-.ds .ds-watch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s4); }
 .ds .ds-watch-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.ds .ds-watch-add { display: flex; align-items: center; width: 304px; max-width: 100%; padding-left: var(--s3); background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--radius-sm); color: var(--secondary); }
-.ds .ds-watch-add select { flex: 1; min-width: 0; min-height: var(--target); padding-inline: var(--s2); border: 0; background: none; color: var(--ink); font: inherit; }
-.ds .ds-watch-add button { display: grid; place-items: center; width: var(--target); height: var(--target); border: 0; background: none; color: var(--secondary); }
 .ds .ds-watch { background: var(--surface); border: var(--rule); border-radius: var(--radius); overflow: hidden; }
 .ds .ds-watch-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) var(--s4); }
 .ds .ds-watch-title h2 { margin: 0; font-size: var(--section); }
 .ds .ds-watch-title small { font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
 .ds .ds-watch-sort { display: flex; align-items: center; gap: var(--s1); color: var(--secondary); }
 .ds .ds-watch-sort select { min-height: var(--target); border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--small); }
-.ds .ds-watch-chips { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
-.ds .ds-watch-chips a { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); padding: 0 var(--s3); border: var(--rule); border-radius: var(--radius-sm); color: var(--ink); font-size: var(--small); text-decoration: none; }
-.ds .ds-watch-chips a[aria-current] { background: var(--sidebar); border-color: var(--sidebar); color: var(--surface); }
 .ds .ds-watch-busy { display: flex; align-items: center; gap: var(--s2); margin: 0; padding: var(--s2) var(--s4); background: var(--brand-soft); font-size: var(--small); }
 .ds .ds-watch-cols, .ds .ds-watch-item summary { display: grid; grid-template-columns: minmax(0,1fr) 88px 88px 88px 96px var(--target); align-items: center; gap: var(--s3); padding: 0 var(--s3) 0 var(--s4); }
 .ds .ds-watch-cols { padding-block: var(--s3); background: var(--canvas); border-top: var(--rule); color: var(--secondary); font-size: var(--caption); font-weight: var(--medium); text-align: center; }
@@ -289,7 +282,6 @@
 .ds .ds-watch-name strong { display: block; font-size: var(--body); font-weight: var(--medium); }
 .ds .ds-watch-name em { display: inline-block; margin: var(--s1) var(--s1) 0 0; padding: 0 var(--s2); border-radius: var(--radius-sm); background: var(--canvas); color: var(--secondary); font-size: var(--caption); font-style: normal; }
 .ds .ds-watch-name em.is-new { background: var(--brand-soft); color: var(--brand-ink); }
-.ds .ds-watch-name em.is-review { color: var(--warning); }
 .ds .ds-watch-figure small { display: none; }
 .ds .ds-watch-figure b { display: inline-grid; place-items: center; width: var(--s6); height: var(--s6); border-radius: 50%; background: var(--canvas); font-weight: var(--medium); }
 .ds .ds-watch-figure b.is-solo { color: var(--warning); }
@@ -301,32 +293,17 @@
 .ds .ds-watch-body { display: grid; gap: var(--s3); padding: var(--s4); border-top: var(--rule); font-size: var(--small); }
 .ds .ds-watch-body p { margin: 0; }
 .ds .ds-watch-meta { color: var(--secondary); }
-.ds .ds-watch-flag { display: flex; align-items: center; gap: var(--s2); color: var(--warning); }
-.ds .ds-watch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
-.ds .ds-watch-actions :is(form button, a:not(.ds-action)) { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); padding: 0 var(--s2); border: 0; background: none; color: var(--secondary); font: inherit; font-size: var(--small); text-decoration: none; }
-.ds .ds-watch-actions :is(form button, a):hover { color: var(--ink); }
-.ds .ds-watch-note { display: flex; gap: var(--s2); }
-.ds .ds-watch-note input { flex: 1; min-width: 0; min-height: var(--target); padding: 0 var(--s3); border: var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
-.ds .ds-watch-note button { min-height: var(--target); padding: 0 var(--s3); border: var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
-.ds .ds-watch-history { overflow-x: auto; }
-.ds .ds-watch-history table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.ds .ds-watch-history caption { text-align: left; font-weight: var(--medium); }
-.ds .ds-watch-history :is(th,td) { padding: var(--s1) var(--s2) var(--s1) 0; border-bottom: var(--rule); text-align: left; }
+.ds .ds-watch-email { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); font-size: var(--small); cursor: pointer; }
+.ds .ds-watch-body dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: var(--s2) var(--s4); margin: 0; }
+.ds .ds-watch-body dt { font-weight: var(--medium); }
+.ds .ds-watch-body dd { margin: 0; }
+.ds .ds-watch-body form { justify-self: start; }
 .ds .ds-watch-empty { display: grid; justify-items: center; gap: var(--s2); padding: var(--s6) var(--s4); border-top: var(--rule); color: var(--secondary); text-align: center; }
-.ds .ds-watch-settings { border-top: var(--rule); background: var(--canvas); font-size: var(--small); }
-.ds .ds-watch-settings summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: var(--target); padding: var(--s2) var(--s4); font-weight: var(--medium); cursor: pointer; }
-.ds .ds-watch-settings summary small { color: var(--secondary); font-weight: var(--regular); }
-.ds .ds-watch-settings form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3); padding: 0 var(--s4) var(--s3); }
-.ds .ds-watch-settings :is(select, input:not([type=checkbox], [type=hidden])) { display: block; min-height: var(--target); padding: 0 var(--s3); border: var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
-.ds .ds-watch-settings p { margin: 0; padding: 0 var(--s4) var(--s3); color: var(--secondary); }
-.ds .ds-watch-settings a, .ds .ds-watch-empty a { color: var(--brand-ink); text-decoration: underline; }
+.ds .ds-watch-empty a { color: var(--brand-ink); text-decoration: underline; }
 .ds .ds-watch-alert { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); background: var(--brand-soft); border-radius: var(--radius-sm); font-size: var(--small); }
 .ds .ds-watch-alert a { color: var(--brand-ink); text-decoration: underline; }
 @media (max-width: 760px) {
   .ds .ds-watch-cols { display: none; }
-  .ds .ds-watch-add { width: 100%; }
-  .ds .ds-watch-chips { flex-wrap: nowrap; overflow-x: auto; }
-  .ds .ds-watch-chips a { flex: none; }
   .ds .ds-watch-item summary { grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--s2); padding: var(--s3) var(--s4); }
   .ds .ds-watch-name { grid-column: 1 / -1; }
   .ds .ds-watch-figure small { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }

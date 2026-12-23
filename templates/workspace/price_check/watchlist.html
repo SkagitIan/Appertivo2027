@@ -3,41 +3,27 @@
 {% block title %}Watch list | PriceGap{% endblock %}
 {% block body_class %}owner-pricegap-page{% endblock %}
 {% block app_content %}
-<main class="app-main-v2 ft-main pc pg ds-page" data-watch-url="{% url 'app-pricecheck-watch' %}" data-watch-reload="1" data-csrf="{{ csrf_token }}">
+<main class="app-main-v2 ft-main pc pg ds-page">
   <header class="pg-brand"><b>PriceGap<span>✦</span></b><span>{{ restaurant_name }}</span></header>
-  <header class="ds-watch-head"><p>Watch list</p><h1>{{ headline }}</h1></header>
-
-  {% if addable %}
-  <div class="ds-watch-tools">
-    <form method="post" action="{% url 'app-watch-add' %}" class="ds-watch-add">{% csrf_token %}
-      <span class="material-symbols-rounded" aria-hidden="true">add</span>
-      <select name="dish" required aria-label="Menu item to watch"><option value="">Watch another dish</option>{% for name in addable %}<option>{{ name }}</option>{% endfor %}</select>
-      <button type="submit" aria-label="Add to watch list"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
-    </form>
-  </div>
-  {% endif %}
+  <header class="ds-watch-head"><h1>Watch list</h1></header>
 
   <section class="ds-watch" aria-label="Watched dishes">
     <div class="ds-watch-title">
       <h2>Watched dishes <small>{{ items|length }}</small></h2>
       <div class="ds-watch-controls">
-      {% if watched_total %}
-      <form method="get" data-autosubmit>
-        <input type="hidden" name="status" value="{{ chosen }}">
-        <label class="ds-watch-sort"><span class="material-symbols-rounded" aria-hidden="true">sort</span>
-          <select name="sort" aria-label="Sort watched dishes">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-        <noscript><button type="submit">Sort</button></noscript>
-      </form>
-      {% endif %}
-    {% if watched_total %}<form method="post" action="{% url 'app-watch-refresh' %}">{% csrf_token %}<button type="submit" class="ds-action secondary" title="Compare again with the saved menus"><span class="material-symbols-rounded" aria-hidden="true">refresh</span>Refresh</button></form>{% endif %}
-    {% if watched_total and can_scan %}<form method="post" action="{% url 'app-pricecheck-recheck' %}">{% csrf_token %}<input type="hidden" name="next" value="watch"><button type="submit" class="ds-action" {% if monitor.working %}disabled aria-busy="true"{% endif %} title="Read nearby websites again and look for new places. {{ monitor.on_demand_left }} left this week."><span class="material-symbols-rounded" aria-hidden="true">travel_explore</span>{% if monitor.working %}Scanning…{% else %}Scan nearby menus{% endif %}</button></form>{% endif %}
+        <form method="post" action="{% url 'app-watch-settings' %}" data-autosubmit>{% csrf_token %}
+          <label class="ds-watch-email"><input type="checkbox" name="email"{% if settings_form.instance.email %} checked{% endif %}> Email me alerts</label>
+          <noscript><button type="submit">Save</button></noscript>
+        </form>
+        {% if items %}
+        <form method="get" data-autosubmit>
+          <label class="ds-watch-sort"><span class="material-symbols-rounded" aria-hidden="true">sort</span>
+            <select name="sort" aria-label="Sort watched dishes">{% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <noscript><button type="submit">Sort</button></noscript>
+        </form>
+        {% endif %}
       </div>
     </div>
-    {% if chips|length > 1 %}
-    <nav class="ds-watch-chips" aria-label="Filter watched dishes">
-      {% for c in chips %}<a href="?status={{ c.key }}&amp;sort={{ sort }}"{% if c.key == chosen %} aria-current="true"{% endif %}>{{ c.label }} <small>{{ c.count }}</small></a>{% endfor %}
-    </nav>
-    {% endif %}
     {% if waiting %}<p class="ds-watch-busy" role="status"><span class="material-symbols-rounded" aria-hidden="true">sync</span>Menus are being compared again.{% if as_of_date %} Showing prices from {{ as_of_date|date:"M j" }} until that finishes.{% endif %}</p>
     {% elif stale and as_of_date %}<p class="ds-watch-busy">Showing prices from {{ as_of_date|date:"M j" }}.</p>{% endif %}
     {% if items %}<div class="ds-watch-cols" aria-hidden="true"><span></span><span>Your price</span><span>Places</span><span>Local</span><span>Difference</span><span></span></div>{% endif %}
@@ -46,18 +32,10 @@
     {% empty %}
     <div class="ds-watch-empty">
       <span class="material-symbols-rounded" aria-hidden="true">star</span>
-      <p>{% if watched_total %}No dishes match this filter.{% else %}Nothing watched yet. Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a>.{% endif %}</p>
+      <p>Nothing watched yet. Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a>.</p>
     </div>
     {% endfor %}
-    <details class="ds-watch-settings">
-      <summary><span class="material-symbols-rounded" aria-hidden="true">notifications</span>Alerts
-        <small>Every {{ settings_form.instance.interval_days }} days · ${{ settings_form.instance.min_dollars|floatformat:2 }} or {{ settings_form.instance.min_percent|floatformat:"-1" }}% · {% if settings_form.instance.email %}Email on{% else %}In app only{% endif %}</small></summary>
-      <form method="post" action="{% url 'app-watch-settings' %}">{% csrf_token %}{{ settings_form.as_div }}<button type="submit" class="ds-action">Save</button></form>
-      <p>Watched dishes are compared with the saved menus on this schedule.{% if monitor.active %} Your monitoring plan reads nearby websites again every week, and a scan also searches for new places.{% else %} Nearby websites are read again weekly with the <a href="{% url 'app-subscription' %}">monitoring plan</a>.{% endif %}</p>
-    </details>
   </section>
-
-  <div class="ds-report" data-sales-key="pg-dish-sales-{{ sales_key }}">{% include "components/dish_sheets.html" %}</div>
 </main>
 <script src="{% static 'site/js/price-check.js' %}?v=13" defer></script>
 {% endblock %}

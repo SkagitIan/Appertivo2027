@@ -96,6 +96,7 @@ class WatchEntry(models.Model):
         SCHEDULED = "scheduled", "Scheduled check"
         MANUAL = "manual", "You refreshed"
         SCAN = "scan", "Menu scan"
+        TEST = "test", "Test alert"  # staff simulation: never used as a baseline or compared against
 
     watched = models.ForeignKey(WatchedDish, on_delete=models.CASCADE, related_name="entries")
     checked_at = models.DateTimeField()
@@ -119,9 +120,6 @@ class WatchEntry(models.Model):
 
 class WatchSettings(models.Model):
     restaurant = models.OneToOneField("restaurants.Restaurant", on_delete=models.CASCADE, related_name="watch_settings")
-    interval_days = models.PositiveSmallIntegerField(default=7)
-    min_dollars = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.50"))
-    min_percent = models.DecimalField(max_digits=5, decimal_places=1, default=Decimal("5"))
     email = models.BooleanField(default=False)
 
 

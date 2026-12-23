@@ -34,8 +34,7 @@ def design_system(request):
         ])
     seen = dict(status="below", own_price=16, reference_price=19, gap=-3, gap_percent=-15.8, match_count=3, checked_at=date(2026, 1, 12),
                 changes=["Harbor Grill raised its price from $14.00 to $15.00."], get_status_display="Below")
-    watched = dict(dish=dict(pk=0, dish_name="Smoked brisket sandwich", status="active", note=""), latest=seen, changed=seen, baseline=seen,
-                   history=[seen], unseen=True, review=[], confidence="Good")
+    watched = dict(dish=dict(pk=0, dish_name="Smoked brisket sandwich"), latest=seen, changed=seen, baseline=seen, unseen=True)
     dishes = [("Example Diner", 22, "similar"), ("Example Pizzeria", 24, "exact"), ("Example Trattoria", 26, "exact"), ("Example Kitchen", 28, "related")]
     places = [dict(dish="Chicken Parmesan", venue_name=v, price=p, match=m, miles=2, rating=4.5, row=v, counted=True, read_at=date(2026, 1, 12), description="Breaded chicken, marinara",
                    reason="Breaded chicken, marinara") for v, p, m in dishes]
