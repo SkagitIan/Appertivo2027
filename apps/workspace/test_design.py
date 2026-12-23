@@ -57,7 +57,7 @@ class DesignSystemTests(TestCase):
         self.assertNotIn('+ Add Dish', markup)
         self.assertIn('data-dish="Soup &amp; salad"', markup)
         self.assertIn('data-short="2.00"', markup)
-        self.assertIn('data-dish-sales="Soup &amp; salad"', markup)
+        self.assertIn('data-calc="Soup &amp; salad"', markup)
 
 
 class DesignGuardTests(SimpleTestCase):

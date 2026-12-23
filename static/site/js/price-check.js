@@ -83,18 +83,29 @@
     const count = value => /^\d{1,3}$/.test(String(value).trim()) ? Number(value) : null;
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (error) { /* storage blocked or bad value */ }
-    report.querySelectorAll('[data-dish-sales]').forEach(function (input) {
-      const output = input.closest('.ds-upside').querySelector('output');
+    report.querySelectorAll('[data-calc]').forEach(function (calc) {
+      const input = calc.querySelector('input[type=number]');
+      const range = calc.querySelector('input[type=range]');
+      let sales = count(saved[calc.dataset.calc]) ?? 1;
       function paint() {
-        const cents = Math.round(Number(output.dataset.short) * 100) * (count(input.value) ?? 0) * 30;
-        output.textContent = (cents / 100).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+        const cents = Math.round(Number(calc.dataset.short) * 100) * sales * 30;
+        calc.querySelector('output').textContent = (cents / 100).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+        calc.querySelector('[data-sales]').textContent = sales;
+        if (document.activeElement !== input) input.value = sales;
+        range.value = sales;
+        calc.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.preset) === sales)));
       }
-      input.value = count(saved[input.dataset.dishSales]) ?? 1;
-      input.addEventListener('input', function () {
-        if (count(input.value) !== null) saved[input.dataset.dishSales] = count(input.value);
+      function choose(value) {
+        sales = Math.min(999, Math.max(0, value));
+        saved[calc.dataset.calc] = sales;
         try { localStorage.setItem(key, JSON.stringify(saved)); } catch (error) { /* still works for this visit */ }
         paint();
-      });
+      }
+      input.addEventListener('input', () => { if (count(input.value) !== null) choose(count(input.value)); });
+      input.addEventListener('blur', paint);
+      range.addEventListener('input', () => choose(Number(range.value)));
+      calc.querySelectorAll('[data-step]').forEach(button => button.onclick = () => choose(sales + Number(button.dataset.step)));
+      calc.querySelectorAll('[data-preset]').forEach(button => button.onclick = () => choose(Number(button.dataset.preset)));
       paint();
     });
   });
@@ -119,7 +130,7 @@
     sheet.addEventListener('click', function (e) {
       var r = sheet.getBoundingClientRect();
       var outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      if (outside || e.target.closest('.pc-sheet-close')) sheet.close();
+      if ((outside && e.target === sheet) || e.target.closest('.pc-sheet-close')) sheet.close();
     });
   });
 

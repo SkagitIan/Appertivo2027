@@ -137,8 +137,6 @@
 .ds .pc-nearby-count.is-many { background: color-mix(in srgb, var(--positive) 14%, var(--surface)); color: var(--positive); }
 .ds .pc-nearby-label { display: none; }
 .ds .pc-row-trend { margin-left: var(--s1); color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); white-space: nowrap; }
-.ds .ds-report .pc-sheet .pc-stat-gap { background: var(--chart-soft); }
-.ds .ds-report .pc-stats > * { min-width: 0; }
 .ds .ds-no-results { padding: var(--s4); color: var(--secondary); }
 .ds .pc-groups:has(.pc-item:not([hidden])) + .ds-no-results { display: none; }
 @container comparison (width < 800px) {
@@ -171,13 +169,11 @@
 .ds .app-main-v2 .ft-hint { color: var(--secondary); }
 .ds .app-main-v2 :is(.ft-hint,.pc-lapsed) a { color: var(--brand-ink); text-decoration: underline; }
 .ds .ds-report .pc-addbtn { color: var(--ink); background: var(--brand); }
-.ds .ds-report .pc-sheet .pc-stats .pc-stat-gap :is(small,b) { color: var(--chart); }
-.ds .ds-report .pc-sheet .pc-stats :is(.pc-stat-you,.pc-stat-median) { background: var(--canvas); }
-.ds .ds-report .pc-sheet :is(.pg-peer-copy strong,.pg-peer > b,.pg-you) { color: var(--ink); }
-.ds .ds-report .pc-sheet :is(.pg-peer-copy small,.pc-stats small,.pc-sheet-head small) { color: var(--secondary); }
+.ds .ds-report .pc-sheet :is(.pg-peer-copy strong,.pg-peer > b) { color: var(--ink); }
+.ds .ds-report .pc-sheet :is(.pg-peer-copy small,.pc-sheet-head small) { color: var(--secondary); }
 .ds .ds-report .pc-sheet .pg-peer > b { max-width: 42%; }
 .ds .ds-report .pc-sheet-head > div:first-child { min-width: 0; }
-.ds .ds-report .pc-sheet .pg-peer, .ds .ds-report .pg-you { cursor: default; }
+.ds .ds-report .pc-sheet .pg-peer { cursor: default; }
 .ds .pc-dish .pd-pos { background: var(--chart-soft); color: var(--chart); }
 .ds .ds-key { position: relative; cursor: help; }
 .ds .ds-key [role=tooltip] {
@@ -233,20 +229,52 @@
 .ds [data-watchlist] .ds-data { margin-top: var(--s5); }
 .ds [data-watchlist] .ds-no-results a { color: var(--brand-ink); text-decoration: underline; }
 .ds [data-watchlist] .ds-data:not(:has(.pc-item)) :is(.pc-thead,.ds-sort) { display: none; }
-/* One-line upside calculation in the dish detail. */
-.ds .ds-report .pc-sheet .ds-upside { margin: var(--s2) 0; font-size: var(--small); line-height: var(--reading); color: var(--ink); }
-.ds .ds-report .pc-sheet .ds-upside :is(input,output) { font: inherit; font-variant-numeric: tabular-nums; }
-.ds .ds-report .pc-sheet .ds-upside output { font-weight: var(--bold); }
-.ds .ds-report .pc-sheet .ds-upside input {
-  width: 48px;
-  min-height: var(--s8);
-  padding: 0 var(--s1);
-  appearance: textfield;
-  text-align: center;
-  background: var(--surface);
+/* Dish detail: your price is the baseline on top, then the upside calculator, then nearby prices. */
+.ds .ds-report .pc-sheet .ds-base {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  margin: var(--s4) 0 var(--s3);
+  padding: var(--s4) var(--s5);
+  background: var(--forest);
+  color: var(--surface);
+  border-radius: var(--radius-lg);
+}
+.ds .ds-report .pc-sheet .ds-base span { font-size: var(--section); font-weight: var(--bold); }
+.ds .ds-report .pc-sheet .ds-base b { font-size: var(--title); font-variant-numeric: tabular-nums; }
+.ds .ds-report .pc-sheet .ds-base small { grid-column: 1 / -1; font-size: var(--small); color: var(--surface); }
+.ds .ds-report .pc-sheet .ds-calc {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4) var(--s5);
+  background: var(--brand-soft);
   color: var(--ink);
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-lg);
+}
+.ds .ds-report .pc-sheet .ds-calc :is(h4,p) { margin: 0; }
+.ds .ds-report .pc-sheet .ds-calc h4 { font-size: var(--small); font-weight: var(--bold); color: var(--brand-ink); }
+.ds .ds-report .pc-sheet .ds-calc-result output { font-size: var(--title); font-weight: var(--bold); font-variant-numeric: tabular-nums; }
+.ds .ds-report .pc-sheet .ds-calc-result span { font-size: var(--body); color: var(--secondary); }
+.ds .ds-report .pc-sheet .ds-calc-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-weight: var(--medium); }
+.ds .ds-report .pc-sheet .ds-stepper { display: flex; gap: var(--s1); }
+.ds .ds-report .pc-sheet .ds-calc :is(button,input[type=number]) {
+  min-height: var(--target);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--bold);
 }
-.ds .ds-report .pc-sheet .ds-upside input { margin-inline: var(--s1); }
-.ds .ds-report .pc-sheet .ds-upside input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.ds .ds-report .pc-sheet .ds-calc button { justify-content: center; min-width: var(--target); cursor: pointer; }
+.ds .ds-report .pc-sheet .ds-calc button[aria-pressed=true] { background: var(--sidebar); border-color: var(--sidebar); color: var(--surface); }
+.ds .ds-report .pc-sheet .ds-stepper input { width: 72px; text-align: center; appearance: textfield; }
+.ds .ds-report .pc-sheet .ds-stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.ds .ds-report .pc-sheet .ds-calc-range { width: 100%; min-height: var(--s8); accent-color: var(--brand); cursor: pointer; }
+.ds .ds-report .pc-sheet .ds-calc-chips { display: grid; grid-template-columns: repeat(4,1fr); gap: var(--s2); }
+.ds .ds-report .pc-sheet .ds-calc-math { font-size: var(--small); color: var(--secondary); }
+.ds .ds-report .pc-sheet .ds-calc-none { color: var(--secondary); font-size: var(--small); }
+.ds .ds-report .pc-sheet .pg-peer > b { text-align: right; }
+.ds .ds-report .pc-sheet .pg-peer > b small { display: block; font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }

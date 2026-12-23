@@ -211,7 +211,13 @@ def _to_cents(row):
     median = row["median"].quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     gap = row["price"] - median
     short = max(-gap, Decimal(0))
-    return {**row, "median": median, "gap_text": ("+" if gap > 0 else "-" if gap < 0 else "") + f"${abs(gap):.2f}", "short": short, "upside": short * UPSIDE_DAYS}
+
+    def versus(price):
+        diff = price - row["price"]
+        return "Same as you" if not diff else f"{'+' if diff > 0 else '-'}${abs(diff):.2f} vs you"
+
+    peers = [{**p, "vs": versus(p["price"])} if p["price"] else p for p in row.get("peers", [])]
+    return {**row, "peers": peers, "median": median, "gap_text": ("+" if gap > 0 else "-" if gap < 0 else "") + f"${abs(gap):.2f}", "short": short, "upside": short * UPSIDE_DAYS}
 
 
 def menu_groups(rows):
