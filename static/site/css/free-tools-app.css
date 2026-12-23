@@ -277,7 +277,7 @@
 .pd-live { margin-top: 16px; padding: 16px; border: 1px solid #e4e7e7; border-radius: 14px; background: var(--surface); }
 .pd-live-q { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
 .pd-live-q i { color: #697176; }
-.pd-caret, .hg-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--brand); margin-left: 1px; animation: pd-blink 1s steps(2) infinite; }
+.pd-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--brand); margin-left: 1px; animation: pd-blink 1s steps(2) infinite; }
 .pd-bar { height: 6px; border-radius: 99px; background: #eef1f1; overflow: hidden; }
 .pd-bar i { display: block; height: 100%; width: 38%; border-radius: 99px; background: linear-gradient(90deg, var(--brand), #ff8a4c); animation: pd-slide 1.3s ease-in-out infinite; }
 .pd-live-step { margin: 10px 0 0; color: #697176; font-size: 14px; }
@@ -286,7 +286,7 @@
 @keyframes pd-pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pd-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(270%); } }
 @keyframes pd-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pd-bar i, .pd-caret, .hg-caret { animation: none; } .pd-pop { animation: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pd-bar i, .pd-caret { animation: none; } .pd-pop { animation: none; opacity: 1; } }
 
 /* Dish sheet: every row looks the same (name, price, bar). Colour lives in the bar only: you = your verdict, rivals amber if cheaper than you, green if pricier. */
 .pc-sheet .pc-stats { background: none; padding: 0; gap: 8px; } .pc-sheet .pc-stats > div { border-radius: 14px; padding: 12px 6px; background: #f3f5f5; }

@@ -78,7 +78,7 @@ class LandingTests(TestCase):
         self.assertContains(page, "a month")
         self.assertContains(page, "Coming soon")
         self.assertContains(page, "made-up")
-        self.assertContains(page, "Example map")  # the map is drawn, not live
+        self.assertContains(page, "Adding a dish?")
         self.assertRedirects(self.client.get("/pricegap/"), "/", status_code=301, fetch_redirect_response=False)
 
     @override_settings(STAFF_ONLY_TOOLS=True)
@@ -227,7 +227,7 @@ class GetStartedTests(TestCase):
         self.assertIn("What happens after you pay", page)
         home = self.client.get("/").content.decode()
         self.assertNotIn("$20", home)
-        self.assertIn("Is this going to tell me what to charge?", home)
+        self.assertIn("Will it tell me what to charge?", home)
 
     def test_login_and_signup_talk_about_pricegap(self):
         self.assertContains(self.client.get("/login/"), "Welcome back.")

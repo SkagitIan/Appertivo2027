@@ -12,7 +12,7 @@ class HomePageTests(SimpleTestCase):
     def test_homepage_renders_new_design(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Know if your menu prices are right.")
+        self.assertContains(response, "Adding a dish? See what nearby places charge.")
         self.assertContains(response, "PriceGap")
         self.assertContains(response, "Coming soon")  # monitoring is not built
         self.assertContains(response, "site/css/appertivo.css")

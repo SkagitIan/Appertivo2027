@@ -27,6 +27,8 @@
   --body: 1rem;
   --section: 1.25rem;
   --title: 1.75rem;
+  --headline: 2rem;
+  --display: 3rem;
   --regular: 400;
   --medium: 600;
   --bold: 700;
@@ -52,5 +54,5 @@
   --speed: 150ms;
 }
 @media (max-width: 1000px) {
-  :is(.ds, html[data-theme]) { --gutter: var(--s4); --title: 1.5rem; }
+  :is(.ds, html[data-theme]) { --gutter: var(--s4); --title: 1.5rem; --headline: 1.625rem; --display: 2.25rem; }
 }

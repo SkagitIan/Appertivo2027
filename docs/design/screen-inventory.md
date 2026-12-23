@@ -60,8 +60,6 @@ Baseline f08752f covers 117 Django HTML templates, one standalone Workflow Lab a
 | resources/articles/write-a-restaurant-special | `/resources/write-a-restaurant-special/` | `templates/resources/articles/write-a-restaurant-special.html` | Article reading width and heading rhythm | Shared design |
 | resources/index | `/resources/` | `templates/resources/index.html` | Article reading width and heading rhythm, inline styling | Shared design |
 | site/_head_assets | `Public shell and product embeds` | `templates/site/_head_assets.html` | Exported typography and mixed CTA colors | Shared design |
-| site/_pricegap_map | `Public shell and product embeds` | `templates/site/_pricegap_map.html` | Exported typography and mixed CTA colors | Shared design |
-| site/_pricegap_mock | `Public shell and product embeds` | `templates/site/_pricegap_mock.html` | Exported typography and mixed CTA colors, inline styling | Shared design |
 | site/about | `/about/` | `templates/site/about.html` | Exported typography and mixed CTA colors | Shared design |
 | site/base | `Public shell and product embeds` | `templates/site/base.html` | Exported typography and mixed CTA colors | Shared design |
 | site/contact | `/contact/` | `templates/site/contact.html` | Exported typography and mixed CTA colors, inline styling | Shared design |

@@ -1,6 +1,6 @@
 /* Marketing, resources, legal and public tools share the application type and action scale. */
 .ds #landing { font-family: var(--family); color: var(--ink); background: var(--surface); }
-.ds #landing :is(h1,h2,h3,.wordmark,.hg,.pp,.pv,.button,.hg-btn,.eyebrow) { font-family: var(--family); }
+.ds #landing :is(h1,h2,h3,.wordmark,.hg,.pp,.pv,.button,.eyebrow) { font-family: var(--family); }
 .ds #landing :is(.legal-page,.guide-article,.guide-index,.pg-comparison) {
   width: 100%;
   max-width: calc(var(--read) + 2 * var(--gutter));
@@ -38,7 +38,7 @@
 .ds .pg-comparison form { display: grid; gap: var(--s4); border: var(--rule); padding: var(--s5); border-radius: var(--radius); }
 .ds .pg-comparison .pg-result { color: var(--chart); background: var(--chart-soft); }
 .ds .contact-trap { position: absolute; left: -9999px; }
-.ds #landing :is(.button,.hg-btn) {
+.ds #landing :is(.button) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -53,29 +53,21 @@
   box-shadow: none;
   transform: none;
 }
-.ds #landing :is(.button-green,.hg-btn) { color: var(--ink); background: var(--brand); border-color: var(--brand); }
-.ds #landing :is(.button,.hg-btn):hover { box-shadow: var(--lift); text-decoration: underline; }
-.ds #landing .hg-hero { background: var(--forest); padding-block: clamp(32px,5vw,64px); }
-.ds #landing :is(.hg-hero,.pp-hero,.pv-hero) h1 { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.1; letter-spacing: -.035em; }
-.ds #landing .hg h2 { font-size: clamp(1.5rem,3vw,2.25rem); line-height: var(--tight); }
-.ds #landing .hg-lede { font-size: 1.125rem; }
-.ds #landing .hg-kicker.dark { color: var(--brand-ink); }
-.ds #landing .pgm .pc-item-side b { color: var(--chart); background: var(--chart-soft); }
-.ds #landing .pgm :is(.pc-mini-seg,.pc-mini-dot) { background: var(--chart); }
-.ds #landing .pgm .pc-hero-bars i { background: var(--range); border-right: 2px solid var(--sidebar); }
+.ds #landing :is(.button-green) { color: var(--ink); background: var(--brand); border-color: var(--brand); }
+.ds #landing :is(.button):hover { box-shadow: var(--lift); text-decoration: underline; }
+.ds #landing :is(.pp-hero,.pv-hero) h1 { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.1; letter-spacing: -.035em; }
 .ds #landing .pv :is(.pv-below,.pv-above) { --accent: var(--chart); }
 .ds #landing .site-header .text-button { display: inline-flex; align-items: center; min-height: var(--target); }
 .ds #landing .mobile-site-menu summary { min-height: var(--target); }
 @media(max-width: 760px) {
   .ds #landing .site-header .header-actions .text-button { display: none; }
-  .ds #landing :is(.hg-wrap,.pp-wrap) { padding-inline: var(--gutter); }
+  .ds #landing :is(.pp-wrap) { padding-inline: var(--gutter); }
 }
 .ds #landing :is(.legal-page,.guide-article,.guide-index,.pp) :is(p,li) a:not(.button),
 .ds #landing .pp-crumb { text-decoration: underline; text-underline-offset: .15em; }
 .ds #landing .pp :is(.eyebrow,.problem-number,.move-row b,.text-link,.faq-grid p a),
-.ds #landing .pv-lock-kicker, .ds #landing .pgm-tabs .on { color: var(--brand-ink); }
+.ds #landing .pv-lock-kicker { color: var(--brand-ink); }
 .ds #landing .pp :is(.eyebrow.light,.insight-copy .eyebrow,.pp-why .eyebrow) { color: var(--brand-soft); }
-.ds #landing .pp :is(.source-center small,.visual-output span,.moves-header span,.move-row small),
-.ds #landing .hg-tag { color: var(--secondary); }
+.ds #landing .pp :is(.source-center small,.visual-output span,.moves-header span,.move-row small) { color: var(--secondary); }
 .ds #landing .pp .signal-tile em { color: var(--positive); }
 .ds #landing :is(.pv-cta,.visual-number) { background: var(--brand); color: var(--ink); }

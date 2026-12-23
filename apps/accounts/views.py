@@ -20,6 +20,9 @@ def home(request):
 
     site = settings.SITE_URL
     offers = plans()
+    # Made-up dishes for the example table: name, your price, places, local price, position, difference, starred.
+    example_menu = [("Ribeye", "$38.00", 5, "$44.00", "below", "-$6.00", True), ("Fish & Chips", "$19.00", 4, "$16.00", "above", "+$3.00", False),
+                    ("Chicken Marsala", "$27.00", 3, "$31.00", "below", "-$4.00", False), ("Cheeseburger", "$17.00", 6, "$17.00", "in_line", "$0.00", False)]
     on_sale = any(plan["available"] for plan in offers)
     faq = [(q, a if on_sale or q != "What does it cost?" else
             "PriceGap is free during early access. Planned pricing is $39 for 30 days or $29 a month with weekly monitoring.")
@@ -40,7 +43,7 @@ def home(request):
     ]
     # `<` is escaped so the JSON cannot close the script tag.
     jsonld = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("<", "\\u003c")
-    return render(request, "home.html", {"jsonld": jsonld, "faq": faq, "plans": offers, "on_sale": on_sale})
+    return render(request, "home.html", {"example_menu": example_menu, "jsonld": jsonld, "faq": faq, "plans": offers, "on_sale": on_sale})
 
 
 def about(request):
