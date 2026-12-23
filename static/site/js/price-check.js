@@ -84,15 +84,12 @@
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (error) { /* storage blocked or bad value */ }
     report.querySelectorAll('[data-calc]').forEach(function (calc) {
-      const input = calc.querySelector('input[type=number]');
-      const range = calc.querySelector('input[type=range]');
+      const input = calc.querySelector('input');
       let sales = count(saved[calc.dataset.calc]) ?? 1;
       function paint() {
         const cents = Math.round(Number(calc.dataset.short) * 100) * sales * 30;
         calc.querySelector('output').textContent = (cents / 100).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
-        calc.querySelector('[data-sales]').textContent = sales;
         if (document.activeElement !== input) input.value = sales;
-        range.value = sales;
         calc.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.preset) === sales)));
       }
       function choose(value) {
@@ -103,8 +100,6 @@
       }
       input.addEventListener('input', () => { if (count(input.value) !== null) choose(count(input.value)); });
       input.addEventListener('blur', paint);
-      range.addEventListener('input', () => choose(Number(range.value)));
-      calc.querySelectorAll('[data-step]').forEach(button => button.onclick = () => choose(sales + Number(button.dataset.step)));
       calc.querySelectorAll('[data-preset]').forEach(button => button.onclick = () => choose(Number(button.dataset.preset)));
       paint();
     });

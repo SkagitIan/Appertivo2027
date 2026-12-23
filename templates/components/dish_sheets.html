@@ -16,21 +16,12 @@
     </div>
     {% if r.short %}
     <section class="ds-calc" aria-label="Upside calculator for {{ r.name }}" data-calc="{{ r.name }}" data-short="{{ r.short|floatformat:'2u' }}">
-      <h4>Upside calculator</h4>
-      <p class="ds-calc-result"><output aria-live="polite">${{ r.upside|floatformat:'2g' }}</output> <span>in 30 days</span></p>
-      <div class="ds-calc-row">
-        <span>Sales per day</span>
-        <div class="ds-stepper">
-          <button type="button" data-step="-1" aria-label="One sale fewer">−</button>
-          <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" aria-label="Sales per day of {{ r.name }}">
-          <button type="button" data-step="1" aria-label="One sale more">+</button>
-        </div>
+      <p>Upside <output aria-live="polite">${{ r.upside|floatformat:'2g' }}</output> in 30 days if sales hold</p>
+      <div class="ds-calc-sales" role="group" aria-label="Sales per day">
+        <button type="button" data-preset="1">1</button><button type="button" data-preset="5">5</button><button type="button" data-preset="10">10</button>
+        <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" aria-label="Sales per day of {{ r.name }}">
+        <span>a day</span>
       </div>
-      <input class="ds-calc-range" type="range" min="0" max="50" step="1" value="1" aria-label="Sales per day slider">
-      <div class="ds-calc-chips" role="group" aria-label="Preset sales per day">
-        <button type="button" data-preset="1">1</button><button type="button" data-preset="5">5</button><button type="button" data-preset="10">10</button><button type="button" data-preset="25">25</button>
-      </div>
-      <p class="ds-calc-math">${{ r.short|floatformat:2 }} × <span data-sales>1</span> a day × 30 days, if you sell the same number at the median price.</p>
     </section>
     {% else %}<p class="ds-calc-none">No upside: your price is not below the nearby median.</p>{% endif %}
     <div class="pg-peers">

@@ -231,50 +231,49 @@
 .ds [data-watchlist] .ds-data:not(:has(.pc-item)) :is(.pc-thead,.ds-sort) { display: none; }
 /* Dish detail: your price is the baseline on top, then the upside calculator, then nearby prices. */
 .ds .ds-report .pc-sheet .ds-base {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
   gap: var(--s1) var(--s3);
-  margin: var(--s4) 0 var(--s3);
-  padding: var(--s4) var(--s5);
-  background: var(--forest);
+  margin: var(--s4) 0 var(--s2);
+  padding: var(--s3) var(--s4);
+  background: var(--sidebar);
   color: var(--surface);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
 }
-.ds .ds-report .pc-sheet .ds-base span { font-size: var(--section); font-weight: var(--bold); }
-.ds .ds-report .pc-sheet .ds-base b { font-size: var(--title); font-variant-numeric: tabular-nums; }
-.ds .ds-report .pc-sheet .ds-base small { grid-column: 1 / -1; font-size: var(--small); color: var(--surface); }
+.ds .ds-report .pc-sheet .ds-base span { font-size: var(--body); font-weight: var(--bold); }
+.ds .ds-report .pc-sheet .ds-base b { margin-right: auto; font-size: var(--section); font-variant-numeric: tabular-nums; }
+.ds .ds-report .pc-sheet .ds-base small { font-size: var(--small); color: var(--surface); }
 .ds .ds-report .pc-sheet .ds-calc {
-  display: grid;
-  gap: var(--s3);
-  padding: var(--s4) var(--s5);
-  background: var(--brand-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) var(--s4);
+  background: var(--canvas);
   color: var(--ink);
-  border: 2px solid var(--brand);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
+  font-size: var(--body);
 }
-.ds .ds-report .pc-sheet .ds-calc :is(h4,p) { margin: 0; }
-.ds .ds-report .pc-sheet .ds-calc h4 { font-size: var(--small); font-weight: var(--bold); color: var(--brand-ink); }
-.ds .ds-report .pc-sheet .ds-calc-result output { font-size: var(--title); font-weight: var(--bold); font-variant-numeric: tabular-nums; }
-.ds .ds-report .pc-sheet .ds-calc-result span { font-size: var(--body); color: var(--secondary); }
-.ds .ds-report .pc-sheet .ds-calc-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-weight: var(--medium); }
-.ds .ds-report .pc-sheet .ds-stepper { display: flex; gap: var(--s1); }
-.ds .ds-report .pc-sheet .ds-calc :is(button,input[type=number]) {
+.ds .ds-report .pc-sheet .ds-calc p { margin: 0; }
+.ds .ds-report .pc-sheet .ds-calc output { font-weight: var(--bold); font-variant-numeric: tabular-nums; }
+.ds .ds-report .pc-sheet .ds-calc-sales { display: flex; align-items: center; gap: var(--s1); }
+.ds .ds-report .pc-sheet .ds-calc :is(button,input) {
+  width: var(--target);
   min-height: var(--target);
-  border: 1px solid var(--control-border);
+  padding: 0;
+  border: var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-weight: var(--bold);
+  text-align: center;
 }
-.ds .ds-report .pc-sheet .ds-calc button { justify-content: center; min-width: var(--target); cursor: pointer; }
+.ds .ds-report .pc-sheet .ds-calc button { justify-content: center; cursor: pointer; }
 .ds .ds-report .pc-sheet .ds-calc button[aria-pressed=true] { background: var(--sidebar); border-color: var(--sidebar); color: var(--surface); }
-.ds .ds-report .pc-sheet .ds-stepper input { width: 72px; text-align: center; appearance: textfield; }
-.ds .ds-report .pc-sheet .ds-stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
-.ds .ds-report .pc-sheet .ds-calc-range { width: 100%; min-height: var(--s8); accent-color: var(--brand); cursor: pointer; }
-.ds .ds-report .pc-sheet .ds-calc-chips { display: grid; grid-template-columns: repeat(4,1fr); gap: var(--s2); }
-.ds .ds-report .pc-sheet .ds-calc-math { font-size: var(--small); color: var(--secondary); }
+.ds .ds-report .pc-sheet .ds-calc input { width: 56px; border-color: var(--control-border); appearance: textfield; }
+.ds .ds-report .pc-sheet .ds-calc input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .ds .ds-report .pc-sheet .ds-calc-none { color: var(--secondary); font-size: var(--small); }
 .ds .ds-report .pc-sheet .pg-peer > b { text-align: right; }
 .ds .ds-report .pc-sheet .pg-peer > b small { display: block; font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
