@@ -1,5 +1,5 @@
-"""What the "Price a new dish" page shows around the prices: how common the dish is nearby, the owner's own main dishes to place a price among,
-what rivals put on the plate, what guests wrote about it, and the list of earlier searches. Stored data only: no provider calls."""
+"""What the "Price a new dish" page shows around the prices: how common the dish is nearby, how each rival prints it, what guests wrote about
+it, where it would fall among the owner's own main dishes, and the list of earlier searches. Stored data only: no provider calls."""
 import re
 
 from django.db.models import Q
@@ -11,16 +11,29 @@ from apps.price_check import dish_find, services
 from apps.price_check.models import DishQuery
 
 HISTORY_LIMIT = 12
-PLATE_LIMIT = 8
+PLATE_LIMIT = 3
 QUOTE_LIMIT = 3
+LADDER_EACH_SIDE = 3
+COURSES = (("desserts", ("dessert", "sweet")), ("starters", ("starter", "appetizer", "small plate", "shareable")), ("sides", ("side",)), ("kids dishes", ("kid",)))
 QUOTE_CHARS = 220
 GROUPS = (("exact", "Same dish"), ("similar", "Similar"), ("related", "Related style"))
 
 
-def _own_mains(restaurant):
+def _course(section):
+    section = (section or "").lower()
+    return next((name for name, words in COURSES if any(word in section for word in words)), "mains")
+
+
+def _own_course(restaurant, places):
+    """(course, the owner's priced dishes of that course, cheapest first). The course is the one most matched rival dishes are listed under,
+    so a dessert is set among desserts, never among entrees."""
+    if not places:
+        return "mains", []
+    courses = [_course(p["section"]) for p in places]
+    course = max(courses, key=courses.count)
     items = menus.menu_items(restaurant.venue) or []
-    priced = [{"name": i["name"], "price": float(i["price"])} for i in items if i["main"] and i["price"] and float(i["price"]) > 0]
-    return sorted(priced, key=lambda i: i["price"])
+    priced = [{"name": i["name"], "price": float(i["price"])} for i in items if _course(i["section"]) == course and i["price"] and float(i["price"]) > 0]
+    return course, sorted(priced, key=lambda i: i["price"])
 
 
 def _already_listed(restaurant, text):
@@ -32,15 +45,26 @@ def _already_listed(restaurant, text):
 
 
 def _plate(places, text):
-    """[(ingredient, number of places whose dish mentions it)], leaving out what the dish name already says."""
+    """Ingredients that at least half of the matched dishes (and at least two) mention, leaving out what the dish name already says."""
     find = menus.ingredient_finder()
     said = set(find(text))
     counts = {}
     for p in places:
         for name in set(find(f"{p['dish']}. {p['description']}")) - said:
             counts[name] = counts.get(name, 0) + 1
-    top = sorted(counts.items(), key=lambda c: (-c[1], c[0]))[:PLATE_LIMIT]
-    return [{"name": name, "count": count} for name, count in top]
+    needed = max(2, (len(places) + 1) // 2)
+    top = sorted((c for c in counts.items() if c[1] >= needed), key=lambda c: (-c[1], c[0]))[:PLATE_LIMIT]
+    names = [name for name, _ in top]
+    return [n for n in names if not any(n != other and n in other.split() for other in names)]  # "ice cream", not also "cream"
+
+
+def _ladder(mains, name, price):
+    """The owner's dishes closest to `price`, highest first, with the new dish in its place."""
+    if price is None or not mains:
+        return []
+    below = [m for m in mains if m["price"] <= price][-LADDER_EACH_SIDE:]
+    above = [m for m in mains if m["price"] > price][:LADDER_EACH_SIDE]
+    return [*reversed(above), {"name": name, "price": price, "new": True}, *reversed(below)]
 
 
 def _excerpt(text, phrase):
@@ -67,7 +91,7 @@ def _quotes(places, text):
                 quote = _excerpt(review.text, phrase)
                 if quote:
                     seen.add(review.venue_id)
-                    out.append({"text": quote, "venue": place["venue_name"], "rating": review.rating, "date": review.published_at})
+                    out.append({"text": quote, "venue_id": review.venue_id, "rating": review.rating, "date": review.published_at})
                     break
         if len(out) >= QUOTE_LIMIT:
             break
@@ -83,16 +107,17 @@ def page(restaurant, record):
     for p in places:
         p["rating"] = ratings.get(p["venue_id"])
     menus_read = len(dish_find.near_groups(restaurant, rows))
-    mains = _own_mains(restaurant)
+    quotes = {q["venue_id"]: q for q in _quotes(places, record.text)}
+    for p in places:
+        p["quote"] = quotes.get(p["venue_id"])
+    course, own = _own_course(restaurant, places)
     extra = {
+        "course": course,
         "menus_read": menus_read,
-        "dots": [i < len(places) for i in range(menus_read)],
         "groups": [{"name": label, "rows": [p for p in places if p["match"] == kind]} for kind, label in GROUPS if any(p["match"] == kind for p in places)],
         "listed": _already_listed(restaurant, record.text),
         "plate": _plate(places, record.text),
-        "quotes": _quotes(places, record.text),
-        "line": {"rivals": [{"price": float(p["price"]), "name": p["venue_name"], "out": bool(p["outlier"] or not p["counted"])} for p in places],
-                 "mains": mains, "start": float(data["median"]) if data["median"] else (mains[len(mains) // 2]["price"] if mains else None)},
+        "ladder": _ladder(own, record.text, float(data["median"]) if data["median"] else None),
     }
     return {"data": data, "extra": extra, "record": record, "max_miles": dish_find.max_miles()}
 

@@ -1,90 +1,44 @@
-<div class="ds-nd" data-query="{{ record.text }}">
-  <section class="ds-nd-hero" aria-labelledby="nd-answer">
-    <div class="ds-nd-answer">
-      <h2 id="nd-answer">{{ record.text }}</h2>
-      {% if data.median %}
-      <p class="ds-nd-big">${{ data.median|floatformat:2 }}</p>
-      <p>{% if data.peers > 1 %}Typical nearby. Menus run from ${{ data.low|floatformat:2 }} to ${{ data.high|floatformat:2 }}.{% else %}The one price we found nearby.{% endif %}</p>
-      {% else %}<p class="ds-nd-big">No price yet</p><p>We found no same, similar or related dish within {{ max_miles }} miles.</p>{% endif %}
-      {% if extra.listed %}<p>Your menu already lists {{ extra.listed.name }}{% if extra.listed.price %} at ${{ extra.listed.price }}{% endif %}.</p>{% endif %}
-    </div>
-    <div class="ds-nd-rarity">
-      <p><b>{{ data.places|length }} of {{ extra.menus_read }}</b> nearby menus we read {% if data.places|length == 1 %}has{% else %}have{% endif %} it or something like it</p>
-      <div class="ds-nd-field" aria-hidden="true">{% for hit in extra.dots %}<i{% if hit %} class="is-hit"{% endif %}></i>{% endfor %}</div>
-    </div>
-    {% if extra.line.start %}
-    <div class="ds-nd-line" data-line>
-      <label class="ds-nd-try">Try your price <span>$<input type="number" min="0" step="0.25" inputmode="decimal" value="{{ extra.line.start|floatformat:'2u' }}" data-price></span></label>
-      <div class="ds-nd-track">
-        <div class="ds-nd-marks" data-marks aria-hidden="true"></div>
-        <input type="range" step="0.25" value="{{ extra.line.start|floatformat:'2u' }}" aria-label="Your price" data-slide>
-      </div>
-      <p class="ds-nd-scale" aria-hidden="true"><span data-low></span><span data-high></span></p>
-      <p class="ds-nd-key" aria-hidden="true">{% if data.places %}<span><i class="is-rival"></i>Nearby restaurants</span>{% endif %}{% if extra.line.mains %}<span><i class="is-main"></i>Your main dishes</span>{% endif %}<span><i class="is-you"></i>This dish</span></p>
-      <div aria-live="polite">
-        <p data-verdict></p>
-        <p data-menu></p>
-      </div>
-      {{ extra.line|json_script:"nd-line" }}
-    </div>
-    {% endif %}
+<div class="ds-nd">
+  <section class="ds-nd-summary" aria-labelledby="nd-answer">
+    <h2 id="nd-answer">{% if not data.places %}No menu we read within {{ max_miles }} miles has {{ record.text }}.
+      {% elif data.places|length == 1 %}{% with p=data.places.0 %}{% if p.match == "exact" %}Only {{ p.venue_name }} has {{ record.text }} nearby, at ${{ p.price|floatformat:2 }}.{% else %}The closest thing nearby is {{ p.dish }} at {{ p.venue_name }}, ${{ p.price|floatformat:2 }}.{% endif %}{% endwith %}
+      {% elif data.peers > 1 %}Nearby, {{ record.text }} is typically ${{ data.median|floatformat:2 }}.
+      {% else %}The one comparable price nearby is ${{ data.median|floatformat:2 }}.{% endif %}</h2>
+    <p>{% if data.peers > 1 %}Prices run from ${{ data.low|floatformat:2 }} to ${{ data.high|floatformat:2 }}. {% endif %}{{ data.places|length }} of {{ extra.menus_read }} menus we read {% if data.places|length == 1 %}has{% else %}have{% endif %} it or something close.{% if extra.plate %} They often serve it with {% for name in extra.plate %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ name }}{% endfor %}.{% endif %}</p>
+    {% if extra.listed %}<p>Your menu already lists {{ extra.listed.name }}{% if extra.listed.price %} at ${{ extra.listed.price }}{% endif %}.</p>{% endif %}
   </section>
-  {% if extra.line.start %}
-  <section class="ds-calc" aria-label="What a plate makes">
-    <div class="ds-calc-sales">
-      <label>Food cost $<input type="number" min="0" step="0.25" inputmode="decimal" data-cost></label>
-      <div class="ds-calc-sales" role="group" aria-label="Sales per day">
-        <button type="button" data-preset="1">1</button><button type="button" data-preset="5">5</button><button type="button" data-preset="10">10</button>
-        <input type="number" min="0" max="999" step="1" inputmode="numeric" value="1" aria-label="Sales per day" data-sales>
-        <span>a day</span>
-      </div>
-    </div>
-    <dl class="ds-nd-money" aria-live="polite">
-      <div><dt data-basis>Sales in 30 days</dt><dd data-upside>—</dd></div>
-      <div><dt>Margin per plate</dt><dd data-margin>—</dd></div>
-      <div><dt>Food cost share</dt><dd data-share>—</dd></div>
-    </dl>
-  </section>
-  {% endif %}
-  {% if extra.plate %}
-  <section class="ds-nd-card">
-    <h2>What else is on their plate</h2>
-    <ul class="ds-nd-plate">{% for i in extra.plate %}<li>{{ i.name|capfirst }} <b>{{ i.count }} of {{ data.places|length }}</b></li>{% endfor %}</ul>
-  </section>
-  {% endif %}
-  {% if extra.quotes %}
-  <section class="ds-nd-card">
-    <h2>What guests say about it</h2>
-    {% for q in extra.quotes %}<blockquote><p>“{{ q.text }}”</p><footer>{{ q.venue }}{% if q.rating %}, {{ q.rating|floatformat:0 }} star review{% endif %}{% if q.date %}, {{ q.date|date:"M Y" }}{% endif %}</footer></blockquote>{% endfor %}
-  </section>
-  {% endif %}
   {% if data.places %}
-  <section class="ds-watch" aria-labelledby="nd-matches">
-    <div class="ds-watch-title"><h2 id="nd-matches">Nearby matches <small>{{ data.places|length }}</small></h2></div>
-    <div class="ds-nd-cols" aria-hidden="true"><span></span><span>Miles</span><span>Rating</span><span>Price</span><span></span></div>
-    {% for group in extra.groups %}
-    <div class="pc-menu-group">
+  <div class="ds-nd-columns">
+    <section class="ds-nd-card" aria-labelledby="nd-matches">
+      <h2 id="nd-matches">How nearby menus put it</h2>
+      {% for group in extra.groups %}
       <h3>{{ group.name }}</h3>
       {% for p in group.rows %}
-      <details class="ds-nd-match{% if p.outlier or not p.counted %} is-out{% endif %}">
-        <summary class="ds-nd-row">
-          <span class="ds-nd-name"><strong>{{ p.venue_name }}</strong><small>{{ p.dish }}</small></span>
-          <span><small class="ds-nd-label">Miles</small>{% if p.miles is not None %}{{ p.miles }}{% else %}—{% endif %}</span>
-          <span><small class="ds-nd-label">Rating</small>{% if p.rating %}{{ p.rating }}{% else %}—{% endif %}</span>
-          <span><small class="ds-nd-label">Price</small>${{ p.price|floatformat:2 }}</span>
-          <span class="material-symbols-rounded ds-nd-go" aria-hidden="true">expand_more</span>
-        </summary>
-        <div class="ds-nd-more">
-          {% if p.description %}<p>{{ p.description }}</p>{% endif %}
-          {% if p.reason %}<p class="ds-nd-foot">Why it matched: {{ p.reason }}</p>{% endif %}
-          {% if p.outlier %}<p class="ds-nd-foot">Far from the rest, left out of the typical price.</p>{% elif not p.counted %}<p class="ds-nd-foot">Shown for reference, not in the typical price.</p>{% endif %}
-          <button type="button" class="ds-action secondary" data-remove="{{ p.row }}" aria-label="Remove {{ p.dish }} at {{ p.venue_name }}">Not a fair match, remove it</button>
+      <article class="ds-nd-entry">
+        <p class="ds-nd-title"><strong>{{ p.dish }}</strong><i aria-hidden="true"></i><b>${{ p.price|floatformat:2 }}</b></p>
+        {% if p.description %}<p>{{ p.description }}</p>{% endif %}
+        {% if p.quote %}<blockquote><p>“{{ p.quote.text }}”</p><footer>{% if p.quote.rating %}{{ p.quote.rating|floatformat:0 }} star guest review{% else %}Guest review{% endif %}{% if p.quote.date %}, {{ p.quote.date|date:"M Y" }}{% endif %}</footer></blockquote>{% endif %}
+        {% if p.outlier %}<p class="ds-nd-foot">Far from the rest, left out of the typical price.</p>{% elif not p.counted %}<p class="ds-nd-foot">Shown for reference, not in the typical price.</p>{% endif %}
+        <div class="ds-nd-source">
+          <span>{{ p.venue_name }}{% if p.miles is not None %}, {{ p.miles }} mi{% endif %}{% if p.rating %}, rated {{ p.rating }}{% endif %}</span>
+          <button type="button" data-remove="{{ p.row }}" aria-label="Remove {{ p.dish }} at {{ p.venue_name }}">Not a match</button>
         </div>
-      </details>
+      </article>
       {% endfor %}
-    </div>
-    {% endfor %}
-  </section>
+      {% endfor %}
+    </section>
+    {% if extra.ladder %}
+    <section class="ds-nd-card" aria-labelledby="nd-yours">
+      <h2 id="nd-yours">On your menu</h2>
+      <p class="ds-nd-foot">Where it falls among your {{ extra.course }} at {% if data.peers > 1 %}the typical price{% else %}the price found{% endif %}.</p>
+      <ol class="ds-nd-ladder">
+        {% for row in extra.ladder %}<li{% if row.new %} class="is-new"{% endif %}><span>{% if row.new %}<small>New</small> {% endif %}{{ row.name }}</span><b>${{ row.price|floatformat:2 }}</b></li>{% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+  </div>
+  <p class="ds-nd-foot">Matches are picked by AI from the menus we hold, so remove any that aren't fair. Prices may be out of date. This shows what others charge; it is not a price recommendation.</p>
+  {% else %}
+  <p class="ds-nd-foot">Try another name for it, or add style or ingredients above.</p>
   {% endif %}
-  {% if data.places %}<p class="ds-nd-foot">Matches are picked by AI from the menus we hold, so remove any that aren't fair. Prices may be out of date. This shows what others charge; it is not a price recommendation.</p>{% endif %}
 </div>

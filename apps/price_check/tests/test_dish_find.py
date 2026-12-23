@@ -87,7 +87,7 @@ class DishFindTests(TestCase):
         OrganizationMembership.objects.create(user=user, organization=self.restaurant.organization, role="owner")
         self.client.force_login(user)
         page = self.client.get(f"/app/price-check/new-dish/?show={record.pk}")
-        self.assertContains(page, "Nearby matches")
+        self.assertContains(page, "How nearby menus put it")
         self.assertContains(page, "Rival a")
         from apps.price_check.tests.test_owner import owner_with_venue
 
@@ -95,15 +95,24 @@ class DishFindTests(TestCase):
         self.client.force_login(other)
         self.assertNotContains(self.client.get(f"/app/price-check/new-dish/?show={record.pk}"), "Rival a")
 
-    def test_the_page_shows_how_rare_the_dish_is_what_guests_said_and_the_history(self):
+    def test_the_page_shows_the_owners_menu_around_it_what_guests_said_and_the_history(self):
         VenueReview.objects.create(venue=Venue.objects.get(google_place_id="a"), external_id="r", rating=5, text="Loved it. The cod sandwich was huge.")
         with mock.patch("apps.price_check.dish_find.AIGateway", return_value=self.gateway()):
             record, _ = dish_find.start(self.restaurant, "cod sandwich")
         page = dish_insights.page(self.restaurant, record)
         self.assertEqual((page["extra"]["menus_read"], len(page["data"]["places"])), (4, 4))
-        self.assertEqual(page["extra"]["line"]["mains"], [{"name": "Burger", "price": 18.0}])
-        self.assertEqual([(q["venue"], q["text"]) for q in page["extra"]["quotes"]], [("Rival a", "The cod sandwich was huge.")])
+        self.assertEqual([(r["name"], r.get("new", False)) for r in page["extra"]["ladder"]], [("Burger", False), ("cod sandwich", True)])
+        self.assertEqual([(p["venue_name"], p["quote"]["text"]) for p in page["data"]["places"] if p["quote"]], [("Rival a", "The cod sandwich was huge.")])
         self.assertEqual([(h["record"].pk, h["found"]) for h in dish_insights.history(self.restaurant)], [(record.pk, 4)])
+
+    def test_a_dessert_is_set_among_desserts_never_entrees(self):
+        MenuItem.objects.create(menu=ExtractedMenu.objects.get(venue=self.subject), name="Pie", category="Desserts", price_min=Decimal("8"), price_text="$8")
+        MenuItem.objects.filter(menu__venue__google_place_id="a", name="Cod Sandwich").update(category="Desserts")
+        record = DishQuery.objects.create(restaurant=self.restaurant, text="Sundae", input_hash="x", status="complete",
+                                          answer={"matches": [{"row": "V1.1", "match": "exact", "reason": "x"}]})
+        extra = dish_insights.page(self.restaurant, record)["extra"]
+        names = [r["name"] for r in extra["ladder"]]
+        self.assertEqual((extra["course"], sorted(names)), ("desserts", ["Pie", "Sundae"]))
 
     def test_a_price_being_considered_is_only_placed(self):
         self.assertEqual(dish_find.result(self.restaurant, self.ANSWER, "22")["position"], "above")

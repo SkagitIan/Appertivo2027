@@ -170,7 +170,7 @@ def result(restaurant, answer, candidate_price=None, exclude=(), rows=None):
             dropped.append((match["row"], "no stored price"))
             continue
         kind = match.get("match") if match.get("match") in KINDS else "related"
-        picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""),
+        picked.append({"row": match["row"], "venue": venue, "dish": item.name, "price": Decimal(item.price_min), "match": kind, "reason": match.get("reason", ""), "section": item.category,
                        "description": " ".join((item.description or "").split())[:140]})
     everything = [m["price"] for m in picked]
     middle = Decimal(str(median(everything))) if everything else None
