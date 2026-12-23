@@ -123,7 +123,19 @@ def finish(check_id):
     check.status, check.finished_at = MonitorCheck.Status.COMPLETE, timezone.now()
     check.save()
     notify(check)
+    record_watched(restaurant)
     return check
+
+
+def record_watched(restaurant):
+    """Fresh menus are in: save the watch list's history and send its alerts. Never fails the check."""
+    from apps.price_check import watch
+
+    try:
+        watch.record(restaurant, "scan")
+        watch.email_alerts(restaurant)
+    except Exception as error:
+        logger.error("Watch list update failed for restaurant %s: %s: %s", restaurant.pk, type(error).__name__, str(error)[:200])
 
 
 def _fail(check, note):

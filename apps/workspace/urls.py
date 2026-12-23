@@ -6,6 +6,7 @@ from . import competitive, links, menu_page, review_topup, onboarding, staff_too
 from apps.delivery_builder import views as delivery_builder_views
 from apps.monitoring import views as monitoring_views
 from apps.price_check import owner_views as price_check_views
+from apps.price_check import watch_views
 from apps.price_check import insights_views as price_insights_views
 from apps.specials import views as specials_views
 
@@ -48,7 +49,11 @@ urlpatterns = [
     path("opportunities/", price_insights_views.opportunities, name="app-opportunities"),
     path("opportunities/start/", price_insights_views.start_opportunities, name="app-opportunities-start"),
     path("opportunities/save/", price_insights_views.save_opportunity, name="app-opportunity-save"),
-    path("price-check/watchlist/", price_check_views.watchlist, name="app-pricecheck-watchlist"),
+    path("price-check/watchlist/", watch_views.page, name="app-pricecheck-watchlist"),
+    path("price-check/watchlist/add/", watch_views.add, name="app-watch-add"),
+    path("price-check/watchlist/refresh/", watch_views.refresh, name="app-watch-refresh"),
+    path("price-check/watchlist/settings/", watch_views.save_settings, name="app-watch-settings"),
+    path("price-check/watchlist/<int:watched_id>/<str:action>/", watch_views.item, name="app-watch-item"),
     path("price-check/watch/", price_check_views.watch, name="app-pricecheck-watch"),
     path("price-check/review/<int:match_id>/", price_check_views.review_pair, name="app-pricecheck-review"),
     path("price-check/rematch/", price_check_views.rematch, name="app-pricecheck-rematch"),

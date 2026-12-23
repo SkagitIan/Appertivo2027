@@ -1,5 +1,5 @@
 <section class="ds-report" aria-label="Menu price comparison" data-sales-key="pg-dish-sales-{{ sales_key|default:'demo' }}">
-  {% if has_venue and not watchlist_only %}
+  {% if has_venue %}
   <div class="ds-tools">
     <form class="ds-search" id="pc-quick" role="search" aria-label="Price a new menu item">
       <span class="material-symbols-rounded" aria-hidden="true">search</span>
@@ -10,7 +10,7 @@
   {% endif %}
   <div class="ds-data">
     <div class="ds-list-title">
-      <h2 id="pg-title" aria-live="polite" data-base="{% if watchlist_only %}Watched dishes{% else %}All dishes{% endif %}">{% if watchlist_only %}Watched dishes{% else %}All dishes{% endif %} <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
+      <h2 id="pg-title" aria-live="polite" data-base="All dishes">All dishes <small>{{ rows|length }} dish{{ rows|length|pluralize:"es" }}</small></h2>
       <label class="ds-sort">
         <span class="material-symbols-rounded" aria-hidden="true">sort</span>
         <select aria-label="Sort dishes">
@@ -54,12 +54,7 @@
       <div class="pc-list"></div>
       {% endfor %}
     </div>
-    {% if watchlist_only %}
-    <div class="ds-no-results" role="status" tabindex="-1">
-      <h3>Nothing saved yet</h3>
-      <p>Star a dish on <a href="{% url 'app-pricecheck' %}">My Menu</a> to see it here.</p>
-    </div>
-    {% else %}<p class="ds-no-results" role="status">No dishes in this group.</p>{% endif %}
+    <p class="ds-no-results" role="status">No dishes in this group.</p>
   </div>
   {% include "components/dish_sheets.html" %}
 </section>

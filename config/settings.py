@@ -503,6 +503,8 @@ MONITORING = {
     "MIN_CHANGE": os.getenv("MONITORING_MIN_CHANGE", "0.25"),  # price moves smaller than this many dollars are not reported
 }
 
+WATCH_CRON = os.getenv("PRICE_CHECK_WATCH_CRON", "30 15 * * *")  # daily; records only the watch lists that are due (free, stored data)
+
 PRICE_CHECK_REPORT_CACHE_SECONDS = 0 if "test" in sys.argv else int(os.getenv("PRICE_CHECK_REPORT_CACHE_SECONDS", "21600"))  # the PriceGap page keeps its comparison this long unless menus or matches change
 
 PRICE_CHECK_DISH_QUERY = {  # "what do rivals charge for X?": one model call that picks the matching rival dishes

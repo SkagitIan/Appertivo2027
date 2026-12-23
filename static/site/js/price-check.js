@@ -129,6 +129,13 @@
     });
   });
 
+  // Watch list page: open the same detail drawer, apply filters as they change, confirm a removal.
+  document.querySelectorAll('[data-open-sheet]').forEach(button => button.onclick = () => openSheet(document.getElementById(button.dataset.openSheet)));
+  document.querySelectorAll('form[data-autosubmit]').forEach(form => form.addEventListener('change', () => form.submit()));
+  document.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', function (event) {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  }));
+
   // Star a dish without navigating away. The same dish appears in the row and its detail sheet.
   const watchUrl = root.dataset.watchUrl;
   const csrf = root.dataset.csrf;
@@ -154,19 +161,7 @@
             other.setAttribute('aria-label', watched ? 'Remove ' + other.dataset.dish + ' from watch list' : 'Add ' + other.dataset.dish + ' to watch list');
             other.title = watched ? 'Remove from watch list' : 'Add to watch list';
           });
-          if (root.dataset.watchlist === '1' && !watched) {
-            document.querySelectorAll('.pc-item').forEach(function (row) {
-              const star = row.querySelector('.pc-watch-toggle');
-              if (star && star.dataset.dish === button.dataset.dish) row.remove();
-            });
-            const sheet = button.closest('dialog');
-            if (sheet) sheet.close();
-            const left = document.querySelectorAll('.pc-list .pc-item').length;
-            const count = document.querySelector('#pg-title small');
-            if (count) count.textContent = left + (left === 1 ? ' dish' : ' dishes');
-            const target = root.querySelector(left ? '.pc-item .pc-watch-toggle' : '.ds-no-results');
-            if (target) target.focus();
-          }
+          if (root.dataset.watchReload === '1') location.reload();
         })
         .catch(function () {
           window.Appertivo.toast('Could not update the watch list. Please try again.', {type: 'error'});

@@ -407,6 +407,9 @@ def _search_cell(query, tile, subject, max_distance, tally, requests_left, *, fi
 def sweep_plan(subject):
     profile = price_discovery.groups(subject, DISH_LANES)
     queries = price_discovery.queries(subject, profile, _setting("PRICE_CHECK_SEARCHES"))
+    from apps.price_check.watch import search_terms
+
+    queries = list(dict.fromkeys(queries[:1] + search_terms(subject) + queries[1:]))[:10]  # watched dishes get looked for; the request cap is unchanged
     return queries, sweep_tiles(subject) if subject.latitude is not None else []
 
 

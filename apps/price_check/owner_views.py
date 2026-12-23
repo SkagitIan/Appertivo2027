@@ -18,6 +18,7 @@ from apps.workspace.services import primary_restaurant
 from apps.prospects.flow import record_first_report
 
 from . import dish_find, owner, signals
+from . import watch as watch_lists
 from .models import DishQuery
 
 
@@ -33,25 +34,11 @@ def page(request):
     record_first_report(request)
     setup = owner.setup_state(restaurant)
     context = owner.report(restaurant, request.user)
+    context["watch_changed"] = watch_lists.unseen_count(restaurant)
     signals.prepare(request.user, restaurant, context)
     return render(request, "workspace/price_check/page.html", {
         "restaurant": restaurant, "restaurant_name": restaurant.name, "plans": subscription.plans(), "has_venue": restaurant.venue is not None, "setup": setup, "cap": owner._setting("PRICE_CHECK_MAX_OWNER_PLACES", 10),
         "max_mb": owner.uploads.limit("MAX_BYTES") // (1024 * 1024), "max_files": owner.uploads.limit("MAX_FILES"), **context, **nav_context("pricecheck", request.user)})
-
-
-@owner_app
-def watchlist(request):
-    restaurant = _restaurant(request)
-    if restaurant is None:
-        return redirect("onboarding")
-    context = owner.report(restaurant, request.user)
-    context["rows"] = [row for row in context["rows"] if row["watched"]]
-    context["groups"] = owner.menu_groups(context["rows"])
-    context["has_results"] = bool(context["rows"])
-    context["watchlist_only"] = True
-    return render(request, "workspace/price_check/watchlist.html", {
-        "restaurant": restaurant, "restaurant_name": restaurant.name, "has_venue": restaurant.venue is not None,
-        "watchlist_only": True, **context, **nav_context("watchlist", request.user)})
 
 
 @owner_app

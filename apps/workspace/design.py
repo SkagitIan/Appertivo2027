@@ -1,4 +1,6 @@
 """Offline presentation examples. No organization, billing or provider lookups."""
+from datetime import date
+
 from django import forms
 from django.http import Http404
 from django.shortcuts import render
@@ -30,7 +32,12 @@ def design_system(request):
             dict(venue=venue, dish=row["name"], price=row["median"] + offset, kind="Exact")
             for venue, offset in [("Harbor Grill", -4), ("Pine Cafe", 0), ("River House", 4)]
         ])
+    seen = dict(status="below", own_price=16, reference_price=19, gap=-3, gap_percent=-15.8, match_count=3, checked_at=date(2026, 1, 12),
+                changes=["Harbor Grill raised its price from $14.00 to $15.00."], get_status_display="Below")
+    watched = dict(dish=dict(pk=0, dish_name="Smoked brisket sandwich", status="active", note=""), latest=seen, changed=seen, baseline=seen,
+                   history=[seen], unseen=True, review=[], confidence="Good")
     return render(request, "components/gallery.html", {
+        "watch_example": watched,
         **nav_context("design", request.user),
         "restaurant_name": "Juniper Kitchen", "avatar_initial": "J",
         "example": ExampleForm(),

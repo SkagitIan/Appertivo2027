@@ -226,9 +226,6 @@
   .ds .ds-sort select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .ds .ds-sort:focus-within { outline: 3px solid var(--focus); }
 }
-.ds [data-watchlist] .ds-data { margin-top: var(--s5); }
-.ds [data-watchlist] .ds-no-results a { color: var(--brand-ink); text-decoration: underline; }
-.ds [data-watchlist] .ds-data:not(:has(.pc-item)) :is(.pc-thead,.ds-sort) { display: none; }
 /* Dish detail: your price is the baseline on top, then the upside calculator, then nearby prices. */
 .ds .ds-report .pc-sheet .ds-base {
   display: flex;
@@ -277,3 +274,60 @@
 .ds .ds-report .pc-sheet .ds-calc-none { color: var(--secondary); font-size: var(--small); }
 .ds .ds-report .pc-sheet .pg-peer > b { text-align: right; }
 .ds .ds-report .pc-sheet .pg-peer > b small { display: block; font-size: var(--small); font-weight: var(--regular); color: var(--secondary); }
+/* Watch list: one row per dish, detail opens under it. */
+.ds .ds-watch-alert { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); background: var(--brand-soft); border-radius: var(--radius-sm); font-size: var(--small); }
+.ds .ds-watch-alert a, .ds .ds-watch-settings a, .ds .ds-watch-empty a { color: var(--brand-ink); text-decoration: underline; }
+.ds .ds-watch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-bottom: var(--s3); font-size: var(--small); }
+.ds .ds-watch-bar form { display: flex; gap: var(--s2); min-width: 0; }
+.ds :is(.ds-watch-bar, .ds-watch-actions, .ds-watch-note, .ds-watch-settings) :is(button, select, textarea, input:not([type=checkbox], [type=hidden]), a[href*="find="]) {
+  min-height: var(--target);
+  padding: var(--s2) var(--s3);
+  border: var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--small);
+}
+.ds .ds-watch-bar select { max-width: 100%; }
+.ds .ds-watch, .ds .ds-watch-settings { background: var(--surface); border: var(--rule); border-radius: var(--radius); }
+.ds .ds-watch-settings { margin-top: var(--s4); padding: 0 var(--s4); font-size: var(--small); }
+.ds .ds-watch-settings summary { display: flex; align-items: center; min-height: var(--target); font-weight: var(--medium); cursor: pointer; }
+.ds .ds-watch-settings form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3); }
+.ds .ds-watch-item + .ds-watch-item { border-top: var(--rule); }
+.ds .ds-watch-item summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 88px 104px 160px;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--target);
+  padding: var(--s3) var(--s4);
+  font-size: var(--small);
+  font-weight: var(--medium);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ds .ds-watch-item summary small { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
+.ds .ds-watch-name { overflow-wrap: anywhere; }
+.ds .ds-watch-name strong { font-size: var(--body); font-weight: var(--medium); margin-right: var(--s2); }
+.ds .ds-watch-item em { display: inline-block; margin-right: var(--s1); padding: 0 var(--s2); border-radius: var(--radius-sm); background: var(--canvas); color: var(--secondary); font-size: var(--caption); font-style: normal; }
+.ds .ds-watch-item em.is-new { background: var(--brand-soft); color: var(--brand-ink); }
+.ds .ds-watch-item .is-review { color: var(--warning); }
+.ds .ds-watch-item .position-below { color: var(--negative); }
+.ds .ds-watch-item .position-above { color: var(--positive); }
+.ds .ds-watch-none { grid-column: span 3; color: var(--secondary); }
+.ds .ds-watch-body { display: grid; gap: var(--s3); padding: 0 var(--s4) var(--s4); font-size: var(--small); }
+.ds .ds-watch-body p { margin: 0; }
+.ds .ds-watch-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ds .ds-watch-actions a { display: inline-flex; align-items: center; }
+.ds .ds-watch-note { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2); }
+.ds .ds-watch-note label { display: grid; flex: 1; min-width: 200px; gap: var(--s1); }
+.ds .ds-watch-history { overflow-x: auto; }
+.ds .ds-watch-history table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ds .ds-watch-history caption { text-align: left; font-weight: var(--medium); }
+.ds .ds-watch-history :is(th,td) { padding: var(--s1) var(--s2); border-bottom: var(--rule); text-align: left; }
+.ds .ds-watch-empty { margin: 0; padding: var(--s5); color: var(--secondary); }
+@media (max-width: 760px) {
+  .ds .ds-watch-item summary { grid-template-columns: repeat(3, minmax(0,1fr)); gap: var(--s2); }
+  .ds .ds-watch-name { grid-column: 1 / -1; }
+}

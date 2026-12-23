@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 
@@ -60,10 +62,17 @@ class DishQuery(models.Model):
 
 
 class WatchedDish(models.Model):
-    """A dish the owner wants to keep close at hand in the PriceGap watch list."""
+    """A dish the owner wants to keep close at hand in the PriceGap watch list. Unstarring archives it, so its history stays."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Watching"
+        PAUSED = "paused", "Paused"
+        ARCHIVED = "archived", "Archived"
 
     restaurant = models.ForeignKey("restaurants.Restaurant", on_delete=models.CASCADE, related_name="watched_dishes")
     dish_name = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
+    note = models.TextField(blank=True, max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -71,6 +80,49 @@ class WatchedDish(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["restaurant", "dish_name"], name="price_watch_restaurant_dish"),
         ]
+
+
+class WatchEntry(models.Model):
+    """One saved look at a watched dish: your price, the local median and who it was compared with. The first compared entry is the baseline."""
+
+    class Status(models.TextChoices):
+        BELOW = "below", "Below"
+        IN_LINE = "in_line", "Within range"
+        ABOVE = "above", "Above"
+        UNAVAILABLE = "unavailable", "Unavailable"
+
+    class Source(models.TextChoices):
+        ADDED = "added", "Added"
+        SCHEDULED = "scheduled", "Scheduled check"
+        MANUAL = "manual", "You refreshed"
+        SCAN = "scan", "Menu scan"
+
+    watched = models.ForeignKey(WatchedDish, on_delete=models.CASCADE, related_name="entries")
+    checked_at = models.DateTimeField()
+    source = models.CharField(max_length=10, choices=Source.choices)
+    status = models.CharField(max_length=12, choices=Status.choices)
+    own_price = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    reference_price = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    gap = models.DecimalField(max_digits=8, decimal_places=2, null=True)
+    gap_percent = models.DecimalField(max_digits=6, decimal_places=1, null=True)
+    match_count = models.PositiveSmallIntegerField(default=0)
+    peers = models.JSONField(default=list, blank=True)  # [{venue, dish, price}] as compared; prices are strings
+    reason = models.CharField(max_length=200, blank=True)  # why there is no comparison
+    changes = models.JSONField(default=list, blank=True)  # plain sentences, computed in code
+    alert = models.BooleanField(default=False)  # a change past the owner's thresholds
+    seen_at = models.DateTimeField(null=True, blank=True)
+    emailed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class WatchSettings(models.Model):
+    restaurant = models.OneToOneField("restaurants.Restaurant", on_delete=models.CASCADE, related_name="watch_settings")
+    interval_days = models.PositiveSmallIntegerField(default=7)
+    min_dollars = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0.50"))
+    min_percent = models.DecimalField(max_digits=5, decimal_places=1, default=Decimal("5"))
+    email = models.BooleanField(default=False)
 
 
 class MenuOpportunityRun(models.Model):

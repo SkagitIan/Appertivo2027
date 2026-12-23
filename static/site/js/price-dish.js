@@ -26,6 +26,9 @@
       if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
     });
   }
+  // "Find more places" on the watch list arrives here with the dish filled in; the owner still presses Find.
+  var wanted = new URLSearchParams(location.search).get('find');
+  if (wanted && dialog.showModal) { input.value = wanted.replace(/\*/g, '').slice(0, 120); dialog.showModal(); }
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var current = null, timer = null, startedAt = 0, stepTimers = [], typer = null;
   var csrf = function () { return form.querySelector('[name=csrfmiddlewaretoken]').value; };

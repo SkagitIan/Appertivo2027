@@ -323,13 +323,12 @@ def wow_lines(rows, restaurant_name):
 
 def toggle_watch(restaurant, dish_name):
     """Add or remove one dish from the restaurant's watch list."""
-    dish_name = " ".join((dish_name or "").split())[:200]
-    if not dish_name:
-        raise Refused("Choose a menu item first.")
-    watched, created = WatchedDish.objects.get_or_create(restaurant=restaurant, dish_name=dish_name)
-    if not created:
-        watched.delete()
-    return created, WatchedDish.objects.filter(restaurant=restaurant).count()
+    from . import watch
+
+    try:
+        return watch.toggle(restaurant, dish_name)
+    except watch.Refused as refusal:
+        raise Refused(str(refusal)) from refusal
 
 
 def _light(restaurant):
@@ -437,7 +436,7 @@ def report(restaurant, user=None):
     from apps.monitoring import api as monitoring
 
     monitor = monitoring.page_state(restaurant)
-    watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
+    watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).exclude(status=WatchedDish.Status.ARCHIVED).values_list("dish_name", flat=True))
     rows = [{**_to_cents(r), "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None

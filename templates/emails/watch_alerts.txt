@@ -1,0 +1,13 @@
+{% autoescape off %}Hi,
+
+Changes on your PriceGap watch list at {{ restaurant_name }}:
+
+{% for move in moves %}- {{ move.text }}
+{% endfor %}
+Open your watch list: {{ app_url }}
+
+Prices come from the menus restaurants post on their own sites. We show what others charge; we never tell you what to charge.
+To stop these emails, turn off "Email me alerts" on the watch list.
+
+- Appertivo
+{% endautoescape %}

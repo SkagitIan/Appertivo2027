@@ -1,5 +1,18 @@
+from django.conf import settings
 from django.db import close_old_connections
 from procrastinate.contrib.django import app
+
+
+@app.periodic(cron=settings.WATCH_CRON)
+@app.task(name="price_check.watch_checks", queue="default")
+def run_watch_checks(timestamp=None):
+    from apps.price_check.watch import run_due
+
+    close_old_connections()
+    try:
+        run_due()
+    finally:
+        close_old_connections()
 
 
 @app.task(name="price_check.match", queue="openai")
