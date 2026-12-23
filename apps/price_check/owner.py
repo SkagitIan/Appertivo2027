@@ -142,6 +142,7 @@ def save_place_menu(restaurant, user, venue_id, files, text):
 
 MIN_PEERS = 1  # one rival's price on a rare dish is still worth showing; the card says how few places it rests on
 FEW_PEERS = 3  # below this the nearby count is treated as a small sample
+UPSIDE_DAYS = 30  # period of the Upside column (price-check.js uses the same)
 BAR_PEERS = 5  # nearest peers drawn as bars; the median still uses all of them
 
 
@@ -423,7 +424,7 @@ def report(restaurant, user=None):
 
     monitor = monitoring.page_state(restaurant)
     watched_names = set(WatchedDish.objects.filter(restaurant=restaurant).values_list("dish_name", flat=True))
-    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names, "short": max(r["median"] - r["price"], 0)} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
+    rows = [{**r, "sheet_index": index, "trend": monitoring.trend_for(monitor["trends"], r["name"]), "watched": r["name"] in watched_names, "short": max(r["median"] - r["price"], 0), "upside": max(r["median"] - r["price"], 0) * UPSIDE_DAYS} for index, r in enumerate(heavy["rows"], 1)]  # copies: the saved rows stay as they are
     count = lambda key: sum(1 for r in rows if r["position"] == key)
     own_prices = None
     if not rows and restaurant.venue_id and not light["working"]:

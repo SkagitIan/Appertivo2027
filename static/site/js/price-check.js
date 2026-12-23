@@ -1,4 +1,4 @@
-// PriceGap owner report: scan progress, report filters, takeaways, watch list and the add-restaurant sheet.
+// PriceGap owner report: scan progress, takeaways, watch list and the add-restaurant sheet.
 (function () {
   var root = document.querySelector('.pc');
   if (!root) return;
@@ -37,21 +37,6 @@
     }));
   }
   if (snapshot) paintScan(JSON.parse(snapshot.textContent));
-
-  const filters = [...root.querySelectorAll('[data-filter]')];
-  const rows = [...root.querySelectorAll('[data-group]')];
-  const groups = [...root.querySelectorAll('.pc-menu-group')];
-  const clear = document.getElementById('pg-clear');
-  function filter(active) {
-    filters.forEach(button => button.setAttribute('aria-pressed', String(button === active)));
-    rows.forEach(row => row.hidden = Boolean(active && row.dataset.group !== active.dataset.filter));
-    groups.forEach(group => group.hidden = Boolean(active && !group.querySelector('.pc-item:not([hidden])')));
-    if (clear) clear.hidden = !active;
-    const title = document.getElementById('pg-title');
-    if (title) { const n = rows.filter(row => !row.hidden).length; title.innerHTML = (active ? active.querySelector('span').textContent : (title.dataset.base || 'All dishes')) + ' <small>' + n + (n === 1 ? ' dish' : ' dishes') + '</small>'; }
-  }
-  filters.forEach(button => button.onclick = () => filter(button.getAttribute('aria-pressed') === 'true' ? null : button));
-  if (clear) clear.onclick = () => filter(null);
 
   // The compact picker uses the same sort state as the column headings.
   root.querySelectorAll('.ds-sort select').forEach(function (picker) {
@@ -92,7 +77,7 @@
   function openSheet(sheet) {
     if (sheet && sheet.showModal && !sheet.open) sheet.showModal();
   }
-  // Money on the table = amount below the local price x sales per day. Kept in this browser only.
+  // Upside = amount below the local price x sales per day x 30 days. The sales number is kept in this browser only.
   document.querySelectorAll('.ds-report').forEach(function (report) {
     const key = report.dataset.salesKey;
     const count = value => /^\d{1,3}$/.test(String(value).trim()) ? Number(value) : null;
@@ -105,8 +90,8 @@
         if (document.activeElement !== input) input.value = [1, 5, 10].includes(sales) ? '' : sales;
       });
       report.querySelectorAll('[data-short]').forEach(function (cell) {
-        const amount = Math.round(Number(cell.dataset.short) * 100) * sales / 100;
-        cell.textContent = amount.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+        const amount = Math.round(Number(cell.dataset.short) * 100) * sales * 30 / 100;
+        cell.textContent = amount.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 0});
       });
     }
     function choose(value) {

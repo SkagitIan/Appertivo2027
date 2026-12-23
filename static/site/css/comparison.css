@@ -1,4 +1,4 @@
-.ds .ds-report { container: comparison / inline-size; --columns: minmax(0,1fr) 112px 76px 112px 92px; --money: 112px; }
+.ds .ds-report { container: comparison / inline-size; --columns: minmax(0,1fr) 96px 96px 96px 80px; --money: 152px; }
 .ds .ds-tools, .ds .ds-list-title {
   display: flex;
   align-items: center;
@@ -6,28 +6,10 @@
   gap: var(--s2);
   margin-block: var(--s4);
 }
-.ds .ds-filters { display: flex; gap: var(--s1); }
-.ds .ds-filters button, .ds #pg-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s2);
-  border: var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--secondary);
-  min-height: var(--target);
-  padding: var(--s2) var(--s3);
-  font-size: var(--small);
-  font-weight: var(--medium);
-}
-.ds .ds-filters button:hover { background: var(--hover); }
-.ds .ds-filters button[aria-pressed=true] { background: var(--sidebar); color: var(--surface); }
 .ds .ds-search {
   display: flex;
   gap: var(--s2);
   align-items: center;
-  margin-left: auto;
   width: 304px;
   background: var(--surface);
   color: var(--secondary);
@@ -109,7 +91,7 @@
   border: 0;
   min-height: var(--target);
   padding: 0;
-  text-align: left;
+  text-align: center;
 }
 .ds .pc-thead > button::after { content: " ↕"; }
 .ds .pc-thead > [data-dir=asc]::after { content: " ↑"; }
@@ -117,9 +99,7 @@
 .ds .ds-report .pc-thead > button:is(:hover,[data-dir]) { color: var(--brand-ink); }
 .ds .ds-name strong { font-weight: var(--medium); font-size: var(--body); }
 .ds .ds-dish small { display: block; color: var(--secondary); font-size: var(--caption); font-weight: var(--regular); }
-.ds .ds-report .pc-thead > button[data-sort=nearby] { text-align: center; }
-.ds .ds-money { font-weight: var(--medium); text-align: right; }
-.ds .ds-report .pc-thead > button:is([data-sort=price],[data-sort=median]) { text-align: right; }
+.ds .ds-money { font-weight: var(--medium); text-align: center; }
 .ds .ds-position { justify-self: end; margin-left: var(--s2); }
 .ds .ds-position {
   background: transparent;
@@ -174,8 +154,6 @@
 }
 @container comparison (width < 660px) {
   .ds .ds-search { width: 100%; order: -1; }
-  .ds .ds-filters { width: 100%; }
-  .ds .ds-filters button { flex: 1; padding-inline: var(--s1); gap: var(--s1); }
   .ds .ds-list-title { padding: var(--s3); }
   .ds .ds-list-title small { display: block; }
   .ds .ds-list-title .ds-action { padding-inline: var(--s2); }
@@ -250,14 +228,14 @@
   }
   .ds .ds-sort select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .ds .ds-sort:focus-within { outline: 3px solid var(--focus); }
-  .ds .ds-list-title:has(#pg-clear:not([hidden])) #pg-clear { order: 1; width: 100%; }
 }
 .ds [data-watchlist] .ds-data { margin-top: var(--s5); }
 .ds [data-watchlist] .ds-no-results a { color: var(--brand-ink); text-decoration: underline; }
 .ds [data-watchlist] .ds-data:not(:has(.pc-item)) :is(.pc-thead,.ds-sort) { display: none; }
-/* Money on the table: one general sales-per-day number for the whole list. */
+/* Upside column: one general sales-per-day number for the whole list. */
 .ds .ds-report .pc-thead { grid-template-columns: var(--columns) var(--money); }
-.ds .ds-left-head { display: grid; justify-items: end; padding-block: var(--s1); text-align: right; }
+.ds .ds-left-head { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); white-space: nowrap; }
+.ds .ds-left-head .ds-sales summary { min-height: var(--s6); padding: 0 var(--s1) 0 var(--s2); font-size: var(--caption); }
 .ds .ds-sales { position: relative; }
 .ds .ds-sales summary {
   display: inline-flex;
@@ -324,6 +302,6 @@
   .ds .ds-sales-compact { display: block; }
   .ds .ds-report .pc-list .pc-item { display: grid; grid-template-columns: minmax(0,1fr) auto; }
   .ds .ds-left { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); padding: 0 var(--s2) var(--s2); }
-  .ds .ds-left::before { content: "On the table"; margin-right: auto; color: var(--secondary); font-size: var(--caption); }
+  .ds .ds-left::before { content: "Upside, 30 days"; margin-right: auto; color: var(--secondary); font-size: var(--caption); }
   .ds .ds-report .pc-list .pc-item > .pc-watch-toggle { grid-column: 2; grid-row: 1; }
 }

@@ -42,7 +42,7 @@ class DesignSystemTests(TestCase):
         from django.template.loader import render_to_string
 
         row = {"name": "Soup & salad", "category": "Lunch", "menu_order": 0, "sheet_index": 1, "price": 12, "median": 14,
-               "gap_text": "-$2.00", "short": 2, "pill": "$2.00 below", "position": "below", "peer_count": 1, "few": True}
+               "gap_text": "-$2.00", "short": 2, "upside": 60, "pill": "$2.00 below", "position": "below", "peer_count": 1, "few": True}
         markup = render_to_string("components/comparison.html", {
             "rows": [row], "groups": [{"name": "Lunch", "rows": [row]}],
         })

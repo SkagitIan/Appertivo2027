@@ -72,8 +72,8 @@ class OwnerPageTests(TestCase):
         rival = Venue.objects.create(google_place_id="n", name="Near")
         menu_for(rival, [("Fish Tacos", 14), ("Ribeye", 60)])
         CompetitorChoice.objects.create(restaurant=self.restaurant, venue=rival, choice="include")
-        rows = {r["name"]: r["short"] for r in owner.report(self.restaurant)["rows"]}
-        self.assertEqual(rows, {"Fish Tacos": 4, "Ribeye": 0})
+        rows = {r["name"]: (r["short"], r["upside"]) for r in owner.report(self.restaurant)["rows"]}
+        self.assertEqual(rows, {"Fish Tacos": (4, 120), "Ribeye": (0, 0)})
 
     def test_menu_groups_by_category_and_sort_furthest_below_first(self):
         def row(name, category, order, price):
