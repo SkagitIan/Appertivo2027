@@ -1,3 +1,5 @@
+> Railway now serves only splash.py. The application, migrations and worker described below are inactive. Review queued jobs and billing before restoring the prior deployment.
+
 # Staff runbook
 
 All commands run from the repo. The ops client reads `OPS_URL` and `OPS_TOKEN` from the environment or `~/.ops_env`.
